@@ -65,6 +65,7 @@ beforeEach(() => {
 		const { pathname: path, searchParams } = new URL(url, "http://test")
 		if (path.endsWith("/team-trials/sparks")) return json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
+		if (path.endsWith("/trained-umas/sparks")) return json({ sparks: NAMES, veterans: Object.fromEntries(VETERANS.map(({ id }) => [id, [[2003601], [2003602], []]])) })
 		const ids = path.endsWith("/details") ? (searchParams.get("ids") ?? "").split(",").map(Number) : [Number(path.split("/").pop())]
 		const records = ids.map((id) => ({ ...VETERANS.find((each) => each.id === id), game_data: GAME[id], sparks: NAMES }))
 		return json(path.endsWith("/details") ? records : records[0])
@@ -131,6 +132,20 @@ describe("Team Trials' parents, as they were", () => {
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("my veterans")
 		fireEvent.click(within(window).getByRole("tab", { name: "Any uma" }))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("any uma")
+	})
+
+	it("finds a white spark by name and names it on the tiles, hers and her parents'", async () => {
+		const kin = show([LINKED, TYPED])
+		fireEvent.click(await within(kin).findByRole("button", { name: "Parent 1: Oguri Cap" }))
+		const window = within(screen.getByRole("dialog"))
+		fireEvent.click(window.getByRole("button", { name: "Filters" }))
+		const search = await window.findByRole("searchbox", { name: "Search your veterans' sparks" })
+		fireEvent.change(search, { target: { value: "straight" } })
+		fireEvent.click(window.getByRole("button", { name: "Straightaway Adept" }))
+		expect(search).toHaveValue("")
+		expect(window.getByRole("combobox", { name: "Straightaway Adept spark, whose" })).toHaveValue("all")
+		const tile = window.getAllByRole("button", { name: /Her parents/ })[0]
+		expect(tile).toHaveTextContent("Her parentsStraightaway Adept")
 	})
 
 	it("draws the parent window for a guest, with no veterans to offer", async () => {

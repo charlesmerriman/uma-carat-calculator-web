@@ -15,7 +15,8 @@ import type { CatalogueUma } from "../../types/pvpTeam"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { canBeParent, parentAbove, parentAt, siblingOf, type ParentBook } from "../../utils/parents"
 import { nameMatches } from "../../utils/searchText"
-import { isColoredSpark, whiteSparkCount, type Spark } from "../../utils/veteranGameData"
+import { SPARK_PLACE_LABELS, tileSparks, type SparkNeed } from "../../utils/veteranFilters"
+import { whiteSparkCount, type Spark } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { tileFlag } from "../../utils/veteranLook"
 import { SparkChip } from "../collection/LineageCard"
@@ -64,18 +65,40 @@ function CandidateFigure({ value, classes }: { value: CandidateAffinity | null; 
 	)
 }
 
-/** A veteran's own sparks on her row: the coloured ones by name, the white ones counted, as her parent card reads at rest. */
-function CandidateSparks({ sparks, classes }: { sparks: readonly Spark[] | null; classes: ParentSkin["classes"] }) {
-	if (!sparks?.length) return null
-	const whites = sparks.filter((spark) => !isColoredSpark(spark)).length
+/**
+ * A veteran's own sparks on her row: the coloured ones and the white ones asked
+ * for by name, the other white ones counted, as her parent card reads at rest.
+ * Under them the ones asked for that her parents carry, so what she is listed
+ * for is on her row.
+ */
+function CandidateSparks({ sparks, needs, parents, classes }: {
+	sparks: readonly Spark[] | null
+	needs: readonly SparkNeed[]
+	parents: readonly Spark[]
+	classes: ParentSkin["classes"]
+}) {
+	const { named, whites } = tileSparks(sparks ?? [], needs)
+	const hers = named.length > 0 || whites > 0
+	if (!hers && parents.length === 0) return null
 	return (
 		<span className={classes.sparksRoot}>
-			<span className={classes.sparks}>
-				{sparks.filter(isColoredSpark).map((spark) => (
-					<SparkChip key={spark.id} spark={spark} small />
-				))}
-				{whites > 0 && <small>+ {whiteSparkCount(whites)}</small>}
-			</span>
+			{hers && (
+				<span className={classes.sparks}>
+					{named.map((spark) => (
+						<SparkChip key={spark.id} spark={spark} small />
+					))}
+					{whites > 0 && <small>+ {whiteSparkCount(whites)}</small>}
+				</span>
+			)}
+			{parents.length > 0 && (
+				<span className={classes.sparks}>
+					<small>{SPARK_PLACE_LABELS.parents}</small>
+					{/* Both parents may carry the same one. */}
+					{parents.map((spark, index) => (
+						<SparkChip key={index} spark={spark} small />
+					))}
+				</span>
+			)}
 		</span>
 	)
 }
@@ -100,8 +123,9 @@ function allowedFirst<T extends { uma: CatalogueUma }>(rows: T[], blockReason: (
  *
  * My veterans sort and filter with the site's shared veteran filters
  * (notes/veteran-pickers-plan.md): newest first until another sort is picked,
- * by her letters and by the favorites the player set in the game. A parent's
- * place remembers its picks apart from a place under one. An uma the page
+ * by her sparks and where they sit, by her letters and by the favorites the
+ * player set in the game. A parent's place remembers its picks apart from a
+ * place under one, where only her own sparks count. An uma the page
  * blocks stays last whatever the sort. "Any uma" is by name, with the search
  * alone. Opens on My veterans when there are any; not remembered, so the slot
  * picker's remembered tab is left alone.
@@ -223,7 +247,7 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 					<VeteranBar filters={filters}>
 						<div className="pick-tally">
 							<span>
-								Showing {vetRows.length} of {veterans.length}
+								{!filters.waiting && `Showing ${vetRows.length} of ${veterans.length}`}
 							</span>
 							{now}
 						</div>
@@ -264,7 +288,7 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 													<CandidateFigure value={affinity.of({ uma: uma.id, trained_uma: veteran.id })} classes={classes} />
 												</span>
 											</span>
-											<CandidateSparks sparks={affinity.sparksOf(veteran.id)} classes={classes} />
+											<CandidateSparks sparks={affinity.sparksOf(veteran.id)} needs={filters.picks.needs} parents={filters.parentsSparks(veteran.id)} classes={classes} />
 										</button>
 									</li>
 								)
@@ -290,7 +314,7 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 							})}
 				</ul>
 				{rows === 0 && (
-					<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
+					<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : tab === "mine" && filters.waiting ? "Loading" : "No match"}</p>
 				)}
 			</div>
 			{rows > shown && (

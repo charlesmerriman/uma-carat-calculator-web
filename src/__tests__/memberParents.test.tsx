@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TeamGrid } from "../components/pvp/TeamGrid"
@@ -38,6 +38,10 @@ const SPARKS = (
 	[[1, "stat", "Speed"], [32, "aptitude", "Mile"], [20036, "skill", "Straightaway Adept"]] as const
 ).flatMap(([family, kind, name]) => [1, 2, 3].map((stars) => ({ id: family * 100 + stars, kind, stars, name })))
 const factors = (...ids: number[]) => ids.map((factor_id) => ({ factor_id }))
+/** Who holds what, for the filters: hers, then each parent's. */
+const HELD: Record<number, number[][]> = { 21: [[3203], [101], []], 22: [[101], [3203], []] }
+/** What the sparks route answers: the lists above, or the 404 an API without it gives. */
+let sparksRoute = true
 const GAME: Record<number, Record<string, unknown>> = {
 	11: { factor_info_array: factors(103, 3203), win_saddle_id_array: [10], succession_chara_array: [{ position_id: 10, card_id: 104601, factor_info_array: factors(102) }, { position_id: 20, card_id: 103201, factor_info_array: factors(101) }] },
 	12: { factor_info_array: factors(103), succession_chara_array: [{ position_id: 10, card_id: 100701, factor_info_array: factors(103, 2003601) }, { position_id: 20, card_id: 103201, factor_info_array: factors(3202) }] },
@@ -48,8 +52,10 @@ const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body
 const COURSE = { surface_type: "Turf", distance: "Mile", length: "" } as RaceEvent
 
 beforeEach(() => {
+	sparksRoute = true
 	vi.stubGlobal("fetch", (url: string) => {
 		const { pathname: path, searchParams } = new URL(url, "http://test")
+		if (path.endsWith("/trained-umas/sparks")) return sparksRoute ? json({ sparks: NAMES, veterans: HELD }) : Promise.resolve(new Response("{}", { status: 404 }))
 		if (path.endsWith("/team-trials/sparks")) return json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
 		const ids = path.endsWith("/details") ? (searchParams.get("ids") ?? "").split(",").map(Number) : [Number(path.split("/").pop())]
@@ -232,6 +238,73 @@ describe("an uma's parents on My team", () => {
 		close()
 		open("Add parent 2 of Oguri Cap")
 		expect(lit()).toBe("true")
+	})
+
+	it("filters by who holds a spark, and says on the tile which of it is her parents'", async () => {
+		// Mile 3 on Gold Ship herself, on a parent of Agnes Tachyon's, and one typed by hand.
+		show([], { veterans: [makeVeteran(21, 2), makeVeteran(22, 4), makeVeteran(23, 3, { has_game_data: false })] })
+		fireEvent.click(panel().getByRole("button", { name: "Add parents for Oguri Cap" }))
+		const names = () => window().queryAllByRole("button", { name: /Gold Ship|Smart Falcon|Agnes Tachyon/ }).map((tile) => /Gold Ship|Smart Falcon|Agnes Tachyon/.exec(tile.textContent!)![0])
+		const pick = (name: string, value: string) => fireEvent.change(window().getByRole("combobox", { name }), { target: { value } })
+		fireEvent.click(window().getByRole("button", { name: "Filters" }))
+		const pink = within(window().getByRole("group", { name: "Pink sparks" }))
+		expect(window().getByRole("status")).toHaveTextContent("Loading")
+		await waitFor(() => expect(window().queryByRole("status")).toBeNull())
+		fireEvent.click(pink.getByRole("button", { name: "Mile" }))
+		expect(names()).toEqual(["Gold Ship", "Agnes Tachyon"])
+		expect(window().getByRole("button", { name: "Filters, 1 on" })).toBeInTheDocument()
+		expect(window().getByRole("button", { name: /Agnes Tachyon/ })).toHaveTextContent("Her parentsMile")
+		expect(window().getByRole("button", { name: /Gold Ship/ })).not.toHaveTextContent("Her parents")
+		pick("Mile spark, fewest stars", "9")
+		expect(names()).toEqual([])
+		// A place that holds fewer stars lowers them.
+		pick("Mile spark, whose", "her")
+		expect(window().getByRole("combobox", { name: "Mile spark, fewest stars" })).toHaveValue("3")
+		expect(names()).toEqual(["Gold Ship"])
+		pick("Mile spark, whose", "parents")
+		expect(names()).toEqual(["Agnes Tachyon"])
+		fireEvent.click(window().getByRole("button", { name: "Remove the Mile spark" }))
+		expect(names()).toHaveLength(3)
+		// Nobody here holds a Turf spark: its chip lights and its line says why the list is empty.
+		fireEvent.click(pink.getByRole("button", { name: "Turf" }))
+		expect(pink.getByRole("button", { name: "Turf" })).toHaveAttribute("aria-pressed", "true")
+		expect(names()).toEqual([])
+		expect(window().getByRole("button", { name: "Remove the Turf spark" })).toBeInTheDocument()
+	})
+
+	it("counts only her own sparks for a place under a parent, with no place to choose", async () => {
+		show([at(1, 3)], { veterans: [makeVeteran(21, 2), makeVeteran(22, 4)] })
+		fireEvent.click(row())
+		fireEvent.click(panel().getByRole("button", { name: "Add parent 1 of Smart Falcon" }))
+		fireEvent.click(window().getByRole("button", { name: "Filters" }))
+		await waitFor(() => expect(window().queryByRole("status")).toBeNull())
+		fireEvent.click(within(window().getByRole("group", { name: "Pink sparks" })).getByRole("button", { name: "Mile" }))
+		expect(window().queryByRole("button", { name: /Agnes Tachyon/ })).toBeNull()
+		expect(window().getByRole("button", { name: /Gold Ship/ })).toBeInTheDocument()
+		expect(window().getByRole("combobox", { name: "Mile spark, fewest stars" })).toBeInTheDocument()
+		expect(window().queryByRole("combobox", { name: "Mile spark, whose" })).toBeNull()
+	})
+
+	it("holds the list for a spark still asked for, and lets it go when the sparks don't load", async () => {
+		const open = () => fireEvent.click(panel().getByRole("button", { name: "Add parents for Oguri Cap" }))
+		const veterans = [makeVeteran(21, 2), makeVeteran(22, 4, { apt: { ...ALL_A, dirt: 5 } })]
+		show([], { veterans })
+		open()
+		fireEvent.click(window().getByRole("button", { name: "Filters" }))
+		await waitFor(() => expect(window().queryByRole("status")).toBeNull())
+		fireEvent.click(within(window().getByRole("group", { name: "Pink sparks" })).getByRole("button", { name: "Mile" }))
+		// The same page again with an API that has no such route.
+		cleanup()
+		sparksRoute = false
+		show([], { veterans })
+		open()
+		expect(window().getAllByText("Loading")).not.toHaveLength(0)
+		expect(window().queryByRole("button", { name: /Gold Ship/ })).toBeNull()
+		expect(await window().findByText("Didn't load")).toBeInTheDocument()
+		expect(window().queryByRole("list", { name: "Sparks" })).toBeNull()
+		expect(window().getByText("Showing 2 of 2")).toBeInTheDocument()
+		fireEvent.click(within(window().getByRole("group", { name: "Surface" })).getByRole("button", { name: "Dirt" }))
+		expect(window().getByText("Showing 1 of 2")).toBeInTheDocument()
 	})
 
 	it("goes back to the first thirty when a filter changes", () => {

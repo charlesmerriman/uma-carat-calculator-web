@@ -867,6 +867,126 @@
 		padding: 0.75rem 1rem 0;
 	}
 
+	/* One spark asked for (components/filters/SparkFilters.tsx): its name, its fewest
+	   stars, whose count, and the x. Fixed columns, so every line's menus and x
+	   share their edges, with a second line beside the first where there is room. */
+	.enc-needs {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.375rem 1.5rem;
+	}
+	@media (min-width: 48rem) {
+		.enc-needs {
+			grid-template-columns: repeat(auto-fill, 22.5rem);
+		}
+	}
+	.enc-need {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 4.75rem 8.5rem 1.75rem;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 2.25rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--color-gray-100);
+	}
+	/* Where only her own sparks count there is no place to choose. */
+	.enc-need--her {
+		grid-template-columns: minmax(0, 1fr) 4.75rem 1.75rem;
+	}
+	/* A long name goes over its menus, which keep their columns: beside them it is five short lines. */
+	.enc-need--long {
+		row-gap: 0.125rem;
+	}
+	.enc-need--long > .enc-need__name {
+		grid-column: 1 / -1;
+	}
+	.enc-need--long > .enc-need__name + .enc-grade {
+		grid-column: 2;
+	}
+	.enc-need__name {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-width: 0;
+		line-height: 1.15;
+	}
+	.enc-need .enc-grade {
+		margin: 0;
+	}
+	.enc-need .enc-grade select {
+		width: 100%;
+	}
+	.enc-need > button {
+		display: grid;
+		place-items: center;
+		height: 2rem;
+		color: var(--color-brand);
+	}
+	.enc-need > button:hover {
+		color: var(--color-gray-100);
+	}
+	.enc-need > button svg {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+	/* The search among a row's chips, a chip's shape. */
+	.enc-find {
+		position: relative;
+		flex: 1 1 14rem;
+		max-width: 22rem;
+	}
+	.enc-find svg {
+		position: absolute;
+		left: 0.65rem;
+		top: 50%;
+		width: 0.9rem;
+		height: 0.9rem;
+		transform: translateY(-50%);
+		color: var(--color-gray-400);
+	}
+	.enc-find input {
+		width: 100%;
+		padding: 0.25rem 0.75rem 0.25rem 1.9rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 999px;
+		background: var(--color-gray-900);
+		font-size: 0.75rem;
+		line-height: 1.25rem;
+		color: var(--color-gray-100);
+		outline: none;
+	}
+	.enc-find input:focus {
+		border-color: var(--color-brand);
+	}
+	.enc-find input::placeholder {
+		color: var(--color-gray-400);
+	}
+	@media (max-width: 767px) {
+		.enc-find {
+			flex-basis: 100%;
+			max-width: none;
+		}
+	}
+	/* The spark rows before who holds what is in: their chips keep the room they will need. */
+	.enc-filter__chips--waiting {
+		position: relative;
+	}
+	.enc-filter__chips--waiting > :not([role="status"]) {
+		visibility: hidden;
+	}
+	.enc-filter__chips--waiting > [role="status"],
+	.enc-filter__said {
+		padding-top: 0.25rem;
+		font-size: 0.75rem;
+		line-height: 1.25rem;
+		color: var(--color-gray-300);
+	}
+	.enc-filter__chips--waiting > [role="status"] {
+		position: absolute;
+		inset: 0 auto auto 0;
+	}
+
 	/* ---- Tiles: an uma or a card in a list ---------------------------------
 	   The art IS the tile: it fills the column, with the name and one quiet
 	   line of facts under it, and no box round the lot. An uma's tile carries
@@ -4001,6 +4121,7 @@
    is (pvp.css, .pvp-field, which says why it is done this way and not in the viewport tag). */
 @media (max-width: 767px) {
 	.enc-grade select,
+	.enc-find input,
 	.enc-search input {
 		font-size: 16px;
 	}

@@ -7,16 +7,20 @@
  */
 
 import { useCallback, useId, useMemo, useState } from "react"
+import { useVeteranSparks } from "../services/trainedUmaQueries"
 import type { TrainedUma } from "../types/trainedUma"
 import {
-	NO_VETERAN_PICKS, knownVeteranPicks, sortVeterans, veteranOffer, veteranPasses,
-	type VeteranPicks, type VeteranWindow,
+	NO_VETERAN_PICKS, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
+	type SparksHeld, type VeteranPicks, type VeteranWindow,
 } from "../utils/veteranFilters"
 
 interface VeteranMemory {
 	picks: VeteranPicks
 	open: boolean
 }
+
+/** While nobody's sparks are in. One object, so what is worked out from it stays put. */
+const NOBODYS: SparksHeld = new Map()
 
 /** What each kind of window was left on, until the page reloads, as the site's other pickers keep theirs. */
 const remembered = new Map<VeteranWindow, VeteranMemory>()
@@ -39,7 +43,11 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 		remembered.set(window, next)
 	}
 
-	const offer = useMemo(() => veteranOffer(veterans), [veterans])
+	// Asked for when the panel opens, or when a spark is still asked for from earlier. A guest has no veterans, so never.
+	const sparks = useVeteranSparks(veterans.length > 0 && (open || memory.picks.needs.length > 0))
+	const held = sparks.data ?? NOBODYS
+	const sparksState = sparks.data ?? (sparks.isError ? "failed" : "loading")
+	const offer = useMemo(() => veteranOffer(veterans, window, sparksState), [veterans, window, sparksState])
 	const picks = useMemo(() => knownVeteranPicks(memory.picks, offer), [memory.picks, offer])
 	const change = (next: Partial<VeteranPicks>) => {
 		// Over what is remembered, so an icon only this window doesn't offer is still there in the next.
@@ -47,7 +55,7 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 		onChange?.()
 	}
 
-	const passes = useCallback((veteran: TrainedUma) => veteranPasses(veteran, picks), [picks])
+	const passes = useCallback((veteran: TrainedUma) => veteranPasses(veteran, picks, held), [picks, held])
 	const { sort, reversed } = picks
 	const order = useCallback(
 		<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[]) => sortVeterans(rows, sort, reversed),
@@ -56,9 +64,13 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 
 	return {
 		window, picks, change, offer, passes, order, open,
+		/** A spark is asked for and who holds it isn't in yet: the list is empty until it is. */
+		waiting: picks.needs.length > 0 && offer.sparks === "loading",
+		/** The sparks asked for that this veteran's parents carry. */
+		parentsSparks: (veteran: number) => parentsSparks(held, veteran, picks.needs),
 		setOpen: (next: boolean) => save({ ...memory, open: next }),
 		/** How many choices the folded panel holds. The Favorites switch is in plain sight, so it isn't one. */
-		folded: picks.aptitudes.length + picks.favorites.filter((pick) => pick !== "any").length,
+		folded: picks.needs.length + picks.aptitudes.length + picks.favorites.filter((pick) => pick !== "any").length,
 		/** Names the folded panel for its button. */
 		panelId: useId(),
 	}

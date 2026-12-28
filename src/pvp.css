@@ -2530,6 +2530,11 @@
 		gap: 0.25rem;
 	}
 
+	/* Her parents' sparks, under her own. */
+	.pvp-kin-tile__sparks + .pvp-kin-tile__sparks {
+		margin-top: 0.25rem;
+	}
+
 	.pvp-kin-tile__sparks > small {
 		font-size: 0.6875rem;
 		color: var(--color-gray-300);
