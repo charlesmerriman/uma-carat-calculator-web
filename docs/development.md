@@ -104,7 +104,7 @@ static host can't answer with a real 404, so the page states it with `noindex` i
 
 `/plan/<id>`, `/post/<id>`, `/guide/<ref>`, `/banner/<id>` and `/help/<slug>` are not routes here.
 The API serves them with a link preview, then sends people on to the page. The dev server
-redirects all but `/post/<id>` itself (`vite.config.ts`).
+redirects them all itself (`vite.config.ts`), asking the API where a post opens.
 
 ## Site content at build time
 

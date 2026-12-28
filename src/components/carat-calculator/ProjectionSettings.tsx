@@ -110,13 +110,13 @@ const SETTINGS: ProjectionSetting[] = [
 		key: "discounted_paid_pulls",
 		label: "Discounted Paid Pulls",
 		short: "Discounted pulls",
-		description: "Take the discounted 50-carat pull once a day.",
+		description: (k) => `Take the discounted ${k.discounted_pull_cost_carats}-carat pull once a day.`,
 	},
 	{
 		key: "full_price_paid_pulls",
 		label: "Full-Price Paid Pulls",
 		short: "Full-price pulls",
-		description: "Spend paid carats on normal 150-carat pulls.",
+		description: (k) => `Spend paid carats on normal ${k.pull_cost_carats}-carat pulls.`,
 	},
 	// The two below cover the banners the plan has NO row on (an excluded row
 	// counts as none); the two above keep the rows the plan does have. See

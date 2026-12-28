@@ -1,4 +1,4 @@
-import { PULL_COST_CARATS, DISCOUNTED_PULL_COST_CARATS } from "../constants/gameConstants"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
 import {
 	STEPS_PER_ROUND,
@@ -87,9 +87,9 @@ export interface PullStrategyInput {
 	 * (its daily_pulls_to_use) is already taken off here.
 	 */
 	discountDays: number
-	/** Whether the once-per-day 50-paid-carat discounted pull is enabled. */
+	/** Whether the once-per-day discounted pull (paid carats) is enabled. */
 	discountedPaidPulls: boolean
-	/** Whether paid carats may be spent normally (150 per pull). */
+	/** Whether paid carats may be spent on full-price pulls. */
 	fullPricePaidPulls: boolean
 	/**
 	 * Whether matching tickets pay for pulls on this banner. Off means the
@@ -105,6 +105,12 @@ export interface PullStrategyInput {
 	 * Optional and unlimited when absent. Resolved by rowSpendSettings.
 	 */
 	ticketLimit?: number
+	/**
+	 * What a pull and a daily discounted pull cost, from `calculation_constants`:
+	 * the numbers the chart and the background banners count with. Every caller in
+	 * the app passes them; absent means the site's defaults.
+	 */
+	costs?: Pick<CalculationConstants, "pull_cost_carats" | "discounted_pull_cost_carats">
 }
 
 /**
@@ -124,7 +130,7 @@ export interface MaxPullBreakdown {
 	freePulls: number
 	/** Matching-type tickets available (uma tickets on uma banners, and vice versa). */
 	tickets: number
-	/** Pulls funded by PAID carats: discounted (50 each) + the paid share of full-price. */
+	/** Pulls funded by PAID carats: discounted + the paid share of full-price. */
 	paidPulls: number
 	/** Pulls funded by FREE carats at full price. */
 	freeCaratPulls: number
@@ -171,11 +177,11 @@ export interface PullStrategyResult {
  *      everything on this banner.
  *
  * Spend order (per the product decision): free pulls → matching tickets
- * (skipped entirely when `spendTickets` is off) → discounted paid pulls (50 paid carats each, one per banner day) → free carats
- * at 150 → full-price paid carats at 150. Free carats are spent before paid so
+ * (skipped entirely when `spendTickets` is off) → discounted paid pulls (paid carats, one per banner day) → free carats
+ * at full price → paid carats at full price. Free carats are spent before paid so
  * that more daily discounts stay available for later banners.
  *
- * Full-price pulls treat free + (enabled) paid carats as one pool of 150-carat
+ * Full-price pulls treat free + (enabled) paid carats as one pool of full-price
  * pulls, so leftover remainders combine exactly like the game's fungible carats
  * — this is what keeps default (discount-off, full-price-on) projections
  * identical to the old single-pool math. Any pulls that still can't be paid for
@@ -192,7 +198,9 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 		fullPricePaidPulls,
 		spendTickets = true,
 		ticketLimit = Infinity,
+		costs = DEFAULT_CONSTANTS,
 	} = input
+	const { pull_cost_carats: pullCost, discounted_pull_cost_carats: dailyPullCost } = costs
 
 	// With ticket spending off the banner has NO tickets as far as the strategy
 	// is concerned. Zeroing them here, once, is what keeps the max, its
@@ -220,12 +228,12 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	if (discountedPaidPulls) {
 		discountMaxPulls = Math.min(
 			discountDays,
-			Math.floor(paidForMax / DISCOUNTED_PULL_COST_CARATS)
+			Math.floor(paidForMax / dailyPullCost)
 		)
-		paidForMax -= discountMaxPulls * DISCOUNTED_PULL_COST_CARATS
+		paidForMax -= discountMaxPulls * dailyPullCost
 	}
 	const fullPricePool = input.freeCarats + (fullPricePaidPulls ? paidForMax : 0)
-	const fullPriceMaxPulls = Math.floor(fullPricePool / PULL_COST_CARATS)
+	const fullPriceMaxPulls = Math.floor(fullPricePool / pullCost)
 	// Match the old helper: a large carat deficit can drag the total down, and
 	// only the final sum is clamped at 0 (never a negative "Max Pulls").
 	const maxPossiblePulls = Math.max(
@@ -242,7 +250,7 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	// carats — and puts the boundary pull (part free remainder, part paid) in
 	// the paid bucket, which is honest: without the paid carats it wouldn't
 	// exist at all.
-	const freeOnlyPulls = Math.floor(input.freeCarats / PULL_COST_CARATS)
+	const freeOnlyPulls = Math.floor(input.freeCarats / pullCost)
 	const maxPullBreakdown: MaxPullBreakdown = {
 		freePulls,
 		// Clamped for display only. The ticket balance goes negative when an
@@ -284,20 +292,20 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	if (discountedPaidPulls && remaining > 0) {
 		const capacity = Math.min(
 			discountDays,
-			Math.floor(paidCarats / DISCOUNTED_PULL_COST_CARATS)
+			Math.floor(paidCarats / dailyPullCost)
 		)
 		const use = Math.min(remaining, capacity)
-		paidCarats -= use * DISCOUNTED_PULL_COST_CARATS
+		paidCarats -= use * dailyPullCost
 		remaining -= use
 	}
 
 	// 4. Full-price pulls: pay from free carats first, then paid (if enabled).
-	//    Remainders combine because a 150 pull can be paid from any carats.
+	//    Remainders combine because a full-price pull can be paid from any carats.
 	// What is left is paid with carats, or planned to be: the only pulls that can
 	// make a real ten-pull. See PullStrategyResult.tenPulls.
 	const tenPulls = Math.floor(remaining / 10)
 	if (remaining > 0) {
-		let cost = remaining * PULL_COST_CARATS
+		let cost = remaining * pullCost
 		const fromFree = Math.min(freeCarats, cost)
 		freeCarats -= fromFree
 		cost -= fromFree

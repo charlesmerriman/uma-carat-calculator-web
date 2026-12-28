@@ -465,6 +465,47 @@ describe('buildCaratForecast with the real engine', () => {
   })
 })
 
+describe('pull costs an editor changed', () => {
+  it('reach the rows as well as the chart', () => {
+    const constants = { ...DEFAULT_CONSTANTS, pull_cost_carats: 170, discounted_pull_cost_carats: 60 }
+    const base = realEngineParams()
+    const params = {
+      ...base,
+      constants,
+      userStatsData: {
+        ...base.userStatsData, current_paid_carat: 1020, daily_carat: false, training_pass: false, full_price_paid_pulls: true,
+      } as UserStats,
+    }
+    const banners = [umaBanner(1, 0, 9, 20), umaBanner(2, 10, 19, 0)]
+    const project = (stats: Partial<UserStats> = {}) =>
+      renderHook(() => useBannerResources({
+        ...params, userPlannedBannerData: banners, userStatsData: { ...params.userStatsData, ...stats },
+      })).result.current
+    const rows = project()
+    const forecast = buildCaratForecast({
+      projection: createIncomeProjection(params),
+      walkOrder: projectionWalkOrder(banners),
+      resources: rows,
+      currentFreeCarats: 5000,
+      currentPaidCarats: 1020,
+    })!
+    const series = buildPullSeries(forecast, buildPullBars(forecast.markers, rows, banners), banners, {
+      pullCost: constants.pull_cost_carats, fullPricePaidPulls: true, spendTickets: true,
+    })
+
+    expect(rows[0].freeCaratsSpent).toBe(20 * 170)
+    // With no tickets on hand, the uma line at a dot is the row's number and the
+    // support line is the chart's own count of the same carats. (1,020 paid carats
+    // are six whole pulls: a row pools the two remainders, the chart doesn't.)
+    const dots = series.filter((point) => point.bar)
+    expect(dots).toHaveLength(2)
+    for (const dot of dots) expect(dot.uma).toBe(dot.support)
+
+    // The daily pull: the first banner's ten days take ten, at 60 paid carats each.
+    expect(rows[1].paidCarats - project({ discounted_paid_pulls: true })[1].paidCarats).toBe(10 * 60)
+  })
+})
+
 // ── The pulls view and the skip dots ─────────────────────────────────────────
 
 describe('buildPullBars', () => {
