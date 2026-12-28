@@ -16,7 +16,6 @@
  */
 
 import { Link } from "react-router-dom"
-import { useSkillsPreview } from "../../hooks/useSkillsPreview"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
@@ -738,7 +737,6 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 	// they get one section in the side column instead of a copy inside every
 	// position's tab, where they read as its own picks.
 	const generalSkills = skillsForPosition(guide.skill_recommendations, "everyone")
-	const skillsPreview = useSkillsPreview()
 	// One deck budget for the whole page (every style, the All tab), per
 	// device. Read once at mount: the page renders only behind the /app gate.
 	const [budget, setBudget] = useState<string | null>(recalledDeckBudget)
@@ -790,14 +788,8 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 					</span>
 				</summary>
 				<p className="mt-1 text-xs text-gray-400">
-					Recommended for every position.
-					{/* The Skills page is shelved to guide editors (useSkillsPreview). */}
-					{skillsPreview && (
-						<>
-							{" "}Look any skill up on the{" "}
-							<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
-						</>
-					)}
+					Recommended for every position. Look any skill up on the{" "}
+					<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
 				</p>
 				<SkillCategories rows={generalSkills} />
 			</details>

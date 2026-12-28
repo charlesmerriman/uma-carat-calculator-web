@@ -1491,8 +1491,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 `/app/pvp`: one Champions Meeting or League of Heroes event at a time, with its guide
 (`GET /pvp-guides/<kind>/<id>`, `backend/docs/api-reference.md`, "PvP guides").
 
-- **On this page early access holds back a site guide set to Supporters, and the skills preview
-  inside a guide** (the skills preview has its own bullet below; the team and the owner,
+- **On this page early access holds back a site guide set to Supporters, and a guide's JP-only
+  skills** (those have their own bullet below, "The skill card is the same for every reader"; the team and the owner,
   2026-12-03, `notes/guide-visibility-plan-2.md`; round 1 was `notes/guide-visibility-plan.md`).
   `usePvpAccess()` (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still
   loading, so a supporter never sees the card flash; `PvpGuidePage` draws only a "checking" line)
@@ -1818,15 +1818,12 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   its note names at the bottom (`MentionedSkills`, under a rule, crediting UmaTL whenever their
   text is theirs). A skill's other versions are rows led by a colour pill (`KindPill`), so the
   two lists read apart.
-- **EARLY ACCESS ONLY, on a guide (owner, 2026-11-18): the skills work below.**
-  `useSkillsPreview()` (`hooks/useSkillsPreview.ts`) and the API's
-  `pvp_guide_editing.sees_skills_preview` decide it: a guide's JP-only skills, and the skill
-  card's readable text, sources, type, cost, "JP only" tag, UmaTL credit and link to the skill's
-  page, show to supporters, staff and granted accounts. Everyone else sees guides as before the
-  work. The Skills page and the rest of the Encyclopedia are public and read neither function;
-  `SkillDetail` takes `full` from the Encyclopedia's own skill rows, which draw the same card.
-  Opening the guides is both functions returning true. History: workspace-root
-  `notes/skills-plan-4.md`, `notes/encyclopedia-open-plan.md`.
+- **The skill card is the same for every reader, on a guide too (owner, 2026-12-28).** Its readable
+  text, sources, type, cost, UmaTL credit and link to the skill's page were early access only on a
+  guide until then. `SkillDetail` asks nothing about the reader, and the API sends every skill's
+  facts to everyone. **What stays early access is a guide's JP-only skills**: the API alone decides
+  (`pvp_guide_editing.sees_jp_only_skills`) and leaves them out of the answer for everyone else, the
+  site guide's and a player's guide's alike, so the page has nothing to hide.
 - **The Skills page is `/app/skills`** (`components/skills/SkillsPage.tsx`, 2026-10-23):
   every `GET /skills` row, searched by any name a skill answers to (`filterSkills`,
   `utils/skillSearch.ts`) and filtered by colour, type, when it fires, what it does and where it
@@ -3438,9 +3435,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
 What hovering a skill shows, on a guide's chips, mentions and deck cells and on every
 Encyclopedia skill row: a header in the skill's own colour (icon, name, kind and
 type, with the SP cost large in the corner), the description, a guide's note, When and Does as a small table, timing as chips, where it
-comes from, its other versions, and a footer. **On a guide** the type, cost, total, When and Does,
-sources and page link are early access only (`useSkillsPreview`; owner, 2026-11-18); an Encyclopedia
-row passes `full` and shows everyone the whole card.
+comes from, its other versions, and a footer. Every reader gets the whole card,
+on a guide too (owner, 2026-12-28).
 
 - **Under the cost sits the total** (`total_cost`, added up by the API's `total_costs`): the
   skill plus every weaker version under it, so a gold counts its white, or its ○ and ◎. It
@@ -3451,7 +3447,7 @@ row passes `full` and shows everyone the whole card.
 - **The popup is `components/pvp/hoverPopup.tsx`** (`useHoverPopup`), lifted out of
   `PvpTiles.tsx` so both places draw one card. `interactive` lets the pointer travel into the
   popup (Floating UI's `safePolygon`) and click its link; it is on only when the card holds that
-  link, "Open Encyclopedia" (a skill mention's: early access and a `game_id`). The popup is
+  link, "Open Encyclopedia" (a skill mention's: a `game_id`). The popup is
   `aria-hidden` (its words are in the caller's `sr-only` copy), so that link is `tabIndex={-1}`
   there (`InsidePopupContext`). **A click or tap on an Encyclopedia skill row pins the card open
   instead of following the link** (`pin`, since 2026-11-18); a new-tab click and Enter still go to
@@ -4063,7 +4059,7 @@ Preview, on the Selectors card and its picture, on an opened Library post and on
   full list (`GET /skills`), fetched only when a note names one.
 - **A skill in a note opens the whole card** (`SkillMention`'s `fullCard`, the Encyclopedia's
   `SkillPageCard`), for everyone. Never the short one built from the catalogue. A guide's own
-  chips follow the guide's rule instead (`useSkillsPreview`).
+  chips draw the same card from the guide itself, which carries every fact on it.
 - **The list of names takes its own space (`inFlow`) in a card that clips**, the phone's banner card
   and a campaign's card. Floating there, it is cut off, and showing it slides the card's insides up.
 - **A name nobody knows is plain text**: a skill's bare name, an uma's as typed, brackets and all.

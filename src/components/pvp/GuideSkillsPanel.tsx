@@ -38,7 +38,6 @@ import { scrollToCourseMap, setCourseFocus } from "../../services/courseMapStore
 import { verdictLines } from "../../utils/courseLayers"
 import { nameLang } from "../../utils/skillList"
 import { skillHref } from "../../utils/skillSearch"
-import { useSkillsPreview } from "../../hooks/useSkillsPreview"
 import { OpenPageLink } from "../EncyclopediaLinks"
 
 /** One team spot a skill can be searched for: "Spot 1 · Daiwa Scarlet". */
@@ -248,9 +247,8 @@ function SkillRow({ pick, sources, open, onToggle, spots, onSearch, verdict }: {
 }) {
 	const { skill } = pick
 	// The skill's Encyclopedia page, the same rule as the guide's skill card
-	// (SkillDetail): early access, and only a skill that has a game id.
-	const preview = useSkillsPreview()
-	const page = preview && skill.game_id != null ? skillHref(skill.game_id) : null
+	// (SkillDetail): any skill that has a game id.
+	const page = skill.game_id != null ? skillHref(skill.game_id) : null
 	return (
 		<li className={`rounded-lg border bg-gray-900/50 ${rarityClass(skill.rarity)}`}>
 			<button

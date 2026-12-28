@@ -21,7 +21,6 @@ import { GOLD_SKILL_RARITY, type UmaAptitude } from "../../utils/pvpGuide"
 import { JpOnlyTag, SkillDetail } from "./SkillDetail"
 import { SkillPageCard } from "../encyclopedia/SkillHover"
 import { InsideHoverContext, useHoverPopup } from "./hoverPopup"
-import { useSkillsPreview } from "../../hooks/useSkillsPreview"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -194,19 +193,18 @@ function MentionedSkills({ text, skip }: { text: string; skip?: number }) {
  *
  * `fullCard`: the popup is the Encyclopedia's whole card, fetched when it
  * opens, for everyone (a player's note, where the catalogue knows only the
- * name and the description). On a guide the card stays the guide's own, whose
- * details are early access (useSkillsPreview).
+ * name and the description). On a guide the card draws straight from the guide,
+ * whose skills already carry everything on it.
  */
 export function SkillMention({ name, scenarioLink = false, fullCard = false }: { name: string; scenarioLink?: boolean; fullCard?: boolean }) {
 	const skill = useSkillMentions()[name.toLowerCase()]
 	const insideHover = useContext(InsideHoverContext)
 	const detailId = useId()
-	// For early access the card ends in a link to the skill's page, so it has
-	// to be reachable with the pointer (hoverPopup.tsx, `interactive`).
-	const preview = useSkillsPreview()
+	// The card ends in a link to the skill's page, so it has to be reachable
+	// with the pointer (hoverPopup.tsx, `interactive`).
 	const { referenceProps, popup } = useHoverPopup("bottom-start", {
 		onOpenChange: (open) => skill && lightOnCourseMap(skill, open),
-		interactive: (fullCard || preview) && skill?.game_id != null,
+		interactive: skill?.game_id != null,
 		onPress: () => skill && pinOnCourseMap(skill),
 	})
 	const canPin = useCourseMapOnPage()
@@ -240,7 +238,7 @@ export function SkillMention({ name, scenarioLink = false, fullCard = false }: {
 		>
 			{face}
 			<span id={detailId} role="tooltip" className="sr-only">
-				<SkillDetail skill={skill} full={fullCard} />
+				<SkillDetail skill={skill} />
 			</span>
 			{popup(
 				<>
@@ -1074,7 +1072,6 @@ function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">):
  * tile), where two popups would fight.
  */
 export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSkillRef; sub?: string; size?: "regular" | "small" }) {
-	const preview = useSkillsPreview()
 	const ownInk = hasOwnInk(skill)
 	const small = size === "small"
 	const pinMark = usePinMark(skill.id)
@@ -1106,7 +1103,7 @@ export function SkillFace({ skill, sub = "", size = "regular" }: { skill: PvpSki
 				</span>
 				{sub && <span className={`w-full truncate text-[11px] ${ownInk ? "opacity-80" : "text-gray-400"}`}>{sub}</span>}
 			</span>
-			{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
+			{skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
 		</div>
 	)
 }
@@ -1135,10 +1132,9 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			// Every reader's card takes the mouse, not just early access's (which
-			// holds "Open Encyclopedia"): a tall card is capped under the stuck
-			// course map and scrolls, and a card the mouse passes through can't be
-			// scrolled (owner, 2026-12-16).
+			// The card takes the mouse: it holds "Open Encyclopedia", and a tall
+			// one is capped under the stuck course map and scrolls, which a card
+			// the mouse passes through can't be (owner, 2026-12-16).
 			interactive
 		>
 			<SkillFace skill={skill} sub={sub} size={size} />
@@ -1148,7 +1144,6 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 
 /** A recommended skill: icon, name, whose unique it is, the full detail on hover. */
 export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string }) {
-	const preview = useSkillsPreview()
 	const detail = (
 		<>
 			<SkillDetail skill={skill} note={note ? <InlineNote text={note} /> : undefined} />
@@ -1166,10 +1161,9 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 			detailClassName="w-80"
 			onOpenChange={(open) => lightOnCourseMap(skill, open)}
 			onPress={canPin ? () => pinOnCourseMap(skill) : undefined}
-			// Every reader's card takes the mouse, not just early access's (which
-			// holds "Open Encyclopedia"): a tall card is capped under the stuck
-			// course map and scrolls, and a card the mouse passes through can't be
-			// scrolled (owner, 2026-12-16).
+			// The card takes the mouse: it holds "Open Encyclopedia", and a tall
+			// one is capped under the stuck course map and scrolls, which a card
+			// the mouse passes through can't be (owner, 2026-12-16).
 			interactive
 		>
 			{/* rounded-lg, not a capsule: the square icon's corners stuck out
@@ -1188,7 +1182,7 @@ export function SkillChip({ skill, note }: { skill: PvpSkillRef; note: string })
 				{/* No ◎ badge for "has a gold version": the game prints ○/◎ in the
 				    name itself, so a badge in the same glyph read as a version that
 				    doesn't exist. The hover detail lists the other versions. */}
-				{preview && skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
+				{skill.availability === "jp" && <JpOnlyTag className="shrink-0 text-[10px]" />}
 				{note && <InlineNote text={note} className={`hidden truncate text-xs sm:inline ${ownInk ? "opacity-80" : "text-gray-400"}`} />}
 			</div>
 		</WithDetail>
