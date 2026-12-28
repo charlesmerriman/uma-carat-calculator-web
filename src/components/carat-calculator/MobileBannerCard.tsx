@@ -41,6 +41,12 @@ interface MobileBannerCardProps {
 	 * and never go through the slot.
 	 */
 	imagesHref?: string | null
+	/**
+	 * The strip holds two or three pictures the player chooses between (a step-up
+	 * with a step 5 pick per climb). Beside them the banner's name read "4th ...",
+	 * so on a narrow card it takes a line of its own under them.
+	 */
+	nameBelow?: boolean
 	bannerSelect: ReactNode
 	dates: ReactNode
 	/**
@@ -191,6 +197,7 @@ export const MobileBannerCard = ({
 	images,
 	imagesSlot,
 	imagesHref,
+	nameBelow = false,
 	bannerSelect,
 	dates,
 	maxCount,
@@ -225,33 +232,38 @@ export const MobileBannerCard = ({
 					<BannerTypeIcon type={bannerType} scout={scout} unpicked={unpicked} className="h-5 w-5 opacity-90" />
 				</div>
 
-				{/* Tight gutters: every pixel here comes off the banner name, which is
-				    the row's primary identifier and the first thing to ellipsis. */}
-				<div className="relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2">
-					<Thumbnails
-						href={imagesHref}
-						slot={imagesSlot}
-						images={images}
-						framed={bannerType === "Uma"}
-					/>
+				{/* What is right of the kind. `nameBelow` wraps it on a narrow card: the
+				    pictures and the two buttons, then the select from the pictures' left
+				    edge to the buttons' right one. From @xl it all fits on one line. */}
+				<div className={`flex min-w-0 flex-1 ${nameBelow ? "@max-xl:flex-wrap" : ""}`}>
+					{/* Tight gutters: every pixel here comes off the banner name, which is
+					    the row's primary identifier and the first thing to ellipsis. */}
+					<div className={`relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2 ${nameBelow ? "@max-xl:mr-auto" : ""}`}>
+						<Thumbnails
+							href={imagesHref}
+							slot={imagesSlot}
+							images={images}
+							framed={bannerType === "Uma"}
+						/>
+					</div>
+
+					<div className={`flex min-w-0 flex-1 items-center py-2 pr-1 ${nameBelow ? "@max-xl:order-last @max-xl:basis-full @max-xl:pt-0 @max-xl:pl-1" : ""}`}>
+						{bannerSelect}
+					</div>
+
+					{noteButton}
+
+					<button
+						onClick={onRemove}
+						aria-label={removeLabel}
+						title={removeLabel}
+						className="my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-danger)/40 bg-black/10 text-(--tile-danger) transition hover:bg-black/25"
+					>
+						{/* The trashcan on staged cards too: the X they used to show
+						    read as "close" rather than "delete". */}
+						<Trash2 className="h-5 w-5" />
+					</button>
 				</div>
-
-				<div className="flex min-w-0 flex-1 items-center py-2 pr-1">
-					{bannerSelect}
-				</div>
-
-				{noteButton}
-
-				<button
-					onClick={onRemove}
-					aria-label={removeLabel}
-					title={removeLabel}
-					className="my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-danger)/40 bg-black/10 text-(--tile-danger) transition hover:bg-black/25"
-				>
-					{/* The trashcan on staged cards too: the X they used to show
-					    read as "close" rather than "delete". */}
-					<Trash2 className="h-5 w-5" />
-				</button>
 			</div>
 
 			<div className={staged ? "bg-black/15" : "bg-gray-900/35"}>

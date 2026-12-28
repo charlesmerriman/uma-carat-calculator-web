@@ -97,6 +97,16 @@ describe('a step-up row', () => {
     expect(strip()).toEqual(tenSteps(1))
   })
 
+  it('gives the name its own line on the phone card, only beside several pictures', () => {
+    // The card's header: the strip, the select and the two buttons share this box.
+    const header = () => screen.getAllByRole('button', { name: 'Delete banner' })[0].parentElement!
+    renderRow(TWO)
+    expect(header()).toHaveClass('@max-xl:flex-wrap')
+    cleanup()
+    renderRow(ONE)
+    expect(header()).not.toHaveClass('@max-xl:flex-wrap')
+  })
+
   it('saves the chosen picture on the row, and follows it', () => {
     const save = renderRow(TWO)
     fireEvent.click(choices('Odds for Satono Diamond')[0])

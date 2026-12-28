@@ -1223,6 +1223,7 @@ export const BannerRow = ({
 			images={images}
 			imagesSlot={isStepUp ? imagesCell : undefined}
 			imagesHref={imagesHref}
+			nameBelow={choosesStepUpCard}
 			bannerSelect={mobileBannerSelect}
 			dates={dateDisplay}
 			maxCount={maxCountCell}
