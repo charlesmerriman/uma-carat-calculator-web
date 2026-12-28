@@ -234,14 +234,16 @@ describe('AccountPage supporter block', () => {
 					{ provider: 'google', linked_at: '2026-07-02' },
 					{ provider: 'patreon', linked_at: '2026-09-08' },
 				],
-				supporter: { is_supporter: true, tier: 'Junior Class', benefits: ['ad_free', 'unknown_key'] },
+				supporter: { is_supporter: true, tier: 'Junior Class', benefits: ['ad_free', 'longer_comments', 'more_plans', 'more_saved_posts', 'unknown_key'] },
 			}),
 		)
 
 		renderPage()
 
 		expect(screen.getAllByText('Junior Class').length).toBeGreaterThan(0)
-		expect(screen.getByText('Ad-free browsing')).toBeInTheDocument()
+		for (const label of ['Ad-free browsing', 'Longer comments', 'More plans', 'More saved posts']) {
+			expect(screen.getByText(label)).toBeInTheDocument()
+		}
 		// A key with no label is not shown raw.
 		expect(screen.queryByText(/unknown_key/)).toBeNull()
 	})

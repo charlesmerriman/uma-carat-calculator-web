@@ -24,7 +24,8 @@ import {
 import type { PvpTeamMember, PvpTeamPayload } from "../types/pvpTeam"
 
 let loggedIn = false
-vi.mock("../services/AuthContext", () => ({ useAccount: () => ({ isLoggedIn: loggedIn }) }))
+const refreshAccount = vi.fn()
+vi.mock("../services/AuthContext", () => ({ useAccount: () => ({ isLoggedIn: loggedIn, refresh: refreshAccount }) }))
 vi.mock("../services/CalculatorContext", () => ({
 	useCalculatorData: () => ({ championsMeetingData: [{ id: 10 }], leagueOfHeroesData: [{ id: 3 }] }),
 }))
@@ -139,13 +140,47 @@ describe("PvpTeamsProvider", () => {
 		act(() => {
 			key = seen[0].createTeam(CM10)
 		})
-		expect(mockedCreate).toHaveBeenCalledWith(CM10, { name: "", notes: [], members: [] })
+		expect(mockedCreate).toHaveBeenCalledWith(CM10, { name: "", notes: [], members: [] }, undefined)
 		act(() => seen[0].editTeam(key!, { members: MEMBERS }))
 		await act(async () => resolveCreate(json(payload(5))))
 
-		await waitFor(() => expect(mockedReplace).toHaveBeenCalledWith(5, MEMBERS, []), { timeout: 4000 })
+		await waitFor(() => expect(mockedReplace).toHaveBeenCalledWith(5, MEMBERS, [], undefined), { timeout: 4000 })
 		expect(seen[0].teams[0].id).toBe(5)
 		expect(localStorage.length).toBe(0)
+	})
+
+	it("hands back the newest word on a team's long notes, with a save and with a duplicate", async () => {
+		loggedIn = true
+		const long = [{ text: "x".repeat(1600), color: "yellow" as const }]
+		mockedList.mockResolvedValue(json([payload(5, { notes: long, note_pass: "first" })]))
+		mockedReplace.mockResolvedValue(json(payload(5, { note_pass: "second" })))
+		mockedCreate.mockResolvedValue(json(payload(6, { notes: long, note_pass: "copy" }), 201))
+		const { seen } = renderProvider()
+		act(() => seen[0].ensureLoaded())
+		await waitFor(() => expect(seen[0].status).toBe("ready"))
+
+		act(() => seen[0].editTeam("team-5", { notes: [] }))
+		await waitFor(() => expect(mockedReplace).toHaveBeenCalledWith(5, [], [], "first"), { timeout: 4000 })
+		// Undo, after the erased note was saved away.
+		act(() => seen[0].editTeam("team-5", { notes: long }))
+		await waitFor(() => expect(mockedReplace).toHaveBeenLastCalledWith(5, [], long, "second"), { timeout: 4000 })
+
+		const { notes, members, notePass } = seen[0].teams[0]
+		act(() => void seen[0].createTeam(CM10, { notes, members }, notePass))
+		expect(mockedCreate).toHaveBeenCalledWith(CM10, { name: "", notes: long, members: [] }, "second")
+		await waitFor(() => expect(seen[0].teams.map((team) => team.notePass)).toEqual(["second", "copy"]))
+	}, 10_000)
+
+	it("says why a save was refused, and reads the account's limits again", async () => {
+		loggedIn = true
+		mockedList.mockResolvedValue(json([payload(5)]))
+		mockedReplace.mockResolvedValue(json({ error: "Keep notes to 1,000 characters." }, 400))
+		const { seen } = renderProvider()
+		act(() => seen[0].ensureLoaded())
+		await waitFor(() => expect(seen[0].status).toBe("ready"))
+		act(() => seen[0].editTeam("team-5", { notes: [{ text: "x".repeat(1100), color: "yellow" }] }))
+		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Keep notes to 1,000 characters."), { timeout: 4000 })
+		expect(refreshAccount).toHaveBeenCalledTimes(1)
 	})
 
 	it("puts back a refused create and says why", async () => {

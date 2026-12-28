@@ -170,7 +170,7 @@ interface BasePlannedBanner {
 	 * The owner's free-text reminder about this row. Nothing in the projection
 	 * reads it. Optional because "no note" is the normal state: the server sends
 	 * "" and a locally created row simply has none, so read it as `note ?? ""`.
-	 * How long it may be: hooks/useNoteLimit.
+	 * How long it may be: hooks/useLimit.
 	 */
 	note?: string
 	/**

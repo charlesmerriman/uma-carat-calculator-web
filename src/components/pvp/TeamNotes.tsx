@@ -5,23 +5,27 @@
  * PvpTeamsProvider, like every team edit).
  *
  *   Add note   a new yellow note, already open for writing. Off at ten.
- *   Pen        opens a note: a growing textarea, a colour row, and from 900
- *              characters a counter (the cap is 1000). Clicking away, Done or
- *              Escape closes it; a note closed blank is removed.
+ *   Pen        opens a note: a growing textarea, a colour row, and near the
+ *              limit a counter. Clicking away, Done or Escape closes it; a
+ *              note closed blank is removed.
  *   Eraser     rubs a note out at once; the toast's Undo puts it back in its
  *              place. One click, as the button suggests, no "are you sure".
  *
  * A closed note is plain text with its line breaks kept, and `==words==`
  * shown red (splitHighlights), the same marking the guide uses.
  *
- * Limits mirror the server's (views/pvp_team.py NoteSerializer) and the guest
- * store's: ten notes, 1000 characters, four colours.
+ * Limits mirror the server's (pvp_teams.py, benefits.LIMITS) and the guest
+ * store's: ten notes, four colours, 1,000 characters or 2,000 for a supporter.
+ * A note already longer than that (a pledge that ended) can be kept or
+ * shortened. How the server knows an erased one that Undo brings back:
+ * `notePass` in types/pvpTeam.ts.
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Check, Eraser, Pencil, StickyNote } from "lucide-react"
-import { PVP_NOTE_CAP, PVP_NOTE_MAX_LENGTH } from "../../services/guestPvpTeamStore"
+import { useLimit } from "../../hooks/useLimit"
+import { PVP_NOTE_CAP } from "../../services/guestPvpTeamStore"
 import { splitHighlights } from "../../utils/remarkHighlight"
 import type { PvpNote, PvpNoteColor } from "../../types/pvpTeam"
 
@@ -34,8 +38,8 @@ const PAPER: Record<PvpNoteColor, string> = {
 	blue: "bg-note-blue border-note-blue-edge",
 	green: "bg-note-green border-note-green-edge",
 }
-/** The counter shows from here up to the cap. */
-const COUNTER_FROM = 900
+/** The counter stays hidden until the note is this close to the limit. */
+const COUNTER_MARGIN = 100
 
 export function TeamNotes({ notes, onChange, disabledReason = null }: {
 	notes: PvpNote[]
@@ -126,6 +130,7 @@ function NoteCard({ note, open, onOpen, onClose, onChange, onErase }: {
 }) {
 	const cardRef = useRef<HTMLLIElement>(null)
 	const textRef = useRef<HTMLTextAreaElement>(null)
+	const { limit } = useLimit("pvp_note_length")
 
 	// Grow the textarea with its text, so a long note never scrolls inside
 	// a scrolling window.
@@ -158,7 +163,7 @@ function NoteCard({ note, open, onOpen, onClose, onChange, onErase }: {
 						autoFocus
 						aria-label="Note"
 						value={note.text}
-						maxLength={PVP_NOTE_MAX_LENGTH}
+						maxLength={Math.max(limit, note.text.length)}
 						rows={2}
 						onChange={(change) => onChange({ text: change.target.value })}
 						placeholder="Write a note. ==Like this== shows in red."
@@ -180,9 +185,9 @@ function NoteCard({ note, open, onOpen, onClose, onChange, onErase }: {
 								/>
 							))}
 						</div>
-						{note.text.length >= COUNTER_FROM && (
+						{note.text.length >= limit - COUNTER_MARGIN && (
 							<span className="ml-1 text-[11px] text-gray-300" aria-live="polite">
-								{note.text.length} / {PVP_NOTE_MAX_LENGTH}
+								{note.text.length} / {limit}
 							</span>
 						)}
 						<button

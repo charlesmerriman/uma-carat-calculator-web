@@ -20,11 +20,11 @@ import { Loader2, Search, X } from "lucide-react"
 import { FramedUma } from "../FramedUma"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
 import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { useLimit } from "../../hooks/useLimit"
 import { aptitudeLetter } from "../../utils/courseAptitude"
 import {
 	APTITUDE_GROUPS,
 	LABEL_MAX_LENGTH,
-	NOTE_MAX_LENGTH,
 	STAT_KEYS,
 	STAT_LABELS,
 	STAT_MAX,
@@ -66,6 +66,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 	onCancel: () => void
 }) {
 	const [draft, setDraft] = useState(initial)
+	const { limit: noteLimit } = useLimit("pvp_note_length")
 	const [picking, setPicking] = useState(false)
 	const [query, setQuery] = useState("")
 	// Problems show once Save has been tried, not while the form is first filled.
@@ -135,7 +136,8 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 								className={`${INPUT} min-h-16 resize-y`}
 								rows={3}
 								value={draft.note}
-								maxLength={NOTE_MAX_LENGTH}
+								// A note already over the limit (a pledge that ended) can be kept or shortened.
+								maxLength={Math.max(noteLimit, initial.note?.length ?? 0)}
 								onChange={(change) => setDraft({ ...draft, note: change.target.value })}
 							/>
 						</label>

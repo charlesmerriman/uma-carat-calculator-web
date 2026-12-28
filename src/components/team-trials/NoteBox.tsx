@@ -25,12 +25,13 @@
  */
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useLimit } from "../../hooks/useLimit"
 import { NOTE_MAX_LENGTH } from "../../utils/trainedUmas"
 
 /** How long a `wait` box lets the typing pause before it saves on its own. */
 const WAIT_MS = 800
 
-export function NoteBox({ value, onSave, wait = false, rows = 2, label, labelledBy }: {
+export function NoteBox({ value, onSave, wait = false, rows = 2, limit = NOTE_MAX_LENGTH, label, labelledBy }: {
 	/** The stored note ("" for none). */
 	value: string
 	onSave: (note: string) => void
@@ -38,6 +39,8 @@ export function NoteBox({ value, onSave, wait = false, rows = 2, label, labelled
 	wait?: boolean
 	/** Its height before anything is typed, where a browser can't fit the box to its text. */
 	rows?: number
+	/** How long the note may be. One stored longer (a pledge that ended) can be kept or shortened. */
+	limit?: number
 	/** The box's name for a screen reader, when no heading names it (`labelledBy`). */
 	label?: string
 	labelledBy?: string
@@ -76,7 +79,7 @@ export function NoteBox({ value, onSave, wait = false, rows = 2, label, labelled
 			className="g-input g-notebox"
 			aria-label={label}
 			aria-labelledby={labelledBy}
-			maxLength={NOTE_MAX_LENGTH}
+			maxLength={Math.max(limit, value.length)}
 			rows={rows}
 			value={text}
 			onFocus={() => setFocused(true)}
@@ -109,7 +112,7 @@ export function NoteRow({ children }: { children?: ReactNode }) {
 }
 
 /** The column's note: a "Note" heading in the column's section style, over the box it names. */
-export function LaneNote(props: { value: string; onSave: (note: string) => void; wait?: boolean }) {
+export function LaneNote(props: { value: string; onSave: (note: string) => void; wait?: boolean; limit?: number }) {
 	const id = useId()
 	return (
 		<>
@@ -119,4 +122,10 @@ export function LaneNote(props: { value: string; onSave: (note: string) => void;
 			<NoteBox {...props} labelledBy={id} />
 		</>
 	)
+}
+
+/** A veteran's note, the same one her Collection card shows, and as long as it may be there. */
+export function VeteranLaneNote(props: { value: string; onSave: (note: string) => void }) {
+	const { limit } = useLimit("pvp_note_length")
+	return <LaneNote {...props} wait limit={limit} />
 }
