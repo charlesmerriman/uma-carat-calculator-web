@@ -20,6 +20,8 @@
 import { useEffect } from 'react'
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { CalculatorProvider } from '../services/CalculatorProvider'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import { useCalculatorData } from '../services/CalculatorContext'
@@ -143,13 +145,15 @@ const ctx = (): CalculatorContextType => {
 	return latest.current
 }
 
-const renderLoaded = async (): Promise<void> => {
+const renderLoaded = async (refresh = vi.fn()): Promise<void> => {
 	render(
-		<TestQueryProvider>
-			<CalculatorProvider>
-				<Probe />
-			</CalculatorProvider>
-		</TestQueryProvider>
+		<AuthContext.Provider value={{ isLoggedIn: true, status: 'ready', account: null, refresh } as unknown as AuthContextType}>
+			<TestQueryProvider>
+				<CalculatorProvider>
+					<Probe />
+				</CalculatorProvider>
+			</TestQueryProvider>
+		</AuthContext.Provider>
 	)
 	await waitFor(() => expect(latest.current?.isLoading).toBe(false))
 }
@@ -227,6 +231,29 @@ describe('CalculatorProvider plans', () => {
 		expect(ctx().userPlannedBannerData).toEqual(ROWS_B)
 		expect(ctx().plans.find((plan) => plan.id === PLAN_B.id)?.is_active).toBe(true)
 		expect(ctx().plans.find((plan) => plan.id === PLAN_A.id)?.is_active).toBe(false)
+	})
+
+	it('says a note was refused, asks for the new limit, and stays on the plan once', async () => {
+		const refresh = vi.fn()
+		mockedPatch.mockResolvedValue(json({ message: 'ok', refused_notes: { count: 1, limit: 1000 } }))
+		await renderLoaded(refresh)
+		await editOpenPlan(999)
+
+		let worked = true
+		await act(async () => {
+			worked = await ctx().switchPlan(PLAN_B.id)
+		})
+		// The text is only on this screen, so the first try stays.
+		expect(worked).toBe(false)
+		expect(ctx().activePlanId).toBe(PLAN_A.id)
+		expect(toast.error).toHaveBeenCalledWith('Saved, except a note over 1,000 characters.')
+		expect(refresh).toHaveBeenCalledTimes(1)
+
+		// Everything else is saved, so a second try goes.
+		await act(async () => {
+			worked = await ctx().switchPlan(PLAN_B.id)
+		})
+		expect(worked).toBe(true)
 	})
 
 	it('does not arm a save for rows that just arrived from the server', async () => {

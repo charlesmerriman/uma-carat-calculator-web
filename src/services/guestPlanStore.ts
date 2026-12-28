@@ -55,6 +55,8 @@ import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
 import { knownPaidBanners } from "../utils/paidBanner"
 
 const STORAGE_KEY = "guestPlan.v1"
+/** SharedPlanCopy.note_pass of the plan the device's rows were copied from. */
+const NOTE_PASS_KEY = "guestPlanNotePass"
 
 export interface GuestPlan {
 	version: 1
@@ -260,6 +262,8 @@ export function writeGuestPlan(
 	campaignNotes: UserCampaignNote[] = []
 ): boolean {
 	try {
+		// It vouches for the rows' notes, so it goes when they do.
+		if (banners.length === 0) localStorage.removeItem(NOTE_PASS_KEY)
 		const dirtyStats = statsAreDirty(stats) ? stats : null
 		if (
 			!dirtyStats &&
@@ -287,9 +291,28 @@ export function writeGuestPlan(
 	}
 }
 
+/** Keep a copied plan's note pass, or drop the last copy's (undefined). */
+export function writeGuestNotePass(pass: string | undefined): void {
+	try {
+		if (pass) localStorage.setItem(NOTE_PASS_KEY, pass)
+		else localStorage.removeItem(NOTE_PASS_KEY)
+	} catch {
+		// The plan itself can't be stored here either, and that is reported.
+	}
+}
+
+export function readGuestNotePass(): string | null {
+	try {
+		return localStorage.getItem(NOTE_PASS_KEY)
+	} catch {
+		return null
+	}
+}
+
 export function clearGuestPlan(): void {
 	try {
 		localStorage.removeItem(STORAGE_KEY)
+		localStorage.removeItem(NOTE_PASS_KEY)
 	} catch {
 		// Nothing to clear in a browser that would not store it.
 	}

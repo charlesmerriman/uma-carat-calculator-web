@@ -162,6 +162,12 @@ export interface Account {
 	 */
 	oshi_variants: boolean
 	/**
+	 * The limits a pledge raises, resolved by the server (backend
+	 * benefits.LIMITS). `note_length`: the characters a note in the planner
+	 * holds. Read it through useNoteLimit. Absent from an older API.
+	 */
+	limits?: { note_length: number }
+	/**
 	 * Whether the ad script should show this account no ads: supporters on
 	 * any paid tier, creators and staff (backend benefits.ad_free_for). The provider
 	 * turns it into the body class Raptive's layout honours
