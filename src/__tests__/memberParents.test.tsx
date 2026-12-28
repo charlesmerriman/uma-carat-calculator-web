@@ -298,7 +298,11 @@ describe("an uma's parents on My team", () => {
 		sparksRoute = false
 		show([], { veterans })
 		open()
-		expect(window().getAllByText("Loading")).not.toHaveLength(0)
+		// Said once: by the panel, or by the list with it folded.
+		expect(window().getByText("Loading")).toBeInTheDocument()
+		fireEvent.click(window().getByRole("button", { name: "Filters, 1 on" }))
+		expect(window().getByText("Loading")).toBeInTheDocument()
+		fireEvent.click(window().getByRole("button", { name: "Filters, 1 on" }))
 		expect(window().queryByRole("button", { name: /Gold Ship/ })).toBeNull()
 		expect(await window().findByText("Didn't load")).toBeInTheDocument()
 		expect(window().queryByRole("list", { name: "Sparks" })).toBeNull()

@@ -313,7 +313,8 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 								)
 							})}
 				</ul>
-				{rows === 0 && (
+				{/* Waiting with the panel open, its spark rows say so already. */}
+				{rows === 0 && !(filtering && filters.waiting && filters.open) && (
 					<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : tab === "mine" && filters.waiting ? "Loading" : "No match"}</p>
 				)}
 			</div>
