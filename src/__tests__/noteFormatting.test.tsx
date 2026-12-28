@@ -11,6 +11,7 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { BannerNoteButton, BannerNoteEditor, NOTE_MAX_LENGTH } from "../components/carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../components/notes/PlayerNote"
+import { resetSkillListForTests } from "../services/skillsFetchCalls"
 import type { PvpCatalogueState } from "../hooks/usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 import { TestQueryProvider } from "../test/TestQueryProvider"
@@ -34,7 +35,27 @@ vi.mock("../hooks/usePvpCatalogue", () => ({
 	},
 }))
 
-beforeEach(() => asked.mockClear())
+// The full list (GET /skills): the skills the catalogue leaves out, and a skill's whole page.
+// Faked at the network: the test setup has already loaded the real module.
+const loadSkillList = vi.fn()
+const fetchSkillDetail = vi.fn()
+const EVOLVED = {
+	id: 90, game_id: 107601111, name: "Open All the Buds", image: null, rarity: 6, tier: 1, group_id: 10760111, version: "evolved",
+	is_evolved: true, availability: "announced", uses_translation: false, cost: null, type: "speed", other_names: ["Full Bloom"],
+	tags: [], owners: ["Sakura Laurel"], owner_umas: [], pair: null,
+}
+
+beforeEach(() => {
+	asked.mockClear()
+	resetSkillListForTests()
+	loadSkillList.mockReset().mockReturnValue([EVOLVED])
+	fetchSkillDetail.mockReset().mockReturnValue(null)
+	vi.stubGlobal("fetch", vi.fn(async (input: string) => {
+		const one = /\/skills\/(\d+)$/.exec(input)
+		const body = one ? fetchSkillDetail(Number(one[1])) : loadSkillList()
+		return new Response(JSON.stringify(body), { status: body ? 200 : 404 })
+	}))
+})
 
 const show = (children: ReactNode) =>
 	render(
@@ -65,6 +86,29 @@ describe("PlayerNote", () => {
 		expect(screen.getByRole("group", { name: "Encroaching Shadow" })).toBeInTheDocument()
 		// The attribute HoverCardLayer opens her card from.
 		expect(screen.getByRole("img", { name: "Oguri Cap (Christmas)" })).toHaveAttribute("data-hover-card", "uma:43")
+	})
+
+	it("draws an evolved skill, which only the full list has, on the pink", async () => {
+		showNote("Her [[open all the buds]] over [[Concentration]]")
+		expect(await screen.findByRole("group", { name: "Open All the Buds" })).toHaveClass("skill-evolved")
+		expect(screen.getByRole("group", { name: "Concentration" })).toBeInTheDocument()
+	})
+
+	it("asks for the full list only when the catalogue lacks a name", () => {
+		showNote("[[Concentration]] on ((Oguri Cap))")
+		expect(loadSkillList).not.toHaveBeenCalled()
+	})
+
+	it("opens the whole card on a skill, not the short one, without early access", async () => {
+		fetchSkillDetail.mockReturnValue({
+			...EVOLVED, description: "Raises velocity.", total_cost: null, versions: [], pair: null,
+			readable: { wit_check: false, slots: [{ after: { all: [], any: [] }, when: { all: [{ text: "Mid-race", raw: false }], any: [] }, effects: [{ text: "Velocity +0.45", raw: false }], duration: null, cooldown: null }] },
+			sources: { umas: [], cards: [] },
+		})
+		showNote("[[Open All the Buds]]")
+		await userEvent.hover(await screen.findByRole("group", { name: "Open All the Buds" }))
+		expect(await screen.findByText("Velocity +0.45")).toBeInTheDocument()
+		expect(fetchSkillDetail).toHaveBeenCalledExactlyOnceWith(107601111)
 	})
 
 	it("shows a name nobody knows as plain text", () => {
@@ -133,6 +177,14 @@ describe("the note box's tools", () => {
 		expect(box()).toHaveValue("Take [[Encroaching Shadow]]\nnext")
 		await userEvent.tab()
 		expect(box()).not.toHaveFocus()
+	})
+
+	it("offers an evolved skill, by any of its names", async () => {
+		open()
+		await userEvent.type(box(), "[[[[full bloom")
+		await screen.findByRole("option", { name: /Open All the Buds/ })
+		await userEvent.keyboard("{Enter}")
+		expect(box()).toHaveValue("[[Open All the Buds]]")
 	})
 
 	it("opens the uma list from its button", async () => {

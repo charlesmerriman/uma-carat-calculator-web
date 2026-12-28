@@ -86,6 +86,7 @@ export function skillRef(
 	const previous = known.get(skill.id)
 	return {
 		id: skill.id,
+		game_id: skill.game_id,
 		name: skill.name,
 		description: skill.description,
 		image: skill.image,

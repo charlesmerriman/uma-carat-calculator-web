@@ -4059,11 +4059,14 @@ Preview, on the Selectors card and its picture, on an opened Library post and on
   no HTML, link or picture can come from a note.
 - **The catalogue waits for a mention.** The Calculator doesn't load it (`PAGES_WITHOUT_CARDS`),
   so `NoteMentions` asks for it only when a note on show names somebody, and the box only once a
-  name is being typed.
+  name is being typed. A skill it doesn't have (evolved, or not on Global yet) is looked up in the
+  full list (`GET /skills`), fetched only when a note names one.
+- **A skill in a note opens the whole card** (`SkillMention`'s `fullCard`, the Encyclopedia's
+  `SkillPageCard`), for everyone. Never the short one built from the catalogue. A guide's own
+  chips follow the guide's rule instead (`useSkillsPreview`).
 - **The list of names takes its own space (`inFlow`) in a card that clips**, the phone's banner card
   and a campaign's card. Floating there, it is cut off, and showing it slides the card's insides up.
-- **A name nobody knows is plain text**: a skill's bare name (a pull plan is about skills Global
-  doesn't have yet), an uma's as typed, brackets and all.
+- **A name nobody knows is plain text**: a skill's bare name, an uma's as typed, brackets and all.
 - **Where a note is drawn plain** (the row button's tooltip, the picture's line count) it goes
   through `plainPlayerNote`, never raw. The API does the same for a shared link's preview.
 

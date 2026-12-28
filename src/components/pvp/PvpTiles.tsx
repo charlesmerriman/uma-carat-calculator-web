@@ -19,6 +19,7 @@ import { useSkillMentions, useUmaMentions } from "./skillMentionsContext"
 import type { PvpSkillRef, PvpSupportCardRef, PvpUmaRef } from "../../types/pvpGuide"
 import { GOLD_SKILL_RARITY, type UmaAptitude } from "../../utils/pvpGuide"
 import { JpOnlyTag, SkillDetail } from "./SkillDetail"
+import { SkillPageCard } from "../encyclopedia/SkillHover"
 import { InsideHoverContext, useHoverPopup } from "./hoverPopup"
 import { useSkillsPreview } from "../../hooks/useSkillsPreview"
 import { FramedUma } from "../FramedUma"
@@ -190,8 +191,13 @@ function MentionedSkills({ text, skip }: { text: string; skip?: number }) {
  * frame its chip has, so a sentence naming both versions shows which is which
  * (owner, 2026-11-20). Only the copy: a unique mention stays on the plain
  * surface, as every other mention does.
+ *
+ * `fullCard`: the popup is the Encyclopedia's whole card, fetched when it
+ * opens, for everyone (a player's note, where the catalogue knows only the
+ * name and the description). On a guide the card stays the guide's own, whose
+ * details are early access (useSkillsPreview).
  */
-export function SkillMention({ name, scenarioLink = false }: { name: string; scenarioLink?: boolean }) {
+export function SkillMention({ name, scenarioLink = false, fullCard = false }: { name: string; scenarioLink?: boolean; fullCard?: boolean }) {
 	const skill = useSkillMentions()[name.toLowerCase()]
 	const insideHover = useContext(InsideHoverContext)
 	const detailId = useId()
@@ -200,7 +206,7 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
 	const preview = useSkillsPreview()
 	const { referenceProps, popup } = useHoverPopup("bottom-start", {
 		onOpenChange: (open) => skill && lightOnCourseMap(skill, open),
-		interactive: preview && skill?.game_id != null,
+		interactive: (fullCard || preview) && skill?.game_id != null,
 		onPress: () => skill && pinOnCourseMap(skill),
 	})
 	const canPin = useCourseMapOnPage()
@@ -234,9 +240,15 @@ export function SkillMention({ name, scenarioLink = false }: { name: string; sce
 		>
 			{face}
 			<span id={detailId} role="tooltip" className="sr-only">
-				<SkillDetail skill={skill} />
+				<SkillDetail skill={skill} full={fullCard} />
 			</span>
-			{popup(<><SkillDetail skill={skill} /><CourseVerdict skillId={skill.id} /></>, "w-80")}
+			{popup(
+				<>
+					{fullCard ? <SkillPageCard gameId={skill.game_id ?? null} start={skill} link /> : <SkillDetail skill={skill} />}
+					<CourseVerdict skillId={skill.id} />
+				</>,
+				"w-80",
+			)}
 		</span>
 	)
 }
