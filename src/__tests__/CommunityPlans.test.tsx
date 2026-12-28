@@ -252,7 +252,8 @@ describe("a link to one comment (the bell's rows)", () => {
 		const comment = (await screen.findByText("Linked here")).closest("[data-comment-id]")
 		await waitFor(() => expect(comment).toHaveFocus())
 		expect(comment).toHaveClass("comment-item--marked")
-		expect(screen.getByTestId("address").textContent).toBe("/app/plans?post=P2&sort=new")
+		// Waited for: the address is cleaned in its own step, which can land after the focus.
+		await waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/app/plans?post=P2&sort=new"))
 	})
 })
 

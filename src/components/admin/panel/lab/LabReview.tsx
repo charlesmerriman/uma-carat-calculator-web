@@ -94,6 +94,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 	useEffect(() => {
 		if (part.length === 0 || tooBig) {
 			latest.current += 1
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- cleared together with the check it cancels
 			setChecked(null)
 			setChecking(false)
 			return

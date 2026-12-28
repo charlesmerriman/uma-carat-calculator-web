@@ -189,12 +189,14 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 	// account re-reads (after a save, or a refresh from elsewhere) so the field
 	// never shows a stale edit as if it were saved.
 	const [nameDraft, setNameDraft] = useState(account.display_name ?? "")
+	// eslint-disable-next-line react-hooks/set-state-in-effect -- a draft re-seeded when the account re-reads
 	useEffect(() => setNameDraft(account.display_name ?? ""), [account.display_name])
 	const [savingName, setSavingName] = useState(false)
 	// A content creator's channel, the same way. What comes back can differ from
 	// what was typed: the server keeps an address it builds itself.
 	const storedChannel = account.channel?.url ?? ""
 	const [channelDraft, setChannelDraft] = useState(storedChannel)
+	// eslint-disable-next-line react-hooks/set-state-in-effect -- a draft re-seeded when the account re-reads
 	useEffect(() => setChannelDraft(storedChannel), [storedChannel])
 	const [savingChannel, setSavingChannel] = useState(false)
 	const channelChanged = channelDraft.trim() !== storedChannel
