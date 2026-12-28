@@ -30,7 +30,7 @@ import { RankEmblem } from "../TrialsStage"
  * The card wears the game's root class itself, because the picture is mounted
  * off screen, outside the page's own root (the same reason a window does). So
  * it takes the page's palette with it: the game's daylight on a light theme,
- * the night palette on a dark one (owner, 2026-12-18; teamTrials.css "Night").
+ * the page's dark palette on a dark one (teamTrials.css "Night" and "Black").
  *
  * ONE LINEUP, DRAWN PLAINLY (owner, 2026-12-15): the picture is the Current
  * lineup or the Goal lineup, never one marked against the other. So it leaves

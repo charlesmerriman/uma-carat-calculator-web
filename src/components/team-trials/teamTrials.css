@@ -2,10 +2,11 @@
    game look on 2026-12-11; notes/team-trials-plan.md, "The game look").
 
    The site's navbar, footer and the bar under the navbar stay the site's own and follow the
-   theme. Everything inside .tt-game is the game's own palette, not the theme's tokens: the
-   game's daylight on every light theme, the way a screenshot of the game would look, and one
-   night palette shared by every dark theme ("Night" below). The one thing borrowed from the
-   site is the strategy colours (--color-style-*), so colour-blind mode still applies.
+   theme. Everything inside .tt-game is the game's own palette: its daylight on every light
+   theme, the way a screenshot of the game would look; "Night", its slate purple, on the dark
+   themes; and "Black" on the Dark theme, Night with the site's own black and grey surfaces (both
+   below). The strategy colours (--color-style-*) are the site's on every theme, so colour-blind
+   mode still applies.
 
    Ported rule for rule from the plan's prototype (notes/team-trials/proto/game.css). Every
    class is prefixed g- and only means something under the root class, which the page and each
@@ -37,11 +38,12 @@
 	color: var(--ink);
 }
 
-/* ---------- Night: one palette for every dark theme ----------
+/* ---------- Night: the palette of every dark theme but Dark ----------
    The owner's pick of 2026-12-18 (notes/team-trials/dark-palette.md, the canvas "Team Trials at
-   night"). On a dark theme (Dark, Gilded, Midnight, Race Day, Violet, Teal, Winning Live) Team
-   Trials draws this one palette, the same on all seven: fixed values, never the theme's tokens,
-   so no theme turns it brown or teal. It is the game's own colours taken to night: surfaces from
+   night"). On a dark theme (Gilded, Midnight, Race Day, Violet, Teal, Winning Live) Team
+   Trials draws this one palette, the same on all six: fixed values, never the theme's tokens,
+   so no theme turns it brown or teal. The Dark theme starts from it and takes its own surfaces in
+   "Black", the next block. It is the game's own colours taken to night: surfaces from
    its slate title bars (#45436a), text from its cream, figures from its brown numbers turned
    gold, and its green, pink and blue only as edges and light tints (never a solid bright block).
 
@@ -50,6 +52,9 @@
 
        .g-chip { background: var(--tt-raised, #fff); }
 
+   The roles are set on <html>, and every piece inherits them. "Black" needs that: it reads the
+   theme's grey tokens, and .g-cards and .g-kin point those same tokens back at the roles, so a role
+   set on the piece itself would be a circle and come out empty.
    The roles exist only under a dark theme, so on a light theme every var() falls back and the
    game's daylight is drawn exactly as before; on a dark theme the role wins. The daylight has more
    shades than the night (a chip's white and a foot's lavender are both "raised" at night), which
@@ -62,15 +67,17 @@
    The game's art is never recoloured: the race tab plates (the board's five stay the game's bright
    green), ACE, MVP, the rank badges, the horseshoe frames, the strategy marks, the Team Rank emblem
    and its number, the busts and the cards. The share picture (.g-pic) is inside .tt-game, so it
-   follows: on a dark theme the picture a player posts is the night look (owner, 2026-12-18).
+   follows: a player posts the palette they see (owner, 2026-12-18).
    Contrast (WCAG AA, every pair measured): notes/team-trials/dark-palette/contrast.txt. */
-:root[data-theme-mode="dark"] :is(.tt-game, .g-cards) {
+:root[data-theme-mode="dark"] {
 	/* Surfaces. */
 	--tt-surface: #1c1b30; /* the screen behind everything, inputs */
 	--tt-card: #24233c; /* columns, cards, windows, the tab bar */
 	--tt-raised: #2e2c4a; /* boxes, buttons, chips, a column's or window's foot */
 	--tt-stripe: #29283f; /* every other row of a list or table */
 	--tt-well: #12111f; /* a gauge's track; the card picker's backdrop */
+	--tt-slate-1: #4a4877; /* the title bar and table heads, top to foot: the game's slate, deeper */
+	--tt-slate-2: #35335a;
 	/* Lines. */
 	--tt-hairline: #3f3d63; /* card and box edges (decorative) */
 	--tt-control: #7a76aa; /* buttons, inputs, toggles, chips: 3:1 against what they sit on */
@@ -108,6 +115,7 @@
 	--tt-key-shadow: #141325; /* the 3px ledge under buttons and the tab bar */
 	--tt-shadow: rgba(0, 0, 0, 0.3);
 	--tt-shadow-deep: rgba(0, 0, 0, 0.4);
+	--tt-emboss: 20 18 50; /* the drop under white text on a slate head, as channels: each use has its own alpha */
 	--tt-shade: rgba(6, 5, 16, 0.72); /* behind an open window */
 	--tt-room-wash: rgba(22, 20, 44, 0.62); /* over the room drawing behind the Aces: a background, not content */
 	/* Aptitude letters: the game's hues, lifted to read on the night boxes (4.5:1 or more, as small text). */
@@ -120,7 +128,35 @@
 	--tt-letter-f: #aea8f8;
 	--tt-letter-g: #b9b9c4;
 }
-/* The game's own variables, pointed at the night roles. Its title bars stay its slate, deeper. */
+/* ---------- Black: the Dark theme's surfaces ----------
+   On Dark the purple read as Winning Live (the team, 2026-12-28), so there the surfaces, lines,
+   greys and shadows are the site's own Dark tokens (index.css, [data-theme="gold"]) and follow them.
+   Only those: the text's cream, the figures' gold, the green, pink, blue and orange, the heads and
+   the letters are Night's, inherited. A new role goes in Night, and here too when it is a surface,
+   a line, a grey or a shadow. Same weight as Night's selector, so this block has to stay below it.
+   The greys are picked by contrast, not by step: a control's edge is the site's quietest grey that
+   keeps 3:1 on a raised box. Both palettes' numbers: notes/team-trials/dark-palette/contrast.txt. */
+:root[data-theme="gold"] {
+	--tt-surface: var(--color-gray-900); /* the page's black */
+	--tt-card: var(--card-fill);
+	--tt-raised: var(--color-gray-700);
+	--tt-stripe: color-mix(in srgb, var(--card-fill), var(--color-gray-700));
+	--tt-well: var(--color-gray-950);
+	--tt-slate-1: var(--color-gray-600);
+	--tt-slate-2: var(--color-edge);
+	--tt-hairline: var(--color-gray-600);
+	--tt-control: var(--color-gray-500);
+	--tt-arrow: var(--color-gray-500);
+	--tt-muted: var(--color-gray-300);
+	--tt-quiet: var(--color-gray-400);
+	--tt-quiet-edge: var(--color-gray-600);
+	--tt-disabled: var(--color-gray-500);
+	--tt-key-shadow: var(--color-gray-950);
+	--tt-emboss: 0 0 0;
+	--tt-shade: color-mix(in srgb, var(--color-gray-950) 72%, transparent);
+	--tt-room-wash: color-mix(in srgb, var(--color-gray-900) 62%, transparent);
+}
+/* The game's own variables, pointed at the roles. */
 :root[data-theme-mode="dark"] .tt-game {
 	--ink: var(--tt-text);
 	--ink-2: var(--tt-muted);
@@ -130,8 +166,8 @@
 	--cream-line: var(--tt-hairline);
 	--lav: var(--tt-raised);
 	--lav-line: var(--tt-hairline);
-	--slate-1: #4a4877;
-	--slate-2: #35335a;
+	--slate-1: var(--tt-slate-1);
+	--slate-2: var(--tt-slate-2);
 }
 :where(.tt-game) *, :where(.tt-game) *::before, :where(.tt-game) *::after { box-sizing: border-box; }
 :where(.tt-game) button { font: inherit; color: inherit; cursor: pointer; }
@@ -259,8 +295,8 @@
 	clip-path: polygon(0 0, 100% 0, calc(100% - 1.6rem) 100%, 0 100%);
 	color: #fff;
 }
-.g-titlebar h1 { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgba(20, 18, 50, 0.5); white-space: nowrap; }
-.g-i { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; background: var(--tt-text, #fff); box-shadow: 0 2px 0 rgba(20, 18, 50, 0.45); color: var(--slate-2) !important; font-weight: 900 !important; font-size: 1.1rem !important; font-family: Georgia, serif !important; }
+.g-titlebar h1 { font-size: 1.2rem; font-weight: 900; letter-spacing: 0.01em; text-shadow: 0 2px 0 rgb(var(--tt-emboss, 20 18 50) / 0.5); white-space: nowrap; }
+.g-i { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; border: 0; background: var(--tt-text, #fff); box-shadow: 0 2px 0 rgb(var(--tt-emboss, 20 18 50) / 0.45); color: var(--slate-2) !important; font-weight: 900 !important; font-size: 1.1rem !important; font-family: Georgia, serif !important; }
 .g-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; background: var(--tt-card, linear-gradient(180deg, #ebe8f6, #f6f4fc)); border-bottom: 2px solid var(--lav-line); }
 .g-head__tools, .g-stage__tools { display: flex; gap: 0.5rem; }
 .g-head__tools { padding: 0.35rem 0.75rem 0.45rem 0; }
@@ -464,7 +500,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-band { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 2.2rem 0 0.9rem; clip-path: polygon(0 0, 100% 0, calc(100% - 1.1rem) 100%, 0 100%); background: var(--tt-pink-tint, linear-gradient(180deg, #ff86ac, #f4487f)); color: var(--tt-pink-ink, #fff); font-size: 0.95rem; font-weight: 900; text-shadow: 0 1px 0 rgba(120, 0, 50, 0.45); white-space: nowrap; }
 .g-band[data-tone="good"] { background: var(--tt-green-tint, linear-gradient(180deg, var(--green-2), var(--green-3))); color: var(--tt-green-ink, #fff); text-shadow: 0 1px 0 var(--green-edge); }
 .g-band[data-tone="note"] { background: var(--tt-blue-tint, linear-gradient(180deg, #55bff5, #1f95d8)); color: var(--tt-blue-ink, #fff); text-shadow: 0 1px 0 #0f6398; }
-.g-band[data-tone="slate"] { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: #fff; text-shadow: 0 1px 0 rgba(20, 18, 50, 0.5); }
+.g-band[data-tone="slate"] { background: linear-gradient(180deg, var(--slate-1), var(--slate-2)); color: #fff; text-shadow: 0 1px 0 rgb(var(--tt-emboss, 20 18 50) / 0.5); }
 .g-sub { display: flex; align-items: center; gap: 0.5rem; margin: 0.9rem 0 0.45rem; font-size: 0.88rem; font-weight: 900; }
 .g-sub::before { content: ""; width: 0.4rem; height: 1.05rem; border-radius: 3px; background: var(--tt-orange, linear-gradient(180deg, #ffb836, #ff7d12)); flex: none; }
 .g-sub::after { content: ""; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, var(--tt-hairline, #e3d5b8) 0 5px, transparent 5px 9px); }
@@ -501,7 +537,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 .g-lines__more button:hover, .g-lines__more button:focus-visible { color: var(--tt-green-ink, #3d8a08); outline: none; }
 /* "Skills fired": a skill that fires in under half her matches, its name and its "N of M" in red
    (RunnerStatsLines.tsx; teamTrialsStats.ts firesLow; the team, 2026-12-19). Text only, never a fill.
-   Day 5.65:1 on the striped row; night the palette's own loss colour, 6.65:1. */
+   Day 5.65:1 on the striped row; a dark theme the palettes' own loss colour, 6.65:1 on Night and 7.33:1 on Black. */
 .g-lines li[data-fire="low"] b, .g-lines li[data-fire="low"] em { color: var(--tt-loss, #c8102e); }
 .g-dot { display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; flex: none; border-radius: 50%; background: var(--tt-dot, #b9906a); color: #fff; font-size: 0.95rem; }
 .g-dot svg { stroke-width: 2.6; }
@@ -807,7 +843,7 @@ label.g-btn, label.g-link { cursor: pointer; }
    then the five races. It is 880px wide there (the frame's 40px margins), and never follows
    the viewport, since the picture is drawn off screen at one size. The card has a line and no
    soft shadow: WebKit draws a blurred shadow as a hard grey band when the picture is made.
-   It is inside .tt-game, so on a dark theme it is drawn in the night palette like the page. */
+   It is inside .tt-game, so on a dark theme it is drawn in the page's own dark palette. */
 .g-pic { --s: 5.5rem; border-radius: 14px; background: var(--tt-surface, linear-gradient(180deg, #fff, #f6f4fc)); box-shadow: 0 0 0 2px var(--lav-line); overflow: hidden; }
 /* Tall enough that the Aces' ears end below the Team Rank emblem's ribbon. */
 .g-pic__stage { height: 19.5rem; }
@@ -1677,7 +1713,7 @@ a.g-gold:focus-visible { outline: 2px solid var(--tt-green, #5db60a); outline-of
 }
 
 /* ---------- Night shapes ----------
-   What a dark theme changes beyond colour (see "Night" at the top): the game's solid green, pink
+   What every dark theme, Dark included, changes beyond colour (see "Night" at the top): the game's solid green, pink
    and gold fills become a light tint with the colour as an edge, the sheens and the embossed white
    text go, and the heads become the deep green with a green edge under it. */
 /* The green key and every lit tab or switch. */
@@ -1711,7 +1747,7 @@ a.g-gold:focus-visible { outline: 2px solid var(--tt-green, #5db60a); outline-of
 :root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab::after { border: 0; border-image: none; background: var(--tt-green-deep); box-shadow: inset 0 -2px 0 var(--tt-green); }
 :root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab h2, :root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab b { color: var(--tt-text); text-shadow: none; }
 :root[data-theme-mode="dark"] .tt-game .g-gap .g-col__tab b { color: var(--tt-gain); }
-/* The stage: the room at night under a slate wash; the Team Rank's number as the game draws it. */
+/* The stage: the room at night under a wash; the Team Rank's number as the game draws it. */
 :root[data-theme-mode="dark"] .tt-game .g-stage__room::after { content: ""; position: absolute; inset: 0; background: var(--tt-room-wash); }
 :root[data-theme-mode="dark"] .tt-game .g-rank__next { box-shadow: 0 0 0 1.5px var(--tt-hairline); }
 :root[data-theme-mode="dark"] .tt-game .g-rank__avg { box-shadow: none; }
