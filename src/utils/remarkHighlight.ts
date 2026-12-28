@@ -4,7 +4,7 @@
  *   ==words==        red text, the sheet's "must have"
  *   [[Skill name]]   a link to a skill in the skill database, shown as a chip
  *                    with the skill's icon and its description on hover
- *   ((Uma name))     an uma's framed picture, which opens her card (Henry,
+ *   ((Uma name))     an uma's framed picture, which opens her card (the team,
  *                    board 1572760259066601513). An outfit's own brackets sit
  *                    inside: ((Oguri Cap (Christmas))).
  *

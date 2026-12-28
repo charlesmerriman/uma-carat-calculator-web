@@ -173,7 +173,7 @@ export function updateDeck(doc: Doc, index: number, patch: Partial<Omit<GuideDec
 
 /**
  * The borrow is slot 6, always, and a swap-ins deck (the guide's row of cards
- * that can replace one, Henry's "Honorable Mentions") has none (Henry, board
+ * that can replace one, the team's "Honorable Mentions") has none (the team, board
  * 1575020815450116199, 2026-11-25: a card put back in slot 6 lost its BORROW
  * band, because the mark was a per-slot button). Applied on every slot edit
  * and on the Swap-ins switch, so no edit can leave it anywhere else.
@@ -260,7 +260,7 @@ export function clearSlot(doc: Doc, deckIndex: number, slot: number, order = 0):
 /**
  * Swap two slots of one deck, everything with them: the card, its note and
  * limit break, its "or" alternatives and the borrow mark all travel together,
- * because each is a field on the slot's rows (Henry, 2026-11-24: "the notes
+ * because each is a field on the slot's rows (the team, 2026-11-24: "the notes
  * and everything also transfer over"). An empty `to` makes it a plain move.
  *
  * Only the `slot` numbers change, in place: the rows keep their array

@@ -63,7 +63,7 @@ const GUIDE: PvpGuide = {
 	short_description: "Mile on dirt. ==Stamina 578 is enough==.",
 	meta_analysis: "",
 	under_construction: false,
-	team_comps: [{ text: "2 Front + 1 Late", note: "Henry's Team" }],
+	team_comps: [{ text: "2 Front + 1 Late", note: "Example Team" }],
 	stat_configs: [
 		{ style: "everyone", label: "Minimum", speed: "1200*", stamina: "578*", power: "", guts: "400+", wit: "1000", footnote: "*Bonus Speed every 300 Power." },
 	],
@@ -1181,7 +1181,7 @@ describe("PvpGuidePage recommended skills", () => {
 		}
 	})
 
-	it("puts the general skills above the style tabs on a phone, on a style tab and on All (Henry, 2026-11-17, 2026-11-28)", async () => {
+	it("puts the general skills above the style tabs on a phone, on a style tab and on All (the team, 2026-11-17, 2026-11-28)", async () => {
 		const original = window.matchMedia
 		window.matchMedia = ((query: string) => ({ ...original(query), matches: query.includes("max-width") })) as typeof window.matchMedia
 		try {
@@ -1275,7 +1275,7 @@ describe("PvpGuidePage style links and memory", () => {
 		expect(styleTabs().getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All", "Front#2", "End#1"])
 	})
 
-	it("draws a ((Uma name)) ranking step as her picture and name (Henry's ask)", async () => {
+	it("draws a ((Uma name)) ranking step as her picture and name (the team's ask)", async () => {
 		respond(200, {
 			...GUIDE,
 			style_ranking: "((Gold Ship)) > End >> Front",

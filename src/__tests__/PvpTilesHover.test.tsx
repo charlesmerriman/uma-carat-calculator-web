@@ -257,7 +257,7 @@ describe("the drawn popup", () => {
 	})
 
 	// A skill's card taller than the free room ran off the window with
-	// nothing to scroll it (Henry, 2026-12-15). Every card scrolls inside
+	// nothing to scroll it (the team, 2026-12-15). Every card scrolls inside
 	// itself and takes the pointer, whether hover or a finger opened it, so
 	// the wheel or the swipe reaches it (owner, 2026-12-16).
 	it("scrolls inside itself, and takes the pointer however it opened", async () => {
@@ -281,7 +281,7 @@ describe("the drawn popup", () => {
 })
 
 describe("an uma mention in a guide", () => {
-	it("asks the hover layer for her card on a tap, since a tap has no link to follow (Henry, 2026-11-26)", () => {
+	it("asks the hover layer for her card on a tap, since a tap has no link to follow (the team, 2026-11-26)", () => {
 		render(inGuide(
 			<UmaMentionsContext.Provider value={{ "oguri cap": { id: 9, name: "Oguri Cap", portrait: null } }}>
 				<InlineNote text="Watch out for ((Oguri Cap))." />

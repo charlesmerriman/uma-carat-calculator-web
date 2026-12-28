@@ -9,7 +9,7 @@
  *   players      favourite umas, ranks, income options, selectors (PlayersTab)
  *   guides       what the guides recommend, the source sheet's card table (GuideRankings)
  *
- * FOR EVERYONE, CUT FOR FREE READERS (owner, 2026-12-02, Henry's board post
+ * FOR EVERYONE, CUT FOR FREE READERS (owner, 2026-12-02, the team's board post
  * "Public Release for Rankings"; notes/rankings-public-plan.md): guests
  * included, everyone sees the page and its navbar item. Early access gets every
  * list whole; anyone else gets each list cut by the SERVER where "Show all"

@@ -4,7 +4,7 @@
  * layers, the 24 sections, the metres), each row
  * named in a label column, the marks' words above. The look is the overhaul's
  * ruler (notes/course-map-visual-plan.md, "The ruler"); the words go on the
- * segments, never symbols (Henry, 2026-11-01), with the team's triangles on
+ * segments, never symbols (the team, 2026-11-01), with the team's triangles on
  * the hills.
  *
  * One component, two orientations (owner, 2026-10-29): across the page, or,

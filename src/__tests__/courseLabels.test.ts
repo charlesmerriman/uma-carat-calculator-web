@@ -142,7 +142,7 @@ describe("placeLabels, chips together", () => {
 
 	it("keeps a bunch on a straight in the order a runner meets them, with nothing crossed or hidden", () => {
 		// Four spots close together along a track running left to right (the
-		// way of travel), each chip far wider than the gap between spots: Henry's
+		// way of travel), each chip far wider than the gap between spots: the team's
 		// back bend (board 1572757223967301693), straightened out.
 		const travel = [1, 0] as const
 		const requests: LabelRequest[] = [0, 1, 2, 3].map((n) => ({

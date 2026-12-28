@@ -42,7 +42,7 @@ export const STYLE_TABS: Array<Exclude<PvpStyle, "everyone">> = ["runaway", "fro
 /**
  * The styles the editor offers a tab for. Runaway only when the guide already
  * has a runaway row: no guide uses it, and an empty tab with its "Nothing yet
- * for Runaway" nag was clutter (Henry, board "Remove runaway section from pvp
+ * for Runaway" nag was clutter (the team, board "Remove runaway section from pvp
  * guide", 2026-11-17: "just remove from edit option altogether"). A guide that
  * does have one keeps the tab, so no row is ever out of reach. Readers and
  * teams keep the Runaway style; this is the editor's tab strip only.

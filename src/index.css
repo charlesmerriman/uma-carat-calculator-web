@@ -474,7 +474,7 @@ html:has([data-screen-tabs]) {
 	--card-fill: color-mix(in oklab, var(--color-gray-800) 60%, var(--color-gray-700));
 
 	/* RUNNING STYLE COLOURS: the PvP guide's styles, in Hakuraku's colours
-	   (Henry, 2026-10-23: "use the same color coding as hakuraku for style"),
+	   (the team, 2026-10-23: "use the same color coding as hakuraku for style"),
 	   copied from the global fork (ayaliz/hakuraku, MIT,
 	   src/pages/MultiRacePage/components/WinDistributionCharts/constants.ts,
 	   STRATEGY_COLORS). Kept as they are on every theme, so they stay the

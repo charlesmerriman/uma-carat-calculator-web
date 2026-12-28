@@ -107,7 +107,7 @@ function foldedNumbers(row: PlanPostRow): string {
  * art or its kind's glyph. A banner that has left the catalogue is an empty
  * tile of the same size, so the row keeps its shape.
  *
- * An uma or a card is the way to its Encyclopedia page (EncyclopediaArt; Henry,
+ * An uma or a card is the way to its Encyclopedia page (EncyclopediaArt; the team,
  * 2026-12-04), so it sits above the row's stretched title button the way the
  * vote and the poster's name do. A click on it opens its card, never the row.
  * A step-up's art has no page and stays under the button.

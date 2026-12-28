@@ -1,6 +1,6 @@
 /**
  * Dragging a card from one slot of a guide deck to another, the way My team
- * drags cards between slots (Henry, 2026-11-24). A drop swaps the two slots
+ * drags cards between slots (the team, 2026-11-24). A drop swaps the two slots
  * whole, notes, limit break, "or" rows and borrow mark included; what a drop
  * does is utils/guideDocumentEdits `swapSlots`, and this file only reports
  * which slot landed where.

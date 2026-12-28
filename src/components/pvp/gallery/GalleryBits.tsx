@@ -180,7 +180,7 @@ export function StyleChip({ style, debuffer = false }: { style: MemberStyle; deb
 }
 
 /**
- * A post's vote: an up arrow, the score and a down arrow (Henry, 2026-10-26).
+ * A post's vote: an up arrow, the score and a down arrow (the team, 2026-10-26).
  * Pressing the arrow you already chose takes the vote back; pressing the
  * other one switches. A guest is asked to sign in; your own post shows the
  * score alone. Staff see the real split in the score's title, since the

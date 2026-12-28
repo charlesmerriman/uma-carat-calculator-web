@@ -7,10 +7,10 @@
  * Scenario Link 22, "or any Spd / Wit" 20, 2SP 12, Stats 9, Hints 5, 1SP 4, Initial
  * Friendship 3), joined with "&", "+" or commas: "[[Unstoppable]] & 2SP & Scenario
  * Link". The sheet-era guides say "Link" alone for the same thing. Reading the words the author already types means no new fields, no change
- * to how Henry writes, and every older guide reads the same way.
+ * to how the team writes, and every older guide reads the same way.
  *
  * `==highlights==` are dropped, marks and all: nothing on a card is red or bold
- * (Henry, 2026-10-23). A note with nothing recognisable in it comes back whole as
+ * (the team, 2026-10-23). A note with nothing recognisable in it comes back whole as
  * `rest`, so nothing an author wrote is lost.
  */
 

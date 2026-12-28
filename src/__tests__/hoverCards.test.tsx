@@ -353,7 +353,7 @@ describe("the hover card layer", () => {
 		expect(screen.queryByText(META)).toBeNull()
 	})
 
-	// Henry, 2026-11-19: a style tab's deck card went to its page on a tap,
+	// The team, 2026-11-19: a style tab's deck card went to its page on a tap,
 	// where the All tab's opens a popup. Only that tile takes a tap.
 	it("opens a style tab's deck card on a tap, where other tiles keep their link", async () => {
 		const user = userEvent.setup()

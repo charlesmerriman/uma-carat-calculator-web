@@ -4,7 +4,7 @@ import type { RaceEvent } from "../types"
 
 /**
  * Who may open what on the PvP page. ONE thing is held back from a reader
- * without early access: a site guide set to Supporters (Henry and the owner,
+ * without early access: a site guide set to Supporters (the team and the owner,
  * 2026-12-03, notes/guide-visibility-plan-2.md). Everything else on the page
  * is open on every event, to everyone: the event header and course map,
  * My team, CM Runs (an account still), the Gallery and the community guides.

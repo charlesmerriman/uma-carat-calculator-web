@@ -119,7 +119,7 @@ const STUCK_STACKED_TRACK_PX = { width: STUCK_TRACK_PX.width, height: 160 }
 const STUCK_BAR_SIDES_PX = 34
 const STRIP_LABEL_PX = 60
 // A phone's stuck bar: the small bare track alone (owner, 2026-12-07, for
-// Henry's "mobile view does not get pin option"). The height is the cap: a
+// the team's "mobile view does not get pin option"). The height is the cap: a
 // phone already pins its places row, the View tabs and the style tabs, about
 // 150px, so the bar is kept near 230px with its header row. A long, tall
 // course (Nakayama's laps) shrinks to fit; a wide one keeps the full width.
@@ -276,7 +276,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// the device). Its button carries the count only once the map is in hand,
 	// so a closed column still costs nothing.
 	const accelsOpen = useAccelsOpen()
-	// WHERE THE VERDICT CARD SITS (Henry, Discord, 2026-12-03: clicking through
+	// WHERE THE VERDICT CARD SITS (the team, Discord, 2026-12-03: clicking through
 	// the accels, a long card outgrew its slot above the map and the track
 	// moved). With the accels column beside the map, the card is that column's
 	// foot: the column is held to the map's height and its rows scroll, so a
@@ -297,7 +297,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			}`}
 		>
 			<Zap className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-			{/* Skills: the column holds the speed skills too (Henry, board "Accels -> Skills", 2026-11-20). */}
+			{/* Skills: the column holds the speed skills too (the team, board "Accels -> Skills", 2026-11-20). */}
 			Skills
 			{accelCount !== null && !accelsOpen && (
 				<span className="rounded-full bg-brand px-1.5 text-[10px] font-extrabold text-black">{accelCount}</span>
@@ -470,9 +470,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// strip (no height or section rows) and the lit skill's card beside it,
 	// where it sits in place, so the strip keeps its width when it docks.
 	// The bar shows the strip, a small track or both, by its own switch
-	// (Henry, 2026-11-24; `stuckView`, apart from the in-place view).
+	// (the team, 2026-11-24; `stuckView`, apart from the in-place view).
 	// On a phone it shows the small bare track, or the slim strip in a
-	// sideways scroller by its own switch (owner, 2026-12-15, for Henry; the
+	// sideways scroller by its own switch (owner, 2026-12-15, for the team; the
 	// track only from 2026-12-07): about as tall as the track, it is the
 	// in-place phone strip's width, too wide for the screen. It docks once the
 	// phone's track has gone under the line (`phoneAnchorRef`), and the line
@@ -892,11 +892,11 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			</div>
 			{/* A phone: the compact track, then the strip. Across the page by default
 			    at full size in its own sideways scroller, since squeezed to the
-			    screen it was illegible (Henry, 2026-11-04); "Down" turns it to run
+			    screen it was illegible (the team, 2026-11-04); "Down" turns it to run
 			    down the page instead. */}
 			<div className="sm:hidden">
 				{narrow && phoneShape && (
-					// Bare on a phone, the words over a small track crowd it (Henry,
+					// Bare on a phone, the words over a small track crowd it (the team,
 					// 2026-11-04); a tap shows them, another hides them. The box keeps
 					// its size either way, so nothing below it moves. The tap is the
 					// labels', so it doesn't mark a spot too (tapReads); a tap on the

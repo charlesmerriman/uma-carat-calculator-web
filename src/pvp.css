@@ -665,7 +665,7 @@
 	   are inset shadows on a layer OVER the steps (.pvp-rank__cell::after), so
 	   a step at the end of a box is as wide as one in its middle, and the fill
 	   of the style on screen ends on a drawn line and never paints the outline
-	   out (Henry, 2026-12-15: the pressed step read as a "graphic bug", a block
+	   out (the team, 2026-12-15: the pressed step read as a "graphic bug", a block
 	   with no edge of its own).
 
 	   A mark inside a box (">", "≥", "=") sits on the hairline between its
@@ -1434,7 +1434,7 @@
 
 	/* ---- Skill tiers (PvpGuideView.tsx SkillCategories) -----------------------
 	   The groups by type, the same-size cells and the T0 to T4 words stay
-	   (Henry, 2026-10-23). The tier's plate runs the row's height on the gold
+	   (the team, 2026-10-23). The tier's plate runs the row's height on the gold
 	   ramp, and T0's row is lightly tinted gold. */
 	.pvp-tierrow {
 		--tb: var(--color-gray-700);

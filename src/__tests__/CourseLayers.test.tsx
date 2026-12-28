@@ -214,7 +214,7 @@ describe("the course map's layers", () => {
 		expect(rows[0]).toHaveTextContent("unique of Seiun Sky")
 		expect(rows[0]).toHaveTextContent("Fires as the late race starts")
 		// The skill's own effect in its card's words, and the carry in the game's
-		// terms; the rank's computed parts are not shown (Henry, 2026-11-20).
+		// terms; the rank's computed parts are not shown (the team, 2026-11-20).
 		expect(rows[0]).toHaveTextContent("Acceleration +0.4")
 		expect(rows[0]).toHaveTextContent("Target speed +0.35")
 		expect(rows[0]).not.toHaveTextContent("Accel 0.85")
@@ -506,7 +506,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		await waitFor(() => expect(within(bar).queryByRole("list", { name: "Lit skills" })).toBeNull())
 	})
 
-	it("docks below the desktop shell, where the shell's div is in the page but the document scrolls (Henry, 2026-12-07)", async () => {
+	it("docks below the desktop shell, where the shell's div is in the page but the document scrolls (the team, 2026-12-07)", async () => {
 		// A tablet: the page is 2,000px down, so the shell's div (not scrolling:
 		// jsdom's computed overflow is visible) has its top far above the screen.
 		// Measured from it, the line scrolled away with the page and nothing docked.
@@ -567,7 +567,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			await waitFor(() => expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull())
 		})
 
-		// Henry, 2026-12-15: "on mobile, we dont get an option to see strip view on pinned".
+		// The team, 2026-12-15: "on mobile, we dont get an option to see strip view on pinned".
 		it("switches to the slim strip, scrolled sideways, remembered apart from a computer's pick", async () => {
 			phone()
 			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))

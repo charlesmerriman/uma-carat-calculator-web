@@ -589,7 +589,7 @@ export function withLapRings(shape: Shape, course: RaceCourse, gap: number): Sha
 	// change. Metres between "first turned 180" and "first turned 350" put
 	// the blend's start at the exit of the bend BEFORE the straight (the
 	// straight already reads 180), so lap one's home straight took the whole
-	// step along its length and ran at an angle to the final straight (Henry,
+	// step along its length and ran at an angle to the final straight (the team,
 	// 2026-11-21, board post 1573498930824613938: Kyoto 3200 and 3000,
 	// Kawasaki 2100, Sapporo 2600, Nakayama 2500). The turn is averaged over
 	// a few points (RING_TURN_SMOOTHING) and never allowed to fall back, so a
@@ -821,7 +821,7 @@ export function normaliseShape(points: Shape, distance: number, finalStraightSta
  * Where the layer arcs run (one lane per group: the lit skill, each veteran),
  * in track widths from the centre line, and how thick.
  *
- * On the track itself, every course (Henry, board 1573414912909377596,
+ * On the track itself, every course (the team, board 1573414912909377596,
  * 2026-11-25: "at the center of the track"). Beside the track they shared a
  * side with the hill brackets and ran into them (a ring's lanes at 1.2, the
  * brackets at 1.25), and an arc offset to the inside of a tight corner folded

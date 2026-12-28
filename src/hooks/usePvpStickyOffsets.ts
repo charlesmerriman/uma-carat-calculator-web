@@ -58,7 +58,7 @@ export const STICKY_CHANGE = "pvp-sticky-change"
  * from 64rem wide AND 32rem tall), so its computed overflow is the test, never
  * its presence. The course strip's dock measured from it whenever it existed,
  * so below the shell (a tablet, a short desktop window) its line scrolled away
- * with the page and Stick to top never docked (Henry, 2026-12-07).
+ * with the page and Stick to top never docked (the team, 2026-12-07).
  */
 export function shellScrollerOf(element: Element): HTMLElement | null {
 	const scroller = element.closest<HTMLElement>(APP_SCROLLER_SELECTOR)

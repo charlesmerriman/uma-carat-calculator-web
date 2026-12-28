@@ -461,7 +461,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					will be refused. Leave it blank to go by your handle,{" "}
 					<span className="font-mono text-gray-300">{account.username}</span>.
 				</p>
-				{/* Henry's ask (2026-12-11): setting a name is agreeing to be seen by it,
+				{/* The team's ask (2026-12-11): setting a name is agreeing to be seen by it,
 				    which is why the supporter list shows it by default. */}
 				<p className="mt-1 text-sm text-gray-400">
 					Your display name is public: it shows beside your gallery posts and comments, and in

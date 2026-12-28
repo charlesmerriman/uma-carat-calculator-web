@@ -1,7 +1,7 @@
 /**
  * The Collection's CM history tab (`?tab=history`): every event the player
  * logged in CM Runs, newest first, and each veteran's record across all of
- * them (notes/cm-runs-plan.md, section 3; Henry's "have your account keep
+ * them (notes/cm-runs-plan.md, section 3; the team's "have your account keep
  * track of previous CM results").
  *
  * Read only. The runs are written in CM Runs, and each event's line links

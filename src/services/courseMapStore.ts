@@ -382,7 +382,7 @@ export function setStickyMap(on: boolean) {
 }
 
 /**
- * What the stuck bar shows: the slim strip, a small track, or both (Henry,
+ * What the stuck bar shows: the slim strip, a small track, or both (the team,
  * board "Allow user to pin track view", 2026-11-24). Its own choice, apart
  * from the in-place map's Strip | Track | Both: switching the in-place view
  * while stuck would resize the block above the reader and jump the page.
@@ -416,7 +416,7 @@ export function setStuckView(next: StuckView) {
 }
 
 /**
- * What a PHONE's stuck bar shows: its small track or the slim strip (Henry,
+ * What a PHONE's stuck bar shows: its small track or the slim strip (the team,
  * 2026-12-15, "on mobile, we dont get an option to see strip view on pinned";
  * owner the same day, reversing the track-only phone of 2026-12-07). Its own
  * key, apart from the computer's `stuckView`: that one starts on the strip,

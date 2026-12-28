@@ -200,7 +200,7 @@ export function EditorBody({ event, editor, index, scenarios, tab, onTab, onDial
 				<div className="flex min-w-0 flex-col gap-3">
 					{/* The strip pins under the View tabs as the form scrolls, so Undo,
 					    Redo and the save line stay in reach halfway down a deck
-					    (Henry, 2026-11-26). Opaque behind, like the reader's style
+					    (the team, 2026-11-26). Opaque behind, like the reader's style
 					    tabs. Not on a phone, where it wraps to several rows. */}
 					<div className="md:sticky md:top-(--pvp-below-tabs,0px) md:z-20 md:-mt-1 md:bg-gray-900 md:pt-1">
 						{strip(shared)}
