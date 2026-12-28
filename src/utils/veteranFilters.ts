@@ -22,26 +22,29 @@
  */
 
 import type { AptitudeKey } from "../types/pvpTeam"
-import type { SparkKind, SparkName, TrainedUma, VeteranSparks } from "../types/trainedUma"
+import type { SparkKind, SparkName, StatKey, TrainedUma, VeteranSparks } from "../types/trainedUma"
 import { parseApiDate } from "./dateFormat"
 import { aptitudeMatches, sortsHighFirst, type AptitudeGroupId } from "./encyclopedia"
 import { DEFAULT_GRADE } from "./encyclopediaFilters"
 import { compareNames } from "./nameOrder"
 import { nameMatches, searchKey } from "./searchText"
+import { STAT_KEYS, STAT_LABELS } from "./trainedUmas"
 import { isColoredSpark, type Spark } from "./veteranGameData"
 
 /**
  * The kinds of window, each with its own rows and its own memory: a parent
  * (My team's and Team Trials', one memory for both), one of the two places
  * under a parent, where somebody else is being looked for, a Team Trials
- * runner, and "Which X is she?", the veterans of one outfit.
+ * runner, "Which X is she?", the veterans of one outfit, and the Collection's
+ * list, which is no window but filters the same.
  */
-export type VeteranWindow = "parent" | "under" | "runner" | "one"
+export type VeteranWindow = "parent" | "under" | "runner" | "one" | "collection"
 
 /** One row of the folded panel; "sparks" is the three of them (blue, pink, then green and white). */
 type VeteranFilterRow = AptitudeGroupId | "icon" | "sparks"
 
 const PARENT_ROWS: readonly VeteranFilterRow[] = ["sparks", "surface", "distance", "style", "icon"]
+const ALL_ROWS: readonly VeteranFilterRow[] = ["surface", "distance", "style", "sparks", "icon"]
 
 /** Which rows a window's panel has, top to bottom. */
 export const VETERAN_ROWS: Readonly<Record<VeteranWindow, readonly VeteranFilterRow[]>> = {
@@ -50,7 +53,8 @@ export const VETERAN_ROWS: Readonly<Record<VeteranWindow, readonly VeteranFilter
 	// Her letters come first where she isn't being picked as a parent. The race's
 	// surface and distance are the window's own two switches, so not here as well.
 	runner: ["style", "sparks", "icon"],
-	one: ["surface", "distance", "style", "sparks", "icon"],
+	one: ALL_ROWS,
+	collection: ALL_ROWS,
 }
 
 /** Whose sparks count: hers and her two parents' added up, only hers, or only her parents'. */
@@ -68,18 +72,21 @@ export const SPARK_PLACES: Readonly<Record<VeteranWindow, readonly SparkPlace[]>
 	under: ["her"],
 	runner: ["all", "her", "parents"],
 	one: ["all", "her", "parents"],
+	collection: ["all", "her", "parents"],
 }
 
 /** What a Team Trials runner is worth in the race: skill points on offer, and Team Rank. The window works both out itself. */
 export type RaceOrder = "offer" | "rank"
-/** The keys the Collection's list sorts by too; directionWords (utils/encyclopedia.ts) words their directions. */
-export type VeteranOrder = "trained" | "score" | "name" | RaceOrder
+/** directionWords and sortsHighFirst (utils/encyclopedia.ts) know each one's direction. */
+export type VeteranOrder = "trained" | "score" | "name" | RaceOrder | StatKey
 
+/** A window's Sort menu; the Collection's has her five stats after them. */
 export const VETERAN_SORTS: { value: VeteranOrder; label: string }[] = [
 	{ value: "trained", label: "Date acquired" },
 	{ value: "score", label: "Rating" },
 	{ value: "name", label: "Name" },
 ]
+export const COLLECTION_SORTS: typeof VETERAN_SORTS = [...VETERAN_SORTS, ...STAT_KEYS.map((stat) => ({ value: stat, label: STAT_LABELS[stat] }))]
 
 /** Any favorite at all, one without an icon, or one icon by the game's number. */
 export type FavoritePick = "any" | "none" | `${number}`
@@ -289,7 +296,8 @@ export function sortVeterans<T extends { veteran: TrainedUma; uma: { name: strin
 ): T[] {
 	const direction = sortsHighFirst(order, reversed) ? -1 : 1
 	if (order === "name") return [...rows].sort((a, b) => direction * compareNames(a.uma.name, b.uma.name))
-	const valueOf = figure ?? (({ veteran }: T) => (order === "trained" ? acquired(veteran) : veteran.rank_score))
+	const stat = STAT_KEYS.find((key) => key === order)
+	const valueOf = figure ?? (({ veteran }: T) => (order === "trained" ? acquired(veteran) : stat ? veteran[stat] : veteran.rank_score))
 	return rows
 		.map((row) => ({ row, value: valueOf(row) }))
 		.sort((a, b) => {

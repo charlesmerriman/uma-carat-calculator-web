@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { nicknamesOf } from "../utils/characterNicknames"
 import { filterCards, filterUmas, searchMatches } from "../utils/encyclopedia"
-import { shownVeterans, NO_FILTER } from "../utils/veteranList"
+import { foundVeterans } from "../utils/veteranList"
 import type { CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { TrainedUma } from "../types/trainedUma"
 
@@ -42,7 +42,7 @@ describe("the Encyclopedia lists find a character by a nickname", () => {
 describe("the veterans list finds an outfit's nickname", () => {
 	it("reads the nicknames beside the name, label and memo", () => {
 		const veterans = [{ id: 1, uma: 1, label: "", memo: "", apt: {}, rank_score: null }, { id: 2, uma: 2, label: "", memo: "", apt: {}, rank_score: null }] as unknown as TrainedUma[]
-		const shown = shownVeterans(veterans, { ...NO_FILTER, query: "golshi" }, (uma) => (uma === 1 ? "Gold Ship" : "Special Week"), (uma) =>
+		const shown = foundVeterans(veterans, { query: "golshi", uma: null }, (uma) => (uma === 1 ? "Gold Ship" : "Special Week"), (uma) =>
 			uma === 1 ? MAP["1007"] : [],
 		)
 		expect(shown.map((veteran) => veteran.id)).toEqual([1])
