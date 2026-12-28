@@ -498,7 +498,8 @@ when the builder first mounts.
 `useRef`**. The authorization code is single-use, so StrictMode's double mount would
 otherwise replay a spent code and show an error to a user who actually signed in fine.
 
-**Neither sign-in page stops someone who is signed in** (`status === "ready"`). A browser
+**Neither sign-in page stops someone who is signed in** (`status` is `"ready"`, or `"error"`:
+the account check got no answer, so the token still counts). A browser
 reloads a tab left on `/auth/callback`, and its spent code fails; that person goes to `/app`,
 and only someone signed out sees "Sign in failed". `/login` moves on the same way, to
 `returnTo` when it has one. Both wait for `status`, since a dead token still needs the form,

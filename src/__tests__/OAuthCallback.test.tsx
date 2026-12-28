@@ -162,9 +162,10 @@ describe('OAuthCallback', () => {
 describe('OAuthCallback reloaded with a spent code', () => {
   const spent = new ApiError('This sign-in link is no longer valid. Please try again.')
 
-  it('goes to the app when they are already signed in', async () => {
+  // "error" is a phone waking with no connection yet: the check got no answer.
+  it.each(['ready', 'error'])('goes to the app when already signed in and the account is %s', async (status) => {
     auth.isLoggedIn = true
-    auth.status = 'ready'
+    auth.status = status
     mockedComplete.mockRejectedValue(spent)
 
     renderAt('?code=CODE&state=OLD')

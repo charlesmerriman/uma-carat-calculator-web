@@ -92,13 +92,15 @@ export const OAuthCallback: React.FC = () => {
 	const error = paramError ?? exchangeError
 
 	// Signed in on ARRIVAL, for the reason Login gives: a failed tab must not
-	// follow another tab's sign-in to /app. Then `status` decides, since a token
-	// the server has stopped accepting is not signed in and that person does need
-	// the error; "loading" keeps the spinner up until /account has answered.
+	// follow another tab's sign-in to /app. Then `status` decides: a token the
+	// server refuses is dropped and turns "anonymous", and that person does need
+	// the error. "loading" keeps the spinner up until /account has answered.
+	// "error" is no answer at all (a phone waking with no connection yet), so the
+	// token still counts; /app drops it if the server later refuses it.
 	const [arrivedSignedIn] = useState(isLoggedIn)
 	const maySkipError = arrivedSignedIn && !isLinking
-	const alreadySignedIn = maySkipError && error !== null && status === "ready"
-	const showError = error !== null && !(maySkipError && (status === "ready" || status === "loading"))
+	const alreadySignedIn = maySkipError && error !== null && (status === "ready" || status === "error")
+	const showError = error !== null && !(maySkipError && status !== "anonymous")
 
 	useEffect(() => {
 		if (alreadySignedIn) navigate("/app", { replace: true })

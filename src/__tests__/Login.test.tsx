@@ -32,18 +32,18 @@ beforeEach(() => {
 })
 
 describe('Login', () => {
-  // "loading" and "error" too: a token nobody has vouched for may be dead, and
-  // that person needs the form.
-  it.each(['anonymous', 'loading', 'error'])('shows the form while the account is %s', (status) => {
+  // "loading" too: the token may turn out dead, and that person needs the form.
+  it.each(['anonymous', 'loading'])('shows the form while the account is %s', (status) => {
     auth.isLoggedIn = status !== 'anonymous'
     auth.status = status
     renderLogin()
     expect(screen.getByRole('button', { name: /continue with discord/i })).toBeInTheDocument()
   })
 
-  it('sends someone already signed in to the app', () => {
+  // "error" is a check that got no answer, not a refused token.
+  it.each(['ready', 'error'])('sends someone already signed in to the app when the account is %s', (status) => {
     auth.isLoggedIn = true
-    auth.status = 'ready'
+    auth.status = status
     renderLogin()
     expect(screen.getByText('landed on /app')).toBeInTheDocument()
   })
