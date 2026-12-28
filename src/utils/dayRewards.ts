@@ -141,7 +141,7 @@ const SSR_KEYS = ["ssrCrystals", "ssrShards"] as const
 /**
  * The Shards view's four: SSR as the rows count it, SR as the Uncap Crystals
  * panel does, each from what its line is drawn from. An event that pays both is
- * one line. A League of Heroes is two, on two days (utils/uncapCrystals).
+ * one line.
  */
 export const shardSource = (
 	{ incomeBreakdownTo }: Pick<IncomeProjection, "incomeBreakdownTo">,

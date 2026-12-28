@@ -8,8 +8,8 @@
  *
  * SSR HERE AND SSR IN THE ROWS are counted apart, and only the rows take
  * crystals off, so the forecast's SSR line is the rows' (utils/caratForecast).
- * The two also date a League of Heroes differently: the rows pay its SSR shards
- * on day 3 (the ledger's `shards_at`), this on its last day. SR has only this one.
+ * Both pay a race's shards on the ledger's `shards_at` (a League of Heroes' on
+ * day 3), so before anything is taken off they agree on every date.
  */
 
 import { SHARDS_PER_CRYSTAL } from "../constants/gameConstants"
@@ -55,7 +55,8 @@ interface UncapCountParams {
 export const inCrystals = (crystals: number, shards: number): number => crystals + shards / SHARDS_PER_CRYSTAL
 
 /**
- * The race payout instants of one kind, taken from the ledger.
+ * The instants one kind of race pays its shards, taken from the ledger: the
+ * row's `shards_at`, or its `date` where it has none, as the banner rows read it.
  *
  * Never `end_date` off the event lists: a Champions Meeting settles its
  * placements 24 hours before its window closes (`RACE_REWARD_LEAD_TIME` in
@@ -66,8 +67,8 @@ export const inCrystals = (crystals: number, shards: number): number => crystals
  * Undated events are already dropped server-side, so there is no invalid date
  * to guard against.
  */
-const racePayoutDates = (ledger: IncomeLedgerRow[], kind: LedgerRowKind) =>
-	ledger.filter((row) => row.kind === kind).map((row) => ({ parsedDate: new Date(row.date) }))
+const raceShardDates = (ledger: IncomeLedgerRow[], kind: LedgerRowKind) =>
+	ledger.filter((row) => row.kind === kind).map((row) => ({ parsedDate: new Date(row.shards_at ?? row.date) }))
 
 /** Ledger rows as sumUncapAccrual reads them: the same rows the banner projection reads. */
 const rewardsOf = (ledger: IncomeLedgerRow[]) => ({
@@ -80,8 +81,8 @@ const rewardsOf = (ledger: IncomeLedgerRow[]) => ({
 			ssr_crystal_amount: row.ssr_crystals,
 			sr_crystal_amount: row.sr_crystals,
 		})),
-	meetings: racePayoutDates(ledger, "champions_meeting"),
-	leagueEvents: racePayoutDates(ledger, "league_of_heroes"),
+	meetings: raceShardDates(ledger, "champions_meeting"),
+	leagueEvents: raceShardDates(ledger, "league_of_heroes"),
 })
 
 /**

@@ -999,9 +999,8 @@ count:
   and `ssrShards`, and it drops by `reservedFunding.crystals`. Only a banner that takes crystals has a dot
   (`ForecastMarker.crystals`). A banner that takes nothing else changes nothing in the Carats and Pulls views.
 - **SR is the Uncap Crystals panel's count** (`createUncapCount`), asked for each day drawn. No row spends SR.
-- **The panel's SSR and the rows' can differ** by more than what the rows took. The rows pay a League of Heroes' SSR
-  shards on day 3 (`shards_at`), as the game does; the panel counts them on the last day. The line is the rows'. SR
-  has only the panel's date, so in the Shards view a League of Heroes steps twice.
+- **The panel's SSR and the rows' differ only by what the rows took.** Both pay a race's shards at `shards_at` (a League
+  of Heroes' on day 3), as the game does, so in the Shards view its SSR and SR step on the same day.
 - **Day by day** lists SSR from the engine and SR from the panel's count (`shardSource`), so each day's total is what the
   two lines rise by. `forecastShards.test.ts` pins all of this against the real engine and the panel's own hook.
 → `ui-conventions.md` ("Carat forecast chart")
