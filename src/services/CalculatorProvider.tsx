@@ -566,6 +566,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.error("This browser isn't letting us save your plan. It will be gone when you close the page.")
 			}
 			guestWriteOkRef.current = stored
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- the answer of the write just made
 			setIsGuestPlanStored(stored)
 			return
 		}
