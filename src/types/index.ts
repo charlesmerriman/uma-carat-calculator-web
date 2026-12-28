@@ -65,6 +65,7 @@ export { isRaceEvent, isBannerTimeline } from "./calculator"
 export type { CalculationConstants } from "./constants"
 
 export type {
+	HintBookOneOff,
 	HintBookStockStep,
 	IncomeLedgerRow,
 	LedgerRowKind,

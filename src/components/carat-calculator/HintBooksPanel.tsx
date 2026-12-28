@@ -10,7 +10,7 @@
  * which also owns the `estimate` container these classes measure: with room, the
  * picker and the settings stand left of the table, so it is no taller than the
  * income tiles beside it. There each one is level with a book: the picker with
- * the first, Umas with the second, the shop switch with the third.
+ * the first, Umas with the second, the shops with the third.
  */
 
 import { useMemo } from "react"
@@ -22,10 +22,10 @@ import { HINT_BOOKS, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBoo
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import type { UserStats } from "../../types"
 import { NumberField } from "../NumberField"
-import { ToggleSwitch } from "../ToggleSwitch"
 import { BalanceDatePrompt } from "./BalanceDate"
 import { CountStepper } from "./CountStepper"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
+import { HintBookShops } from "./HintBookShops"
 
 const FIELD =
 	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500"
@@ -92,7 +92,7 @@ export const HintBooksPanel = () => {
 					<tr className="text-right text-gray-400 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:text-xs [&>th]:font-semibold">
 						<td />
 						<th scope="col" className="w-14 !text-center">Have</th>
-						<th scope="col" title="From events, the monthly shop and the Training Pass, by the end of the banner">Coming</th>
+						<th scope="col" title="By the end of the banner, from events, the shops you clear, the Training Pass, transfer requests, Uma Outings, the limited Monies shop and first clears of Daily Races">Coming</th>
 						<th scope="col" title="To raise every hint of each uma all the way">Needed</th>
 						<th scope="col" className="whitespace-nowrap">Spend now</th>
 					</tr>
@@ -125,15 +125,9 @@ export const HintBooksPanel = () => {
 				</tbody>
 			</table>
 
-			<label className={`flex items-center gap-3 self-start border-t border-gray-700 pt-3 @min-[28rem]/estimate:justify-between @min-[28rem]/estimate:gap-2 @min-[28rem]/estimate:border-t-0 @min-[28rem]/estimate:pt-0 ${BESIDE_ROW}`}>
-				<ToggleSwitch
-					ariaLabel="Monthly shop books"
-					// ON by default, so a field the API didn't send reads as on.
-					checked={userStatsData.monthly_shop_books !== false}
-					onChange={(checked) => setStats({ monthly_shop_books: checked })}
-				/>
-				<span className="text-sm text-gray-300 @min-[28rem]/estimate:-order-1 @min-[28rem]/estimate:text-xs">Monthly shop books</span>
-			</label>
+			<div className={`flex items-center justify-between gap-2 self-start border-t border-gray-700 pt-3 @min-[28rem]/estimate:border-t-0 @min-[28rem]/estimate:pt-0 ${BESIDE_ROW}`}>
+				<HintBookShops stats={userStatsData} onChange={setStats} />
+			</div>
 		</div>
 	)
 }
