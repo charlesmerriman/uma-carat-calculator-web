@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from "react"
 import { ArrowUpRight, SlidersHorizontal } from "lucide-react"
 import { PATREON_URL } from "../../constants/links"
 import { useMentionBox } from "../../hooks/useMentionBox"
-import { useNoteLimit } from "../../hooks/useNoteLimit"
+import { useLimit } from "../../hooks/useLimit"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useSkillList } from "../../hooks/useSkillList"
 import { withShownSkills } from "../../utils/skillList"
@@ -141,7 +141,7 @@ export const BannerNoteEditor = ({
 	// its length: it can be shortened and not lengthened, the rule the server
 	// saves by (backend note_limits.py). `draft` is in it because the limit can
 	// drop under a note being typed, and deleting must still work then.
-	const { limit, canGetMore } = useNoteLimit()
+	const { limit, canGetMore } = useLimit("note_length")
 	const cap = Math.max(limit, note.length, draft.length)
 
 	const box = useMentionBox({

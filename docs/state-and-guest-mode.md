@@ -104,8 +104,8 @@ overlap, the next save sends all four.
 
 ### How long a note may be
 
-`useNoteLimit()` gives the number: `account.limits.note_length` as the server resolved it (2,000
-for supporters, creators and staff, 1,000 for a free account), and `FREE_NOTE_LENGTH` (1,000) for
+`useLimit("note_length")` gives the number: `account.limits.note_length` as the server resolved it (2,000
+for supporters, creators and staff, 1,000 for a free account), and `FREE_LIMITS` (1,000) for
 a guest, an account still loading and an older API. The API is what holds the rule
 (`note_limits.py`); the box only stops where a save would.
 
@@ -127,8 +127,8 @@ a guest, an account still loading and an older API. The API is what holds the ru
 
 ## Plans
 
-A signed-in account holds up to five named pull plans and the calculator shows one at a
-time. **A plan is its banner rows and nothing else, plus at most a pointer to which of the
+A signed-in account holds up to five named pull plans, a supporter up to 60 ("How many plans"
+below), and the calculator shows one at a time. **A plan is its banner rows and nothing else, plus at most a pointer to which of the
 owner's stats blocks it reads.** Step-up selections belong to the account and stay put when
 the plan changes. Stats, toggles and planned purchases belong to the account too, but a
 plan with "separate resources" on (`income_profile_id` non-null) reads and saves its own
@@ -212,7 +212,19 @@ What happens to that plan at sign-in is under "Signing in with a plan on the dev
 the planner box, like `@banner-table:`) the tabs give way to a single dropdown, because five
 names do not fit a phone. Both layouts are always in the DOM and CSS shows one, so nothing
 in JS knows which is visible: each opener records what the popover should show and which
-control it hangs from.
+control it hangs from. From six plans the tabs need a box 64rem wide, and past eight they never
+fit: their place then holds a dropdown with every name (the open plan scrolled into view), beside
+the same "New" and "...".
+
+#### How many plans
+
+`useLimit("plans")` (`hooks/useLimit.ts`) gives the account's number and the highest anyone gets.
+**A limit stops one more plan and nothing else**: an account whose pledge ended keeps and switches
+between all of its plans, so no list is ever cut to it. With no room, "New" and "Duplicate" open on
+the reason, both copy cards list the plans with a delete on each, and all of them say it with
+`PlansFullText`: "You have 5 of 5 plans. Supporters can keep up to 60." and the Patreon link, which
+goes away at the highest number. Until the account has loaded the page doesn't guess: the server
+refuses with `plans_full` and the same words come up as a toast (`toastPlansFull`).
 
 The popover is portalled to `<body>` like `CountStepper`'s pad. The planner box is
 `overflow-hidden` and an `@container`, which clips even a fixed-position child, and a new
@@ -389,7 +401,7 @@ On the first provider mount **with** a token, `importGuestPlan()` runs on the ra
 |---|---|---|---|---|
 | is empty (no rows or purchases, one plan) | into its plan | the guest's | the guest's | merged per campaign (`mergeCampaignNotes`) |
 | has data | a NEW plan, "From this device", not opened | the account's are kept | merged per banner (`mergeStepUpSelections`) | merged per campaign |
-| has data and `PLAN_CAP` plans | left on the device, one notice per tab session | kept | kept | kept |
+| has data and no room for another plan | left on the device, one notice per tab session | kept | kept | kept |
 
 A merge never replaces anything of the account's. For a new plan the notes merge into the ones
 the `planCreate` answer carries, since those are the block being written to; the ones in

@@ -11,7 +11,7 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { BannerNoteButton, BannerNoteEditor } from "../components/carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../components/notes/PlayerNote"
-import { FREE_NOTE_LENGTH } from "../hooks/useNoteLimit"
+import { FREE_LIMITS } from "../hooks/useLimit"
 import { resetSkillListForTests } from "../services/skillsFetchCalls"
 import type { PvpCatalogueState } from "../hooks/usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
@@ -227,7 +227,7 @@ describe("the note box's tools", () => {
 	})
 
 	it("never lets a tool take the note past the limit, which the save would leave out", async () => {
-		const full = "x".repeat(FREE_NOTE_LENGTH - 2)
+		const full = "x".repeat(FREE_LIMITS.note_length - 2)
 		open(full)
 		select(0, 5)
 		await userEvent.click(screen.getByRole("button", { name: "Bold" }))

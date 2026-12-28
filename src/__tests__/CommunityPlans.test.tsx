@@ -32,7 +32,6 @@ import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { readView, writeView } from "../utils/planFeedView"
 import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
-import { PLAN_CAP } from "../types"
 import type { AnniversaryEvent, BannerStepUp, BannerSupport, BannerUma, CalculatorContextType, Plan, UserPlannedBanner } from "../types"
 import type { PlanFeed, PlanPost, PlanPostRow } from "../types/gallery"
 
@@ -149,7 +148,7 @@ function authValue(earlyAccess = true): AuthContextType {
 	return {
 		isLoggedIn: true,
 		status: "ready",
-		account: { display_name: "Me", early_access: earlyAccess, oshis: [], oshi_slots: 1, oshi_uma_ids: [] } as unknown as AuthContextType["account"],
+		account: { display_name: "Me", early_access: earlyAccess, oshis: [], oshi_slots: 1, oshi_uma_ids: [], highest_limits: { plans: 60 } } as unknown as AuthContextType["account"],
 		isSupporter: earlyAccess,
 		refresh: vi.fn(),
 		signOut: vi.fn(),
@@ -834,10 +833,10 @@ describe("copying", () => {
 	})
 
 	it("offers to make room at the plan cap", async () => {
-		const plans = Array.from({ length: PLAN_CAP }, (_, index) => plan(index + 1))
+		const plans = Array.from({ length: 5 }, (_, index) => plan(index + 1))
 		renderPage({ url: "/app/plans?post=P1", context: { plans } })
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to my plans" }))
-		expect(screen.getByText(`You're at the ${PLAN_CAP}-plan limit. Delete one to make room.`)).toBeInTheDocument()
+		expect(screen.getByText(/You have 5 of 5 plans\. Supporters can keep up to 60\./)).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Copy as a new plan" })).toBeDisabled()
 	})
 })

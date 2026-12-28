@@ -256,6 +256,24 @@ describe('CalculatorProvider plans', () => {
 		expect(worked).toBe(true)
 	})
 
+	it('says the account has no room for another plan, and asks for its numbers again', async () => {
+		const refresh = vi.fn()
+		mockedCreate.mockResolvedValue(
+			json({ error: 'You have 5 of 5 plans.', plans_full: { count: 5, limit: 5, highest: 60 } }, 400)
+		)
+		await renderLoaded(refresh)
+
+		let worked = true
+		await act(async () => {
+			worked = await ctx().createPlan('One more')
+		})
+		expect(worked).toBe(false)
+		expect(toast.error).toHaveBeenCalledTimes(1)
+		render(<>{vi.mocked(toast.error).mock.calls[0][0]}</>)
+		expect(document.body).toHaveTextContent('You have 5 of 5 plans. Supporters can keep up to 60. More plans on Patreon')
+		expect(refresh).toHaveBeenCalledTimes(1)
+	})
+
 	it('does not arm a save for rows that just arrived from the server', async () => {
 		await renderLoaded()
 
