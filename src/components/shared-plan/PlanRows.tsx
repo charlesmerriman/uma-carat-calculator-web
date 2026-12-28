@@ -26,7 +26,6 @@ import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } fro
 import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
-import { plural } from "../../utils/planTotals"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
 import { FramedUma } from "../FramedUma"
 import { useBannerProjection } from "../../hooks/useBannerResources"
@@ -38,6 +37,7 @@ import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
+import { isScout, paidCountText } from "../../utils/paidBanner"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
@@ -49,6 +49,9 @@ const TYPE_LABEL: Record<BannerRowType, string> = {
 	Support: "Support banner",
 	StepUp: "Step-up"
 }
+
+const targetLabel = (target: PlannedBannerTarget): string =>
+	target.type === "StepUp" && isScout(target.banner) ? "Paid scouts" : TYPE_LABEL[target.type as BannerRowType]
 
 /**
  * The columns past the art line up with PlanRows' header row. With an action
@@ -66,7 +69,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 	target: Exclude<PlannedBannerTarget, { type: "Empty" }>
 	/** Each uma and card links to its Encyclopedia page (PlanRows' `linkArt`). */
 	linkArt: boolean
-	/** "120" or "12 steps"; null on an API older than the table. */
+	/** "120", "12 steps" or "3 scouts"; null on an API older than the table. */
 	planned: string | null
 	max: string | null
 	note: string | undefined
@@ -90,7 +93,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 					target.banner.image ? (
 						<img src={target.banner.image} alt="" className="h-full w-auto object-contain" />
 					) : (
-						<BannerTypeIcon type="StepUp" className="h-6 w-6 text-step-up" />
+						<BannerTypeIcon type="StepUp" scout={isScout(target.banner)} className="h-6 w-6 text-step-up" />
 					)
 				) : target.type === "Uma" ? (
 					target.banner.umas.slice(0, 2).map((uma) => {
@@ -121,8 +124,8 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 			<div className="min-w-0">
 				<p className="truncate text-sm font-medium text-gray-100" title={target.banner.name}>{target.banner.name}</p>
 				<p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-gray-400">
-					<BannerTypeIcon type={target.type} className="h-3.5 w-3.5" />
-					<span>{TYPE_LABEL[target.type]}</span>
+					<BannerTypeIcon type={target.type} scout={target.type === "StepUp" && isScout(target.banner)} className="h-3.5 w-3.5" />
+					<span>{targetLabel(target)}</span>
 					<span className="text-gray-500">· ends {formatDate(target.timeline.end_date)}</span>
 					{countDate && <span className="text-gray-500">· counted to {formatDate(countDate.toISOString())}</span>}
 					{!counted && <span className="text-gray-500">· not counted in the plan</span>}
@@ -182,6 +185,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 		umaBannerData,
 		supportBannerData,
 		stepUpBannerData,
+		hiddenStepUpBannerData,
 		anniversaryEventData,
 		scenarioData,
 		userStatsData,
@@ -215,13 +219,14 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 					banner_uma_data: umaBannerData,
 					banner_support_data: supportBannerData,
 					banner_step_up_data: stepUpBannerData,
+					banner_step_up_hidden_data: hiddenStepUpBannerData,
 					club_rank_data: [],
 					team_trials_rank_data: [],
 					champions_meeting_rank_data: [],
 					league_of_heroes_rank_data: []
 				}
 			).banners,
-		[payload, umaBannerData, supportBannerData, stepUpBannerData]
+		[payload, umaBannerData, supportBannerData, stepUpBannerData, hiddenStepUpBannerData]
 	)
 	const { rows: resources, pullSources, now } = useBannerProjection({
 		userStatsData,
@@ -300,7 +305,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 						<BannerLine
 							key={row.tempId}
 							target={target}
-							planned={hasCounts ? (isStepUp ? plural(steps, "step", "steps") : plannedPulls(row).toLocaleString()) : null}
+							planned={hasCounts ? (isStepUp ? paidCountText(steps, row.banner_step_up) : plannedPulls(row).toLocaleString()) : null}
 							max={maxText(row, resources[index], pullSources, isStepUp, now)}
 							note={row.note}
 							counted={!row.excluded_from_projection}

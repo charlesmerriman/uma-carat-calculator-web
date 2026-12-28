@@ -1432,7 +1432,7 @@ const MarkerReadout: React.FC<{ marker: ForecastMarker; name: string; dateLine: 
 						? "Left out of the projection"
 						: paidSpent > 0 ? (
 							<>
-								Steps spend {formatCarats(paidSpent)} paid,{" "}
+								{marker.scout ? "Scouts" : "Steps"} spend {formatCarats(paidSpent)} paid,{" "}
 								{marker.paidAfter < 0 ? (
 									// Over-planned past the budget: the deficit is the message,
 									// as on the step-up row itself.

@@ -102,6 +102,10 @@ interface MobileBannerCardProps {
 	 * only one of them would half-tint the card.
 	 */
 	staged?: boolean
+	/** A StepUp row holding a guaranteed scout, which the tile names as one. */
+	scout?: boolean
+	/** No banner picked yet: a paid row is then neither a step-up nor a scout. */
+	unpicked?: boolean
 }
 
 /**
@@ -201,6 +205,8 @@ export const MobileBannerCard = ({
 	onRemove,
 	removeLabel,
 	staged = false,
+	scout = false,
+	unpicked = false,
 }: MobileBannerCardProps) => {
 	const style = TYPE_STYLES[bannerType]
 
@@ -214,9 +220,9 @@ export const MobileBannerCard = ({
 				<div className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 bg-black/15 px-1">
 					{/* No text colour: both inherit the kind's ink from the tile. */}
 					<span className="text-xs font-bold tracking-wide">
-						{style.label}
+						{scout ? "SCOUT" : unpicked && bannerType === "StepUp" ? "PAID" : style.label}
 					</span>
-					<BannerTypeIcon type={bannerType} className="h-5 w-5 opacity-90" />
+					<BannerTypeIcon type={bannerType} scout={scout} unpicked={unpicked} className="h-5 w-5 opacity-90" />
 				</div>
 
 				{/* Tight gutters: every pixel here comes off the banner name, which is

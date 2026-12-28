@@ -61,11 +61,11 @@ export interface ProfileCardData {
 	/** Their visible posts, teams and plans, newest first, ten at most. */
 	posts: Array<
 		| { kind?: "pvp_team"; public_id: string; caption: string; score: number; event: { kind: PvpEventKind; id: number; label: string } }
-		| { kind: "plan"; public_id: string; caption: string; score: number; totals: { row_count: number; pull_count: number; step_count: number } }
+		| { kind: "plan"; public_id: string; caption: string; score: number; totals: { row_count: number; pull_count: number; step_count: number; scout_count?: number } }
 		| { kind: "pvp_guide"; public_id: string; caption: string; score: number; event: { kind: PvpEventKind; id: number; label: string } }
 	>
 	/** Their shared plans' totals. Empty unless they turned that on. */
-	plans: { public_id: string; row_count: number; pull_count: number; step_count: number }[]
+	plans: { public_id: string; row_count: number; pull_count: number; step_count: number; scout_count?: number }[]
 	/** A content creator's channel link, or null. Absent from an older API. */
 	channel?: CreatorChannel | null
 }
@@ -346,6 +346,8 @@ export interface PlanPostRow extends GalleryRowBase {
 		row_count: number
 		pull_count: number
 		step_count: number
+		/** Missing on an older API. */
+		scout_count?: number
 		/** The first four banners still ahead, else the first four. */
 		lead: PlanLeadBanner[]
 		has_notes: boolean

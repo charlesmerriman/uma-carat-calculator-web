@@ -354,8 +354,8 @@ Two of the four stat boxes say something different on a step-up row:
 
 | Box | Uma / Support | Step Up |
 |---|---|---|
-| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`) |
-| 4 | Max Pulls | **Max Steps** |
+| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`), or **Cost** on a guaranteed scout |
+| 4 | Max Pulls | **Max Steps**, or **Max Scouts** |
 
 The spreadsheet this grew from did it by swapping its column *headers*. Ours are global to the
 table, so the swap lives in the per-row strip instead — where the meaning actually
@@ -372,7 +372,8 @@ income of it, so a kind left out is 0 on every row.
 
 The `# Pulls` input likewise keeps its column and changes what it counts, down to its
 `aria-label` ("Number of steps") and its green threshold — every 5 rather than every 200,
-because a step-up's unit of completion is a five-step round, not a pity counter.
+because a step-up's unit of completion is a five-step round, not a pity counter. A guaranteed
+scout is complete by itself, so any number you can afford is green (`utils/paidBanner.ts`).
 
 A step-up has no featured cards to thumbnail, so its images cell shows the **step 5 pick** (on
 an untouched row the default, the most recent card), then the campaign's own art, and last a
@@ -3113,7 +3114,7 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   and **typical (the median)** beside the average; a type lens and a sort lens (remembered
   on the device), ended banners behind a switch (`utils/pullPlanRankings.ts`); a step-up's
   figures are STEPS and say so. A row opens to its pull spread (`spread`, labelled by
-  `spreadLabel`; steps on a step-up) and "also planning" chips to each banner's Timeline card
+  `spreadLabel`; steps on a step-up, scouts on a scout) and "also planning" chips to each banner's Timeline card
   (its BannerTimeline, from the calculator's banners). "When the pulls fall due" is eleven divs
   (`stripColumns`: this month and the next five, four quarters, Later), no chart library. Open to
   everyone since 2026-12-02 (guide editors only before, the Raptive gate); a free reader's band
@@ -3782,7 +3783,8 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   Each row's thumbnail resolves
   **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
   planner row uses, so a step-up looks the same in both places. A step-up with a different
-  card on a later climb shows and names them all.
+  card on a later climb shows and names them all. The campaign's guaranteed scouts are a
+  read-only list under it (`ScoutList.tsx`): name, groups and how many are sold.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card

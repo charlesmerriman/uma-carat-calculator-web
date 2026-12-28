@@ -11,6 +11,7 @@
 
 import type { PlannedCampaign } from "../../../hooks/useSelectorPlanner"
 import type { BannerStepUp, UserStepUpSelection } from "../../../types"
+import { isScout } from "../../../utils/paidBanner"
 import { plainPlayerNote } from "../../../utils/playerNote"
 import { hasCustomSelection, poolFor, selectionsForStepUp, stepFivePicks } from "../../../utils/stepUpSelection"
 
@@ -66,7 +67,7 @@ export function pictureCampaigns(campaigns: PlannedCampaign[], stepUpBannerData:
 		.map((campaign) => ({
 			campaign,
 			stepUps: stepUpBannerData
-				.filter((stepUp) => stepUp.anniversary_event === campaign.event.id)
+				.filter((stepUp) => stepUp.anniversary_event === campaign.event.id && !isScout(stepUp))
 				.map((stepUp) => ({ stepUp, picks: selectionsForStepUp(selections, stepUp.id) }))
 				.filter(({ picks }) => hasCustomSelection(picks)),
 			note: notes.get(campaign.event.id) ?? "",

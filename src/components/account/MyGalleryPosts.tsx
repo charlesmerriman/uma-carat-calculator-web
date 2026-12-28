@@ -253,7 +253,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictu
 	if (!isPlanPost(post)) return null
 	return (
 		<p className="text-sm text-gray-300">
-			{plural(post.plan.row_count, "banner", "banners")} · {planTotalsLine(post.plan.pull_count, post.plan.step_count)}
+			{plural(post.plan.row_count, "banner", "banners")} · {planTotalsLine(post.plan.pull_count, post.plan.step_count, post.plan.scout_count)}
 		</p>
 	)
 }

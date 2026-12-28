@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { BannerStepUp, BannerSupport, BannerUma } from "../../types"
 import type { BannerRowType, PlannableBanner } from "../../utils/bannerHelpers"
+import type { PaidPool } from "../../utils/paidBanner"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { formatDate } from "../../utils/dateFormat"
@@ -8,12 +9,19 @@ import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
 
-/** Each kind's list by name, for the sheet it opens in (PickerSelect's `sheetTitle`). */
+/**
+ * What a row's dropdown is called: the empty field's words, and the title of
+ * the sheet it opens in on touch (PickerSelect's `sheetTitle`). A paid row
+ * lists step-ups and guaranteed scouts together, one pool at a time.
+ */
 // eslint-disable-next-line react-refresh/only-export-components
-export const BANNER_SHEET_TITLES: Record<BannerRowType, string> = {
-	Uma: "Uma banners",
-	Support: "Support banners",
-	StepUp: "Step-up campaigns",
+export function bannerSelectWords(type: BannerRowType, paidPool?: PaidPool): { placeholder: string; sheetTitle: string } {
+	const pool = type === "Uma" || paidPool === "uma" ? "uma" : type === "Support" || paidPool === "support" ? "support" : ""
+	const what = [type === "StepUp" ? "paid" : "", pool].filter(Boolean).join(" ")
+	return {
+		placeholder: `Select a ${what} banner…`,
+		sheetTitle: `${what[0].toUpperCase()}${what.slice(1)} banners`,
+	}
 }
 
 /**

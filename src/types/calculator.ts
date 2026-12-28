@@ -54,6 +54,12 @@ export interface CalculatorData {
 	banner_support_data: BannerSupport[]
 	/** Select Step-Up banners, the third kind of planner row. */
 	banner_step_up_data: BannerStepUp[]
+	/**
+	 * Paid banners an editor hid. Never offered: only for finding the banner of a
+	 * row that was planned before (utils/paidBanner.ts, knownPaidBanners).
+	 * Absent on an older API.
+	 */
+	banner_step_up_hidden_data?: BannerStepUp[]
 	/** The ACTIVE plan's rows (see `active_plan_id`). `[]` for guests. */
 	user_planned_banner_data: UserPlannedBanner[]
 	/**
@@ -173,6 +179,8 @@ export interface CalculatorContextType {
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	stepUpBannerData: BannerStepUp[]
+	/** Paid banners an editor hid: for finding a planned row's banner by id, never to offer. */
+	hiddenStepUpBannerData: BannerStepUp[]
 	championsMeetingData: ChampionsMeeting[]
 	leagueOfHeroesData: LeagueOfHeroes[]
 	userPlannedBannerData: UserPlannedBanner[]

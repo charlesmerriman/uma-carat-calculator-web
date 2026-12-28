@@ -11,9 +11,9 @@ import { MobileBannerCard } from "./MobileBannerCard"
 import { RecommendedMark } from "./RecommendedMark"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
+import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
 import { CountStepper } from "./CountStepper"
-import { buildCopyChips, buildCountChips, coarsePullDelta } from "../../utils/countChips"
+import { buildCopyChips, buildCountChips, buildScoutChips, coarsePullDelta } from "../../utils/countChips"
 import {
 	compactSelectStyles,
 	mobileBannerSelectStyles,
@@ -34,6 +34,7 @@ import {
 	plannedBannerRowType,
 	plannedBannerTarget,
 	plannedBannerTimeline,
+	plannedPaidPool,
 } from "../../utils/bannerHelpers"
 import { nameMatches } from "../../utils/searchText"
 import type {
@@ -42,6 +43,7 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND } from "../../utils/stepUpLadder"
+import { getScoutCountStatus, isScout, paidUnit, poolLabel } from "../../utils/paidBanner"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
 import { FramedUma } from "../FramedUma"
@@ -93,6 +95,10 @@ export const StagedBannerRow = ({
 	const bannerType: BannerRowType = plannedBannerRowType(stagedBanner)
 
 	const isStepUp = bannerType === "StepUp"
+	// See BannerRow: a guaranteed scout has no rounds and no copies to reserve.
+	const scout = isScout(stagedBanner.banner_step_up)
+	const unit = paidUnit(stagedBanner.banner_step_up)
+	const paidPool = plannedPaidPool(stagedBanner)
 	// The person's favorite umas, drawn in the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
 
@@ -100,7 +106,7 @@ export const StagedBannerRow = ({
 		umaBannerData,
 		supportBannerData,
 		stepUpBannerData,
-	})
+	}, paidPool)
 
 	// What can be picked goes by when the balances are from, as on a confirmed row.
 	const countedFrom = projectionAnchor(calculator?.userStatsData ?? null).now
@@ -152,6 +158,7 @@ export const StagedBannerRow = ({
 		setStagedBanner({
 			...stagedBanner,
 			...bannerTargetFields(bannerType, option.value),
+			...(isStepUp && isScout(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
 		})
 	}
 
@@ -172,17 +179,21 @@ export const StagedBannerRow = ({
 	// projected an affordability bound for it. Infinity opts out of the "over"
 	// state rather than inventing a limit — the field still flags on/off pity,
 	// and the real red signal appears once the banner is added to the sheet.
-	const countStatus = isStepUp
+	const countStatus = scout
+		? getScoutCountStatus(stagedBanner.number_of_pulls, Infinity)
+		: isStepUp
 		? getStepCountStatus(stagedBanner.number_of_pulls, Infinity)
 		: getPullCountStatus(stagedBanner.number_of_pulls, Infinity)
-	const countStatusHint = isStepUp
+	const countStatusHint = scout
+		? undefined
+		: isStepUp
 		? countStatus === "ok"
 			? `A completed round (${STEPS_PER_ROUND} steps)`
 			: `Stops partway through a round (${STEPS_PER_ROUND} steps)`
 		: countStatus === "ok"
 		? `On a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
 		: `Not on a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
-	const countLabel = isStepUp ? "Number of steps" : "Number of pulls"
+	const countLabel = `Number of ${isStepUp ? unit.many : "pulls"}`
 
 	const images =
 		target.type === "Uma"
@@ -194,12 +205,7 @@ export const StagedBannerRow = ({
 	// A staged step-up has no campaign lookup (no anniversaryEventData here) and
 	// so no cutoff line — that arrives with the row once it is on the sheet. The
 	// pool chip still stands in for the missing thumbnails.
-	const stepUpChip =
-		target.type === "StepUp"
-			? target.banner.card_type === "support"
-				? "SSR"
-				: "★3"
-			: null
+	const stepUpChip = target.type === "StepUp" ? poolLabel(target.banner.card_type) : null
 
 	// Same link as a confirmed row's — a staged row shows identical thumbnails
 	// right above the sheet, and having only one of the two respond to a click
@@ -244,9 +250,10 @@ export const StagedBannerRow = ({
 		isRecommendedBanner(option.value, bannerType) &&
 		!unavailableBanners.has(optionKey(option))
 
+	const selectWords = bannerSelectWords(bannerType, paidPool)
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
 		<PickerSelect<BannerOption>
-			sheetTitle={BANNER_SHEET_TITLES[bannerType]}
+			sheetTitle={selectWords.sheetTitle}
 			sheetOption={(option, label, near) => <BannerSheetOption banner={option.value} type={bannerType} label={label} drawArt={near} />}
 			className="w-full"
 			styles={withRecommendedOption<BannerOption>(
@@ -262,7 +269,7 @@ export const StagedBannerRow = ({
 			// noun phrase and read as this card's title rather than as an empty
 			// field waiting to be filled — the same thing the transparent control
 			// styling was doing (see mobileBannerSelectStyles).
-			placeholder={isStepUp ? "Select a step-up campaign…" : `Select a ${bannerType.toLowerCase()} banner…`}
+			placeholder={selectWords.placeholder}
 			value={
 				currentBanner
 					? { value: currentBanner, label: currentBanner.name, key: currentBanner.id }
@@ -349,17 +356,18 @@ export const StagedBannerRow = ({
 	// Same chips as on the sheet: none of them reads the projection a staged
 	// banner lacks. A step-up's "Limit" is what the banner sells, which is known
 	// as soon as one is picked (Infinity until then drops the chip).
+	const stepLimit = target.type === "StepUp" ? target.banner.max_steps : Infinity
 	const pullsInput = (
 		<CountStepper
 			value={stagedBanner.number_of_pulls}
 			onChange={handlePullCountChange}
-			chips={buildCountChips({
+			chips={scout ? buildScoutChips(stepLimit) : buildCountChips({
 				rowType: bannerType,
-				stepLimit: target.type === "StepUp" ? target.banner.max_steps : Infinity,
+				stepLimit,
 				pullsPerPity: PULLS_PER_PITY_COPY,
 				stepsPerRound: STEPS_PER_ROUND,
 			})}
-			label={isStepUp ? "Steps" : "Pulls"}
+			label={isStepUp ? unit.label : "Pulls"}
 		>
 			<NumberField
 				value={stagedBanner.number_of_pulls}
@@ -368,7 +376,7 @@ export const StagedBannerRow = ({
 				ariaLabel={countLabel}
 				// The keyboard mirror of the pad's delta row, matching BannerRow
 				// so a value typed while staged behaves as it will on the sheet.
-				mediumStep={isStepUp ? STEPS_PER_ROUND : 10}
+				mediumStep={scout ? 1 : isStepUp ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}
 			/>
@@ -391,7 +399,7 @@ export const StagedBannerRow = ({
 				className={`pull-input pull-input--neutral ${widthClass}`}
 				title="Copies you'll take with a selector ticket or an SSR crystal instead of pulling. Whether you can afford them is shown once the banner is added to the calculator."
 				ariaLabel="Copies obtained without pulling"
-				disabled={!hasBanner}
+				disabled={!hasBanner || scout}
 				onChange={handleReservedChange}
 			/>
 		</CountStepper>
@@ -412,6 +420,8 @@ export const StagedBannerRow = ({
 			onRemove={onDiscard}
 			removeLabel="Discard staged banner"
 			staged
+			scout={scout}
+			unpicked={!hasBanner}
 		/>
 
 		{/* Column widths come from .banner-grid + .banner-grid--staged (App.css),
@@ -423,7 +433,7 @@ export const StagedBannerRow = ({
 		    rows below. */}
 		<div className="banner-grid banner-grid--staged staged-surface hidden w-full items-stretch h-16 @banner-table:grid">
 			{/* === Type badge === */}
-			<BannerTypeBadge type={bannerType} />
+			<BannerTypeBadge type={bannerType} scout={scout} unpicked={!hasBanner} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">

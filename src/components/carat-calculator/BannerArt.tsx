@@ -9,6 +9,7 @@ import {
 	stepUpPool,
 	type StepFiveCard
 } from "../../utils/stepUpSelection"
+import { isScout } from "../../utils/paidBanner"
 import { buildEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FramedUma } from "../FramedUma"
@@ -141,12 +142,18 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 
 	if (target.type === "StepUp") {
 		const pool = stepUpPool(target)
-		const cards = resolveStepFiveCards(
-			target.banner,
-			userStepUpSelectionData,
-			umaBannerData,
-			supportBannerData
-		)
+		// A guaranteed scout has no step 5 pick: its own picture, or its chip. Nor
+		// does the campaign's cutoff describe it: each scout has a pool of its own.
+		const scout = isScout(target.banner)
+		const hint = scout ? undefined : pool?.hint
+		const cards = scout
+			? []
+			: resolveStepFiveCards(
+					target.banner,
+					userStepUpSelectionData,
+					umaBannerData,
+					supportBannerData
+				)
 		if (cards.length > 1) return <StepFivePictures cards={cards} large={large} choice={choice} />
 		const [guaranteedCard] = cards
 		if (guaranteedCard?.uma) {
@@ -175,14 +182,14 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 			)
 		}
 		if (target.banner.image) {
-			return <img src={target.banner.image} alt={target.banner.name} className={cardClass} title={pool?.hint} />
+			return <img src={target.banner.image} alt={target.banner.name} className={cardClass} title={hint} />
 		}
 		// Typographic fallback. The cutoff rides with it because this chip is
 		// exactly the statement it qualifies: "★3 cards, released by this date".
 		return (
-			<div title={pool?.hint} className="flex flex-col items-center justify-center leading-none">
+			<div title={hint} className="flex flex-col items-center justify-center leading-none">
 				<span className={`step-up-pool-chip ${large ? "text-[22px]" : "text-sm"} font-bold text-step-up`}>{pool?.chip}</span>
-				{pool?.cutoff && <span className={large ? "mt-1 text-[13px] text-gray-300" : "mt-0.5 text-[9px] text-gray-400"}>≤ {formatDate(pool.cutoff)}</span>}
+				{!scout && pool?.cutoff && <span className={large ? "mt-1 text-[13px] text-gray-300" : "mt-0.5 text-[9px] text-gray-400"}>≤ {formatDate(pool.cutoff)}</span>}
 			</div>
 		)
 	}

@@ -69,6 +69,7 @@ import type { MaxPullBreakdown } from "./bannerHelpers"
 import { plannedBannerTarget } from "./bannerHelpers"
 import { countedAt, isCharged } from "./incomeProjection"
 import type { IncomeProjection, WalkEntry } from "./incomeProjection"
+import { isScout } from "./paidBanner"
 import { endedBefore } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { inCrystals, type UncapCrystals } from "./uncapCrystals"
@@ -111,6 +112,8 @@ export interface ForecastMarker {
 	 * layer's top edge, not on the free line it never moves.
 	 */
 	stepUp: boolean
+	/** Set on a guaranteed scout, which is drawn as a step-up is and only worded differently. */
+	scout?: true
 	/**
 	 * Set when this banner's pulls came off the line before its own end date
 	 * (see the module note): `t` is when, and `by` is the position in
@@ -437,6 +440,7 @@ export function buildCaratForecast({
 			paidBefore: before.paid,
 			paidAfter: before.paid - spent.paid,
 			stepUp: plannedBannerTarget(entry.banner).type === "StepUp",
+			...(isScout(entry.banner.banner_step_up) && { scout: true as const }),
 			...(chargedEarly && { chargedEarly: { ...chargedEarly, ...earlyDropTop.get(entry.index) } }),
 			...(crystalsTaken > 0 && { crystals: { before: before.ssr, taken: crystalsTaken } }),
 		})
