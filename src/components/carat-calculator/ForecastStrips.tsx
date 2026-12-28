@@ -35,6 +35,9 @@ export interface ForecastStrip<Row> {
 	text: (row: Row) => string
 }
 
+/** Between the top and the foot of one chart's plot, in pixels. */
+const PLOT_HEIGHT = 90 - PLOT_MARGIN.top - PLOT_MARGIN.bottom
+
 interface ForecastStripsProps<Row> {
 	strips: readonly ForecastStrip<Row>[]
 	data: Row[]
@@ -69,6 +72,10 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 		const floor = alone?.zoomed ? zoomedFloor(Math.min(...heights), Math.max(...heights)) : 0
 		// At least two tall, so a plan with one of them still has whole numbers up its side.
 		const ticks = niceTicks(floor, Math.max(floor + 2, ...heights), 2)
+		// The end label stands over the line. With the line on the top gridline there is a
+		// little less room than it needs, and the chart's edge cuts its head off.
+		const top = ticks[ticks.length - 1]
+		const endLabelDrop = Math.max(0, 4 - ((top - height(last)) / (top - ticks[0])) * PLOT_HEIGHT)
 		const dates = position === strips.length - 1 ? alone?.dates : undefined
 		return (
 			<div key={key} onPointerEnter={() => setPointed(position)} onFocus={() => setPointed(position)}>
@@ -99,7 +106,7 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 								tickLine={false}
 							/>
 							<YAxis
-								domain={[ticks[0], ticks[ticks.length - 1]]}
+								domain={[ticks[0], top]}
 								ticks={ticks}
 								// Every one: this short, Recharts would drop the zero.
 								interval={0}
@@ -150,8 +157,7 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 									value: text(last),
 									position: "insideBottomRight",
 									offset: 8,
-									// Down a little, or a count on the top line loses its head to the chart's edge.
-									dy: 4,
+									dy: endLabelDrop,
 									fill: "var(--color-gray-200)",
 									fontSize: 11,
 									fontWeight: 600,
