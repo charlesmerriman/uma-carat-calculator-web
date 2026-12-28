@@ -437,10 +437,11 @@ function PlanList({ book, race, query, onQuery, plans, onPick }: {
 		const text = query.trim().toLowerCase()
 		const found = [...book.umasById.values()].filter(
 			(uma) =>
-				!text ||
+				!uma.placeholder &&
+				(!text ||
 				lower(uma.name).includes(text) ||
 				lower(uma.title).includes(text) ||
-				nameMatches(query, ...nicknamesOf(uma.character_id, nicknames)),
+				nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))),
 		)
 		const listed = found.filter((uma) => passesGlobalFilter(where, global.uma(uma)))
 		// Ties go by name, never by the other letter: that would sort by both again.

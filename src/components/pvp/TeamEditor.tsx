@@ -12,7 +12,7 @@
  * first in the pickers. The grid draws no such mark (the team, 2026-11-25).
  */
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
@@ -34,6 +34,7 @@ import {
 	setMemberVeteran,
 	setMemberUma,
 	umaBlockReason,
+	umasForTeam,
 } from "../../utils/pvpTeams"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { CompactTeamGrid } from "./CompactTeamGrid"
@@ -73,6 +74,7 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 	// Only what is out by the event's last day can be picked; what lands
 	// mid-event is marked (utils/cardRelease.ts).
 	const releaseFor = useCardReleases(event, index)
+	const umas = useMemo(() => umasForTeam(index.catalogue), [index.catalogue])
 
 	const pickerMember = picker ? memberAt(members, picker.position) : undefined
 	const pickerStyle = pickerMember?.style ?? null
@@ -116,7 +118,7 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 			{picker?.pool === "uma" && (
 				<PvpCardPicker
 					pool="uma"
-					items={index.catalogue.umas}
+					items={umas}
 					owned={ownedForPicker(roster, "uma")}
 					place="uma"
 					pageLinks

@@ -62,7 +62,7 @@ export function typeParentSparks<T extends PlannedParent>(parents: readonly T[],
 	return parents.map((parent) => (parent.position === position && parent.trained_uma == null ? { ...parent, sparks } : parent))
 }
 
-type Outfit = Pick<CatalogueUma, "id" | "character_id">
+type Outfit = Pick<CatalogueUma, "id" | "character_id" | "placeholder">
 
 /**
  * The same character, by the server's test (parents.same_character): the same
@@ -78,10 +78,11 @@ export function sameCharacter(a: Outfit, b: Outfit): boolean {
  * if any)? Never the child's own character, and never the other parent's (our
  * game-data expert, 2026-12-17), in any outfit: the server refuses both
  * (parents.check_families), so the parent windows don't offer them. `child` is
- * the uma being trained, or, one level down, the parent.
+ * the uma being trained, or, one level down, the parent. A stand-in ("NPC
+ * uma") is nobody's parent.
  */
 export function canBeParent(uma: Outfit, child: Outfit, other: Outfit | undefined): boolean {
-	return !sameCharacter(uma, child) && !(other && sameCharacter(uma, other))
+	return !uma.placeholder && !sameCharacter(uma, child) && !(other && sameCharacter(uma, other))
 }
 
 // ── What they pass on ────────────────────────────────────────────────────────

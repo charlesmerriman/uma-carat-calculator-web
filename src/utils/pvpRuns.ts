@@ -245,11 +245,12 @@ export function sameLineup(a: PvpRunRunner[], b: PvpRunRunner[]): boolean {
  * The same umas in the same styles, in any order: what "same team" means for a
  * Finals win on a gallery post (backend gallery_wins.same_lineup). Looser than
  * sameLineup on purpose: a run holds no cards, and a changed spot, veteran or
- * debuffer mark is still the team that won.
+ * debuffer mark is still the team that won. Counted, not just found: a team may
+ * hold a stand-in twice.
  */
 export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>, b: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
-	const has = (lineup: typeof a, { uma, style }: (typeof a)[number]) => lineup.some((other) => other.uma === uma && other.style === style)
-	return a.length === b.length && a.every((runner) => has(b, runner)) && b.every((runner) => has(a, runner))
+	const key = (lineup: typeof a) => lineup.map(({ uma, style }) => `${uma}:${style}`).sort().join(",")
+	return key(a) === key(b)
 }
 
 /**

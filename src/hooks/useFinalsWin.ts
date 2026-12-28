@@ -4,7 +4,8 @@
  * the post dialog.
  *
  *   win     what the log says, null when there is none to show (a League of
- *           Heroes, the Finals not started, lost or not logged)
+ *           Heroes, the Finals not started, lost or not logged, or won by a
+ *           stand-in, whom the server never shows as a winner)
  *   known   the log was read. Until then a null `win` means nothing.
  *   runs    the log itself, for the win rates the same places offer (they need
  *           no Finals). Null until it is read, and for a League of Heroes.
@@ -13,6 +14,7 @@
  */
 
 import { usePvpRuns, useRunsSaving } from "../services/pvpRunQueries"
+import { usePvpCatalogue } from "./usePvpCatalogue"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { finalsBegun, finalsWin, type FinalsWin } from "../utils/pvpRuns"
 import { refForRaceEvent } from "../utils/pvpEvent"
@@ -31,6 +33,9 @@ export function useFinalsWin(
 	// A disabled query still hands over what CM Runs cached for a League of Heroes.
 	const runs = (ref.kind === "cm" && data) || null
 	const logged = runs && finalsWin(runs)
-	const win = logged && finalsBegun(event, calculationConstants, new Date()) ? logged : null
+	// The three places that ask draw the team, so the catalogue is already here or on its way.
+	const catalogue = usePvpCatalogue(logged !== null)
+	const standIn = logged !== null && catalogue.status === "ready" && catalogue.umasById.get(logged.uma)?.placeholder === true
+	const win = logged && !standIn && finalsBegun(event, calculationConstants, new Date()) ? logged : null
 	return { win, known: runs !== null, runs, saving }
 }

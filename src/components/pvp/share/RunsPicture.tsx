@@ -11,6 +11,7 @@ import { formatRate, runShape } from "../../../utils/pvpRuns"
 import { lohFigures, runsFigures, type LohFigures, type PictureFinals, type PictureRace, type PictureRound, type PictureTicket, type PictureTickets, type PictureUma, type RunsFigures } from "../../../utils/runsPicture"
 import { splitUmaName } from "../../../utils/teamPicture"
 import { veteranText } from "../../../utils/veteranGrade"
+import { standInWord } from "../../../utils/pvpTeams"
 import { Avatar } from "../../account/Avatar"
 import { FramedUma } from "../../FramedUma"
 import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
@@ -175,7 +176,7 @@ const LABEL = "text-[14.5px] font-semibold tracking-wider text-gray-300 uppercas
 /** One uma's portrait. The caller leaves a sixth of its width free above it for the ears (FramedUma). */
 function Face({ id, faces, alt = "", className }: { id: number | undefined; faces: Faces; alt?: string; className: string }) {
 	const uma = id === undefined ? undefined : faces.umasById.get(id)
-	return <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={id !== undefined && faces.isFavorite(id)} alt={alt} className={className} />
+	return <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={id !== undefined && faces.isFavorite(id)} word={standInWord(uma)} alt={alt} className={className} />
 }
 
 /**

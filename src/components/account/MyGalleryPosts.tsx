@@ -236,10 +236,10 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictu
 	if (umas) {
 		return (
 			<ul className="flex gap-3" aria-label="Umas">
-				{umas.map((member) => {
+				{umas.map((member, at) => {
 					const uma = pictures.get(member.id)
 					return (
-						<li key={member.id} className="flex w-16 flex-col items-center gap-0.5 text-center" {...hoverCardProps("uma", member.id)}>
+						<li key={at} className="flex w-16 flex-col items-center gap-0.5 text-center" {...hoverCardProps("uma", member.id)}>
 							{/* The account page is an owner-named exception to the frame rule. */}
 							<UmaPortrait uma={uma} className="w-12" frame={false} />
 							<span className="w-full truncate text-[11px] text-gray-300">{uma?.name ?? ""}</span>

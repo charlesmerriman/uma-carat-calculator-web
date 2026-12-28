@@ -8,7 +8,7 @@ import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../../utils/cardTypes"
 import { formatDate } from "../../../utils/dateFormat"
 import { STYLE_LABELS, styleColor } from "../../../utils/pvpGuide"
 import { splitEventName } from "../../../utils/pvpEvent"
-import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
+import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt, standInWord } from "../../../utils/pvpTeams"
 import { splitHighlights } from "../../../utils/remarkHighlight"
 import { coursePairs } from "../../../utils/courseDetails"
 import { STRAIGHT_STYLES, STYLE_ON_STRAIGHT, breakableName, splitUmaName, teamShape } from "../../../utils/teamPicture"
@@ -221,7 +221,7 @@ function ShapeStrip({ members, umasById, isFavorite, fill }: {
 								className="absolute top-1/2 z-[1] w-12 -translate-x-1/2 -translate-y-1/2"
 								style={{ left: `clamp(32px, calc(${STYLE_ON_STRAIGHT[member.style]}% + ${offset}px), calc(100% - 32px))` }}
 							>
-								<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? isFavorite(uma.id) : false} className="w-full" />
+								<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? isFavorite(uma.id) : false} word={standInWord(uma)} className="w-full" />
 							</div>
 						)
 					})}
@@ -302,7 +302,7 @@ function MemberColumn({ member, uma, event, cardsById, favorite, veteran }: {
 			</div>
 
 			<div className="flex flex-col gap-3">
-				{uma && aptitudes.length > 0 && (
+				{uma && !uma.placeholder && aptitudes.length > 0 && (
 					<div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${aptitudes.length}, minmax(0, 1fr))` }}>
 						{aptitudes.map((aptitude) => (
 							<div key={aptitude.key} className="rounded-lg border border-edge bg-gray-950/35 pt-1.5 pb-[5px] text-center">

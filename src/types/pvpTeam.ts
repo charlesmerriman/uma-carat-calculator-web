@@ -57,6 +57,8 @@ export interface CatalogueUma {
 	/** Only the stats with a growth bonus, in percent; {} for none, null when not imported. For the Encyclopedia's list. Absent from an older API. */
 	growth?: Partial<Record<GrowthStat, number>> | null
 	skills: CatalogueSkillLink[]
+	/** A stand-in for any filler uma ("NPC uma"): only in `placeholder_umas`, so only the team builder offers one. No game id, character, aptitudes or skills, and a team may hold her twice. */
+	placeholder?: boolean
 }
 
 export interface CatalogueSupportCard {
@@ -155,6 +157,8 @@ export interface CatalogueSkill {
 
 export interface PvpCatalogue {
 	umas: CatalogueUma[]
+	/** The stand-ins a team slot may hold, never in `umas`: a list of umas that should offer them says so. Absent from an older API. */
+	placeholder_umas?: CatalogueUma[]
 	support_cards: CatalogueSupportCard[]
 	skills: CatalogueSkill[]
 	/**

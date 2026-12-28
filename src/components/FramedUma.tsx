@@ -27,7 +27,7 @@ import type { PortraitLayers } from "../types/portraitLayers"
  * favorite matters to a screen reader, the caller says so beside the name.
  */
 
-export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", title, className = "", onError, hover }: {
+export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", title, word, className = "", onError, hover }: {
 	/** The borderless art (`portrait`), falling back to the bordered `image`. */
 	src: string | null | undefined
 	/** The layered art (`portrait_layers`), drawn instead of `src` when the frame is on. */
@@ -41,6 +41,12 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 	frame?: boolean
 	alt?: string
 	title?: string
+	/**
+	 * A word in the square under the art, for a stand-in uma where nothing
+	 * beside her says who she is (utils/pvpTeams.ts standInWord): her picture
+	 * may be see-through, and an empty frame reads as an empty slot.
+	 */
+	word?: string
 	className?: string
 	/** The picture failed to load (Avatar swaps in its silhouette). */
 	onError?: () => void
@@ -59,6 +65,11 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 			title={title}
 			{...hover}
 		>
+			{word && (
+				<span className="uma-frame__word" aria-hidden="true">
+					<span>{word}</span>
+				</span>
+			)}
 			{layered ? (
 				<>
 					<img src={layered.base} alt={alt} loading="lazy" decoding="async" onError={onError} />

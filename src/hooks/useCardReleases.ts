@@ -25,7 +25,7 @@ export function useCardReleases(
 	)
 	return (pool, id) =>
 		// A placeholder is a stand-in, out for every event (owner, 2026-10-27).
-		pool === "support" && index.cardsById.get(id)?.placeholder
+		(pool === "uma" ? index.umasById : index.cardsById).get(id)?.placeholder
 			? { kind: "available" }
 			: releaseStatus(
 			(pool === "uma" ? releases.umas : releases.supports).get(id),

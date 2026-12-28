@@ -134,6 +134,12 @@ describe("guestPvpTeamStore", () => {
 		])
 	})
 
+	it("keeps one uma per place, and the same uma in two places (a stand-in may be there twice)", () => {
+		const npc = (position: number) => ({ position, uma: 285, style: "front", cards: [] })
+		store([{ ...team(), members: [npc(0), npc(2), { ...npc(2), uma: 41 }] }])
+		expect(readGuestPvpTeams()[0].members.map((member) => [member.position, member.uma])).toEqual([[0, 285], [2, 285]])
+	})
+
 	it("keeps only extra fields it knows", () => {
 		store([{ ...team(), id: 99, secret: "x" }])
 		expect(Object.keys(readGuestPvpTeams()[0]).sort()).toEqual(["event", "focus", "kind", "members", "name", "notes", "updatedAt"])

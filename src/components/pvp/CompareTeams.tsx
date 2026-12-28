@@ -166,7 +166,7 @@ function UmaSide({ member, event, index, book }: { member: PvpTeamMember; event:
 			<div className="min-w-0">
 				<p className={`${NAME} font-bold`}>{uma?.name ?? "Unknown uma"}</p>
 				<StyleChip style={member.style} debuffer={member.is_debuffer === true} />
-				{uma && <AptitudeLetters apt={memberLetters(member, uma, family, book)} course={event} style={member.style} />}
+				{uma && !uma.placeholder && <AptitudeLetters apt={memberLetters(member, uma, family, book)} course={event} style={member.style} />}
 			</div>
 		</div>
 	)

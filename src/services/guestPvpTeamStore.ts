@@ -121,13 +121,14 @@ function readTeam(raw: unknown): GuestPvpTeam | null {
 	if (typeof raw !== "object" || raw === null) return null
 	const row = raw as Record<string, unknown>
 	if ((row.kind !== "cm" && row.kind !== "loh") || !isId(row.event)) return null
-	// Same rule per member as per card: the first holder of a position or an
-	// uma keeps it. (Two outfits of one character need the catalogue to spot;
-	// the server refuses that at sign-in and the team stays on the device.)
+	// Same rule per member as per card: the first holder of a position keeps
+	// it, and one uma twice is kept: a stand-in may be there twice, and telling
+	// one apart needs the catalogue, as two outfits of one character do. The
+	// server refuses the rest at sign-in and the team stays on the device.
 	const members: PvpTeamMember[] = []
 	for (const member of Array.isArray(row.members) ? row.members.map(readMember) : []) {
 		if (!member) continue
-		if (members.some((kept) => kept.position === member.position || kept.uma === member.uma)) continue
+		if (members.some((kept) => kept.position === member.position)) continue
 		members.push(member)
 	}
 	members.sort((a, b) => a.position - b.position)
