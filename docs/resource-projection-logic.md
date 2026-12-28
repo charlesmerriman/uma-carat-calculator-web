@@ -463,8 +463,8 @@ figure dripped as `floor(monthly / 30)`.
   the daily paid pulls the same way: the engine passes `min(days in the window, limit)`
   as `discountDays`, and a number wins over the global Discounted Paid Pulls switch, but
   not over the row's own `none`. `free_pulls_left` lowers the banner's free pulls to what
-  the player still has, through `getFreePulls` (`min(left, the banner's own)`), which both
-  the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
+  the player still has, through `countedFreePulls` (`min(left, the banner's own)`, less on a row
+  counted to its start, below), which both the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
   ever recounts itself.** "Update to today" on a live banner sets both to what is left at
   the moment it is pressed (or at the balance date, when one is set), today's counted as used (`utils/freePulls.ts`: 20 or more free
   pulls come 10 a day, fewer come 1 a day; the first batch with the banner, the rest at
@@ -500,12 +500,28 @@ figure dripped as `floor(monthly / 30)`.
     pulls: one if the start has passed. A number in `daily_pulls_to_use` wins over the
     date, capped by the banner's whole window as ever.
 
-  **The date moves what a row HAS, never when it is charged.** The sort, the background
-  banners' horizon, `bannerHasEnded` and the paid sources keep the banner's real dates. So
-  switching a row to its start lowers that row and leaves the later rows' income alone; a
-  later row moves only by the daily paid pulls the switched row no longer makes. "Update
+  **Counted to its start, a row counts only the free pulls out by then** (`countedFreePulls`,
+  2026-12-28): what is left on the row, less what is still to come at the instant its balances
+  are measured at. The end and `free_pulls` count every one that is left.
+
+  | 120 free, 10 a day, counted to Start | Left | Still to come | Counted |
+  |---|---|---|---|
+  | Not open yet | 120 | 110 | 10 |
+  | Day 5, nothing used | 120 | 70 | 50 |
+  | Day 5, today's not used yet | 80 | 70 | 10 |
+  | Day 5, today's used | 70 | 70 | 0 |
+
+  So 200 pulls planned for day one are 190 to pay for. Every reader takes this one number: the
+  max, the spend, the tickets, the ten-pulls the odds read, the first box, the chart. The
+  "Free pulls left" box shows and saves what the player has left, whatever the row counts to.
+
+  **The date moves what a row HAS and which free pulls it counts, never when it is charged.** The
+  sort, the background banners' horizon, `bannerHasEnded` and the paid sources keep the banner's
+  real dates. So switching a row to its start lowers that row and leaves the later rows' income
+  alone; a later row moves only by what the switched row pays for: the free pulls it no longer
+  counts, less the daily paid pulls it no longer makes. "Update
   to today" fills the daily paid pulls with the days left up to the chosen date.
-  `countTo.test.ts` holds the worked numbers.
+  `countTo.test.ts` and `startFreePulls.test.ts` hold the worked numbers.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;
   `monthly_shop_*_tickets_max` (9) only caps a player's own count

@@ -39,7 +39,7 @@ import {
 	applyPullStrategy,
 	applyStepUpStrategy,
 	allocateReservedCopies,
-	getFreePulls,
+	countedFreePulls,
 	plannedBannerTarget,
 	plannedPulls,
 	plannedSteps,
@@ -460,8 +460,9 @@ export function projectBannerResources({
 		const discountDays = Number.isFinite(spendSettings.dailyPullLimit)
 			? Math.min(windowDays, spendSettings.dailyPullLimit)
 			: daysCounted
-		// What is left of the banner's free pulls; "" only on a row with no banner.
-		const freePulls = Number(getFreePulls(banner)) || 0
+		// What is left of the banner's free pulls, or on a row counted to its
+		// start, what is out by then.
+		const freePulls = countedFreePulls(banner, now)
 
 		// A step-up is paid-carats-only: no free pulls, no tickets, no daily
 		// discount. It runs its own strategy rather than a mode flag through

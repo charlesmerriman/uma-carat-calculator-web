@@ -297,11 +297,12 @@ describe('a set date on a row that is counted to an earlier one', () => {
 
 	it('still charges it when its start was before the date and its end was not, and never when the banner was over', () => {
 		openedOn('2027-01-02T18:00:00Z')
-		// 30 pulls past the free 120: one at the daily discount, the other 29 from free carats.
+		// 70 of the 120 free pulls are out by Dec 7, so 80 to pay for: one at the
+		// daily discount, the other 79 from free carats.
 		for (const count_to of ['start', null] as const) expect(at(DEC_7, count_to).dots).toEqual([0, 1])
-		expect(at(DEC_7, 'start').row.freeCaratsSpent).toBe(29 * 150)
+		expect(at(DEC_7, 'start').row.freeCaratsSpent).toBe(79 * 150)
 		const without = projectBannerResources(inputs([next], stats({ ...paid, balances_at: DEC_7 }))).rows[0].freeCarats
-		expect(without - at(DEC_7, 'start').next.freeCarats).toBe(29 * 150)
+		expect(without - at(DEC_7, 'start').next.freeCarats).toBe(79 * 150)
 		// Over by now, with no date: its pulls are in the balance already.
 		const undated = projectBannerResources(inputs([next], stats(paid))).rows[0].freeCarats
 		for (const count_to of ['start', 'free_pulls', null] as const) {

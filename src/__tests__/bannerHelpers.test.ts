@@ -16,7 +16,7 @@ import {
   plannedBannerRowType,
   plannedPulls,
   plannedSteps,
-  getFreePulls,
+  countedFreePulls,
 } from '../utils/bannerHelpers'
 import type { PullStrategyInput } from '../utils/bannerHelpers'
 import { DEFAULT_CONSTANTS as C } from '../constants/gameConstants'
@@ -444,12 +444,12 @@ describe('plannedBannerTarget — the narrowing seam', () => {
     expect(plannedBannerKey({ banner_step_up: stepUpBanner })).toBe(bannerKey('StepUp', 3))
   })
 
-  it('gives a step-up zero free pulls, not an unknown', () => {
-    // Every step-up pull is bought with paid carats up the cost ladder, so 0 is
-    // the real answer. Only a row with NO banner reads as blank.
-    expect(getFreePulls({ banner_step_up: stepUpBanner } as UserPlannedBanner)).toBe(0)
-    expect(getFreePulls({ banner_uma: umaBanner } as UserPlannedBanner)).toBe(3)
-    expect(getFreePulls({} as UserPlannedBanner)).toBe('')
+  it('counts no free pulls on a step-up, or with no banner picked', () => {
+    // Every step-up pull is bought with paid carats up the cost ladder.
+    const now = new Date()
+    expect(countedFreePulls({ banner_step_up: stepUpBanner } as UserPlannedBanner, now)).toBe(0)
+    expect(countedFreePulls({ banner_uma: umaBanner } as UserPlannedBanner, now)).toBe(3)
+    expect(countedFreePulls({} as UserPlannedBanner, now)).toBe(0)
   })
 })
 
