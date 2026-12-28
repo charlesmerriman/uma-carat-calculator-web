@@ -97,16 +97,21 @@ export interface ParsedLedgerRow extends IncomeLedgerRow {
 	parsedShardsAt: Date
 }
 
+/** Hint books given once, on the row's `start`. Every other source repeats. */
+export type HintBookOneOff = "shop_club_once" | "transfer_event" | "monies_shop" | "outing" | "daily_race"
+
 /**
- * One step of the hint books a monthly source pays: what the shop sells, or
- * what the Training Pass gives. Mirrors `stock_payload()` in
+ * One step of the hint books no event pays: what a monthly shop sells, what
+ * the Training Pass or a week's transfer requests give, or a one-off. Mirrors `stock_payload()` in
  * `backend/calculatorapi/hint_book_stock.py`.
  *
- * A step is in force from `start` until the same source's next one. A null
+ * Except a one-off, a step is in force from `start` until the same source's next one. A null
  * start is "from the beginning". `pass_paid` comes ON TOP of `pass_free`.
  */
 export interface HintBookStockStep {
-	source: "shop" | "pass_free" | "pass_paid"
+	source:
+		| "shop" | "shop_rainbow" | "shop_gold" | "shop_silver" | "shop_club"
+		| "pass_free" | "pass_paid" | "transfers" | HintBookOneOff
 	start: string | null
 	hint_book_amount: number
 	hint_textbook_amount: number

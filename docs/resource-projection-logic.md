@@ -990,16 +990,21 @@ and still max an uma on that banner". It stands apart from the rest of the proje
 chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
 Textbook, and never added together, because the game swaps none for another.
 
-**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from three sources:
+**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
 
 - **Events**: a ledger row's `hint_books`, all on its first day (`eventPaysInWindow`, the rule its tickets follow). A row can be
   in the ledger for its books alone; `eventRewardEntries` leaves that one out, so no breakdown lists an event that adds 0.
-- **The monthly shop**, unless `monthly_shop_books` is off. The stock is not a constant: it grows on dates the prediction
-  moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
+- **The monthly shops** the player says they clear (`HINT_BOOK_SHOPS`, one switch each in `HintBookShops.tsx`). The Friend Point
+  one starts on; the three Cleat shops and the Club Point one start off, because their currency buys other things. The stock is
+  not a constant: it grows on dates the prediction moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
 - **The Training Pass**, the same way over `trainingPassPayoutDates`. The free part always counts, and the paid part comes on
   top when the pass is on. A payout is the pass that ends that day, so it takes the step in force the day before.
+- **Transfer requests**: the first ones the day transfers start, then new ones every Monday (`transferPayoutDates`, as many as
+  `teamTrialsWeeks` says).
+- **One-offs**, on their own day, for everybody: a limited transfer event, a limited Monies shop, the Uma Outings and the Daily
+  Races' first clears. The Club Point shop's first lot goes with its switch.
 
-The shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
+The Friend Point shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
 
 | Restock | Books each time | Total |
 |---|---|---|

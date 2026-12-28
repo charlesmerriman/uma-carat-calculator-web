@@ -5,14 +5,15 @@
  * The four kinds are counted apart, never as one total: nothing in the game
  * swaps one for another, and it is usually the rare ones that run short.
  *
- * Books come from three places. Events pay them as a lump on their first day.
- * The Friend Point shop and the Training Pass pay them once a month, and HOW
- * MANY changes over time (`hint_book_stock_data`), so each payout looks up the
- * step in force that day instead of multiplying one number by a month count.
+ * Events pay their books as a lump on their first day. Everything else is in
+ * `hint_book_stock_data`: the monthly shops, the Training Pass and the weekly
+ * transfers pay again and again, and HOW MANY changes over time, so each payout
+ * looks up the step in force that day instead of multiplying one number by a
+ * count; the one-offs pay on their own day.
  */
 
-import type { CalculationConstants, HintBookStockStep, IncomeLedgerRow, UserStats } from "../types"
-import { shopPayoutDates, trainingPassPayoutDates } from "./cumulativeIncome"
+import type { CalculationConstants, HintBookOneOff, HintBookStockStep, IncomeLedgerRow, UserStats } from "../types"
+import { shopPayoutDates, trainingPassPayoutDates, transferPayoutDates } from "./cumulativeIncome"
 import { eventPaysInWindow, parseLedger } from "./incomeLedger"
 import { addUtcDays, startOfUtcDay } from "./utcDates"
 
@@ -26,6 +27,32 @@ export const HINT_BOOKS = [
 	{ label: "Rare Book", icon: "/item_icon_00162.png", held: "rare_hint_books", stock: "rare_hint_book_amount", perUma: "rare_hint_books_per_uma" },
 	{ label: "Rare Textbook", icon: "/item_icon_00163.png", held: "rare_hint_textbooks", stock: "rare_hint_textbook_amount", perUma: "rare_hint_textbooks_per_uma" },
 ] as const
+
+/**
+ * The monthly shops with hint books, by the game's own names. Cleats and Club
+ * Points buy other things too, so those four count only for a player who says
+ * they clear them. `once` is a lot the shop sells one time only.
+ */
+export const HINT_BOOK_SHOPS: readonly {
+	stat: "monthly_shop_books" | "rainbow_cleat_books" | "gold_cleat_books" | "silver_cleat_books" | "club_point_books"
+	source: HintBookStockStep["source"]
+	once?: HintBookOneOff
+	label: string
+	startsOn: boolean
+}[] = [
+	{ stat: "monthly_shop_books", source: "shop", label: "Friend Point Exchange", startsOn: true },
+	{ stat: "rainbow_cleat_books", source: "shop_rainbow", label: "Rainbow Cleat Exchange", startsOn: false },
+	{ stat: "gold_cleat_books", source: "shop_gold", label: "Gold Cleat Exchange", startsOn: false },
+	{ stat: "silver_cleat_books", source: "shop_silver", label: "Silver Cleat Exchange", startsOn: false },
+	{ stat: "club_point_books", source: "shop_club", once: "shop_club_once", label: "Club Point Exchange", startsOn: false },
+]
+
+/** Does the player buy every hint book this shop sells? */
+export const clearsShop = (stats: UserStats, shop: (typeof HINT_BOOK_SHOPS)[number]): boolean =>
+	stats[shop.stat] ?? shop.startsOn
+
+/** The one-offs that take no choice: nothing else is given up for them. */
+const ONE_OFFS: readonly HintBookOneOff[] = ["transfer_event", "monies_shop", "outing", "daily_race"]
 
 const countEach = (count: (kind: (typeof HINT_BOOKS)[number], index: number) => number): HintBookCounts =>
 	HINT_BOOKS.map(count) as HintBookCounts
@@ -64,9 +91,28 @@ export function comingHintBooks(
 		if (eventPaysInWindow(row, now, end)) add(row.hint_books!)
 	}
 
-	// Default ON, like every projection switch: only an explicit false is off.
-	if (stats.monthly_shop_books !== false) {
-		for (const day of shopPayoutDates(today, end, k)) add(stockOn(stock, "shop", day))
+	const addOnce = (source: HintBookOneOff) => {
+		for (const row of stock) {
+			if (row.source !== source || row.start === null) continue
+			const day = new Date(row.start)
+			if (day >= now && day <= end) add(booksOf(row))
+		}
+	}
+
+	const restocks = shopPayoutDates(today, end, k)
+	for (const shop of HINT_BOOK_SHOPS) {
+		if (!clearsShop(stats, shop)) continue
+		for (const day of restocks) add(stockOn(stock, shop.source, day))
+		if (shop.once) addOnce(shop.once)
+	}
+	ONE_OFFS.forEach(addOnce)
+
+	// The first requests come the day transfers start, then new ones every Monday.
+	const transfers = stock.filter((step) => step.source === "transfers" && step.start !== null)
+	if (transfers.length > 0) {
+		const first = new Date(Math.min(...transfers.map((step) => new Date(step.start!).getTime())))
+		if (first >= now && first <= end) add(stockOn(stock, "transfers", first))
+		for (const day of transferPayoutDates(first > today ? startOfUtcDay(first) : today, end)) add(stockOn(stock, "transfers", day))
 	}
 
 	// A payout is the pass that ENDS that day, and a new amount starts with a new
@@ -80,6 +126,8 @@ export function comingHintBooks(
 	return total
 }
 
+const booksOf = (step: HintBookStockStep): HintBookCounts => countEach((kind) => step[kind.stock])
+
 /** The step of one source in force at `at`, as four counts. None yet is none. */
 function stockOn(stock: HintBookStockStep[], source: HintBookStockStep["source"], at: Date): HintBookCounts {
 	const started = (step: HintBookStockStep) => (step.start === null ? -Infinity : new Date(step.start).getTime())
@@ -88,7 +136,7 @@ function stockOn(stock: HintBookStockStep[], source: HintBookStockStep["source"]
 		if (step.source !== source || started(step) > at.getTime()) continue
 		if (current === null || started(step) >= started(current)) current = step
 	}
-	return countEach((kind) => current?.[kind.stock] ?? 0)
+	return current ? booksOf(current) : [0, 0, 0, 0]
 }
 
 export interface HintBookAnswer {

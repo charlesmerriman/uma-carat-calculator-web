@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import type { HintBookStockStep, IncomeLedgerRow, UserStats } from '../types'
-import { shopMonths, shopPayoutDates, trainingPassMonths, trainingPassPayoutDates } from '../utils/cumulativeIncome'
+import { shopMonths, shopPayoutDates, teamTrialsWeeks, trainingPassMonths, trainingPassPayoutDates, transferPayoutDates } from '../utils/cumulativeIncome'
 import { comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from '../utils/hintBooks'
 import { projectionAnchor } from '../utils/projectionAnchor'
 import { addUtcDays } from '../utils/utcDates'
@@ -129,6 +129,66 @@ describe('the Training Pass', () => {
   })
 })
 
+describe('the shops a player says they clear', () => {
+  const stock = [
+    ...STOCK.filter((row) => row.source === 'shop'),
+    step('shop_silver', '2026-12-06T22:00:00Z', [5, 0, 0, 0]),
+    step('shop_silver', '2027-04-16T22:00:00Z', [16, 8, 8, 4]),
+    step('shop_gold', '2026-12-06T22:00:00Z', [0, 2, 0, 0]),
+    step('shop_rainbow', '2027-04-16T22:00:00Z', [16, 8, 8, 4]),
+    step('shop_club', '2028-01-16T22:00:00Z', [16, 8, 16, 8]),
+    step('shop_club_once', '2027-12-17T22:00:00Z', [16, 8, 16, 8]),
+  ]
+  const only = (stat: keyof UserStats) => ({ stock, stats: { monthly_shop_books: false, [stat]: true } })
+
+  it('count nothing until the player says so', () => {
+    expect(coming('2027-05-20T21:59:59Z', { stock })).toEqual([32, 16, 16, 8])
+  })
+
+  it('count each on its own, from the day it sells books', () => {
+    const end = '2027-05-20T21:59:59Z'
+    expect(coming(end, only('silver_cleat_books'))).toEqual([36, 8, 8, 4])
+    expect(coming(end, only('gold_cleat_books'))).toEqual([0, 10, 0, 0])
+    expect(coming(end, only('rainbow_cleat_books'))).toEqual([16, 8, 8, 4])
+  })
+
+  it('count the Club Point shop\'s first lot once, with its switch', () => {
+    expect(coming('2027-12-17T21:59:59Z', only('club_point_books'))).toEqual([0, 0, 0, 0])
+    expect(coming('2027-12-18T21:59:59Z', only('club_point_books'))).toEqual([16, 8, 16, 8])
+    // Feb 2 is its first restock.
+    expect(coming('2028-02-10T21:59:59Z', only('club_point_books'))).toEqual([32, 16, 32, 16])
+  })
+})
+
+describe('the transfers and the one-offs', () => {
+  const none = { monthly_shop_books: false }
+
+  it('pays transfers the day they start, then every Monday', () => {
+    const stock = [step('transfers', '2027-04-09T22:00:00Z', [1, 1, 1, 1])]
+    const until = (end: string, now = NOW) => coming(end, { stock, now, stats: none })[0]
+    expect(until('2027-04-09T21:59:59Z')).toBe(0)
+    expect(until('2027-04-10T21:59:59Z')).toBe(1)
+    expect(until('2027-04-12T21:59:59Z')).toBe(2)
+    expect(until('2027-05-09T21:59:59Z')).toBe(5)
+    // Once they have started, this week's are in the books held.
+    expect(until('2027-05-09T21:59:59Z', utc('2027-04-21T12:00:00Z'))).toBe(2)
+  })
+
+  it('pays each one-off on its own day, whatever the shops say', () => {
+    const stock = [
+      step('transfer_event', '2026-12-01T22:00:00Z', [4, 2, 2, 2]),
+      step('outing', '2027-01-18T22:00:00Z', [1, 1, 1, 1]),
+      step('outing', '2027-03-31T22:00:00Z', [1, 1, 1, 1]),
+      step('transfer_event', '2027-05-24T22:00:00Z', [15, 9, 9, 3]),
+      step('monies_shop', '2028-10-05T22:00:00Z', [32, 16, 32, 16]),
+      step('daily_race', '2028-10-05T22:00:00Z', [4, 4, 4, 4]),
+    ]
+    expect(coming('2027-05-20T21:59:59Z', { stock, stats: none })).toEqual([2, 2, 2, 2])
+    expect(coming('2027-06-20T21:59:59Z', { stock, stats: none })).toEqual([17, 11, 11, 5])
+    expect(coming('2028-10-20T21:59:59Z', { stock, stats: none })).toEqual([53, 31, 47, 25])
+  })
+})
+
 describe('hintBookGoal', () => {
   it('never says to spend more than is held, or less than none', () => {
     expect(hintBookGoal(0, 500, 60)).toEqual({ spendNow: 0, short: 0 })
@@ -150,6 +210,7 @@ it('reads a plan from before the fields as holding none', () => {
 describe('the payout days agree with the counts', () => {
   it.each([
     ['shop', shopPayoutDates, shopMonths, '2026-12-01'],
+    ['transfers', transferPayoutDates, teamTrialsWeeks, '2026-12-01'],
     ['pass', trainingPassPayoutDates, trainingPassMonths, '2027-12-01'],
   ] as const)('%s', (_name, dates, count, first) => {
     for (let offset = 0; offset < 62; offset++) {

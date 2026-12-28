@@ -75,6 +75,10 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	rare_hint_books: 0,
 	rare_hint_textbooks: 0,
 	monthly_shop_books: true,
+	rainbow_cleat_books: false,
+	gold_cleat_books: false,
+	silver_cleat_books: false,
+	club_point_books: false,
 	// The balances are from now, the same as the backend's NULL.
 	balances_at: null,
 	// Taking part in every race event, the same as the backend's {} default.

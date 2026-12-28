@@ -23,7 +23,10 @@ function Panel({ start }: { start: Partial<UserStats> }) {
   const calculator = {
     userStatsData, setUserStatsData, umaBannerData: [BANNER], incomeLedger: [],
     // A flat 20 of each a month, three restocks by the banner's end.
-    hintBookStock: [{ source: 'shop', start: null, hint_book_amount: 20, hint_textbook_amount: 20, rare_hint_book_amount: 4, rare_hint_textbook_amount: 4 }],
+    hintBookStock: [
+      { source: 'shop', start: null, hint_book_amount: 20, hint_textbook_amount: 20, rare_hint_book_amount: 4, rare_hint_textbook_amount: 4 },
+      { source: 'shop_silver', start: null, hint_book_amount: 5, hint_textbook_amount: 0, rare_hint_book_amount: 0, rare_hint_textbook_amount: 0 },
+    ],
     calculationConstants: DEFAULT_CONSTANTS,
   } as unknown as CalculatorContextType
   return (
@@ -79,9 +82,24 @@ describe('the Hint Books panel', () => {
   it('drops the shop with its switch', () => {
     sessionStorage.setItem('hintBooks.selectedBannerId', '7')
     show()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Monthly shop books' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Shops cleared: 1 of 5' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Friend Point Exchange' }))
     expect(stats.monthly_shop_books).toBe(false)
     expect(line('Book')).toEqual(['0', '60', 'Short 60'])
+  })
+
+  it('counts another shop only once it is switched on', () => {
+    sessionStorage.setItem('hintBooks.selectedBannerId', '7')
+    show()
+    expect(line('Book')[0]).toBe('60')
+    fireEvent.click(screen.getByRole('button', { name: 'Shops cleared: 1 of 5' }))
+    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
+      'Friend Point Exchange', 'Rainbow Cleat Exchange', 'Gold Cleat Exchange', 'Silver Cleat Exchange', 'Club Point Exchange',
+    ])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Silver Cleat Exchange' }))
+    expect(stats).toMatchObject({ monthly_shop_books: true, silver_cleat_books: true, gold_cleat_books: false })
+    expect(line('Book')[0]).toBe('75')
+    expect(screen.getByRole('button', { name: 'Shops cleared: 2 of 5' })).toBeInTheDocument()
   })
 
   it('stores what is held, and asks about a set balance date', () => {
