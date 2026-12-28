@@ -1,23 +1,16 @@
 import {
 	DEFAULT_GUEST_STATS,
 	statsAreDirty,
-	stashGuestPlan,
-	readGuestPlanStash,
-	clearGuestPlanStash,
 	mergeCampaignNotes,
 	mergeStepUpSelections,
 } from '../services/guestMigration'
 import { toBannerPayload } from '../services/calculatorFetchCalls'
-import type { UserPlannedBanner, UserStats } from '../types'
+import type { UserPlannedBanner } from '../types'
 import type { BannerUma, BannerSupport } from '../types'
-
-const STASH_KEY = 'guestPlanMigration.v1'
 
 // Minimal nested banner objects — toBannerPayload only reads `.id`.
 const umaBanner = { id: 7 } as BannerUma
 const supportBanner = { id: 9 } as BannerSupport
-
-const dirtyStats: UserStats = { ...DEFAULT_GUEST_STATS, current_carat: 1500 }
 
 beforeEach(() => {
 	sessionStorage.clear()
@@ -59,82 +52,6 @@ describe('statsAreDirty', () => {
 		} = DEFAULT_GUEST_STATS
 		expect(statsAreDirty(older)).toBe(false)
 		expect(statsAreDirty({ ...older, current_carat: 1 })).toBe(true)
-	})
-})
-
-// ── stash write / read roundtrip ──────────────────────────────────────────────
-
-describe('stashGuestPlan / readGuestPlanStash', () => {
-	it('roundtrips dirty stats and banners', () => {
-		stashGuestPlan(dirtyStats, [
-			{ number_of_pulls: 10, reserved_copies: 0, banner_uma: 7, banner_support: null, banner_step_up: null },
-		])
-
-		const stash = readGuestPlanStash()
-		expect(stash).not.toBeNull()
-		expect(stash!.stats).toEqual(dirtyStats)
-		expect(stash!.banners).toEqual([
-			{ number_of_pulls: 10, reserved_copies: 0, banner_uma: 7, banner_support: null, banner_step_up: null },
-		])
-	})
-
-	it('omits stats that still equal the defaults (must not clobber account stats)', () => {
-		stashGuestPlan({ ...DEFAULT_GUEST_STATS }, [
-			{ number_of_pulls: 5, reserved_copies: 0, banner_uma: null, banner_support: 9, banner_step_up: null },
-		])
-
-		expect(readGuestPlanStash()!.stats).toBeNull()
-	})
-
-	it('writes nothing when there is nothing worth migrating', () => {
-		stashGuestPlan({ ...DEFAULT_GUEST_STATS }, [])
-		expect(sessionStorage.getItem(STASH_KEY)).toBeNull()
-	})
-
-	it('clears a previous stash when called with nothing worth migrating', () => {
-		stashGuestPlan(dirtyStats, [])
-		expect(readGuestPlanStash()).not.toBeNull()
-
-		stashGuestPlan({ ...DEFAULT_GUEST_STATS }, [])
-		expect(readGuestPlanStash()).toBeNull()
-	})
-})
-
-// ── read validation ───────────────────────────────────────────────────────────
-
-describe('readGuestPlanStash validation', () => {
-	it('returns null when no stash exists', () => {
-		expect(readGuestPlanStash()).toBeNull()
-	})
-
-	it('discards malformed JSON', () => {
-		sessionStorage.setItem(STASH_KEY, '{not json')
-		expect(readGuestPlanStash()).toBeNull()
-	})
-
-	it('discards and removes entries with an unknown version', () => {
-		sessionStorage.setItem(
-			STASH_KEY,
-			JSON.stringify({ version: 2, createdAt: Date.now(), stats: null, banners: [] })
-		)
-		expect(readGuestPlanStash()).toBeNull()
-		expect(sessionStorage.getItem(STASH_KEY)).toBeNull()
-	})
-
-	it('discards and removes entries older than the max age', () => {
-		const twoHoursAgo = Date.now() - 2 * 60 * 60 * 1000
-		sessionStorage.setItem(
-			STASH_KEY,
-			JSON.stringify({ version: 1, createdAt: twoHoursAgo, stats: null, banners: [] })
-		)
-		expect(readGuestPlanStash()).toBeNull()
-		expect(sessionStorage.getItem(STASH_KEY)).toBeNull()
-	})
-
-	it('clearGuestPlanStash removes an existing stash', () => {
-		stashGuestPlan(dirtyStats, [])
-		clearGuestPlanStash()
-		expect(readGuestPlanStash()).toBeNull()
 	})
 })
 
@@ -187,44 +104,6 @@ describe('toBannerPayload', () => {
 		}
 
 		expect(toBannerPayload([empty])).toEqual([])
-	})
-})
-
-describe('step-up selections in the guest stash', () => {
-	const pick = (bannerStepUp: number, slot: number) => ({
-		banner_step_up: bannerStepUp,
-		uma: 100 + slot,
-		support: null,
-		slot,
-		is_target: slot === 1,
-	})
-
-	it('roundtrips selections a guest made before signing in', () => {
-		stashGuestPlan(null, [], [], [pick(7, 1), pick(7, 2)])
-		expect(readGuestPlanStash()?.stepUpSelections).toHaveLength(2)
-	})
-
-	it('is worth stashing on its own, with no banners or dirty stats', () => {
-		// Picking ten cards and then signing in is a complete guest session.
-		stashGuestPlan(null, [], [], [pick(7, 1)])
-		expect(readGuestPlanStash()).not.toBeNull()
-	})
-
-	it('still writes nothing when there is nothing at all', () => {
-		stashGuestPlan(null, [], [], [])
-		expect(readGuestPlanStash()).toBeNull()
-	})
-
-	it('validates a stash written before the field existed', () => {
-		// Version stays 1: an absent key degrades to "picked none", which is
-		// right, rather than a reason to throw the whole plan away.
-		sessionStorage.setItem(
-			'guestPlanMigration.v1',
-			JSON.stringify({ version: 1, createdAt: Date.now(), stats: null, banners: [] })
-		)
-		const stash = readGuestPlanStash()
-		expect(stash).not.toBeNull()
-		expect(stash?.stepUpSelections).toBeUndefined()
 	})
 })
 

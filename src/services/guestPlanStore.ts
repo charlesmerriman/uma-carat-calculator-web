@@ -27,8 +27,7 @@
  *    false) and a damaged entry degrades row by row instead of taking the plan
  *    with it.
  *
- * No expiry, unlike the sessionStorage stash this replaces (guestMigration.ts):
- * that was a one-hour handoff across a sign-in, this is the plan itself.
+ * No expiry: this is the plan itself, not a handoff across a sign-in.
  */
 
 import type {

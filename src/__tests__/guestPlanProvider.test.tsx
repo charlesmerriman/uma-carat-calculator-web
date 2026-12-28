@@ -26,7 +26,7 @@ import {
 } from '../services/calculatorFetchCalls'
 import { planCreate, planDelete } from '../services/planFetchCalls'
 import { clearAuthToken, setAuthToken } from '../services/authToken'
-import { DEFAULT_GUEST_STATS, stashGuestPlan } from '../services/guestMigration'
+import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
 import { IMPORTED_PLAN_NAME } from '../services/guestPlanImport'
 import { reloadPage } from '../services/reloadPage'
@@ -496,17 +496,5 @@ describe('signing in with campaign notes on the device', () => {
 		await renderLoaded()
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(readGuestPlan()?.campaignNotes).toEqual([note(2, 'guest')])
-	})
-})
-
-describe('a stash from the bundle before this one', () => {
-	it('is still imported, for someone who was mid sign-in during the deploy', async () => {
-		stashGuestPlan(GUEST_STATS, [GUEST_ROW])
-		setAuthToken('token')
-		mockedInitialFetch.mockResolvedValue(json(accountPayload([])))
-		await renderLoaded()
-
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
-		expect(sessionStorage.getItem('guestPlanMigration.v1')).toBeNull()
 	})
 })
