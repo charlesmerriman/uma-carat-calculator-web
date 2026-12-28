@@ -1,5 +1,5 @@
 /**
- * The Rankings page for everyone (notes/rankings-public-plan.md, Henry's board
+ * The Rankings page for everyone (notes/rankings-public-plan.md, the team's board
  * post "Public Release for Rankings"): a reader without early access gets each
  * list cut where "Show all" sits, by the SERVER (backend rankings_public.py),
  * and the page puts "Become a supporter to see more" (kit/SupporterLink.tsx)

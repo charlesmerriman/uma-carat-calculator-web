@@ -1,6 +1,6 @@
 /**
  * The PvP page's "CM Runs" view: log how each ticket of a Champions Meeting
- * went, and see the win rates (Henry's board post, 2026-10-24;
+ * went, and see the win rates (the team's board post, 2026-10-24;
  * notes/pvp-planner-plan.md, "R3 CM Runs"). The look is the owner's redesign
  * (notes/cm-runs-plan.md, section 0, and its claude.ai mockup).
  *

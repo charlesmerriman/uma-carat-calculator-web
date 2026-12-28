@@ -35,8 +35,8 @@
  * is aria-hidden and its links are out of the Tab order (owner, 2026-11-17:
  * phones keep the links). The one exception to touch is a tile marked
  * `tap: true` (hoverCardProps): a PvP guide's deck card on a style tab
- * (Henry, 2026-11-19), where a tap opens the card like the All tab's, and a
- * guide's `((Uma name))` picture (Henry, 2026-11-26), which has no link for a
+ * (the team, 2026-11-19), where a tap opens the card like the All tab's, and a
+ * guide's `((Uma name))` picture (the team, 2026-11-26), which has no link for a
  * tap to follow, so without it a tap did nothing; and the uma at the end of a
  * Legend Race bar on the Timeline (owner, 2026-12-02).
  *

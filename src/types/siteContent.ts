@@ -1,5 +1,5 @@
 /**
- * The admin-editable site content: the prose pages and the FAQ, plus Henry's
+ * The admin-editable site content: the prose pages and the FAQ, plus the team's
  * latest video, the one part the server reads from YouTube instead of the admin.
  *
  * Mirrors GET /site-content. The team edits these rows in the Django admin

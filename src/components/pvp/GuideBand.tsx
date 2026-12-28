@@ -44,7 +44,7 @@ function styleVar(style: RankedStyle): CSSProperties {
  * in every theme's display face (Winning Live's runs a quarter wider). In a
  * 16-unit box: ">" then, "≫" a clear gap, "=" and "≥" about level. Typed,
  * the old "›" came out half the size of the other three and read as a speck
- * beside them (Henry, 2026-12-15).
+ * beside them (the team, 2026-12-15).
  */
 const MARK_PATHS: Record<NonNullable<RankingStep["gap"]>, string> = {
 	">": "M6 3.5 10.5 8 6 12.5",
@@ -121,7 +121,7 @@ function RankingLine({ guide, steps, active, onStyleChange, label = "Style ranki
 				{steps.map((step, index) => {
 					const style = step.style
 					const shown = style ? faces(style) : []
-					// A step written ((Uma name)) names an uma (Henry's ask, review
+					// A step written ((Uma name)) names an uma (the team's ask, review
 					// item 6): her picture where a style's faces go, her name as
 					// the step's. Unmatched, the words stay as written.
 					const umaName = style ? null : umaStepName(step.label)
@@ -374,7 +374,7 @@ function StatLineName({ row }: { row: PvpStatConfig }) {
 
 /**
  * Every row the guide gives (per style, or a labelled variant such as "+ 1
- * GOLD" or "Monster": Henry, 2026-10-23, "as long as I can add more than 1 stat
+ * GOLD" or "Monster": the team, 2026-10-23, "as long as I can add more than 1 stat
  * requirement"), as five tinted columns. Each line's name is drawn twice and
  * the stylesheet shows one: a column of its own beside the figures from 30rem
  * of room, and under that a line of its own over them, so a phone gives the

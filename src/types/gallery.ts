@@ -288,7 +288,7 @@ export type PlanWindow = "day" | "week" | "month" | "all"
 export type PlanSweat = "casual" | "semi_comp" | "comp" | "no_life"
 export type PlanStrategy = "front" | "pace" | "late" | "end"
 /**
- * What a plan post is FOR, its author's pick (Henry's three,
+ * What a plan post is FOR, its author's pick (the team's three,
  * notes/plan-post-stickers-plan.md): Advice Wanted, Guide, Oshi Player. One
  * at most, changed on the post without re-posting.
  */

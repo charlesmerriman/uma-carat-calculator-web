@@ -60,7 +60,7 @@ export interface SkillZoneEntry {
 	/**
 	 * What an accel or speed skill does to its own runner, in its skill card's
 	 * words at the base value ("Acceleration +0.4"): what the Skills list shows
-	 * (Henry, board "Accels -> Skills", 2026-11-20). Absent from an older API.
+	 * (the team, board "Accels -> Skills", 2026-11-20). Absent from an older API.
 	 */
 	effect_words?: string[]
 	/**
@@ -468,7 +468,7 @@ export function accelRows(
 }
 
 /**
- * "Speed skills on this course" (course-map-feedback-plan.md, lane B; Henry,
+ * "Speed skills on this course" (course-map-feedback-plan.md, lane B; the team,
  * 2026-11-04: "is it only possible to get accel? Not the other spd skills?"):
  * every speed skill worth anything here for this style, by the API's
  * `speed_rank.useful` (the owner's rule: a target-speed skill is worth less

@@ -68,7 +68,7 @@ function NotePieces({ pieces, umaNames = false }: { pieces: NotePiece[]; umaName
 /**
  * A `((Uma name))` mention inside text: her framed picture, sized to the text
  * around it (2.4em: about the style ranking's faces in a guide paragraph, as
- * Henry asked, and smaller in an 11px deck note), opening her card like every
+ * the team asked, and smaller in an 11px deck note), opening her card like every
  * uma tile. Her name is its accessible name and its title. A name the guide's
  * map does not hold renders as plain text.
  *
@@ -254,7 +254,7 @@ function lightOnCourseMap(skill: PvpSkillRef, open: boolean) {
 /** What the course map needs to draw a guide's skill and head its verdict card. */
 function courseFocusOf(skill: PvpSkillRef): CourseFocus {
 	// A unique, or its inherited copy, says whose it is on the verdict card, as
-	// the Skills list does (Henry, board "Two types of popup", 2026-11-19).
+	// the Skills list does (the team, board "Two types of popup", 2026-11-19).
 	const owner = skill.sources?.umas.find((row) => row.source === "unique" || row.source === "inherited")
 	return {
 		skillId: skill.id,
@@ -424,7 +424,7 @@ function AptitudeLine({ aptitudes }: { aptitudes: UmaAptitude[] }) {
 const FIRST_MENTION = /\[\[([^[\]\n]+)\]\]/
 
 /**
- * A recommended uma, every tile the same size and shape (Henry, 2026-10-23:
+ * A recommended uma, every tile the same size and shape (the team, 2026-10-23:
  * the tiles changed height with what each uma had). Fixed rows, top to bottom:
  * the framed portrait (a role tag, if any, on its corner), the stars if the
  * caller shows them, the name on up to two lines, the outfit on its own line
@@ -582,7 +582,7 @@ const STAT_ICONS: Record<DeckStatType, { label: string; icon: string }> = {
 
 /**
  * The scenario link mark: a small gold "Link" tag in the top-left corner of
- * the card's art (owner's pick from the mock, placed where Henry asked,
+ * the card's art (owner's pick from the mock, placed where the team asked,
  * 2026-10-23), replacing the red ring on the skill (web #160). It names the
  * scenario on hover and to a screen reader, since the band that explains it
  * may not be on screen. The brand fill with black ink is the site's primary
@@ -608,7 +608,7 @@ function LinkBadge({ scenarioName }: { scenarioName: string | null }) {
  * What a slot's note says, drawn (utils/deckNotes.ts): each skill as a small
  * same-size cell with its detail on hover, the fixed tags ("2SP", "Stats",
  * "Hints", "Initial Friendship") as pills, then any other words the guide
- * wrote. Nothing is red or bold (Henry, 2026-10-23). "Scenario Link" is the
+ * wrote. Nothing is red or bold (the team, 2026-10-23). "Scenario Link" is the
  * card's Link badge and "or any Wit" a line of its own, so neither shows here.
  */
 export function SlotReasons({ note, faces = false }: {
@@ -727,7 +727,7 @@ export function SupportTile({ card, note, borrow = false, slot = false, scenario
 					<BorrowTab borrow={borrow} className="h-full">
 						<span className="relative block h-full">
 							{/* `tap`: a phone's tap opens the card here too, as the All
-							    tab's MiniCard does (Henry, 2026-11-19). */}
+							    tab's MiniCard does (the team, 2026-11-19). */}
 							<PageArt href={page} hover={hoverCardProps("card", card.id, { tap: true })} className="h-full">
 								<FramedCard card={card} limitBreaks={limitBreak} alt={card.name} className="h-full" />
 							</PageArt>
@@ -801,11 +801,11 @@ export function SwapInCard({ card, note, scenarioName, limitBreak = null }: {
 /**
  * A slot's alternative, under its main card: "or <name>" and its note. The
  * name shows the card's art on hover, focus or tap, so a reader can tell which
- * version of the card is meant (Henry, 2026-10-22: until cards get a page of
+ * version of the card is meant (the team, 2026-10-22: until cards get a page of
  * their own). A note-only alternative is just the note.
  *
  * The name sits on its own line and the note below it, each a block, so the
- * line can't ride up into the main card's note (Henry's phone showed it drawn
+ * line can't ride up into the main card's note (the team's phone showed it drawn
  * over a two-line skill mention above it).
  */
 export function AlternateCard({ card, note }: { card: PvpSupportCardRef | null; note: string }) {
@@ -1050,7 +1050,7 @@ function skillSurfaceClass(skill: Pick<PvpSkillRef, "rarity" | "is_inherited">):
 }
 
 /**
- * One skill at one size (Henry, 2026-10-23, after Hakuraku's skill list): the
+ * One skill at one size (the team, 2026-10-23, after Hakuraku's skill list): the
  * icon and the name, the name on up to two lines, or one line and a small
  * caption under it (the unique's owner, else the guide's note as plain words).
  * Every skill in a guide's lists is this cell, so a grid of them lines up
@@ -1112,7 +1112,7 @@ export function SkillCell({ skill, note, size = "regular" }: { skill: PvpSkillRe
 	// A small cell (under a deck card) has no room for a caption.
 	const sub = size === "small" ? "" : skill.unique_of ? `(${skill.unique_of})` : note ? plainNoteText(note) : ""
 	// Its detail lights the skill on the course map while open, as the
-	// editor's chip always did (Henry, board "Allow user to pin track view",
+	// editor's chip always did (the team, board "Allow user to pin track view",
 	// 2026-11-24: "only works on edit tab"). With the map stuck to the top, a
 	// skill read far down the guide shows where it fires.
 	return (

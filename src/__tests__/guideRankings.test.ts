@@ -120,7 +120,7 @@ describe("allFilters", () => {
 })
 
 describe("openingFilters", () => {
-	// Henry, board, 2026-11-30: what the page shows before the reader changes anything.
+	// The team, board, 2026-11-30: what the page shows before the reader changes anything.
 	const now = new Date("2026-11-15T00:00:00Z")
 
 	it("leaves out Beginner decks and keeps every other box", () => {

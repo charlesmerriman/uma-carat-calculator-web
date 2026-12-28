@@ -34,7 +34,7 @@ export function GuideTab() {
 					<h3 className={SECTION_HEADING}>Overview</h3>
 					<span className={SUBTLE}>Shown first, for the whole team.</span>
 				</div>
-				{/* Henry, 2026-10-24: for a guide published before it is updated
+				{/* The team, 2026-10-24: for a guide published before it is updated
 				    for its event. Saved with the rest of the document. */}
 				{!community && (
 					<label className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-gray-200">

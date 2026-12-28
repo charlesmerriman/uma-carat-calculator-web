@@ -11,7 +11,7 @@
  * the pages already open, never just the first.
  *
  * Every comment shows its thumbs-up count; a signed-in reader can give one to
- * anyone's comment but their own (Henry, 2026-10-20). Who gave them is never
+ * anyone's comment but their own (the team, 2026-10-20). Who gave them is never
  * shown, and never sent.
  *
  * Plain text only. Line breaks are kept and nothing is turned into a link:

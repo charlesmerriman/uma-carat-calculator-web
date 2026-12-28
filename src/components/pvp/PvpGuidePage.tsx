@@ -35,7 +35,7 @@
  * with no guide; only the guide is fetched (hooks/usePvpGuide.ts).
  *
  * Early access (hooks/usePvpAccess.ts) holds back ONE thing: a site guide
- * set to Supporters (Henry and the owner, 2026-12-03,
+ * set to Supporters (the team and the owner, 2026-12-03,
  * notes/guide-visibility-plan-2.md). For a reader without it, that guide's
  * place on the Guide tab draws the early-access card under the Site guide /
  * Community guides switch. Every event is listed and every other view is
@@ -1010,7 +1010,7 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 								>
 									<span className="pvp-stop__dot" aria-hidden="true" />
 									<div className="pvp-stop__what">{milestone.label}</div>
-									{/* In the viewer's own zone and clock (Henry, 2026-10-14). */}
+									{/* In the viewer's own zone and clock (the team, 2026-10-14). */}
 									<div className="pvp-stop__when">
 										<span className="pvp-stop__date">{formatDate(milestone.date)}</span>
 										<span className="pvp-stop__time">{formatTime(milestone.date)}</span>

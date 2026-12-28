@@ -165,7 +165,7 @@ const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined,
  * its three columns.
  *
  * `linkArt` makes each row's umas and cards links to their Encyclopedia
- * pages (EncyclopediaArt). The Pull Plan Library passes it (Henry,
+ * pages (EncyclopediaArt). The Pull Plan Library passes it (the team,
  * 2026-12-04); the share card doesn't, though it could with this one prop.
  *
  * `campaigns` are a post's selectors and packs by campaign (postedCampaigns).

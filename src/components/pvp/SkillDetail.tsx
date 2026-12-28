@@ -162,7 +162,7 @@ function more(shown: number, total: number): string {
 /**
  * "Umas: Special Week (evolution, level 3)" and "Cards: Kitasan Black (hint), +11 more".
  * With `onOpen` (inside a popup that can hold), each name with an id is a
- * button that opens its card there (Henry, board "Hyper link the uma and
+ * button that opens its card there (the team, board "Hyper link the uma and
  * support card", 2026-11-19); "+N more" stays words, and the skill's page
  * lists them all.
  */

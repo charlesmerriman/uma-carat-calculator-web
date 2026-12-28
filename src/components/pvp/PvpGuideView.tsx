@@ -92,7 +92,7 @@ function byCategory(rows: PvpSkillRecommendation[]): Array<[PvpSkillCategory, Pv
 }
 
 /**
- * Skill rows split by type, as the guide has always shown them (Henry,
+ * Skill rows split by type, as the guide has always shown them (the team,
  * 2026-10-23: "I don't want them to be combined"), each type's tiers a row:
  * the tier badge in a column of its own, then the skills as same-size cells
  * in a grid (SkillCell). A long tier wraps under its own badge; before, the
@@ -302,7 +302,7 @@ function DeckTools({ deck, onUse }: { deck: PvpDeck; onUse?: () => void }) {
  * A deck the editor marks "Swap-ins" (`is_highlighted`; the guide's Honorable
  * Mentions): cards that can replace one in the decks above, each with its
  * reason. A row of smaller cards in a recessed panel, so it stands apart a
- * little without reading as the top pick (Henry, 2026-10-23: the gold box made
+ * little without reading as the top pick (the team, 2026-10-23: the gold box made
  * it look most recommended). `bg-gray-900` is a well on both theme families:
  * below the pane on the dark themes, the grey canvas under white cards on the
  * light ones.
@@ -702,7 +702,7 @@ function StyleColumn({ guide, styles, style, onStyleChange, budget, onBudget, ev
 					    Unkeyed, its decks kept their box and the cards of Pace's deck
 					    "traded places" with Front's. */}
 					<StylePane key={`pane-${shown}`} guide={guide} style={shown} budget={budget} onBudget={onBudget} event={event} onUseDeck={onUseDeck} />
-					{/* Its own thread per style (Henry, 2026-10-21); keyed so a new
+					{/* Its own thread per style (the team, 2026-10-21); keyed so a new
 					    tab opens folded. */}
 					<GuideComments
 						key={shown}
@@ -760,7 +760,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 		query.addEventListener?.("change", update)
 		return () => query.removeEventListener?.("change", update)
 	}, [])
-	// They start OPEN on a phone too (Henry, board, 2026-11-17: folded "it's
+	// They start OPEN on a phone too (the team, board, 2026-11-17: folded "it's
 	// easy to miss"; they started folded from 2026-10-23, when 21 skills were
 	// 866px of phone before the first uma). A reader who folds them keeps them
 	// folded until a reload (useRememberedOpen). From xl they are always open:
@@ -774,7 +774,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 	const shownStyle = pickStyle(styles, style)
 	// Below xl the general skills come ABOVE the style tabs: they hold for every
 	// position, like the band above them, so they sit with the team-wide part of
-	// the page and stay put whichever tab is picked (Henry, 2026-11-17 and
+	// the page and stay put whichever tab is picked (the team, 2026-11-17 and
 	// 2026-11-28: they were below the decks, then under the tabs on All only,
 	// and the guide reopens on the reader's own style). From xl they stay in
 	// the side column.
@@ -827,7 +827,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 					Private, visible to staff only.
 				</div>
 			)}
-			{/* The editors' switch (Henry, 2026-10-24): above everything, so it is
+			{/* The editors' switch (the team, 2026-10-24): above everything, so it is
 			    the first thing a reader sees, and covering nothing. */}
 			{guide.under_construction && (
 				<div role="status" className="overflow-hidden rounded-lg border border-staging/60 bg-staging/10 text-sm text-gray-100">

@@ -135,7 +135,7 @@ export interface PlaceLabelsOptions {
 // How far out (in `distance`s) and how far round (in radians either side of
 // straight out) a chip may go looking for room, in the order tried. The wide
 // swings let a crowded chip slide along to the next clear stretch with a
-// longer leader, the way the spurt chip does (Henry, 2026-11-06: Corner 4's
+// longer leader, the way the spurt chip does (the team, 2026-11-06: Corner 4's
 // chip "next to corner 3 with a long line").
 const REACHES = [1, 1.5, 2.1, 2.8, 3.6, 4.6]
 // At each reach, in order: straight out, swung a little, slid sideways by part

@@ -1,5 +1,5 @@
 /**
- * Community plans' filters (Henry's notes, decision 12): Sticker (first,
+ * Community plans' filters (the team's notes, decision 12): Sticker (first,
  * 2026-12-15, notes/plan-post-stickers-plan.md), Range, Strategy, Yearly
  * spend, Sweat level. From `lg` up they are a column
  * beside the list, in the page's flow; below it the page shows a "Filters"
