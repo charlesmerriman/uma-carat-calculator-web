@@ -4723,6 +4723,8 @@ Pulls are the four.
 
 ## Carat forecast chart (`carat-calculator/CaratForecastChart.tsx`)
 
+On the page it is titled **Forecast**, since it shows more than carats.
+
 The chart below the planner rows, or above them if the viewer moves it (the button in
 its header; `hooks/useForecastPosition.ts`, remembered per device as
 `uma-planner-forecast-position`). Bottom is the default (owner, 2026-10-19): the rows
@@ -4753,8 +4755,8 @@ then scrolls itself into view. Its numbers are explained in
   the ten by the same `shownCarats`; a plain day's are whole. Everything else is the tooltip, pinned near the top of
   the plot, and a screen-reader list of every banner under the chart. Recharts' accessibility
   layer steps the tooltip with the arrow keys.
-- **Two views, Carats and Pulls** (switch under the heading, remembered per device as
-  `uma-planner-forecast-unit`). Pulls is TWO lines, day by day like Carats (owner,
+- **Three views, Carats, Pulls and Shards** (switch under the heading, remembered per device as
+  `uma-planner-forecast-unit`; anything unknown there is Carats). Pulls is TWO lines, day by day like Carats (owner,
   2026-10-19): "Uma pulls" (carats + uma tickets) and "Support pulls" (carats + support
   tickets), because a banner spends only its own kind. Free pulls never count. A day's
   pulls follow the player's settings (`buildPullSeries`): free carats ÷ pull cost, plus
@@ -4767,6 +4769,10 @@ then scrolls itself into view. Its numbers are explained in
   no dot (they count steps), though their paid spend still drops both lines. The lines
   wear `--color-series-uma` / `--color-series-support` (validated pair, see index.css),
   with a legend under the heading and end labels when they don't collide.
+- **Shards** (2026-12-27, asked for by the team) is SSR crystals as steps, since shards come on a day and not in
+  between, with SR crystals as a small chart under it. The axis counts crystals and always in whole ones; every
+  figure is written "3 crystals, 17 shards" (`formatCrystals`), a part there is none of left out. Only a banner whose
+  reserved copies crystals pay for has a dot, and its readout says what they take. No wash under the line, like Pulls.
 - **The pity line** is `PULLS_PER_PITY_COPY` (200): always drawn in Pulls; in Carats at
   200 × `pull_cost_carats`, drawn only when the line comes within 25% of it, so a small
   plan is not squashed under an empty band. Its label sits just above the line.
@@ -4792,12 +4798,12 @@ then scrolls itself into view. Its numbers are explained in
   counts**: each banner's dot labelled with the free carats on hand when it ends (a step-up's
   paid carats), placed by `utils/forecastLabels.ts`; a dot with no clear room gets no label.
 - **Tickets** (a layer, Carats view) is two 90px charts under the plot, uma and support
-  (`ForecastTickets.tsx`): never a second scale on the carat chart (owner, 2026-10-19), and never
+  (`ForecastStrips.tsx`, which draws the Shards view's SR chart too): never a second scale on the carat chart (owner, 2026-10-19), and never
   one shared chart, since every reward pays the same number of each and the lines would overlap.
   Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
   plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
-  margins and axis width (`forecastAxis.ts`), so one hover line runs through all three.
-- **Events** (a layer, both views) draws what is on behind the line (`utils/forecastEvents.ts`,
+  margins and axis width (`forecastAxis.ts`), so one hover line runs through all of them.
+- **Events** (a layer, every view) draws what is on behind the line (`utils/forecastEvents.ts`,
   drawn by `EventMarks` in `ForecastPlot.tsx`), with the Timeline's own dates and names: an
   anniversary or a New Year is a faint band the height of the plot, a Champions Meeting or a
   League of Heroes a block in a strip along its foot, a scenario launch a thin upright line, a
@@ -4805,8 +4811,8 @@ then scrolls itself into view. Its numbers are explained in
   out, since most start on a scenario's day. Greys only, behind the line
   and its fill, and no names on the plot: the readout and the screen-reader list carry them. A long
   plan has a vertex every few days, so a readout names what was on since the vertex before it.
-- **Day by day** (a layer, both views) lists what one day pays under the plot
-  (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`), in the card and not floating over it,
+- **Day by day** (a layer, every view) lists what one day pays under the plot
+  (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`, in the view's own balances), in the card and not floating over it,
   since people step through days and watch the line. A click picks the nearest vertex's day and
   the arrows go one day at a time, from the first whole day after the balances to the chart's
   last. A click on a banner's dot still goes to its row, and with X-ray on the click is X-ray's.
@@ -4815,7 +4821,7 @@ then scrolls itself into view. Its numbers are explained in
   Dated rewards and regular income are two groups: the day a Team Trials payout lands on is the
   engine's rule, not the game's calendar. The date says "UTC", since the Timeline shows a 22:00
   reward a day later in Japan.
-- **Zoom** (a layer, both views, offered on a plan over 183 days) draws part of the plan, a point
+- **Zoom** (a layer, every view, offered on a plan over 183 days) draws part of the plan, a point
   a day (`ForecastRange.tsx`, `buildCaratForecast`'s `view`). Three native range inputs over one
   track: the two handles, and between them one wide thumb, like a scrollbar's, that moves both.
   On a phone the handles would overlap, so it is three buttons there (3 months, 6 months, All)

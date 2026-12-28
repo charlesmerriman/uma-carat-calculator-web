@@ -63,7 +63,8 @@ running spend total — it just stops carrying income.
 | `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits, the walk order and the date each row is counted to (`countedAt`), shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/projectionAnchor.ts` | Where the projection starts: the clock, or the date the balances are from (see "The date the balances are from") |
-| `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/caratForecast.ts` | The forecast chart's lines: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/uncapCrystals.ts` | Uncap crystals and shards by a date, for the Uncap Crystals panel and the forecast's SR chart |
 | `utils/incomeWindows.ts` | Income between two dates, as the difference of two of the engine's answers (the Lab's Ledger, the day view) |
 | `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
@@ -312,7 +313,7 @@ things matter here:
   `eventCaratsInWindow` counts the days with `now <= instant <= E`, so a banner ending two
   days into a four-day story event gets two days. Tickets and shards come at `date`. The
   Uncap Crystals panel reads its event shards from the same ledger rows
-  (`useUncapCrystals`), so it can't disagree with the banner rows. See "Event payouts" below.
+  (`utils/uncapCrystals.ts`), so it can't disagree with the banner rows. See "Event payouts" below.
 
 - **`date` is when the reward lands** — an event's start; a race event's **end,
   less that kind's lead time**. A Champions Meeting or League of Heroes pays out at the
@@ -991,6 +992,21 @@ add a model of its own:
 
 Free carats are the line, because that is the balance the rows go red on. Paid carats are an
 optional layer (off by default), and the Pulls view reads the ticket balances too.
+
+**The Shards view** (2026-12-27) draws SSR crystals the same way, and SR crystals under them. Neither is a new
+count:
+
+- **SSR walks with the carats.** It is a fifth balance of `buildCaratForecast`, so the order the rows are charged
+  in, an early drop and a floating dot all come from the one walk. It is counted in shards, a crystal as its
+  `shards_per_crystal`: 3 crystals and 17 shards are 77, drawn at 3.85. At a banner it is the row's own `ssrCrystals`
+  and `ssrShards`, and it drops by `reservedFunding.crystals`. Only a banner that takes crystals has a dot
+  (`ForecastMarker.crystals`). A banner that takes nothing else changes nothing in the Carats and Pulls views.
+- **SR is the Uncap Crystals panel's count** (`createUncapCount`), asked for each day drawn. No row spends SR.
+- **The panel's SSR and the rows' can differ** by more than what the rows took. The rows pay a League of Heroes' SSR
+  shards on day 3 (`shards_at`), as the game does; the panel counts them on the last day. The line is the rows'. SR
+  has only the panel's date, so in the Shards view a League of Heroes steps twice.
+- **Day by day** lists SSR from the engine and SR from the panel's count (`shardSource`), so each day's total is what the
+  two lines rise by. `forecastShards.test.ts` pins all of this against the real engine and the panel's own hook.
 → `ui-conventions.md` ("Carat forecast chart")
 
 ## Hint books

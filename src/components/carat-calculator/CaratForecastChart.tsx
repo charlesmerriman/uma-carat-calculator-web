@@ -11,6 +11,7 @@ import {
 	buildCaratForecast,
 	buildPullBars,
 	buildPullSeries,
+	buildShardSeries,
 	buildSkipMarkers,
 	formatCarats,
 } from "../../utils/caratForecast"
@@ -19,8 +20,9 @@ import { shownCarats } from "../../utils/bannerRowFigures"
 import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "../../utils/bannerHelpers"
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
-import { dayRewards, type DayCut } from "../../utils/dayRewards"
+import { dayRewards, incomeSource, shardSource, type DayCut } from "../../utils/dayRewards"
 import { forecastEvents } from "../../utils/forecastEvents"
+import { createUncapCount } from "../../utils/uncapCrystals"
 import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 import ForecastDay from "./ForecastDay"
 import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
@@ -29,8 +31,9 @@ import type { ForecastUnit } from "./ForecastPlot"
 import type { ForecastPosition } from "../../hooks/useForecastPosition"
 
 /**
- * THE CARAT FORECAST: free carats from today to past the last planned banner,
- * dropping at each banner by what its pulls spend.
+ * THE FORECAST: free carats from today to past the last planned banner,
+ * dropping at each banner by what its pulls spend. The same plan can be read as
+ * pulls, or as uncap crystals and what the reserved copies take of them.
  *
  * The data is utils/caratForecast, built from the engine's own `incomeTo` and
  * the rows' own results, so every dot on the line is the number its row shows.
@@ -45,7 +48,7 @@ import type { ForecastPosition } from "../../hooks/useForecastPosition"
  *
  * FORM, PER THE DATAVIZ RULES
  * ---------------------------
- * - One series, so no legend; the heading names it.
+ * - A line key for each series, beside the view switch.
  * - 2px line, a 10% wash under it, hairline solid gridlines.
  * - Selective direct labels: only the line's last value. Every other figure is
  *   in the crosshair tooltip, and in the screen-reader list below the chart
@@ -75,14 +78,14 @@ const FORECAST_LAYERS = [
 	// Each banner's dot labelled with its carats (ForecastPlot's
 	// CaratCountLabels). Text, not a series, so it has no line key to show.
 	{ key: "counts", label: "Carat counts", views: ["carats"], swatch: false },
-	// Two small charts under the plot (ForecastTickets), each with a key of its own.
+	// Two small charts under the plot (ForecastStrips), each with a key of its own.
 	{ key: "tickets", label: "Tickets", views: ["carats"], swatch: false },
 	// Anniversaries, PvP events and scenarios behind the line (ForecastPlot's EventMarks).
-	{ key: "events", label: "Events", views: ["carats", "pulls"], swatch: false },
+	{ key: "events", label: "Events", views: ["carats", "pulls", "shards"], swatch: false },
 	// A click picks a day, and what it pays is listed under the chart (ForecastDay).
-	{ key: "days", label: "Day by day", views: ["carats", "pulls"], swatch: false },
+	{ key: "days", label: "Day by day", views: ["carats", "pulls", "shards"], swatch: false },
 	// A slider that picks which part of a long plan is drawn (ForecastRange).
-	{ key: "zoom", label: "Zoom", views: ["carats", "pulls"], swatch: false },
+	{ key: "zoom", label: "Zoom", views: ["carats", "pulls", "shards"], swatch: false },
 ] as const satisfies readonly { key: string; label: string; views: readonly ForecastUnit[]; swatch: boolean }[]
 
 type LayerKey = (typeof FORECAST_LAYERS)[number]["key"]
@@ -105,13 +108,34 @@ function readLayers(raw: string | null): LayerState {
 	return layers
 }
 
-/** localStorage: the view, "carats" or "pulls". Absent means carats. */
+/** localStorage: the view, one of UNITS. Absent, or anything else, means carats. */
 const UNIT_STORAGE_KEY = "uma-planner-forecast-unit"
 
 const UNITS: { value: ForecastUnit; label: string }[] = [
 	{ value: "carats", label: "Carats" },
 	{ value: "pulls", label: "Pulls" },
+	{ value: "shards", label: "Shards" },
 ]
+
+/**
+ * How tall each view's charts are before they load, so nothing under them jumps:
+ * the plot, and the SR chart (its key and 90px) under the shards view's.
+ */
+const LOADING_HEIGHT: Record<ForecastUnit, string> = {
+	carats: "h-[198px] sm:h-[248px]",
+	pulls: "h-[198px] sm:h-[248px]",
+	shards: "h-[304px] sm:h-[354px]",
+}
+
+/** The line keys of a view, in its legend. */
+const LINE_KEYS: Record<ForecastUnit, { label: string; color: string }[]> = {
+	carats: [{ label: "Free carats", color: "bg-brand" }],
+	pulls: [
+		{ label: "Uma pulls", color: "bg-(--color-series-uma)" },
+		{ label: "Support pulls", color: "bg-(--color-series-support)" },
+	],
+	shards: [{ label: "SSR crystals", color: "bg-brand" }],
+}
 
 /**
  * The plot itself, in its own chunk with Recharts. See loadForecastPlot for
@@ -266,6 +290,19 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		chartNow,
 	])
 
+	// The view, remembered per device, read in an effect like the rest.
+	const [unit, setUnit] = useState<ForecastUnit>("carats")
+	useEffect(() => {
+		try {
+			const stored = localStorage.getItem(UNIT_STORAGE_KEY)
+			const known = UNITS.find(({ value }) => value === stored)
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- storage only exists after mount, as in TeamDrawerProvider
+			if (known) setUnit(known.value)
+		} catch {
+			// Storage blocked: the carats view.
+		}
+	}, [])
+
 	// THE LAYERS AND THE ZOOM. The slider moves at once and the chart follows it
 	// (useDeferredValue), like the planner's edits above. Not remembered between
 	// visits: the chart opens on the whole plan.
@@ -284,8 +321,13 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			currentPaidCarats: userStatsData.current_paid_carat || 0,
 			currentUmaTickets: userStatsData.uma_ticket || 0,
 			currentSupportTickets: userStatsData.support_ticket || 0,
+			uncap: {
+				crystals: userStatsData.ssr_crystals || 0,
+				shards: userStatsData.ssr_shards || 0,
+				shardsPerCrystal: calculationConstants.shards_per_crystal,
+			},
 		}
-	}, [userStatsData, projection, userPlannedBannerData, chartResources, chartBackgroundSpends])
+	}, [userStatsData, projection, userPlannedBannerData, chartResources, chartBackgroundSpends, calculationConstants])
 
 	// The whole plan always: the heading speaks for all of it, whatever is drawn.
 	const wholePlan = useMemo(() => (buildInputs ? buildCaratForecast(buildInputs) : null), [buildInputs])
@@ -348,6 +390,26 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		[forecast, pullBars, userPlannedBannerData, userStatsData, calculationConstants]
 	)
 
+	// The shards view's SSR line and SR chart, worked out only while it is up. SR
+	// is the Uncap Crystals panel's own count, from the instant the rows start at.
+	const uncapCount = useMemo(
+		() =>
+			unit === "shards" && userStatsData
+				? createUncapCount({
+						userStatsData, incomeLedger, championsMeetingRankData, leagueOfHeroesRankData,
+						constants: calculationConstants, now: chartNow,
+				  })
+				: null,
+		[unit, userStatsData, incomeLedger, championsMeetingRankData, leagueOfHeroesRankData, calculationConstants, chartNow]
+	)
+	const shardSeries = useMemo(
+		() =>
+			forecast && uncapCount
+				? buildShardSeries(forecast, uncapCount.uncapTo, calculationConstants.shards_per_crystal)
+				: null,
+		[forecast, uncapCount, calculationConstants]
+	)
+
 	// A red dot for each skipped Champions Meeting or League of Heroes still
 	// ahead. From the FULL ledger: the one the engine reads has skipped races
 	// removed, which is how a skip works (utils/raceParticipation).
@@ -387,16 +449,6 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	const [picked, setPicked] = useState<number | null>(null)
 	const pickDay = useCallback((t: number) => setPicked(endOfUtcDay(new Date(t)).getTime()), [])
 
-	// Carats or pulls, remembered per device, read in an effect like the rest.
-	const [unit, setUnit] = useState<ForecastUnit>("carats")
-	useEffect(() => {
-		try {
-			// eslint-disable-next-line react-hooks/set-state-in-effect -- storage only exists after mount, as in TeamDrawerProvider
-			if (localStorage.getItem(UNIT_STORAGE_KEY) === "pulls") setUnit("pulls")
-		} catch {
-			// Storage blocked: the carats view.
-		}
-	}, [])
 	useEffect(() => {
 		try {
 			// eslint-disable-next-line react-hooks/set-state-in-effect -- storage only exists after mount, as in TeamDrawerProvider
@@ -465,8 +517,8 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		const cuts = (wholePlan?.markers ?? []).map(
 			(marker): DayCut => ({ at: new Date(marker.t), banner: bannerName(marker), counted: isCounted(marker) })
 		)
-		return dayRewards(projection, new Date(shownDay), cuts)
-	}, [projection, open, layers.days, shownDay, wholePlan, bannerName, isCounted])
+		return dayRewards(uncapCount ? shardSource(projection, uncapCount) : incomeSource(projection), new Date(shownDay), cuts)
+	}, [projection, uncapCount, open, layers.days, shownDay, wholePlan, bannerName, isCounted])
 	const stepDay = (days: number) => setPicked(addUtcDays(new Date(shownDay), days).getTime())
 
 	const sectionRef = useRef<HTMLElement>(null)
@@ -534,7 +586,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					/>
 					<div className="min-w-0 flex-1">
 						<h2 id="carat-forecast-heading" className="font-display text-sm font-semibold text-gray-100">
-							Carat forecast
+							Forecast
 						</h2>
 						{/* Only a shortfall earns a line under the heading; a plan that
 						    stays funded says nothing (owner, 2026-10-29: the old
@@ -594,44 +646,33 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 								</button>
 							))}
 						</div>
-						{unit === "carats" ? (
-							// The legend, and the optional layers as checkboxes in it: a
-							// layer's key doubles as its switch, so what is drawn and what
-							// can be drawn read as one row.
-							<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-								<span className="inline-flex items-center gap-1.5">
-									<span className="h-0.5 w-3 rounded-full bg-brand" aria-hidden="true" />
-									Free carats
+						{/* The legend, and the optional layers as checkboxes in it: a
+						    layer's key doubles as its switch, so what is drawn and what
+						    can be drawn read as one row. Line keys and no boxes, like the
+						    marks. Wraps on a phone, never cut short. */}
+						<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
+							{LINE_KEYS[unit].map(({ label, color }) => (
+								<span key={label} className="inline-flex items-center gap-1.5">
+									<span className={`h-0.5 w-3 rounded-full ${color}`} aria-hidden="true" />
+									{label}
 								</span>
-								{layerTicks}
-							</div>
-						) : (
-							// The legend: two series always get one. Line keys, not boxes,
-							// to mirror the marks. Wraps on a phone rather than truncating.
-							<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-								<span className="inline-flex items-center gap-1.5">
-									<span className="h-0.5 w-3 rounded-full bg-(--color-series-uma)" aria-hidden="true" />
-									Uma pulls
-								</span>
-								<span className="inline-flex items-center gap-1.5">
-									<span className="h-0.5 w-3 rounded-full bg-(--color-series-support)" aria-hidden="true" />
-									Support pulls
-								</span>
-								<span className="text-gray-500">Free pulls not counted</span>
-								{layerTicks}
-							</div>
-						)}
+							))}
+							{unit === "pulls" && <span className="text-gray-500">Free pulls not counted</span>}
+							{layerTicks}
+						</div>
 					</div>
-					{/* While the plot's chunk is still on its way, a box of the plot's
-					    own height holds its place, so nothing below the chart jumps
+					{/* While the plot's chunk is still on its way, a box of the charts'
+					    own height holds their place, so nothing below the chart jumps
 					    when it lands. Usually it is already loaded (see loadForecastPlot). */}
 					<Suspense
-						fallback={<div className="h-[198px] sm:h-[248px]" aria-busy="true" aria-label="Loading the chart" />}
+						fallback={<div className={LOADING_HEIGHT[unit]} aria-busy="true" aria-label="Loading the chart" />}
 					>
 						<ForecastPlot
 							forecast={forecast}
 							unit={unit}
 							pullSeries={pullSeries}
+							shardSeries={shardSeries}
+							shardsPerCrystal={calculationConstants.shards_per_crystal}
 							showPaid={showPaid}
 							showCounts={layers.counts}
 							showTickets={layers.tickets}

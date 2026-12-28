@@ -102,39 +102,42 @@ export interface Ledger {
 }
 
 /** Legend Race rows share an event's id (one row per race), so the name and the instant are part of the key. */
-const entryKey = (entry: IncomeEntry) => `${entry.kind}:${entry.sourceId}:${entry.name}:${entry.at.getTime()}`
+export const entryKey = (entry: Pick<IncomeEntry, "kind" | "sourceId" | "name" | "at">) => `${entry.kind}:${entry.sourceId}:${entry.name}:${entry.at.getTime()}`
 
 /** Money and counts are compared to the hundredth: a day's share of an event is a fraction. */
 export const sameAmount = (a: number, b: number) => Math.abs(a - b) < 0.005
 
-/** An entry and what it added between two of the engine's answers, in every balance. */
-export interface AddedEntry {
+/** Any balance the engine's parts and entries hold: the Ledger's, and SSR crystals. */
+export type EntryBalance = LedgerCurrency | "ssrCrystals"
+
+/** An entry and what it added between two of the engine's answers, in each balance asked about. */
+export interface AddedEntry<Balance extends EntryBalance> {
 	key: string
 	entry: IncomeEntry
-	added: Record<LedgerCurrency, number>
+	added: Record<Balance, number>
 }
 
 /**
  * The entries of one part that paid between two of the engine's answers. An
  * entry the earlier answer already held counts for what it paid since: an event
- * that pays over four days is one entry, growing.
+ * that pays over four days is one entry, growing. One that paid nothing into
+ * `balances` is left out.
  */
-export function entriesBetween(part: IncomePart, before: IncomePart | undefined): AddedEntry[] {
+export function entriesBetween<Balance extends EntryBalance>(part: IncomePart, before: IncomePart | undefined, balances: readonly Balance[]): AddedEntry<Balance>[] {
 	const earlier = new Map((before?.entries ?? []).map((entry) => [entryKey(entry), entry]))
 	return (part.entries ?? []).flatMap((entry) => {
 		const key = entryKey(entry)
 		const prior = earlier.get(key)
 		const added = Object.fromEntries(
-			LEDGER_CURRENCIES.map(({ key: currency }) => [currency, entry[currency] - (prior ? prior[currency] : 0)]),
-		) as Record<LedgerCurrency, number>
-		return Object.values(added).some((amount) => !sameAmount(amount, 0)) ? [{ key, entry, added }] : []
+			balances.map((balance) => [balance, entry[balance] - (prior ? prior[balance] : 0)]),
+		) as Record<Balance, number>
+		return balances.some((balance) => !sameAmount(added[balance], 0)) ? [{ key, entry, added }] : []
 	})
 }
 
 /** The entries that paid into one balance inside a window. */
 function windowEntries(part: IncomePart, before: IncomePart | undefined, currency: LedgerCurrency, amount: number): LedgerEntry[] {
-	const entries = entriesBetween(part, before)
-		.filter(({ added }) => !sameAmount(added[currency], 0))
+	const entries = entriesBetween(part, before, [currency])
 		.map(({ key, entry, added }): LedgerEntry => ({ key, name: entry.name, at: entry.at, kind: entry.kind, sourceId: entry.sourceId, amount: added[currency] }))
 	// Never an amount that disagrees with its cell: shown only when the entries come to it.
 	const sum = entries.reduce((total, entry) => total + (entry.amount ?? 0), 0)
