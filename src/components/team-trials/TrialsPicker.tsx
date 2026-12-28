@@ -2,11 +2,16 @@
  * Who goes in a slot: a window with two lists.
  *
  * "My veterans" is the player's Collection, each on the strategy she was
- * trained on (a hand entry starts on her best letter), sorted by what she
- * would add to Team Rank in THIS slot. Three filters are on to start: A or
- * better on the race's distance, A or better on its surface, and the best of
- * each uma. The two letters are two switches, never one (the team,
- * 2026-12-18: surface and distance each its own switch, the player's call).
+ * trained on (a hand entry starts on her best letter), sorted by what she is
+ * worth in THIS slot: the skill points she has on offer, or what she would add
+ * to Team Rank. Three switches are on to start: A or better on the race's
+ * distance, A or better on its surface, and the best of each uma. The two
+ * letters are two switches, never one (the team, 2026-12-18: surface and
+ * distance each its own switch, the player's call). With them are the site's
+ * shared veteran filters (components/filters/VeteranFilters.tsx,
+ * notes/veteran-pickers-plan.md): favorites, style, sparks and icons, and the
+ * orders by date, rating and name. "Best of each uma" keeps her best by the
+ * race's order whatever the list is sorted by.
  * A veteran already on the team says where; picking her moves her, and the
  * two trade places (utils/teamTrialsLineup.ts placeRunner).
  *
@@ -54,6 +59,11 @@ import { newSlot, plannedLetters, whereOnTeam, type TrialsBook } from "../../uti
 import { heldBy } from "../../utils/teamTrialsPlans"
 import { bestStyle, formatPoints, raceLetters, ratingOf, styleLabel, trialsRace, type TrialsRace } from "../../utils/teamTrialsRating"
 import { gradeLabel } from "../../utils/veteranGrade"
+import { VETERAN_SORTS, type RaceOrder } from "../../utils/veteranFilters"
+import { useVeteranFilters } from "../../hooks/useVeteranFilters"
+import { PickerFiltersButton } from "../filters/PickerFilters"
+import { SparkLines } from "../filters/SparkLines"
+import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { AptitudeRow, Chip, GameButton, GameWindow, SearchBox, Toggle } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 import { useTrialsGuest } from "./trialsGuest"
@@ -84,7 +94,8 @@ export interface PickerRow {
 	rating: number
 }
 
-export type PickerSort = { key: string; label: string; compare: (a: PickerRow, b: PickerRow) => number }
+/** An order of the race's own, highest first: `figure` is null for a veteran it can't place, who goes last. */
+export type PickerSort = { value: RaceOrder; label: string; figure: (row: PickerRow) => number | null }
 
 const lower = (text: string | null | undefined) => (text ?? "").toLowerCase()
 
@@ -217,16 +228,19 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 		})
 	const [bestOf, setBestOf] = useState(true)
 	const [shown, setShown] = useState(PAGE)
-	const allSorts = useMemo<PickerSort[]>(
-		() => [...sorts, { key: "rank", label: `Team Rank in ${race.label}`, compare: (a, b) => b.rating - a.rating }],
+	const raceSorts = useMemo<PickerSort[]>(
+		() => [...sorts, { value: "rank", label: `Team Rank in ${race.label}`, figure: (row) => (row.veteran.rank_score == null ? null : row.rating) }],
 		[sorts, race.label]
 	)
-	const [sortKey, setSortKey] = useState(allSorts[0].key)
-	const sort = allSorts.find((entry) => entry.key === sortKey) ?? allSorts[0]
+	const filters = useVeteranFilters({ window: "runner", veterans, first: raceSorts[0].value, onChange: () => setShown(PAGE) })
+	const { passes, order, asked } = filters
+	const sorted = raceSorts.find((entry) => entry.value === filters.picks.sort)
+	// What "best" means for Best of each uma while the list goes by date, rating or name: the race's first order.
+	const best = sorted ?? raceSorts[0]
 
 	const rows = useMemo(() => {
 		const text = query.trim().toLowerCase()
-		let list: PickerRow[] = []
+		const found: PickerRow[] = []
 		for (const veteran of veterans) {
 			const uma = book.umasById.get(veteran.uma)
 			if (!uma) continue
@@ -236,19 +250,19 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 				!nameMatches(query, ...nicknamesOf(uma.character_id, nicknames))
 			)
 				continue
-			if ([...needA].some((key) => (veteran.apt[key] ?? 0) < LETTER_A)) continue
+			if ([...needA].some((key) => (veteran.apt[key] ?? 0) < LETTER_A) || !passes(veteran)) continue
 			// The strategy she was trained on; a hand entry has none and starts on her best letter.
 			const style = bestStyle(veteran.apt, veteran.running_style, uma.apt)
-			list.push({ veteran, uma, style, rating: ratingOf(rules, veteran.rank_score, veteran.apt, race, style) })
+			found.push({ veteran, uma, style, rating: ratingOf(rules, veteran.rank_score, veteran.apt, race, style) })
 		}
-		list.sort((a, b) => sort.compare(a, b) || b.rating - a.rating)
-		if (bestOf) {
-			// Sorted best first, so the first of each uma is her best.
-			const seen = new Set<number>()
-			list = list.filter((row) => (seen.has(row.uma.id) ? false : Boolean(seen.add(row.uma.id))))
-		}
-		return list
-	}, [veterans, book, query, needA, bestOf, rules, race, sort, nicknames])
+		// Best first whatever the list is sorted by, or turned round to, so that the
+		// first of each uma is her best; only then the order the player reads. Equal
+		// ones keep this one, so a tie goes to the higher Team Rank.
+		found.sort((a, b) => (best.figure(b) ?? -1) - (best.figure(a) ?? -1) || b.rating - a.rating)
+		const seen = new Set<number>()
+		const kept = bestOf ? found.filter((row) => (seen.has(row.uma.id) ? false : Boolean(seen.add(row.uma.id)))) : found
+		return order(kept, sorted?.figure)
+	}, [veterans, book, query, needA, bestOf, rules, race, best, sorted, passes, order, nicknames])
 
 	// A guest has no veterans to list: one line and the way in.
 	if (guest) return <TrialsSignIn text="to pick from your own veterans." />
@@ -265,67 +279,70 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 
 	return (
 		<>
-			<div className="g-pick__bar">
-				<SearchBox label="Search veterans" hint="Search a name, label or memo" value={query} onChange={onQuery} />
-				{allSorts.length > 1 && (
-					<label className="g-sort">
-						Sort
-						<select className="g-input" value={sort.key} onChange={(change) => setSortKey(change.target.value)}>
-							{allSorts.map((entry) => (
-								<option key={entry.key} value={entry.key}>
-									{entry.label}
-								</option>
+			<div className="pick-head g-filters">
+				<div className="pick-find">
+					<SearchBox label="Search veterans" hint="Search a name, label or memo" value={query} onChange={onQuery} />
+					<PickerFiltersButton filters={filters} />
+				</div>
+				<VeteranBar
+					filters={filters}
+					sorts={[...raceSorts, ...VETERAN_SORTS]}
+					lead={
+						<div className="g-toggles">
+							{raceLetters(race).map(({ key, name }) => (
+								<Toggle key={key} on={needA.has(key)} onChange={(on) => switchA(key, on)}>
+									{name} A or better
+								</Toggle>
 							))}
-						</select>
-					</label>
-				)}
+							<Toggle on={bestOf} onChange={setBestOf}>
+								Best of each uma
+							</Toggle>
+						</div>
+					}
+				>
+					<span className="g-pick__count">{!filters.waiting && `Showing ${rows.length} of ${veterans.length}`}</span>
+				</VeteranBar>
 			</div>
-			<div className="g-pick__bar">
-				{raceLetters(race).map(({ key, name }) => (
-					<Toggle key={key} on={needA.has(key)} onChange={(on) => switchA(key, on)}>
-						{name} A or better
-					</Toggle>
-				))}
-				<Toggle on={bestOf} onChange={setBestOf}>
-					Best of each uma
-				</Toggle>
-				<span className="g-pick__count">
-					Showing {Math.min(shown, rows.length)} of {veterans.length}
-				</span>
-			</div>
-			<ul className="g-pick__list">
-				{rows.slice(0, shown).map((row) => {
-					const { veteran, uma, style, rating } = row
-					const where = whereOnTeam(races, uma.id, book, place)
-					const tag = veteran.label || veteran.memo
-					return (
-						<li key={veteran.id} className="g-vetwrap">
-							<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style, veteran.id))}>
-								<span className="g-vet__top">
-									<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} grade={gradeLabel(veteran.rank_grade)} style={style} />
-									<span className="g-vet__text">
-										<b title={uma.name}>{uma.name}</b>
-										<small>{tag ? `${styleLabel(style)} · ${tag}` : styleLabel(style)}</small>
-										{veteran.rank_score == null ? (
-											<small>No score</small>
-										) : (
-											<span className="g-fig">
-												<b>{formatPoints(rating)}</b>
-												<small>{rating < veteran.rank_score ? `of ${formatPoints(veteran.rank_score)}` : "Team Rank"}</small>
-											</span>
-										)}
-										{cardExtra?.(row)}
+			{/* One scroller for the open panel and the cards, so on a phone the panel never squeezes the list to nothing. */}
+			<div className="g-pick__scroll">
+				<VeteranPanel filters={filters} className="g-filters" />
+				<ul className="g-pick__list">
+					{rows.slice(0, shown).map((row) => {
+						const { veteran, uma, style, rating } = row
+						const where = whereOnTeam(races, uma.id, book, place)
+						const tag = veteran.label || veteran.memo
+						const sparks = asked(veteran.id)
+						return (
+							<li key={veteran.id} className="g-vetwrap">
+								<button type="button" className="g-vet" onClick={() => onPick(newSlot(uma.id, style, veteran.id))}>
+									<span className="g-vet__top">
+										<RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} grade={gradeLabel(veteran.rank_grade)} style={style} />
+										<span className="g-vet__text">
+											<b title={uma.name}>{uma.name}</b>
+											<small>{tag ? `${styleLabel(style)} · ${tag}` : styleLabel(style)}</small>
+											{veteran.rank_score == null ? (
+												<small>No score</small>
+											) : (
+												<span className="g-fig">
+													<b>{formatPoints(rating)}</b>
+													<small>{rating < veteran.rank_score ? `of ${formatPoints(veteran.rank_score)}` : "Team Rank"}</small>
+												</span>
+											)}
+											{cardExtra?.(row)}
+										</span>
 									</span>
-								</span>
-								{where && <Chip tone="info">In {trialsRace(where.race).label} now</Chip>}
-								<AptitudeRow apt={veteran.apt} race={race} style={style} />
-							</button>
-							{cardAction?.(row)}
-						</li>
-					)
-				})}
-			</ul>
-			{rows.length === 0 && <p className="g-empty">None fit the filters</p>}
+									{where && <Chip tone="info">In {trialsRace(where.race).label} now</Chip>}
+									<AptitudeRow apt={veteran.apt} race={race} style={style} />
+									{sparks && <SparkLines hers={sparks.her} parents={sparks.parents} className="g-kin" line="g-vet__sparks" />}
+								</button>
+								{cardAction?.(row)}
+							</li>
+						)
+					})}
+				</ul>
+				{/* Waiting with the panel open, its spark rows say so already. */}
+				{rows.length === 0 && !(filters.waiting && filters.open) && <p className="g-empty">{filters.waiting ? "Loading" : "None fit the filters"}</p>}
+			</div>
 			{rows.length > shown && (
 				<div className="g-center g-pick__more">
 					<GameButton small onClick={() => setShown(shown + PAGE)}>
