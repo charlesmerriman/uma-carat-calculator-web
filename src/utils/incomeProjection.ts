@@ -38,7 +38,7 @@ import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { endedBefore, projectionAnchor } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { startOfUtcDay } from "./utcDates"
-import { plannedBannerTimeline, plannedCountDate } from "./bannerHelpers"
+import { plannedBannerTimeline, plannedCount } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
 import type {
 	UserStats,
@@ -515,12 +515,8 @@ export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[], 
 			const timeline = plannedBannerTimeline(banner)
 			const endDate = timeline?.end_date ? new Date(timeline.end_date) : null
 			const startDate = timeline?.start_date ? new Date(timeline.start_date) : null
-			const chosen = plannedCountDate(banner)
-			if (!endDate || !chosen) return { banner, index, endDate, startDate }
-			// Never before now, and the end wins over that: a banner that has
-			// ended stays in the past, where nothing draws it.
-			const at = new Date(Math.min(endDate.getTime(), Math.max(now.getTime(), chosen.getTime())))
-			return { banner, index, endDate, startDate, counted: { chosen, at } }
+			const counted = plannedCount(banner, now)
+			return { banner, index, endDate, startDate, ...(counted && { counted }) }
 		})
 		.filter((entry): entry is WalkEntry => entry.endDate !== null)
 		.sort((a, b) => {

@@ -1,7 +1,7 @@
 import type { UserPlannedBanner } from "../types"
 import type { BannerResources, PullSources } from "../hooks/bannerResources"
 import {
-	getFreePulls,
+	countedFreePulls,
 	getPullCountStatus,
 	getReservedStatus,
 	getStepCountStatus,
@@ -43,6 +43,7 @@ export interface BannerRowFigures {
 	displayPaidCarats: number
 	ticketPulls: number
 	paidPulls: number
+	/** The free pulls the row counts on: all that are left, or on one counted to its start, those out by then. */
 	freePulls: number
 	/** Copies actually paid for; a passed banner funds nothing. */
 	reservedFunding: ReservedFunding
@@ -145,8 +146,7 @@ export function bannerRowFigures(
 		? getStepCountStatus(plannedCount, stepUpperBound)
 		: getPullCountStatus(plannedCount, pullUpperBound, alreadyMade)
 
-	// "" on a row with no banner yet; the strip shows 0 there.
-	const freePulls = Number(getFreePulls(plannedBanner)) || 0
+	const freePulls = countedFreePulls(plannedBanner, now)
 
 	// Labels follow the source spreadsheet ("Carat Est.", "Free/Tickets/Paid"), so
 	// players coming from the sheet read the same words; `title` is the long form.

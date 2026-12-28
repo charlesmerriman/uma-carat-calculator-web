@@ -8,7 +8,7 @@ import {
 } from "./stepUpLadder"
 import { SCOUT_COUNT_DAYS, isScout, scoutGroups } from "./paidBanner"
 import type { PaidPool } from "./paidBanner"
-import { lastFreePullsAt } from "./freePulls"
+import { freePullsLeftAt, lastFreePullsAt } from "./freePulls"
 import { rowCountTo, rowFreePullsLeft } from "./rowOptions"
 import { spendSelectorTickets } from "./selectorTickets"
 import type {
@@ -69,7 +69,7 @@ export interface PullStrategyInput {
 	isUmaBanner: boolean
 	/** How many pulls the user planned for this banner. */
 	plannedPulls: number
-	/** Free pulls the banner grants (consumed before any paid resource). */
+	/** Free pulls the row counts on (countedFreePulls), used before any paid resource. */
 	freePulls: number
 	umaTickets: number
 	supportTickets: number
@@ -128,7 +128,7 @@ export interface PullStrategyInput {
  * zeroing the ticket count to make the arithmetic tidy would be a lie.
  */
 export interface MaxPullBreakdown {
-	/** Free pulls the banner grants. */
+	/** Free pulls the row counts on (countedFreePulls). */
 	freePulls: number
 	/** Matching-type tickets available (uma tickets on uma banners, and vice versa). */
 	tickets: number
@@ -840,7 +840,7 @@ export function plannedBannerTimeline(
  *
  * Counted from the banner's OWN free pulls, never what the player has left of
  * them: using some early doesn't change when the last ones come. Never after
- * the end. It may be in the past on a running banner; WalkEntry.countAt is
+ * the end. It may be in the past on a running banner; plannedCount, below, is
  * where that is dealt with.
  *
  * A guaranteed scout never counts past SCOUT_COUNT_DAYS from its start, so one
@@ -863,6 +863,23 @@ export function plannedCountDate(
 	const date =
 		countTo === "start" ? new Date(target.timeline.start_date) : lastFreePullsAt(freePulls, target.timeline)
 	return date < end ? date : end
+}
+
+/**
+ * The date a row is counted to, and the instant its balances are measured at:
+ * that date, or `now` once it has passed, so a running banner counted to its
+ * start shows what the player holds today. Null when that is the banner's end.
+ */
+export function plannedCount(
+	plannedBanner: Parameters<typeof plannedCountDate>[0],
+	now: Date
+): { chosen: Date; at: Date } | null {
+	const chosen = plannedCountDate(plannedBanner)
+	const end = plannedBannerTimeline(plannedBanner)?.end_date
+	if (!chosen || !end) return null
+	// Never before now, and the end wins over that: a banner that has ended
+	// stays in the past, where nothing draws it.
+	return { chosen, at: new Date(Math.min(new Date(end).getTime(), Math.max(now.getTime(), chosen.getTime()))) }
 }
 
 /**
@@ -988,35 +1005,30 @@ export function plannedSteps(
 }
 
 /**
- * Returns the free pull count for a planned banner, or empty string if no banner is set.
+ * The free pulls a row counts on: what it takes off the price and what its
+ * first box shows. The engine and the figures both read it here, so the sum on
+ * screen adds up. 0 on a step-up, which grants none, and with no banner picked.
  *
- * What the row still HAS: the banner's own number, or the player's "Free pulls
- * left" when that is smaller. The engine and the figures the rows show both
- * read it here, so the price and the box can't disagree.
+ * What the player still HAS (the banner's own number, or "Free pulls left" when
+ * that is smaller), all of it, unless the row is counted to its Start. Then it
+ * is only what is out by the date the row is counted to (plannedCount), so
+ * what is still to come is taken off. With 120 free, 10 a day:
  *
- * TYPESCRIPT CONCEPT: Union Return Types
+ *   counted to Start            left   still to come   counted
+ *   not open yet                 120             110        10
+ *   day 5, nothing used          120              70        50
+ *   day 5, today's not used       80              70        10
+ *   day 5, today's used           70              70         0
  *
- * This function returns `number | string` because it serves double duty:
- * a numeric value for calculations AND a display value ("" for empty state).
- * In a larger codebase, you might separate these concerns — one function
- * for the numeric value (returning number | null) and the component handles
- * the display formatting. But for a simple helper like this, the union is fine.
+ * @param now The projection's instant (BannerProjection.now), never the clock.
  */
-export function getFreePulls(
-	plannedBanner: UserPlannedBanner
-): number | string {
+export function countedFreePulls(plannedBanner: UserPlannedBanner, now: Date): number {
 	const target = plannedBannerTarget(plannedBanner)
-	switch (target.type) {
-		case "Uma":
-		case "Support":
-			return Math.min(target.banner.free_pulls, rowFreePullsLeft(plannedBanner) ?? Infinity)
-		// A step-up grants none: every one of its pulls is bought with paid
-		// carats up the cost ladder, so 0 is the real answer, not "unknown".
-		case "StepUp":
-			return 0
-		case "Empty":
-			return ""
-	}
+	if (target.type !== "Uma" && target.type !== "Support") return 0
+	const total = target.banner.free_pulls
+	const left = Math.min(total, rowFreePullsLeft(plannedBanner) ?? Infinity)
+	const count = rowCountTo(plannedBanner) === "start" ? plannedCount(plannedBanner, now) : null
+	return count ? Math.max(0, left - freePullsLeftAt(total, target.timeline, count.at)) : left
 }
 
 /**
