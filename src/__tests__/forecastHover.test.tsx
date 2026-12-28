@@ -2,7 +2,7 @@
  * The forecast's readout after a zoom. A dot reports the pointer entering and
  * leaving it, but a dot the zoom removes from under the pointer never reports
  * leaving, and its banner's readout stayed up on every other day.
- * And the shards view's readouts, off a dot and off the line.
+ * And the shards view's readouts, off a dot and off the line, and the Hint Books view's.
  */
 import { cloneElement, type ReactElement } from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -31,7 +31,7 @@ const zoomed: CaratForecast = { start: whole.start, end: at(DAYS[2]), points: wh
 const plot = (forecast: CaratForecast) => (
 	<ForecastPlot
 		forecast={forecast} unit="carats" showPaid={false} showCounts={false} showTickets={false}
-		pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
+		pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} bookSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
 		bannerName={() => "Test Banner"} endDateOf={(marker) => new Date(marker.t).toISOString()} isCounted={() => false}
 		onSelectMarker={() => {}} pickedDay={null} zoomed={forecast !== whole}
 	/>
@@ -68,7 +68,7 @@ it("says what a banner's reserved copies take, off its dot, and the day's crysta
 	const { container } = render(
 		<ForecastPlot
 			forecast={{ ...whole, markers: [marker] }} unit="shards" showPaid={false} showCounts={false} showTickets={false}
-			pullSeries={[{ t: whole.start, uma: 0, support: 0 }]} shardSeries={series} shardsPerCrystal={20} skipMarkers={[]} events={null} pityPulls={200} pullCost={150}
+			pullSeries={[{ t: whole.start, uma: 0, support: 0 }]} shardSeries={series} bookSeries={null} shardsPerCrystal={20} skipMarkers={[]} events={null} pityPulls={200} pullCost={150}
 			bannerName={() => "Test Banner"} endDateOf={({ t }) => new Date(t).toISOString()} isCounted={() => false}
 			onSelectMarker={selected} pickedDay={null} zoomed={false}
 		/>,
@@ -90,4 +90,36 @@ it("says what a banner's reserved copies take, off its dot, and the day's crysta
 	await waitFor(() => expect(screen.queryByText("Click to go to its row")).not.toBeInTheDocument())
 	expect(screen.getByRole("listitem")).toHaveTextContent("Test Banner")
 	expect(screen.getByRole("listitem")).toHaveTextContent("3 crystals, 17 shards, 2 copies take 2 crystals, leaving 1")
+})
+
+it("draws the four hint books apart, with the day and what is on named on the chart the pointer is on", async () => {
+	vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+	const { container } = render(
+		<ForecastPlot
+			forecast={whole} unit="books" showPaid={false} showCounts={false} showTickets={false}
+			pullSeries={[{ t: whole.start, uma: 0, support: 0 }]} shardSeries={null} shardsPerCrystal={20}
+			bookSeries={DAYS.map((day, i) => ({ t: at(day), books: [40 + i, 20, 35, 7] }))}
+			skipMarkers={[{ t: at(DAYS[1]), value: 0, name: "CM 20", kind: "champions_meeting" }]}
+			events={[{ kind: "campaign", key: "a", name: "Anniversary", from: at(DAYS[0]), to: at(DAYS[4]) }]}
+			pityPulls={200} pullCost={150} bannerName={() => "Test Banner"} endDateOf={() => null} isCounted={() => false}
+			onSelectMarker={() => {}} pickedDay={null} zoomed={false}
+		/>,
+	)
+	const charts = await waitFor(() => {
+		const found = container.querySelectorAll(".recharts-wrapper")
+		expect(found).toHaveLength(4)
+		return found
+	})
+	expect(["Book", "Textbook", "Rare Book", "Rare Textbook"].map((name) => screen.getByText(name).tagName)).toEqual(["P", "P", "P", "P"])
+	// Books are spent by no row, and a race pays none.
+	expect(container.querySelectorAll("[data-forecast-dot]")).toHaveLength(0)
+	expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+		"Book: 40 on 2027/1/1, 44 by 2027/1/29", "Textbook: 20 on 2027/1/1, 20 by 2027/1/29",
+		"Rare Book: 35 on 2027/1/1, 35 by 2027/1/29", "Rare Textbook: 7 on 2027/1/1, 7 by 2027/1/29",
+		expect.stringContaining("Anniversary"),
+	])
+	const readouts = () => [...container.querySelectorAll(".recharts-tooltip-wrapper")].map((box) => box.textContent)
+	fireEvent.pointerEnter(charts[2].closest("div[class^=h-]")!.parentElement!)
+	fireEvent.mouseMove(charts[2], { clientX: 780, clientY: 40 })
+	await waitFor(() => expect(readouts()).toEqual(["44", "20", "352027/1/29Anniversary", "7"]))
 })

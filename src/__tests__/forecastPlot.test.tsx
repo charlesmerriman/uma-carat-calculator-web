@@ -25,7 +25,7 @@ it("lists the figures the rows show", () => {
 	render(
 		<ForecastPlot
 			forecast={forecast} unit="carats" showPaid={false} showCounts={false} showTickets={false}
-			pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
+			pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} bookSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
 			bannerName={({ index }) => `Banner ${index}`} endDateOf={(marker) => new Date(marker.t).toISOString()} isCounted={() => false}
 			onSelectMarker={() => {}} pickedDay={null} zoomed={false}
 		/>,

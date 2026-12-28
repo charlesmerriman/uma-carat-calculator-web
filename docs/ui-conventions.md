@@ -4755,7 +4755,7 @@ then scrolls itself into view. Its numbers are explained in
   the ten by the same `shownCarats`; a plain day's are whole. Everything else is the tooltip, pinned near the top of
   the plot, and a screen-reader list of every banner under the chart. Recharts' accessibility
   layer steps the tooltip with the arrow keys.
-- **Three views, Carats, Pulls and Shards** (switch under the heading, remembered per device as
+- **Four views, Carats, Pulls, Shards and Hint Books** (switch under the heading, remembered per device as
   `uma-planner-forecast-unit`; anything unknown there is Carats). Pulls is TWO lines, day by day like Carats (owner,
   2026-10-19): "Uma pulls" (carats + uma tickets) and "Support pulls" (carats + support
   tickets), because a banner spends only its own kind. Free pulls never count. A day's
@@ -4773,6 +4773,11 @@ then scrolls itself into view. Its numbers are explained in
   between, with SR crystals as a small chart under it. The axis counts crystals and always in whole ones; every
   figure is written "3 crystals, 17 shards" (`formatCrystals`), a part there is none of left out. Only a banner whose
   reserved copies crystals pay for has a dot, and its readout says what they take. No wash under the line, like Pulls.
+- **Hint Books** (2026-12-27, the same request) is four small charts and no plot, one per kind with the item's own
+  picture for a key: the game swaps none for another, so there is never one line or one total. They are `ForecastStrips`
+  with `alone`, which gives them what a plot would carry: the months under the last one, the Events layer on each, and the
+  day in the readout of the chart the pointer is on, while the other three show their number. No row spends a book, so
+  there are no banners on them, and no skipped events, since a race pays none.
 - **The pity line** is `PULLS_PER_PITY_COPY` (200): always drawn in Pulls; in Carats at
   200 × `pull_cost_carats`, drawn only when the line comes within 25% of it, so a small
   plan is not squashed under an empty band. Its label sits just above the line.
@@ -4798,13 +4803,13 @@ then scrolls itself into view. Its numbers are explained in
   counts**: each banner's dot labelled with the free carats on hand when it ends (a step-up's
   paid carats), placed by `utils/forecastLabels.ts`; a dot with no clear room gets no label.
 - **Tickets** (a layer, Carats view) is two 90px charts under the plot, uma and support
-  (`ForecastStrips.tsx`, which draws the Shards view's SR chart too): never a second scale on the carat chart (owner, 2026-10-19), and never
+  (`ForecastStrips.tsx`, which draws the Shards and Hint Books views' small charts too): never a second scale on the carat chart (owner, 2026-10-19), and never
   one shared chart, since every reward pays the same number of each and the lines would overlap.
   Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
   plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
   margins and axis width (`forecastAxis.ts`), so one hover line runs through all of them.
 - **Events** (a layer, every view) draws what is on behind the line (`utils/forecastEvents.ts`,
-  drawn by `EventMarks` in `ForecastPlot.tsx`), with the Timeline's own dates and names: an
+  drawn by `ForecastEventMarks.tsx`), with the Timeline's own dates and names: an
   anniversary or a New Year is a faint band the height of the plot, a Champions Meeting or a
   League of Heroes a block in a strip along its foot, a scenario launch a thin upright line, a
   lighter one on a phone, where a long plan has one every 25 pixels. Other sales campaigns are left

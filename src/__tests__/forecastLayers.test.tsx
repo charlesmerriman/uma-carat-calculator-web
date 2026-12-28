@@ -4,14 +4,14 @@
  * plot is a stand-in that writes down what it was asked to draw, since jsdom
  * has no layout for Recharts to measure.
  */
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { CaratForecastChart } from "../components/carat-calculator/CaratForecastChart"
 import { PLOT_MARGIN, Y_AXIS_WIDTH, vertexUnderPointer } from "../components/carat-calculator/forecastAxis"
 import type { PlotProps } from "../components/carat-calculator/ForecastPlot"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { EMPTY_BANNER_RESOURCES } from "../hooks/bannerResources"
-import type { UserPlannedBanner, UserStats } from "../types"
+import type { HintBookStockStep, UserPlannedBanner, UserStats } from "../types"
 
 const NOW = new Date("2027-01-01T09:00:00Z")
 const LAYERS_KEY = "uma-planner-forecast-layers"
@@ -21,7 +21,7 @@ const context = {
 	clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
 	anniversaryEventData: [], userPlannedPurchaseData: [], incomeLedger: [], fullIncomeLedger: [],
 	championsMeetingData: [{ id: 1, name: "CM 20", start_date: "2027-01-06T22:00:00Z", end_date: "2027-01-12T21:59:59Z" }],
-	leagueOfHeroesData: [], scenarioData: [],
+	leagueOfHeroesData: [], scenarioData: [], hintBookStock: [] as HintBookStockStep[],
 	calculationConstants: DEFAULT_CONSTANTS,
 	userPlannedBannerData: [{
 		id: 1, number_of_pulls: 0, reserved_copies: 0,
@@ -87,7 +87,7 @@ describe("the view", () => {
 		if (stored) localStorage.setItem(UNIT_KEY, stored)
 		await open()
 		expect(pressed()).toEqual(["Carats"])
-		expect(plot()).toMatchObject({ unit: "carats", shardSeries: null })
+		expect(plot()).toMatchObject({ unit: "carats", shardSeries: null, bookSeries: null })
 	})
 
 	it("comes back as it was left", async () => {
@@ -127,6 +127,47 @@ describe("Shards", () => {
 	})
 })
 
+describe("Hint Books", () => {
+	const stats = { current_carat: 5000, hint_books: 40, hint_textbooks: 20, rare_hint_books: 35, rare_hint_textbooks: 7 } as UserStats
+	beforeEach(() => {
+		localStorage.clear()
+		context.userStatsData = stats
+		context.hintBookStock = [{ source: "shop", start: null, hint_book_amount: 4, hint_textbook_amount: 2, rare_hint_book_amount: 2, rare_hint_textbook_amount: 1 }]
+	})
+	afterEach(() => {
+		context.hintBookStock = []
+	})
+	const chart = () => (
+		<CaratForecastChart
+			resources={[EMPTY_BANNER_RESOURCES]} backgroundSpends={[]} now={NOW} position="bottom"
+			onMove={() => {}} scrollIntoViewOnMount={false} onSelectBanner={() => {}}
+		/>
+	)
+	const last = () => plot().bookSeries?.at(-1)?.books
+
+	it("starts at what is held, and moves when a shop is switched off", async () => {
+		const { rerender } = render(chart())
+		await screen.findByTestId("plot")
+		fireEvent.click(screen.getByRole("button", { name: "Hint Books" }))
+		expect(plot().bookSeries?.[0].books).toEqual([40, 20, 35, 7])
+		// One restock, on Feb 2.
+		expect(last()).toEqual([44, 22, 37, 8])
+		context.userStatsData = { ...stats, monthly_shop_books: false }
+		rerender(chart())
+		await waitFor(() => expect(last()).toEqual([40, 20, 35, 7]))
+	})
+
+	it("offers the layers that fit, and lists books by the day", async () => {
+		await open()
+		fireEvent.click(screen.getByRole("button", { name: "Hint Books" }))
+		expect(screen.getAllByRole("checkbox").map((box) => box.id)).toEqual(["forecast-layer-events", "forecast-layer-days"])
+		fireEvent.click(tick("Day by day"))
+		act(() => plot().onPickDay?.(new Date("2027-02-02T12:00:00Z").getTime(), { x: 0, y: 0 }))
+		expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Book", "Textbook", "Rare Book", "Rare Textbook"])
+		expect(screen.getByRole("row", { name: /Friend Point Exchange/ })).toHaveTextContent("Friend Point Exchange4221")
+	})
+})
+
 describe("Events", () => {
 	beforeEach(() => localStorage.clear())
 
@@ -135,7 +176,7 @@ describe("Events", () => {
 		expect(plot().events).toBeNull()
 		fireEvent.click(tick("Events"))
 		expect(plot().events?.map((event) => event.name)).toEqual(["CM 20"])
-		for (const view of ["Pulls", "Shards"]) {
+		for (const view of ["Pulls", "Shards", "Hint Books"]) {
 			fireEvent.click(screen.getByRole("button", { name: view }))
 			expect(tick("Events")).toBeChecked()
 			expect(plot().events).toHaveLength(1)
