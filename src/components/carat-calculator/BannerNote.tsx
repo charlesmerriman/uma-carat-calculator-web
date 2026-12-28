@@ -1,7 +1,9 @@
-import { useId, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { SlidersHorizontal } from "lucide-react"
 import { useMentionBox } from "../../hooks/useMentionBox"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
+import { useSkillList } from "../../hooks/useSkillList"
+import { withShownSkills } from "../../utils/skillList"
 import { plainPlayerNote } from "../../utils/playerNote"
 import { NoteHelp } from "../notes/NoteHelp"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
@@ -126,6 +128,9 @@ export const BannerNoteEditor = ({
 	// PAGES_WITHOUT_CARDS, on what loading it here for everyone would cost).
 	const [namesWanted, setNamesWanted] = useState(false)
 	const catalogue = usePvpCatalogue(namesWanted)
+	// Every skill, evolved and JP-only ones too, as the guide editors offer. Global's alone until it lands.
+	const skillList = useSkillList(namesWanted)
+	const index = useMemo(() => (catalogue.status === "ready" ? withShownSkills(catalogue, skillList) : null), [catalogue, skillList])
 	const listId = useId()
 
 	// Reset the draft when the saved note changes underneath it (the other
@@ -145,7 +150,7 @@ export const BannerNoteEditor = ({
 		onChange: (next) => {
 			if (next.length <= NOTE_MAX_LENGTH) setDraft(next)
 		},
-		index: catalogue.status === "ready" ? catalogue : null,
+		index,
 	})
 	if (box.naming && !namesWanted) setNamesWanted(true)
 

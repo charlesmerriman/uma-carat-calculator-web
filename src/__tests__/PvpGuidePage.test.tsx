@@ -1422,7 +1422,8 @@ describe("PvpGuidePage comments", () => {
 		await waitFor(() => expect(comment).toHaveFocus())
 		expect(isOpen(/^Comments on Front/)).toBe("true")
 		expect(isOpen(/^Comments on the whole guide/)).toBe("false")
-		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&style=front")
+		// Waited for: the address is cleaned in its own step, which can land after the panel opens.
+		await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&style=front"))
 		expect(sessionStorage.getItem("pvp-page")).toBe("?event=cm-10&style=front")
 	})
 

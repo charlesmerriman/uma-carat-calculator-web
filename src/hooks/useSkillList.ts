@@ -14,7 +14,8 @@ const NONE: SkillListRow[] = []
 
 export type SkillListState = { status: "loading" } | { status: "error" } | { status: "ready"; rows: SkillListRow[] }
 
-export function useSkillListState(): SkillListState {
+/** `enabled` false holds the fetch back until the caller has something to look up (a note's skill name). */
+export function useSkillListState(enabled = true): SkillListState {
 	// Already fetched this page load (a way back to the Skills page): ready in
 	// the first render, so the rows are there when the scroll is put back
 	// (hooks/useScrollReset.ts) instead of a skeleton for one render. A fresh
@@ -24,6 +25,7 @@ export function useSkillListState(): SkillListState {
 		return rows ? { status: "ready", rows } : { status: "loading" }
 	})
 	useEffect(() => {
+		if (!enabled) return
 		let live = true
 		loadSkillList()
 			.then((rows) => {
@@ -37,13 +39,13 @@ export function useSkillListState(): SkillListState {
 		return () => {
 			live = false
 		}
-	}, [])
+	}, [enabled])
 	return state
 }
 
 /** The rows, or a stable [] while loading or after a failure. */
-export function useSkillList(): SkillListRow[] {
-	const state = useSkillListState()
+export function useSkillList(enabled = true): SkillListRow[] {
+	const state = useSkillListState(enabled)
 	return state.status === "ready" ? state.rows : NONE
 }
 
