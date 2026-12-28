@@ -88,7 +88,7 @@ export function sumUncapAccrual(input: UncapAccrualInput): UncapAccrual {
 		accrual.srCrystals += event.sr_crystal_amount
 	}
 
-	// Race payouts land on the event's END date, unlike game events.
+	// A race's shards land on the instant the caller took from the ledger.
 	for (const [races, rank] of [
 		[input.meetings, input.championsMeetingRank] as const,
 		[input.leagueEvents, input.leagueOfHeroesRank] as const,

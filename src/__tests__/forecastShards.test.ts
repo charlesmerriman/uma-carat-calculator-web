@@ -137,11 +137,11 @@ describe("the SSR line", () => {
 		})
 	})
 
-	it("follows the rows where a League of Heroes pays its shards days before the panel counts them", () => {
+	it("agrees with the panel on a banner ending between a League of Heroes' shards and its last day", () => {
 		const plan = read([support(1, "2027-03-10", "2027-03-25", 0)], {}, [...LEDGER, LEAGUE])
 		const { ssrCrystals, ssrShards } = plan.panel(new Date(at("2027-03-25")))
 		expect(ssrAt(plan, at("2027-03-25"))).toEqual([rowShards(plan, 0)])
-		expect(rowShards(plan, 0) - (ssrCrystals * PER + ssrShards)).toBe(6)
+		expect(rowShards(plan, 0)).toBe(ssrCrystals * PER + ssrShards)
 	})
 
 	it("has the same numbers zoomed in, and what was taken before stays taken", () => {
@@ -194,6 +194,15 @@ describe("the day view's shards", () => {
 			expect(after.ssrShards - before.ssrShards).toBe(list.total.ssrCrystals * PER + list.total.ssrShards)
 			expect(after.srHeight - before.srHeight).toBeCloseTo(list.total.srCrystals + list.total.srShards / 20, 10)
 		}
+	})
+
+	it("give a League of Heroes one line, on the day its shards come", () => {
+		const plan = read(PLAIN, {}, [...LEDGER, LEAGUE])
+		const source = shardSource(plan.projection, plan.uncap)
+		const linesOn = (day: string) => dayRewards(source, new Date(day)).dated.filter(({ name }) => name === "League")
+		expect(linesOn("2027-03-22T00:00:00Z")).toMatchObject([{ amounts: { ssrShards: 6, srShards: expect.any(Number) } }])
+		expect(linesOn("2027-03-22T00:00:00Z")[0].amounts.srShards).toBeGreaterThan(0)
+		expect(linesOn("2027-03-28T00:00:00Z")).toEqual([])
 	})
 
 	it("name an event once, and put what pays after a banner's end under it", () => {
