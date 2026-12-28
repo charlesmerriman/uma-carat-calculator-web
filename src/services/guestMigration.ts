@@ -56,7 +56,7 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	careers_enabled: false,
 	careers_per_day: 0,
 	races_per_career: 0,
-	rerolls_per_career: 0,
+	rerolls_per_day: 0,
 	reroll_pack: false,
 	// Off so planned purchases stay budgeting-only until explicitly opted into,
 	// and estimates never move on their own.

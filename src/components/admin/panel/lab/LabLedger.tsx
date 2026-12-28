@@ -210,8 +210,8 @@ export const LabLedger = ({ view }: { view: "banner" | "day" }) => {
 						<label key={key} className="lab-pick">
 							<span>{label}</span>
 							<NumberField
-								value={Math.min(sample[key], max(calculationConstants, careerPeriods ?? []))}
-								onChange={(next) => changeSample({ [key]: Math.min(next, max(calculationConstants, careerPeriods ?? [])) })}
+								value={Math.min(sample[key], max(sample))}
+								onChange={(next) => changeSample({ [key]: Math.min(next, max(sample)) })}
 								ariaLabel={label}
 								className="w-8 bg-transparent text-center"
 							/>

@@ -2,8 +2,8 @@
  * Who careers count for (hooks/useCareersAccess.ts): early access only, decided
  * once in CalculatorProvider and read by everything through `careerPeriods`.
  *
- * Every case below loads the same saved careers, 8 a day with 12 races and 1
- * reroll, and reads the same figures the planner draws: a banner row, the
+ * Every case below loads the same saved careers, 8 a day with 12 races and 8
+ * rerolls, and reads the same figures the planner draws: a banner row, the
  * monthly tiles and the row's breakdown.
  */
 
@@ -31,19 +31,18 @@ vi.mock('../services/calculatorFetchCalls', async (importOriginal) => ({
 vi.mock('../services/reloadPage', () => ({ reloadPage: vi.fn() }))
 
 const NOW = new Date('2026-12-27T18:00:00Z')
-const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }
 const banner = {
 	id: 100, name: 'A banner', admin_comments: '', umas: [], free_pulls: 0, is_recommended: false,
 	banner_timeline: { id: 100, name: 'A banner', start_date: '2027-01-26T22:00:00Z', end_date: '2027-02-04T21:59:59Z' },
 } as unknown as BannerUma
 const PERIODS = [{ kind: 'tp', value: 15, start: '2027-01-18T22:00:00Z', end: '2027-02-07T21:59:59Z' }]
 
-/** What the game changes later, for a player who has it all switched on: 3 rerolls and both packs. */
+/** What the game changes later, for a player who has it all switched on: both packs. */
 const LATER = new Date('2027-12-10T18:00:00Z')
-const EVERYTHING = { ...CAREERS, rerolls_per_career: 3, reroll_pack: true, daily_carat: true }
+const EVERYTHING = { ...CAREERS, reroll_pack: true, daily_carat: true }
 const LATER_PERIODS = [
 	{ kind: 'tp', value: 15, start: '2028-01-18T22:00:00Z', end: '2028-02-07T21:59:59Z' },
-	{ kind: 'max_rerolls', value: 3, start: '2027-12-17T22:00:00Z', end: null },
 	{ kind: 'reroll_pack', value: 0, start: '2027-12-17T22:00:00Z', end: null },
 	{ kind: 'daily_pack_rewards', value: 100, start: '2028-03-11T22:00:00Z', end: null },
 ]
@@ -170,7 +169,7 @@ describe('careers count for nothing', () => {
 	})
 })
 
-describe('the changes still to come, with 3 rerolls and both packs saved', () => {
+describe('the changes still to come, with both packs saved', () => {
 	beforeEach(() => {
 		vi.setSystemTime(LATER)
 		const signedIn = payload(true)
@@ -199,7 +198,7 @@ describe('the changes still to come, with 3 rerolls and both packs saved', () =>
 
 	it('change no figure for an account without it: the same as one that never had careers', async () => {
 		await load(account(false))
-		const never = everything({ careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0, reroll_pack: false }, [])
+		const never = everything({ careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_day: 0, reroll_pack: false }, [])
 		expect(everything()).toEqual(never)
 		expect(ctx().userStatsData).toMatchObject(EVERYTHING)
 	})

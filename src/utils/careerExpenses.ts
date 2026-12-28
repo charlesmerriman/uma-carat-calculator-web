@@ -2,14 +2,14 @@
  * CAREERS: the carats a player's daily training runs spend on TP refills, and
  * the carats their races win.
  *
- * TP is the game's energy. Starting a career costs 30, its first spark reroll 30
- * more, and 10 carats buy 30. Some races pay carats. So a player who runs careers
+ * TP is the game's energy. Starting a career costs 30, a spark reroll 30 more,
+ * and 10 carats buy 30. Some races pay carats. So a player who runs careers
  * every day spends and earns every day, and which one wins depends on how many
  * they run and on what the game is giving that week.
  *
  * ONE DAY, WORKED OUT
  * -------------------
- * 8 careers a day, 12 races in each, 1 reroll, on the site's default constants:
+ * 8 careers a day, 12 races in each, 8 rerolls, on the site's default constants:
  *
  *                                  ordinary day     half TP, double rewards
  *   TP for careers                 8 x 30 = 240     8 x 15 = 120
@@ -40,20 +40,22 @@
  *
  * WHAT CHANGES FOR GOOD
  * ---------------------
- * Three changes start on a day the API dates and never end. The same player,
- * who typed 3 rerolls and buys both packs, on an ordinary day:
+ * Two changes start on a day the API dates and never end. The same player, who
+ * buys both packs, on an ordinary day:
  *
  *                                       spent    won    the day
- *   today: 1 reroll is the most         112      22     -90
- *   3 rerolls allowed, no Reroll Pack   592      22     -570
- *   the same with the Reroll Pack       32       22     -10
+ *   today                               112      22     -90
+ *   with the Reroll Pack                32       22     -10
  *   and the Daily Carat Pack's step     32       44     +12
  *
- * The first reroll of a career costs TP, like the career. The second and third
- * cost 30 carats each: 8 careers x 2 x 30 = 480 on top of the 112. The Reroll
- * Pack makes every one free, which leaves 240 - 144 = 96 TP to buy. The Daily
+ * The Reroll Pack makes every reroll free, which leaves 240 - 144 = 96 TP to buy. The Daily
  * Carat Pack's step goes ON TOP of the day's: ordinary pays double, double pays
  * triple, triple pays quadruple.
+ *
+ * REROLLS ARE COUNTED BY THE DAY, and one per career is the most that counts:
+ * 12 careers with 5 rerolls need 360 + 150 = 510 TP and buy 366 of it, 122
+ * carats. The game allows a career two more from the Reroll Pack's day. They cost
+ * carats without the pack, so nobody buys them, and nothing with it.
  *
  * AN AVERAGE, NOT A RECEIPT. A day of 112 carats is 11.2 refills: some days 11
  * and some 12. The wins are an average too. Each kind of day is rounded once, on
@@ -80,8 +82,8 @@ const UNPAID_RACES = 1
 export interface CareerSettings {
 	careersPerDay: number
 	racesPerCareer: number
-	/** As typed. How many count depends on the day (`kindOfDay`). */
-	rerollsPerCareer: number
+	/** As many as count: what the player typed, one per career at most. */
+	rerollsPerDay: number
 	rerollPack: boolean
 	dailyCaratPack: boolean
 }
@@ -99,7 +101,9 @@ export function careerSettings(stats: UserStats, careerPeriods: CareerPeriod[] |
 	return {
 		careersPerDay,
 		racesPerCareer: Math.max(0, stats.races_per_career ?? 0),
-		rerollsPerCareer: Math.max(0, stats.rerolls_per_career ?? 0),
+		// Capped here and not where it is saved, like the shop tickets (shopTicketsPerMonth):
+		// careers lowered and raised again find what was typed.
+		rerollsPerDay: Math.min(Math.max(0, stats.rerolls_per_day ?? 0), careersPerDay),
 		rerollPack: stats.reroll_pack === true,
 		dailyCaratPack: stats.daily_carat === true,
 	}
@@ -140,7 +144,7 @@ export interface CareerDayKind {
 	careerTp: number
 	/** Race carats, as a percentage of the usual. */
 	rewardPercent: number
-	/** The rerolls paid for in each career: what the player typed, up to what the game allows, or 0 with the Reroll Pack. */
+	/** The rerolls of the day paid for: 0 with the Reroll Pack, once it is on sale. */
 	rerolls: number
 }
 
@@ -156,31 +160,27 @@ function kindOfDay(settings: CareerSettings, k: CalculationConstants, running: R
 	let careerTp = k.career_tp
 	let rewardPercent = 100
 	let packStep = 0
-	let mostRerolls = k.career_max_rerolls
 	let freeRerolls = false
 	for (const { kind, value } of running) {
 		// Named one by one, so a kind this version doesn't know counts for nothing.
 		if (kind === "tp") careerTp = Math.min(careerTp, value)
 		else if (kind === "rewards") rewardPercent = Math.max(rewardPercent, value)
-		else if (kind === "max_rerolls") mostRerolls = Math.max(mostRerolls, value)
 		else if (kind === "reroll_pack") freeRerolls = settings.rerollPack
 		else if (kind === "daily_pack_rewards" && settings.dailyCaratPack) packStep = value
 	}
 	return {
 		careerTp,
 		rewardPercent: rewardPercent + packStep,
-		// Capped here and not where it is saved, like the shop tickets (shopTicketsPerMonth).
-		rerolls: freeRerolls ? 0 : Math.min(settings.rerollsPerCareer, mostRerolls),
+		rerolls: freeRerolls ? 0 : settings.rerollsPerDay,
 	}
 }
 
 /** One day's carats. The tile's figures and the projection both come from here. */
 export function careerDay(settings: CareerSettings, k: CalculationConstants, kind: CareerDayKind): CareerDay {
 	const { careersPerDay, racesPerCareer } = settings
-	// A career's first reroll takes TP, the others carats.
-	const tp = careersPerDay * (kind.careerTp + Math.min(kind.rerolls, 1) * k.reroll_tp)
+	const tp = careersPerDay * kind.careerTp + kind.rerolls * k.reroll_tp
 	const toBuy = Math.max(0, tp - k.career_free_tp_per_day)
-	const spent = (toBuy * k.refill_carats) / k.tp_per_refill + careersPerDay * Math.max(0, kind.rerolls - 1) * k.extra_reroll_carats
+	const spent = (toBuy * k.refill_carats) / k.tp_per_refill
 	const races = careersPerDay * Math.max(0, racesPerCareer - UNPAID_RACES)
 	const won = (averagePaidRaces(races, k.race_carats_percent, k.race_carats_daily_max) * k.race_carats * kind.rewardPercent) / 100
 	return { spent, won, net: won - spent }
@@ -222,18 +222,15 @@ const changesInForce = (careerPeriods: CareerPeriod[], now: Date): CareerPeriod[
 export const ordinaryDay = (settings: CareerSettings, k: CalculationConstants, careerPeriods: CareerPeriod[], now: Date): CareerDayKind =>
 	kindOfDay(settings, k, changesInForce(careerPeriods, now))
 
-/** The most rerolls these periods allow in a career. Given every period, the most there will be: what the box takes. */
-export const mostRerolls = (k: CalculationConstants, careerPeriods: CareerPeriod[]): number =>
-	Math.max(k.career_max_rerolls, ...careerPeriods.filter(({ kind }) => kind === "max_rerolls").map(({ value }) => value))
-
 /**
- * How many of the typed rerolls count at `now`, and the day more of them do.
- * Null when they all count already.
+ * The rerolls a day of settings kept on this device, which may be from when the
+ * box asked for them per career: then one in each career, what those counted as.
+ * Undefined with neither. The server's rows were moved by its migration 0225.
  */
-export function rerollsWaiting(typed: number, k: CalculationConstants, careerPeriods: CareerPeriod[], now: Date): { counted: number; from: string } | null {
-	const counted = mostRerolls(k, changesInForce(careerPeriods, now))
-	const rise = careerPeriods.find(({ kind, value }) => kind === "max_rerolls" && value > counted)
-	return rise && typed > counted ? { counted, from: rise.start } : null
+export function storedRerollsPerDay(stored: Record<string, unknown>): unknown {
+	if (stored.rerolls_per_day !== undefined) return stored.rerolls_per_day
+	const perCareer = stored.rerolls_per_career
+	return typeof perCareer === "number" && perCareer >= 1 ? stored.careers_per_day : undefined
 }
 
 /** The day the Reroll Pack goes on sale, or null with no date for it. */
@@ -306,7 +303,7 @@ const REWARD_WORDS: Record<number, string> = { 200: "double", 300: "triple", 400
 /**
  * A kind of day in words, one and many, for the working: "ordinary day", "days
  * at half TP with double rewards". `sayRerolls` adds them, for a player whose
- * days differ by how many they pay for: "ordinary days with 3 rerolls".
+ * days differ by how many they pay for: "ordinary days with 5 rerolls".
  */
 export function careerDayName({ careerTp, rewardPercent, rerolls }: CareerDayKind, k: CalculationConstants, sayRerolls = false): [string, string] {
 	const tp = careerTp === k.career_tp ? "" : ` at ${TP_WORDS[k.career_tp / careerTp] ?? careerTp} TP`

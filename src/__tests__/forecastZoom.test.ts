@@ -55,7 +55,7 @@ const read = (extra: Partial<UserStats> = {}) => {
 	return { rows, projection, build }
 }
 const days = (from: string, to: string): ForecastView => ({ from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T00:00:00Z`) })
-const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+const CAREERS = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }
 const DATED = { balances_at: "2026-12-07T18:00:00Z" }
 
 describe("part of the forecast", () => {

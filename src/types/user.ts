@@ -83,7 +83,7 @@ export interface UserStats {
 	careers_enabled?: boolean
 	careers_per_day?: number
 	races_per_career?: number
-	rerolls_per_career?: number
+	rerolls_per_day?: number
 	/** Buys the Reroll Pack: rerolls are free from the day it goes on sale. */
 	reroll_pack?: boolean
 	/** Off by default — planned purchases are budgeting-only until switched on. */

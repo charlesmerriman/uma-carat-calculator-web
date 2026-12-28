@@ -14,6 +14,7 @@
  */
 
 import type { UserStats } from "../../../../types"
+import { storedRerollsPerDay } from "../../../../utils/careerExpenses"
 import { CAREER_FIELDS } from "../../../carat-calculator/careerFields"
 
 export interface SampleProfile {
@@ -28,14 +29,14 @@ export interface SampleProfile {
 	careers_enabled: boolean
 	careers_per_day: number
 	races_per_career: number
-	rerolls_per_career: number
+	rerolls_per_day: number
 	reroll_pack: boolean
 }
 
 export const EMPTY_SAMPLE: SampleProfile = {
 	club_rank: null, team_trials_rank: null, champions_meeting_rank: null, league_of_heroes_rank: null,
 	daily_carat: false, training_pass: false, misc_earnings: true, monthly_shop_tickets: false,
-	careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_career: 0, reroll_pack: false,
+	careers_enabled: false, careers_per_day: 0, races_per_career: 0, rerolls_per_day: 0, reroll_pack: false,
 }
 
 const STORAGE_KEY = "lab.ledger.sample"
@@ -48,7 +49,8 @@ export function readSample(): SampleProfile {
 	try {
 		const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
 		if (typeof stored !== "object" || stored === null) return EMPTY_SAMPLE
-		const held = stored as Record<string, unknown>
+		const held: Record<string, unknown> = { ...stored }
+		held.rerolls_per_day = storedRerollsPerDay(held)
 		const sample = { ...EMPTY_SAMPLE }
 		for (const key of RANKS) if (typeof held[key] === "number") sample[key] = held[key]
 		for (const { key } of CAREER_FIELDS) if (typeof held[key] === "number") sample[key] = held[key]
@@ -88,7 +90,7 @@ export function sampleStats(sample: SampleProfile): UserStats {
 		careers_enabled: sample.careers_enabled,
 		careers_per_day: sample.careers_per_day,
 		races_per_career: sample.races_per_career,
-		rerolls_per_career: sample.rerolls_per_career,
+		rerolls_per_day: sample.rerolls_per_day,
 		reroll_pack: sample.reroll_pack,
 		shop_uma_tickets_bought: null,
 		shop_support_tickets_bought: null,

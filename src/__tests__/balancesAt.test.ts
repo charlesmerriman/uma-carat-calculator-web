@@ -99,8 +99,8 @@ describe('a balance typed on Dec 7 and never touched', () => {
 	})
 
 	it('counts careers from the date, not from the visit', () => {
-		// 8 a day, 12 races, 1 reroll: 90 carats a day, on the 52 resets from Dec 7 at 18:00 to Jan 28.
-		const careers = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }
+		// 8 a day, 12 races, 8 rerolls: 90 carats a day, on the 52 resets from Dec 7 at 18:00 to Jan 28.
+		const careers = { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }
 		for (const clock of ['2026-12-07T18:00:00Z', '2026-12-21T18:00:00Z']) {
 			openedOn(clock)
 			expect(reads(DEC_7, [], careers) - reads(DEC_7)).toBe(-52 * 90)
