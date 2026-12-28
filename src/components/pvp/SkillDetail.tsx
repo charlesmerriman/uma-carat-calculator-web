@@ -28,7 +28,6 @@ import { SKILL_TYPE_WORDS, skillHref, skillKind } from "../../utils/skillSearch"
 import type { PvpSkillRef, PvpSkillSources, SkillCondition, SkillPhrase, SkillReadable } from "../../types/pvpGuide"
 import { skillColour } from "../../utils/pvpGuide"
 import { cooldownWords, durationWords, hasCondition, slotLabel } from "../../utils/skillWords"
-import { useSkillsPreview } from "../../hooks/useSkillsPreview"
 import { nameLang } from "../../utils/skillList"
 import { InsidePopupContext, PopupHoldContext } from "./hoverPopup"
 import { HoverCardContent } from "../hovercards/HoverCardContent"
@@ -254,24 +253,18 @@ function SkillVersions({ skill }: { skill: PvpSkillRef }) {
 }
 
 /**
- * The whole card for one skill. `note` is a guide row's note, if any.
+ * The whole card for one skill, the same for every reader wherever it is
+ * drawn. A guide kept its facts to early access until 2026-12-28 (the owner);
+ * which skills a guide HAS is still the API's to decide, per reader.
+ * `note` is a guide row's note, if any.
  * `link` false leaves out "Open Encyclopedia" where the thing hovered is already
  * the link (an Encyclopedia row).
  */
-export function SkillDetail({ skill, note, link = true, full = false }: {
+export function SkillDetail({ skill, note, link = true }: {
 	skill: PvpSkillRef
 	note?: ReactNode
 	link?: boolean
-	/** The whole card for everyone: set by the Encyclopedia, which is public. */
-	full?: boolean
 }) {
-	// ON A GUIDE the skills work shows to early access only (useSkillsPreview;
-	// the owner kept the guides supporters first on 2026-11-18): everyone else
-	// gets the card with its header, text and versions, as before. The
-	// Encyclopedia's own skill rows draw this card too and pass `full`, because
-	// there the same facts are one click away on a public page.
-	const earlyAccess = useSkillsPreview()
-	const preview = full || earlyAccess
 	// The drawn popup is aria-hidden, so its link is for the pointer only (hoverPopup.tsx).
 	const inPopup = useContext(InsidePopupContext)
 	// A name clicked in the drawn popup: the popup holds still and shows her
@@ -283,15 +276,13 @@ export function SkillDetail({ skill, note, link = true, full = false }: {
 		setViewing(next)
 	} : undefined
 	const kind = skill.is_inherited ? "inherited" : skill.game_id != null ? skillKind({ ...skill, game_id: skill.game_id }) : skillColour(skill)
-	// The type and the cost are part of the skills work, so early access only,
-	// like the readable text below them.
 	const meta = [
 		kind,
-		preview && skill.type ? SKILL_TYPE_WORDS[skill.type] : null,
+		skill.type ? SKILL_TYPE_WORDS[skill.type] : null,
 		skill.unique_of,
 	].filter(Boolean).join(" · ")
-	const credit = preview && skill.uses_translation
-	const page = preview && link && skill.game_id != null
+	const credit = skill.uses_translation
+	const page = link && skill.game_id != null
 	if (viewing) {
 		return (
 			<span className="skill-card-stack">
@@ -315,12 +306,12 @@ export function SkillDetail({ skill, note, link = true, full = false }: {
 				<span className="skill-card__title">
 					<span className="skill-card__name">
 						<span lang={nameLang(skill.name)}>{skill.name}</span>{" "}
-						{preview && skill.availability === "jp" && <JpOnlyTag className="whitespace-nowrap align-middle font-medium" />}
+						{skill.availability === "jp" && <JpOnlyTag className="whitespace-nowrap align-middle font-medium" />}
 					</span>{" "}
 					<span className="skill-card__meta">{meta}</span>{" "}
 				</span>
 				{/* No cost (a unique), no corner: the name then has the whole width. */}
-				{preview && skill.cost != null && (
+				{skill.cost != null && (
 					<span className="skill-card__cost">
 						<span className="skill-card__sp">{skill.cost} SP</span>{" "}
 						{skill.total_cost != null && <span className="skill-card__total">{skill.total_cost} total</span>}{" "}
@@ -329,12 +320,12 @@ export function SkillDetail({ skill, note, link = true, full = false }: {
 			</span>
 			{skill.description && <span className="skill-card__text">{skill.description}</span>}{" "}
 			{note && <span className="skill-card__note">{note}</span>}
-			{preview && skill.readable && skill.readable.slots.length > 0 && (
+			{skill.readable && skill.readable.slots.length > 0 && (
 				<span className="skill-card__block">
 					<ReadableText readable={skill.readable} />
 				</span>
 			)}
-			{preview && skill.sources && (skill.sources.uma_count > 0 || skill.sources.card_count > 0) && (
+			{skill.sources && (skill.sources.uma_count > 0 || skill.sources.card_count > 0) && (
 				<span className="skill-card__block">
 					<SourcesText sources={skill.sources} onOpen={open} />
 				</span>
