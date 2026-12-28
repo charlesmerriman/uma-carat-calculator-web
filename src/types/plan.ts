@@ -164,12 +164,5 @@ export interface PlanWithRows {
 	user_campaign_note_data?: UserCampaignNote[]
 }
 
-/**
- * The most plans an account can hold. Mirrors PLAN_CAP in the backend's
- * models/plan.py, which is the one that is enforced; this copy only lets the
- * UI disable "New plan" up front instead of offering a button that 400s.
- */
-export const PLAN_CAP = 5
-
 /** Matches Plan.name's max_length on the server. */
 export const PLAN_NAME_MAX_LENGTH = 40

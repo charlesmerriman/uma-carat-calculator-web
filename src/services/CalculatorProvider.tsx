@@ -58,6 +58,8 @@ import {
 	writeGuestPlan
 } from "./guestPlanStore"
 import { importGuestPlan } from "./guestPlanImport"
+import { toastPlansFull } from "./plansFullToast"
+import { plansFullIn } from "../utils/planLimit"
 import { reloadPage } from "./reloadPage"
 import {
 	planActivate,
@@ -735,6 +737,22 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		[runPlanAction, activePlanId, flushPendingSave, applyPlan]
 	)
 
+	/**
+	 * Whether a refused answer means the account has no room for another plan. If
+	 * so, says it (with where to get more) and reads the account again: its limit
+	 * on this page was out of date, or the page would have said so itself.
+	 */
+	const refusedForRoom = useCallback(
+		(body: unknown): boolean => {
+			const full = plansFullIn(body)
+			if (full === null) return false
+			toastPlansFull(full)
+			refreshAccount?.()
+			return true
+		},
+		[refreshAccount]
+	)
+
 	const createPlan = useCallback(
 		(name: string, copyFromId?: number): Promise<boolean> =>
 			runPlanAction(async () => {
@@ -746,12 +764,12 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				}
 				const created = await planCreate(name, copyFromId)
 				if (!created.ok) {
-					// The server words the two refusals a person can cause (the cap,
-					// a blank name). Anything else gets the generic line.
+					// The server words the two refusals a person can cause (no room
+					// for another plan, a blank name). Anything else gets the generic line.
 					const body = (await created.json().catch(() => null)) as
 						| { error?: string; name?: string[] }
 						| null
-					toast.error(body?.error ?? body?.name?.[0] ?? "Couldn't create the plan. Try again.")
+					if (!refusedForRoom(body)) toast.error(body?.error ?? body?.name?.[0] ?? "Couldn't create the plan. Try again.")
 					return false
 				}
 				const data = (await created.json()) as PlanWithRows
@@ -767,7 +785,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.success(copyFromId === undefined ? "Plan created" : "Plan copied")
 				return true
 			}),
-		[runPlanAction, flushPendingSave, applyPlan]
+		[runPlanAction, flushPendingSave, applyPlan, refusedForRoom]
 	)
 
 	const renamePlan = useCallback(
@@ -956,12 +974,13 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					const body = (await response.json().catch(() => null)) as
 						| { error?: string; name?: string[] }
 						| null
+					if (refusedForRoom(body)) return false
 					toast.error(
 						response.status === 404
 							? goneText
 							: response.status === 429
 								? "That's a lot of copies in a short time. Try again later."
-								// The cap and a blank name, worded by the server.
+								// A blank name, worded by the server.
 								: (body?.error ?? body?.name?.[0] ?? "Couldn't copy the plan. Try again.")
 					)
 					return false
@@ -1014,7 +1033,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.success("Plan copied to this device")
 				return true
 			}),
-		[runPlanAction, flushPendingSave, applyPlan]
+		[runPlanAction, flushPendingSave, applyPlan, refusedForRoom]
 	)
 
 	const copySharedPlan = useCallback(

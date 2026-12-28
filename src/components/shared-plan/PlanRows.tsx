@@ -10,8 +10,8 @@
  * exactly as the plan's owner did. A post that shares its author's selectors
  * and packs draws them there too, under their campaign's own line.
  *
- * Also MakeRoom: the plan cap's "delete one to make room", which both pages'
- * copy forms show.
+ * Also MakeRoom: what both pages' copy forms show when the account has no
+ * room for another plan.
  */
 
 import { Fragment, useMemo, useState } from "react"
@@ -19,7 +19,6 @@ import type { ReactNode } from "react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { guestPlanToState } from "../../services/guestPlanStore"
 import type { PlannedBannerPayload } from "../../services/calculatorFetchCalls"
-import { PLAN_CAP } from "../../types"
 import type { Plan, UserPlannedBanner } from "../../types"
 import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
@@ -36,11 +35,13 @@ import { cardFrameArt } from "../../utils/cardFrame"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
+import { deleteForRoom, type PlansFull } from "../../utils/planLimit"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
 import { isScout, paidCountText } from "../../utils/paidBanner"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
+import { PlansFullText } from "./PlansFullText"
 
 const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
@@ -321,17 +322,20 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 }
 
 /**
- * At the plan cap, the plans themselves with a delete on each, so making room
- * for a copy doesn't mean leaving the link (and finding it again). A delete
+ * With no room for a copy, the plans themselves with a delete on each, so making
+ * some doesn't mean leaving the link (and finding it again). A delete
  * can't be undone, so each asks once. Buttons are type="button": this sits
  * inside the copy form.
  */
-export const MakeRoom = ({ plans, disabled, onDelete }: { plans: Plan[]; disabled: boolean; onDelete: (planId: number) => void }) => {
+export const MakeRoom = ({ plans, full, disabled, onDelete }: { plans: Plan[]; full: PlansFull; disabled: boolean; onDelete: (planId: number) => void }) => {
 	const [confirmingId, setConfirmingId] = useState<number | null>(null)
 	return (
 		<div className="mt-3">
-			<p className="text-sm text-gray-400">You're at the {PLAN_CAP}-plan limit. Delete one to make room.</p>
-			<ul className="mt-2 flex flex-col gap-1.5" aria-label="Your plans">
+			<p className="text-sm text-gray-400">
+				<PlansFullText full={full} />
+			</p>
+			<p className="mt-1 text-sm text-gray-400">{deleteForRoom(full)} to make room.</p>
+			<ul className="mt-2 flex max-h-[18.75rem] flex-col gap-1.5 overflow-y-auto overscroll-contain" aria-label="Your plans">
 				{plans.map((plan) => (
 					<li key={plan.id} className="flex items-center justify-between gap-3 rounded-md border border-gray-700 bg-gray-900/60 px-3 py-1.5">
 						<span className="min-w-0 truncate text-sm text-gray-100">{plan.name}</span>

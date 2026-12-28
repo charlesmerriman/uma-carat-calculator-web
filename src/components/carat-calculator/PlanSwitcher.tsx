@@ -3,12 +3,14 @@ import type { FormEvent, MouseEvent, ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Check, ChevronDown, Copy, Ellipsis, Megaphone, Pencil, Plus, Share2, Trash2, Wallet } from "lucide-react"
 import { toast } from "sonner"
+import { useLimit } from "../../hooks/useLimit"
 import { useCalculatorData } from "../../services/CalculatorContext"
-import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
+import { PLAN_NAME_MAX_LENGTH, type Plan } from "../../types"
 import { sharedPlanLinkPath } from "../../utils/appRoutes"
 import { hasPlansBar } from "../../utils/plansBar"
 import { NAV_POPOVER } from "../navbar/navStyles"
 import { PostPlanDialog } from "../community-plans/PostPlanDialog"
+import { PlansFullText } from "../shared-plan/PlansFullText"
 import { LEVEL_MARKS } from "../../utils/planPostLevel"
 
 /**
@@ -38,11 +40,20 @@ import { LEVEL_MARKS } from "../../utils/planPostLevel"
  * one action is "copy" (SharedPlanLanding).
  *
  * WHY TABS. The site grew out of a spreadsheet, and sheet tabs are how a
- * spreadsheet says "several versions of this". With the cap at five they
- * always fit on a desktop, switching is one click, and an account with a
- * single plan still sees "Main plan" beside "New", so the feature is visible
- * without opening anything. This replaced a lone dropdown button sitting in an
- * otherwise empty row (2026-09-17), which read as a gap with a button in it.
+ * spreadsheet says "several versions of this". Up to MOST_TABS plans fit on a
+ * desktop, switching is one click, and an account with a single plan still sees
+ * "Main plan" beside "New", so the feature is visible without opening anything.
+ * This replaced a lone dropdown button sitting in an otherwise empty row
+ * (2026-09-17), which read as a gap with a button in it.
+ *
+ * MORE PLANS THAN TABS FIT. A supporter can keep up to 60. Past MOST_TABS the
+ * tabs' place holds one dropdown with the names in full, beside the same "New"
+ * and "...": sixty tabs would be sixty slivers.
+ *
+ * WHEN THE ACCOUNT IS FULL, "New" and "Duplicate" still open, on a face that
+ * says how many plans there are, how many there may be, and where to get more
+ * (PlansFullText). A greyed button could only have said it in a tooltip, which
+ * a phone doesn't have.
  *
  * WHY A HEADER BAR. It reuses the INCOME & RESOURCES bar's look (tinted strip,
  * gold uppercase title), so the panel reads as two titled sections instead of
@@ -85,15 +96,23 @@ import { LEVEL_MARKS } from "../../utils/planPostLevel"
 const GAP = 6
 const EDGE = 8
 
+// Five tabs fit wherever the wide bar is used. Up to MOST_TABS fit once the box
+// is 64rem wide, with room for a word or two of each name.
+const TABS_THAT_ALWAYS_FIT = 5
+const MOST_TABS = 8
+
 /**
  * What the popover is showing.
  *   list    - every plan plus the actions. The phone dropdown's menu.
+ *   plans   - every plan alone. The wide bar's dropdown, past MOST_TABS.
  *   actions - the actions alone. The "..." menu beside the tabs, where a plan
  *             list would only repeat the tabs.
+ *   full    - why there is no room for another plan.
  *   the rest are the forms either menu leads to.
  */
 type Face =
 	| "list"
+	| "plans"
 	| "actions"
 	| "new"
 	| "duplicate"
@@ -101,6 +120,7 @@ type Face =
 	| "delete"
 	| "resourcesOff"
 	| "share"
+	| "full"
 type NameFormFace = "new" | "duplicate" | "rename"
 
 const isNameForm = (face: Face): face is NameFormFace =>
@@ -118,7 +138,7 @@ const BUTTON_DANGER =
 // Shared by every tab. `-mb-px` pulls each one down over the bar's bottom
 // border; what differs between the open tab and the rest is below.
 const TAB_BASE =
-	"-mb-px flex min-w-0 max-w-44 shrink items-center rounded-t-lg border px-3.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand disabled:cursor-not-allowed"
+	"-mb-px min-w-0 max-w-44 shrink items-center rounded-t-lg border px-3.5 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand disabled:cursor-not-allowed"
 // The open tab takes the PANEL's background and paints its bottom border in
 // that same colour, so the bar's rule breaks under it and the tab reads as
 // part of the sheet below. The gold top edge is the "you are here".
@@ -126,6 +146,9 @@ const TAB_OPEN =
 	"border-gray-700 border-b-gray-900 border-t-brand bg-gray-900 font-semibold text-gray-100"
 const TAB_CLOSED =
 	"border-transparent font-medium text-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-gray-400"
+// The control that lists the plans where the tabs don't fit.
+const DROPDOWN =
+	"flex min-w-0 items-center gap-2 rounded-lg border border-gray-600 px-3 py-1.5 text-sm transition hover:border-gray-400 hover:bg-gray-800"
 // The small controls on the bar ("New" and "..."), sized to sit with the
 // Income & Resources chevron box above.
 const BAR_BUTTON =
@@ -137,7 +160,47 @@ const FORM_COPY: Record<NameFormFace, { title: string; submit: string }> = {
 	rename: { title: "Rename plan", submit: "Save" }
 }
 
-const CAP_MESSAGE = `You can keep up to ${PLAN_CAP} plans.`
+/** Every plan to pick from, scrolled to the open one. The menu around it never scrolls away. */
+const PlanList = ({ plans, activePlanId, disabled, onPick }: {
+	plans: Plan[]
+	activePlanId: number | null
+	disabled: boolean
+	onPick: (planId: number) => Promise<void>
+}) => {
+	const listRef = useRef<HTMLDivElement>(null)
+	useLayoutEffect(() => {
+		const list = listRef.current
+		const open = list?.querySelector<HTMLElement>("[aria-checked=true]")
+		// scrollTop, not scrollIntoView, which would move the page behind as well.
+		if (list && open) list.scrollTop = open.offsetTop - (list.clientHeight - open.offsetHeight) / 2
+	}, [])
+	return (
+		// Short enough for the room above or below the bar, and never a whole number
+		// of rows: the cut one says there are more.
+		<div ref={listRef} className="relative max-h-[min(40vh,21.4rem)] overflow-y-auto overscroll-contain">
+			{plans.map((plan) => (
+				<button
+					key={plan.id}
+					type="button"
+					role="menuitemradio"
+					aria-checked={plan.id === activePlanId}
+					disabled={disabled}
+					onClick={() => void onPick(plan.id)}
+					className={MENU_ITEM}
+				>
+					{/* A fixed-width slot, filled or not, so the names line up. */}
+					<span className="flex h-4 w-4 shrink-0 items-center justify-center">
+						{plan.id === activePlanId && <Check className="h-4 w-4 text-brand" aria-hidden="true" />}
+					</span>
+					<span className="truncate">{plan.name}</span>
+					{plan.income_profile_id != null && (
+						<Wallet className="ml-auto h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+					)}
+				</button>
+			))}
+		</div>
+	)
+}
 
 const copiedLine = (count: number): string =>
 	count === 0 ? "Not copied yet." : count === 1 ? "Copied once." : `Copied ${count} times.`
@@ -160,6 +223,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		setPlanSharing
 	} = useCalculatorData()
 
+	const planLimit = useLimit("plans")
 	const [posting, setPosting] = useState(false)
 	const [open, setOpen] = useState(false)
 	const [face, setFace] = useState<Face>("list")
@@ -200,7 +264,10 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		const below = anchor.bottom + GAP
 		const fitsBelow = below + panelHeight <= window.innerHeight - EDGE
 		const above = anchor.top - GAP - panelHeight
-		setPosition({ left, top: fitsBelow || above < EDGE ? below : above })
+		// Room on neither side (a long list on a short screen): as low as it goes
+		// with its end still on the screen, over the anchor if it must.
+		const lowest = Math.max(EDGE, window.innerHeight - EDGE - panelHeight)
+		setPosition({ left, top: fitsBelow ? below : above >= EDGE ? above : Math.min(below, lowest) })
 	}, [])
 
 	// Layout effect so the panel is measured and placed before the browser
@@ -255,7 +322,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	// Guest, an API without plans, or the list not loaded yet (hasPlansBar).
 	if (!hasPlansBar(plans, activePlanId) || !activePlan) return null
 
-	const atCap = plans.length >= PLAN_CAP
+	// Only once the account's number is known. Until then the button works and
+	// the server answers.
+	const isFull = planLimit.isKnown && plans.length >= planLimit.limit
 	const isOnlyPlan = plans.length <= 1
 	// `!= null` on purpose: an API older than this feature omits the key, and
 	// undefined and null both mean "reads the account's stats".
@@ -282,7 +351,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	 * Open the popover on `next`, anchored to the control that was clicked.
 	 * Clicking the control that already has it open closes it instead.
 	 */
-	const openFrom = (e: MouseEvent<HTMLElement>, next: "list" | "actions" | "new"): void => {
+	const openFrom = (e: MouseEvent<HTMLElement>, next: "list" | "plans" | "actions" | "new" | "full"): void => {
 		const clicked = e.currentTarget
 		if (open && anchorRef.current === clicked) {
 			close()
@@ -290,7 +359,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 		}
 		anchorRef.current = clicked
 		setPosition(null)
-		setHomeFace(next === "new" ? null : next)
+		setHomeFace(next === "list" || next === "actions" ? next : null)
 		if (next === "new") setNameDraft(draftFor("new"))
 		setFace(next)
 		setOpen(true)
@@ -358,8 +427,8 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 			<button
 				type="button"
 				role="menuitem"
-				disabled={isPlanBusy || atCap}
-				onClick={() => openNameForm("duplicate")}
+				disabled={isPlanBusy}
+				onClick={() => (isFull ? setFace("full") : openNameForm("duplicate"))}
 				className={MENU_ITEM}
 			>
 				<Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -438,10 +507,8 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				<Trash2 className="h-4 w-4 shrink-0" aria-hidden="true" />
 				Delete this plan
 			</button>
-			{/* Says why an item is greyed out, and what a plan does and does not
-			    carry, which is the first thing people ask. */}
+			{/* What a plan does and does not carry, which is the first thing people ask. */}
 			<p className="px-2.5 pb-1 pt-2 text-xs leading-snug text-gray-400">
-				{atCap ? `${CAP_MESSAGE} ` : ""}
 				{hasOwnResources
 					? "This plan keeps its own carats, ranks, purchases and income settings."
 					: "Each plan has its own banners. Your carats, ranks and purchases are shared by all of them, unless a plan uses separate resources."}
@@ -466,7 +533,19 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				aria-label="Plans"
 				className="hidden min-w-0 flex-1 items-end gap-1 pt-2 @min-[40rem]:flex"
 			>
-				{plans.map((plan) => {
+				{plans.length > TABS_THAT_ALWAYS_FIT && (
+					<button
+						type="button"
+						onClick={(e) => openFrom(e, "plans")}
+						aria-haspopup="menu"
+						aria-label={`Plan: ${activePlan.name}. Choose another plan`}
+						className={`${DROPDOWN} mb-1.5 h-8 max-w-96 ${plans.length <= MOST_TABS ? "@min-[64rem]:hidden" : ""}`}
+					>
+						<span className="truncate font-medium text-gray-100">{activePlan.name}</span>
+						<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+					</button>
+				)}
+				{plans.length <= MOST_TABS && plans.map((plan) => {
 					const isOpenPlan = plan.id === activePlanId
 					return (
 						<button
@@ -484,7 +563,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 									? `${plan.name}. ${ownResourcesTitle}`
 									: plan.name
 							}
-							className={`${TAB_BASE} ${isOpenPlan ? TAB_OPEN : TAB_CLOSED}`}
+							className={`${TAB_BASE} ${isOpenPlan ? TAB_OPEN : TAB_CLOSED} ${plans.length > TABS_THAT_ALWAYS_FIT ? "hidden @min-[64rem]:flex" : "flex"}`}
 						>
 							{plan.income_profile_id != null && (
 								<Wallet
@@ -500,9 +579,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				<button
 					type="button"
 					aria-haspopup="dialog"
-					disabled={isPlanBusy || atCap}
-					onClick={(e) => openFrom(e, "new")}
-					title={atCap ? CAP_MESSAGE : "Start a new plan"}
+					disabled={isPlanBusy}
+					onClick={(e) => openFrom(e, isFull ? "full" : "new")}
+					title="Start a new plan"
 					className={`${BAR_BUTTON} mb-1.5 ml-1 flex`}
 				>
 					<Plus className="h-4 w-4" aria-hidden="true" />
@@ -526,7 +605,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				onClick={(e) => openFrom(e, "list")}
 				aria-haspopup="menu"
 				aria-label={`Plan: ${activePlan.name}. Open the plan menu`}
-				className="ml-auto flex min-w-0 items-center gap-2 self-center rounded-lg border border-gray-600 px-3 py-1.5 text-sm transition hover:border-gray-400 hover:bg-gray-800 @min-[40rem]:hidden"
+				className={`${DROPDOWN} ml-auto self-center @min-[40rem]:hidden`}
 			>
 				<span className="truncate font-medium text-gray-100">{activePlan.name}</span>
 				<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -546,35 +625,11 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 						// panel's real size, so it has to be in the DOM to be measured.
 						visibility: position ? "visible" : "hidden"
 					}}
-					className={`${NAV_POPOVER} fixed z-50 w-72 max-w-[calc(100vw-1rem)] p-1.5`}
+					className={`${NAV_POPOVER} fixed z-50 max-h-[calc(100dvh-1rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5`}
 				>
 					{face === "list" && (
 						<div role="menu" aria-label="Plans">
-							{plans.map((plan) => (
-								<button
-									key={plan.id}
-									type="button"
-									role="menuitemradio"
-									aria-checked={plan.id === activePlanId}
-									disabled={isPlanBusy}
-									onClick={() => void handleSwitch(plan.id)}
-									className={MENU_ITEM}
-								>
-									{/* A fixed-width slot, filled or not, so the names line up. */}
-									<span className="flex h-4 w-4 shrink-0 items-center justify-center">
-										{plan.id === activePlanId && (
-											<Check className="h-4 w-4 text-brand" aria-hidden="true" />
-										)}
-									</span>
-									<span className="truncate">{plan.name}</span>
-									{plan.income_profile_id != null && (
-										<Wallet
-											className="ml-auto h-3.5 w-3.5 shrink-0 text-brand"
-											aria-hidden="true"
-										/>
-									)}
-								</button>
-							))}
+							<PlanList plans={plans} activePlanId={activePlanId} disabled={isPlanBusy} onPick={handleSwitch} />
 
 							<div className="my-1 border-t border-gray-700" />
 
@@ -582,14 +637,33 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 							<button
 								type="button"
 								role="menuitem"
-								disabled={isPlanBusy || atCap}
-								onClick={() => openNameForm("new")}
+								disabled={isPlanBusy}
+								onClick={() => (isFull ? setFace("full") : openNameForm("new"))}
 								className={MENU_ITEM}
 							>
 								<Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
 								New plan
 							</button>
 							{planActions}
+						</div>
+					)}
+
+					{face === "plans" && (
+						<div role="menu" aria-label="Plans">
+							<PlanList plans={plans} activePlanId={activePlanId} disabled={isPlanBusy} onPick={handleSwitch} />
+						</div>
+					)}
+
+					{face === "full" && (
+						<div className="p-2">
+							<p className="text-sm leading-relaxed text-gray-200">
+								<PlansFullText full={{ count: plans.length, ...planLimit }} />
+							</p>
+							<div className="mt-3 flex justify-end">
+								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+									{homeFace ? "Back" : "Close"}
+								</button>
+							</div>
 						</div>
 					)}
 

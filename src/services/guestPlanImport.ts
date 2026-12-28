@@ -10,7 +10,7 @@
  *   |--------------------------------|---------------------------|------------------|------------------|--------------------|
  *   | is empty (new sign-up)         | into its one plan         | the guest's      | the guest's      | merged per campaign|
  *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner| merged per campaign|
- *   | has data and PLAN_CAP plans    | left on the device        | the account's    | the account's    | the account's      |
+ *   | has data and no room (limits)  | left on the device        | the account's    | the account's    | the account's      |
  *
  * "Merged" never replaces anything: the guest's fills a banner or campaign the
  * account has nothing for. A note is the guest's own words and changes no
@@ -37,8 +37,9 @@
  */
 
 import { toast } from "sonner"
+import { FREE_LIMITS } from "../hooks/useLimit"
 import type { CalculatorData, PlanWithRows, UserCampaignNote } from "../types"
-import { PLAN_CAP } from "../types/plan"
+import { deleteForRoom, plansFullIn, type PlansFull } from "../utils/planLimit"
 import {
 	initialCalculatorDataFetch,
 	refusedNotes,
@@ -61,11 +62,12 @@ import {
 	writeGuestPlan
 } from "./guestPlanStore"
 import { planCreate, planDelete } from "./planFetchCalls"
+import { toastPlansFull } from "./plansFullToast"
 
 /** The name the device's rows arrive under when the account already has a plan. */
 export const IMPORTED_PLAN_NAME = "From this device"
 
-// One notice per tab session when the account has no free plan slot. The
+// One notice per tab session when the account has no room for another plan. The
 // import is retried on every load (the person may have deleted a plan since),
 // and a toast on every one of those loads would be nagging.
 const CAP_NOTICE_KEY = "guestPlanCapNotice"
@@ -78,6 +80,14 @@ function capNoticeAlreadyShown(): boolean {
 	} catch {
 		return false
 	}
+}
+
+/** The numbers when the account was refused a plan for having no room, else null. */
+async function noRoom(refused: Response, count: number): Promise<PlansFull | null> {
+	const full = plansFullIn(await refused.json().catch(() => null))
+	if (full !== null || refused.status !== 400 || count < FREE_LIMITS.plans) return full
+	// An API from before the numbers: five for everyone.
+	return { count, limit: FREE_LIMITS.plans, highest: FREE_LIMITS.plans }
 }
 
 /**
@@ -180,13 +190,6 @@ export async function importGuestPlan(
 				mergedNotes
 			)
 			successMessage = ""
-		} else if (accountPlans.length >= PLAN_CAP) {
-			if (!capNoticeAlreadyShown()) {
-				toast.error(
-					`There is a plan on this device, but your account already has ${PLAN_CAP} plans. Delete one and reload to bring it in.`
-				)
-			}
-			return data
 		} else {
 			const created = await planCreate(IMPORTED_PLAN_NAME)
 			if (created.ok) {
@@ -210,6 +213,15 @@ export async function importGuestPlan(
 				)
 				successMessage = `We added the plan from this device to your account. It is in your plans as "${IMPORTED_PLAN_NAME}".`
 			} else {
+				// No room is no fault of the plan's, so it is not marked: it waits
+				// here and is offered again on the next load.
+				const full = await noRoom(created, accountPlans.length)
+				if (full !== null) {
+					if (!capNoticeAlreadyShown()) {
+						toastPlansFull(full, `${deleteForRoom(full)} and reload to bring in the plan on this device.`)
+					}
+					return data
+				}
 				response = created
 			}
 		}

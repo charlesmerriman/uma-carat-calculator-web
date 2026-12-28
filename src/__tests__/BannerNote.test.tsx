@@ -21,8 +21,9 @@ const as = (account: Partial<Account> | null, note: string, onCommit = vi.fn()) 
 		</AuthContext.Provider>
 	)
 }
-const SUPPORTER = { limits: { note_length: 2000 }, supporter: { is_supporter: true } }
-const FREE = { limits: { note_length: 1000 }, supporter: { is_supporter: false } }
+const highest_limits = { note_length: 2000 }
+const SUPPORTER = { limits: { note_length: 2000 }, highest_limits }
+const FREE = { limits: { note_length: 1000 }, highest_limits }
 const box = () => screen.getByLabelText<HTMLTextAreaElement>('Note for x')
 const patreon = () => screen.queryByRole('link', { name: 'Longer notes on Patreon' })
 
@@ -74,7 +75,7 @@ describe('BannerNoteEditor', () => {
 		['a supporter', SUPPORTER, 2000],
 		// Staff and creators hold the paid length with no pledge.
 		['a content creator', { ...FREE, limits: { note_length: 2000 } }, 2000],
-		['an API from before the limits', { supporter: { is_supporter: true } } as Partial<Account>, 1000],
+		['an API from before the limits', {} as Partial<Account>, 1000],
 	])('stops %s at their limit, and only counts near it', (_who, account, limit) => {
 		const { rerender } = render(as(account, 'short'))
 		expect(box()).toHaveAttribute('maxlength', String(limit))

@@ -4129,9 +4129,9 @@ server), never `SITE_ORIGIN`. Its path is `/plan/<id>` (`sharedPlanLinkPath`), n
   and, under `share_notes`, the owner's note (owner, 2026-10-30): the rows a guest copy takes, one
   serializer, so the card gives away nothing the link didn't. "Your max" runs the projection on
   those rows with the VIEWER'S resources, so it's what they'd see after copying.
-- Signed in: a name field prefilled "Copied plan", "Copy to my plans", greyed at the plan
-  cap with one line why and their plans listed, each with a delete that asks once
-  (`MakeRoom`). The owner opening their own link sees "This is your plan. Open it". "Includes
+- Signed in: a name field prefilled "Copied plan", "Copy to my plans", greyed when
+  the account has no room, with `PlansFullText` and their plans listed, each with a delete that asks
+  once (`MakeRoom`; `state-and-guest-mode.md`, "How many plans"). The owner opening their own link sees "This is your plan. Open it". "Includes
   their resources" is stated, since an account copy takes them.
 - Guest: "Copy to this device", and a confirm step first when the device plan holds
   something the copy would replace. When the owner shared their resources, a box "Use

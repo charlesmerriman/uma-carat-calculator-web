@@ -32,10 +32,11 @@ import { useAccount } from "../../services/AuthContext"
 import { galleryShareUrl, galleryView } from "../../services/galleryFetchCalls"
 import { failureText, postThread, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
 import { HttpError } from "../../services/queryClient"
+import { useLimit } from "../../hooks/useLimit"
 import { useLinkedComment } from "../../hooks/useCommentArrival"
 import { useStageBanner } from "../../hooks/useStageBanner"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
-import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
+import { PLAN_NAME_MAX_LENGTH } from "../../types"
 import type { UserPlannedBanner } from "../../types"
 import type { PlanPost } from "../../types/gallery"
 import type { PlannedBannerTarget } from "../../utils/bannerHelpers"
@@ -278,12 +279,13 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
  */
 function CopyForm({ post }: { post: PlanPost }) {
 	const { plans, activePlanId, isPlanBusy, userPlannedBannerData, copyPostedPlan, deletePlan } = useCalculatorData()
+	const planLimit = useLimit("plans")
 	const navigate = useNavigate()
 	const [name, setName] = useState(() => post.caption.slice(0, PLAN_NAME_MAX_LENGTH))
 	const [confirmingReplace, setConfirmingReplace] = useState(false)
 	// A guest has one unnamed plan on the device: no plan list, no active id.
 	const isAccount = activePlanId !== null
-	const atCap = isAccount && plans.length >= PLAN_CAP
+	const isFull = isAccount && planLimit.isKnown && plans.length >= planLimit.limit
 	const guestHasPlan = !isAccount && userPlannedBannerData.length > 0
 
 	const submit = async (event: FormEvent) => {
@@ -310,7 +312,7 @@ function CopyForm({ post }: { post: PlanPost }) {
 					/>
 				</label>
 			)}
-			{atCap && <MakeRoom plans={plans} disabled={isPlanBusy} onDelete={(planId) => void deletePlan(planId)} />}
+			{isFull && <MakeRoom plans={plans} full={{ count: plans.length, ...planLimit }} disabled={isPlanBusy} onDelete={(planId) => void deletePlan(planId)} />}
 			{confirmingReplace ? (
 				<div className="mt-3">
 					<p className="text-sm font-semibold text-gray-100">Replace the plan on this device?</p>
@@ -326,7 +328,7 @@ function CopyForm({ post }: { post: PlanPost }) {
 				</div>
 			) : (
 				<div className="mt-3 flex flex-wrap items-center gap-3">
-					<button type="submit" disabled={isPlanBusy || atCap || (isAccount && name.trim() === "")} className={PRIMARY_BUTTON}>
+					<button type="submit" disabled={isPlanBusy || isFull || (isAccount && name.trim() === "")} className={PRIMARY_BUTTON}>
 						{isAccount ? "Copy as a new plan" : "Copy to this device"}
 					</button>
 					<span className="text-xs text-gray-400">

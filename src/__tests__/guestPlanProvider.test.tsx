@@ -380,15 +380,29 @@ describe('signing in with a plan on the device', () => {
 		expect(ctx().userStatsData?.current_carat).toBe(41000)
 	})
 
-	it('leaves the plan on the device when the account has no free slot', async () => {
+	it.each([
+		[
+			'the server says there is no room',
+			{ error: '...', plans_full: { count: 5, limit: 5, highest: 60 } },
+			'You have 5 of 5 plans. Supporters can keep up to 60. More plans on Patreon Delete one and reload to bring in the plan on this device.',
+		],
+		[
+			'an API from before the numbers says it',
+			{ error: 'You can keep up to 5 plans.' },
+			'You have 5 of 5 plans. Delete one and reload to bring in the plan on this device.',
+		],
+	])('leaves the plan on the device when %s', async (_when, refusal, notice) => {
 		const full = [1, 2, 3, 4, 5].map((id) => ({ ...MAIN, id, is_active: id === 1 }))
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW], full)))
+		mockedCreate.mockResolvedValue(json(refusal, 400))
 		await renderLoaded()
 
-		expect(mockedCreate).not.toHaveBeenCalled()
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(readGuestPlan()?.banners).toEqual([GUEST_ROW])
+		expect(readGuestPlan()?.importBlocked).toBeUndefined()
 		expect(toast.error).toHaveBeenCalledTimes(1)
+		render(<>{vi.mocked(toast.error).mock.calls[0][0]}</>)
+		expect(document.body).toHaveTextContent(notice)
 
 		// Retried on the next load, but the notice is once per tab session.
 		cleanup()
