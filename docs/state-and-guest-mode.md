@@ -306,7 +306,8 @@ stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
 
   So the store holds the PATCH shape (`toBannerPayload` and friends) and
   `guestPlanToState()` rebuilds the rows against the payload that was just fetched. A row
-  whose banner, product, campaign or step-up has left the catalogue is dropped on its own, and a
+  whose banner, product, campaign or step-up has left the catalogue is dropped on its own (a paid
+  banner an editor only hid is still in it, in `banner_step_up_hidden_data`), and a
   rank that no longer exists reads as no rank. That also protects the sign-in import:
   one id the server does not know would 400 the whole body.
 - **Stats are read over the defaults**, key by key and type-checked, so a stat added after

@@ -973,8 +973,8 @@ everything else asks `isScout()` or `paidUnit()`. A missing `kind` is a step-up.
 | Boxes 1 and 4 | Step #, Max Steps | Cost, Max Scouts |
 
 The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,500, leave
--500, and show 2 as the most possible (`applyScoutStrategy`). The 30 days hold for the
-default date, "End date", and a date set by hand (`plannedCountDate`).
+-500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
+date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
 
 **The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
 each listing that pool's step-ups and scouts by date. A new row holds no banner to say which

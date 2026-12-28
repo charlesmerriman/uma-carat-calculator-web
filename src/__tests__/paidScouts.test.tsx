@@ -146,6 +146,8 @@ describe('a scout in the projection', () => {
     expect(date?.toISOString().slice(0, 10)).toBe(day(35, '00:00:00').slice(0, 10))
     expect(plannedCountDate(row(1))).toBeNull()
     expect(plannedCountDate(row(1, long, { count_to: 'start' }))?.toISOString()).toBe(new Date(long.banner_timeline.start_date).toISOString())
+    // Free pulls left over from the banner the row had before: a scout has none, so it is the cap again.
+    expect(plannedCountDate(row(1, long, { count_to: 'free_pulls' }))).toEqual(date)
     // A step-up in the same window still counts to its end.
     expect(plannedCountDate(row(1, { ...long, kind: 'step_up' }))).toBeNull()
   })
