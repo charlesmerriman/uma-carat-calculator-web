@@ -29,7 +29,7 @@ const umaRow = { number_of_pulls: 10, reserved_copies: 1, banner_uma: 7, banner_
 const supportRow = { number_of_pulls: 20, reserved_copies: 0, note: 'for MLB', primary_card: 31, second_card: 32, primary_target: 5, banner_uma: null, banner_support: 9, banner_step_up: null }
 const stepUpRow = { number_of_pulls: 5, reserved_copies: 0, banner_uma: null, banner_support: null, banner_step_up: 4 }
 const purchase = { product: 5, quantity: 2, target_uma: null, target_support: null }
-const selection = { banner_step_up: 4, uma: 11, support: null, slot: 1, is_target: true }
+const selection = { banner_step_up: 4, uma: 11, support: null, slot: 1, is_target: true, later_pick: null }
 
 const campaignNote = { anniversary_event: 1, note: 'both SSRs' }
 
@@ -54,6 +54,18 @@ afterEach(() => {
 })
 
 describe('writeGuestPlan / readGuestPlan', () => {
+	it('keeps a later climb\'s step 5 pick, and drops one the server would refuse', () => {
+		const later = (later_pick: number | null) => ({ ...selection, later_pick })
+		writeGuestPlan(null, [], [], [later(2), later(3), later(4)])
+		expect(readGuestPlan()?.stepUpSelections.map((row) => row.later_pick)).toEqual([2, 3, null])
+	})
+
+	it('reads a plan stored before later picks', () => {
+		const { later_pick: _none, ...old } = selection
+		writeGuestPlan(null, [], [], [old as typeof selection])
+		expect(readGuestPlan()?.stepUpSelections).toEqual([selection])
+	})
+
 	it('round-trips stats, rows, purchases and picks', () => {
 		expect(writeGuestPlan(dirtyStats, [umaRow, supportRow], [purchase], [selection])).toBe(true)
 

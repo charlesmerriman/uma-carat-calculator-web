@@ -114,6 +114,7 @@ describe('mergeStepUpSelections', () => {
 		support: null,
 		slot,
 		is_target: false,
+		later_pick: null,
 	})
 
 	it('keeps the account rows and adds the guest\'s untouched step-ups', () => {

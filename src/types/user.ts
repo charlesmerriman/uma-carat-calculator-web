@@ -283,14 +283,17 @@ export type UserPlannedBanner = SavedPlannedBanner | LocalPlannedBanner
  * `is_target` marks the STEP 5 pick, the copy the player chooses outright
  * rather than being handed at random. At most one per banner.
  *
+ * `later_pick` is the same mark for the second or third climb of a step-up sold
+ * more than once. A climb with none repeats the one before it. Read both through
+ * `pickForClimb` (utils/stepUpSelection.ts), never here.
+ *
  * Exactly one of `uma` / `support` is set, matching the step-up's `card_type`.
  * An empty slot is an ABSENT row, never a row with both nulls — the server's
  * exactly_one_selection_card constraint refuses the latter.
  *
- * NOTHING IN THE PROJECTION READS THIS. The step-up target rate is 3% / 10 and
- * holds whichever ten are chosen, so a partial or empty selection changes no
- * number. It is a planning record, exactly as on the source sheet, whose
- * Selection 1-10 columns feed no formula either. A selection is also NOT a
+ * NO RATE READS THIS. The step-up target rate is 3% / 10 and holds whichever
+ * ten are chosen, so a partial or empty selection changes no rate. The step 5
+ * picks say which card each climb's certain copy is of. A selection is also NOT a
  * reserved copy: a reserved copy is one taken INSTEAD of pulling, funded by a
  * ticket or crystal; these are candidates for pulls already being paid for.
  */
@@ -303,4 +306,6 @@ export interface UserStepUpSelection {
 	/** 1-based, 1..STEP_UP_SELECTION_SLOTS. */
 	slot: number
 	is_target: boolean
+	/** 2 or 3, or none. Absent on an older post's rows (types/gallery.ts). */
+	later_pick?: number | null
 }

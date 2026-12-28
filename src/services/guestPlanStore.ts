@@ -151,7 +151,9 @@ function readSelection(raw: unknown): StepUpSelectionPayload | null {
 		uma: row.uma,
 		support: row.support,
 		slot: row.slot,
-		is_target: row.is_target === true
+		is_target: row.is_target === true,
+		// Anything else would be refused at sign-in, and the whole plan with it.
+		later_pick: row.later_pick === 2 || row.later_pick === 3 ? row.later_pick : null
 	}
 }
 

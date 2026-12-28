@@ -99,6 +99,8 @@ export interface StepUpSelectionPayload {
 	support: number | null
 	slot: number
 	is_target: boolean
+	/** Sent on every row: the server skips a save only when no key is missing. */
+	later_pick: number | null
 }
 
 /**
@@ -169,7 +171,8 @@ export function toStepUpSelectionPayload(
 			uma: selection.uma ?? null,
 			support: selection.support ?? null,
 			slot: selection.slot,
-			is_target: selection.is_target
+			is_target: selection.is_target,
+			later_pick: selection.later_pick ?? null
 		}))
 }
 

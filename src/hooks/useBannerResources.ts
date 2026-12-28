@@ -194,8 +194,8 @@ function mergeWalk(walkOrder: WalkEntry[], background: BackgroundBanner[]): Walk
 }
 
 /**
- * The card a step-up row's reserved copies are of: its step 5 pick, the card
- * the odds strip is about. Read through `effectiveSelections`, like the picker
+ * The card a step-up row's reserved copies are of: its first climb's step 5
+ * pick, whichever pick the odds strip is about. Read through `effectiveSelections`, like the picker
  * and the row's thumbnail, so an untouched step-up uses its virtual default's
  * pick. A one-item list, so it slots in where a banner's featured cards go.
  *

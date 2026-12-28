@@ -718,6 +718,25 @@ describe('step-up rows', () => {
     expect(row.reservedFunding).toEqual({ selectors: 1, crystals: 0, unfunded: 0 })
   })
 
+  it('funds reserved copies by the first climb\'s pick, whichever card the odds are about', () => {
+    const { banner, extra } = upWithPick(featuredUma(7, 'Pick'))
+    const later = { ...featuredUma(8, 'Limited'), is_time_limited: true }
+    extra.umaBannerData[0].umas.push(later)
+    banner.primary_card = 8
+    const [row] = render(
+      [banner],
+      { current_paid_carat: 10_000, uma_selector_ticket: 2 },
+      {
+        ...extra,
+        userStepUpSelectionData: [
+          ...extra.userStepUpSelectionData,
+          { banner_step_up: 1, uma: 8, support: null, slot: 2, is_target: false, later_pick: 2 },
+        ],
+      }
+    )
+    expect(row.reservedFunding).toEqual({ selectors: 1, crystals: 0, unfunded: 0 })
+  })
+
   it('bars selectors when the step 5 pick is one no selector can take', () => {
     const { banner, extra } = upWithPick({ ...featuredUma(7, 'Limited'), is_time_limited: true })
     const [row] = render(

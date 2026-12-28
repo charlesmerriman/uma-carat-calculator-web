@@ -153,6 +153,9 @@ export function stepLabel(steps: number): string {
  * One per completed round, from the step-5 "pick the card you want" guarantee.
  * Steps 3 and 4's guaranteed cards are NOT counted here: they are a random one
  * of the ten selections, so they are odds, not certainties. See stepUpPulls.
+ *
+ * With a different pick on each climb they are not all the same card's:
+ * `certainCopiesOf` in stepUpSelection.ts says how many are one card's.
  */
 export function guaranteedCopies(steps: number): number {
 	return Math.floor(Math.max(0, steps) / STEPS_PER_ROUND)
@@ -170,7 +173,7 @@ export interface StepUpPulls {
 	 * the chased card 1 time in 10.
 	 */
 	selectionSlots: number
-	/** Step 5's "you choose" card: the chased card, every time. */
+	/** Step 5's "you choose" card: the player's pick for that climb, every time. */
 	guaranteed: number
 }
 
@@ -234,21 +237,26 @@ export function stepUpPulls(
  *
  * Takes steps already clamped to what exists (applyStepUpStrategy's
  * `chargeableSteps`), so the odds can never describe a banner that is not there.
+ *
+ * `certainCopies` is how many of the step 5 picks are the card asked about:
+ * every one of them unless the player picked another card on some climb. The
+ * pool pulls and the 1-in-10 slots don't change with it, because all ten cards
+ * share them alike. So at 10 steps, one pick for both climbs reads 2 certain
+ * and 50.5% for a third, and two different picks read 1 certain and 50.5% for a
+ * second, each.
  */
 export function stepUpCopyDistribution(
 	chargeableSteps: number,
-	constants: CalculationConstants
+	constants: CalculationConstants,
+	certainCopies: number = guaranteedCopies(chargeableSteps)
 ): number[] {
-	const { poolPulls, selectionSlots, guaranteed } = stepUpPulls(
-		chargeableSteps,
-		constants
-	)
+	const { poolPulls, selectionSlots } = stepUpPulls(chargeableSteps, constants)
 
 	return copyDistribution({
 		attempts: [
 			{ trials: poolPulls, rate: constants.step_up_target_rate },
 			{ trials: selectionSlots, rate: 1 / SELECTION_SLOTS },
 		],
-		guaranteed,
+		guaranteed: certainCopies,
 	})
 }
