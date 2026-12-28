@@ -280,3 +280,33 @@ describe('stepUpCopyDistribution', () => {
     expect(odds).toEqual([0, 0, 0, 0, 0, 100])
   })
 })
+
+// ── a different step 5 pick on each climb ─────────────────────────────────────
+
+describe('stepUpCopyDistribution with the certain copies named', () => {
+  const atLeast = (odds: number[], copies: number) => odds.slice(copies).reduce((sum, p) => sum + p, 0)
+
+  it('gives both cards of a 10-step A, B plan one certain copy and the same luck', () => {
+    // 94 pool pulls and 4 one-in-ten slots, whoever the picks are.
+    const luck = (1 - Math.pow(0.997, 94) * Math.pow(0.9, 4)) * 100
+    expect(luck).toBeCloseTo(50.5, 1)
+
+    const same = stepUpCopyDistribution(10, C, 2)
+    expect(atLeast(same, 2)).toBeCloseTo(100, 9)
+    expect(atLeast(same, 3)).toBeCloseTo(luck, 9)
+
+    const unpicked = stepUpCopyDistribution(10, C, 0)
+    expect(unpicked[0]).toBeGreaterThan(0)
+    expect(atLeast(unpicked, 1)).toBeCloseTo(luck, 9)
+
+    const each = stepUpCopyDistribution(10, C, 1)
+    expect(atLeast(each, 1)).toBeCloseTo(100, 9)
+    expect(atLeast(each, 2)).toBeCloseTo(luck, 9)
+  })
+
+  it('reads the same with one pick named as it always did', () => {
+    for (let steps = 0; steps <= 15; steps += 1) {
+      expect(stepUpCopyDistribution(steps, C, guaranteedCopies(steps))).toEqual(stepUpCopyDistribution(steps, C))
+    }
+  })
+})

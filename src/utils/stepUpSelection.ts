@@ -17,12 +17,14 @@ import type { PortraitLayers } from "../types/portraitLayers"
  *
  * Pure slot bookkeeping, deliberately free of React so the rules can be tested
  * directly. The step-up target rate is 3% / 10 and holds whichever ten are
- * chosen, so no selection moves a carat total or the odds maths itself. See
- * utils/stepUpLadder.ts for the part that does.
+ * chosen, so no selection moves a carat total or a rate. See
+ * utils/stepUpLadder.ts for the odds.
  *
- * ONE thing here does reach the projection: the step 5 pick
- * (`findGuaranteedCard`) is the card a step-up row's reserved copies are of,
- * so its release date decides which selector tickets can pay for one.
+ * Two things here do reach the numbers, both about step 5. Which card each
+ * climb's certain copy is of (`certainCopiesOf`) decides which card's odds
+ * count it. And the first climb's pick (`findGuaranteedCard`) is the card a
+ * step-up row's reserved copies are of, so its release date decides which
+ * selector tickets can pay for one.
  */
 
 /**
@@ -39,6 +41,13 @@ import type { PortraitLayers } from "../types/portraitLayers"
  * still the slot COUNT, never the number filled. See stepUpCopyDistribution.
  */
 export const SELECTION_SLOTS = 10
+
+/**
+ * The most climbs of one step-up that can have a step 5 pick of their own. The
+ * game has never sold a ladder more than three times, and the server's
+ * `later_pick` holds a 2 or a 3.
+ */
+const MAX_PICK_CLIMBS = 3
 
 /**
  * The minimum a card needs to seed a default slot. Structural on purpose so this
@@ -91,11 +100,99 @@ export function selectedCardIds(selections: UserStepUpSelection[]): Set<number> 
 	return ids
 }
 
-/** The step 5 pick, or null if the user hasn't named one. */
-export function targetOf(
-	selections: UserStepUpSelection[]
+/** The pick stored for one climb itself, or null when it has none of its own. */
+function ownPick(selections: UserStepUpSelection[], climb: number): UserStepUpSelection | null {
+	return (
+		selections.find((selection) =>
+			climb === 1 ? selection.is_target : selection.later_pick === climb
+		) ?? null
+	)
+}
+
+/**
+ * The card climb `climb` (1-based) takes at step 5, or null when neither it nor
+ * a climb before it has a pick.
+ *
+ * THE ONE READER. A climb with no pick of its own repeats the one before it, so
+ * a player with a single pick has it on every climb, and three climbs fit in one
+ * stored column:
+ *
+ *     climbs 1, 2, 3   stored
+ *     A, A, A          A is the target
+ *     A, B, B          A is the target, B has 2
+ *     A, A, B          A is the target, B has 3
+ *     A, B, A          A is the target and has 3, B has 2
+ *     A, B, C          A is the target, B has 2, C has 3
+ *
+ * A pick stored for a climb the step-up no longer sells is ignored by never
+ * being asked for: see `pickClimbs`.
+ */
+export function pickForClimb(
+	selections: UserStepUpSelection[],
+	climb: number
 ): UserStepUpSelection | null {
-	return selections.find((selection) => selection.is_target) ?? null
+	for (let at = Math.min(climb, MAX_PICK_CLIMBS); at >= 1; at -= 1) {
+		const own = ownPick(selections, at)
+		if (own) return own
+	}
+	return null
+}
+
+/** The climbs of a step-up that have a step 5 to pick for: [1], [1, 2] or [1, 2, 3]. */
+export function pickClimbs(stepUp: BannerStepUp): number[] {
+	const count = Math.min(stepUp.banner_count, MAX_PICK_CLIMBS) || 1
+	return Array.from({ length: count }, (_, index) => index + 1)
+}
+
+/** One card step 5 gives, and the climbs it gives it on. */
+export interface StepFivePick {
+	pick: UserStepUpSelection
+	climbs: number[]
+}
+
+/**
+ * The cards step 5 gives over every climb the step-up sells, the first climb's
+ * first and each card once. One entry for a player with a single pick, none for
+ * one without.
+ */
+export function stepFivePicks(
+	selections: UserStepUpSelection[],
+	stepUp: BannerStepUp
+): StepFivePick[] {
+	const picks: StepFivePick[] = []
+	for (const climb of pickClimbs(stepUp)) {
+		const pick = pickForClimb(selections, climb)
+		if (!pick) continue
+		const known = picks.find((entry) => entry.pick === pick)
+		if (known) known.climbs.push(climb)
+		else picks.push({ pick, climbs: [climb] })
+	}
+	return picks
+}
+
+/**
+ * How many of `rounds` finished climbs hand over the card with this id at step 5.
+ *
+ * Every one of them when no card is named (`cardId` null): the odds are then
+ * about whichever card the player ends up chasing, as they always were.
+ */
+export function certainCopiesOf(
+	selections: UserStepUpSelection[],
+	cardId: number | null,
+	rounds: number
+): number {
+	if (cardId === null) return rounds
+	let copies = 0
+	for (let climb = 1; climb <= rounds; climb += 1) {
+		const pick = pickForClimb(selections, climb)
+		if (pick && cardIdOf(pick) === cardId) copies += 1
+	}
+	return copies
+}
+
+/** "round 2", "rounds 1 and 3": the climbs in the words the planner uses for them. */
+export function roundsText(climbs: number[]): string {
+	return `${climbs.length === 1 ? "round" : "rounds"} ${climbs.join(" and ")}`
 }
 
 /** The card id a selection holds, whichever pool it came from. */
@@ -160,23 +257,45 @@ export function clearSlot(
 }
 
 /**
- * Move the step 5 marker onto one slot.
+ * Move one climb's step 5 marker onto one slot.
  *
- * Naming the same slot again clears it, so the marker is a toggle — there is no
- * other way to say "I haven't decided" once one has been set. At most one row
- * may carry it, which the server enforces with a partial unique index.
+ * Naming the same slot again clears it, so the marker is a toggle: on the first
+ * climb that says "I haven't decided", and on a later one it goes back to
+ * repeating the climb before. At most one row may carry each climb, which the
+ * server enforces with partial unique indexes.
+ *
+ * A later climb that had no pick of its own follows the one it repeats, so
+ * moving a lone star moves it for every climb, as it did when there was only one.
  */
 export function setTarget(
 	selections: UserStepUpSelection[],
-	slot: number
+	slot: number,
+	climb = 1
 ): UserStepUpSelection[] {
-	const alreadyTarget = selections.some(
-		(selection) => selection.slot === slot && selection.is_target
+	// The slot each climb names itself, null where it repeats the one before.
+	const slots = Array.from(
+		{ length: MAX_PICK_CLIMBS },
+		(_, index) => ownPick(selections, index + 1)?.slot ?? null
 	)
-	return selections.map((selection) => ({
-		...selection,
-		is_target: !alreadyTarget && selection.slot === slot,
-	}))
+	slots[climb - 1] = slots[climb - 1] === slot ? null : slot
+
+	// A climb naming the card it would repeat anyway needs no pick of its own.
+	// Dropping those also keeps every arrangement storable: no card is ever left
+	// holding both 2 and 3, which one column couldn't say.
+	let before = slots[0]
+	for (let index = 1; index < MAX_PICK_CLIMBS; index += 1) {
+		if (slots[index] === before) slots[index] = null
+		else before = slots[index] ?? before
+	}
+
+	return selections.map((selection) => {
+		const later = slots.indexOf(selection.slot, 1)
+		return {
+			...selection,
+			is_target: slots[0] === selection.slot,
+			later_pick: later === -1 ? null : later + 1,
+		}
+	})
 }
 
 /**
@@ -216,22 +335,30 @@ export type GuaranteedCard =
 	| { pool: "support"; card: SupportCard }
 
 /**
- * The step 5 pick itself, or null when the user hasn't named one or the
- * catalogue doesn't hold it.
+ * The first climb's step 5 pick itself, or null when the user hasn't named one
+ * or the catalogue doesn't hold it.
  *
- * The card the odds strip is about, so it is also the card a step-up row's
- * reserved copies are of: the projection dates selector tickets against it.
- * Searched across every banner because the pick comes from the back catalogue,
- * not from the step-up.
+ * The card a step-up row's reserved copies are of, whichever card its odds strip
+ * is about: the projection dates selector tickets against it.
  */
 export function findGuaranteedCard(
 	selections: UserStepUpSelection[],
 	umaBannerData: BannerUma[],
 	supportBannerData: BannerSupport[]
 ): GuaranteedCard | null {
-	const target = targetOf(selections)
-	if (!target) return null
+	const target = pickForClimb(selections, 1)
+	return target && findPickedCard(target, umaBannerData, supportBannerData)
+}
 
+/**
+ * One pick's card. Searched across every banner because the pick comes from the
+ * back catalogue, not from the step-up.
+ */
+function findPickedCard(
+	target: UserStepUpSelection,
+	umaBannerData: BannerUma[],
+	supportBannerData: BannerSupport[]
+): GuaranteedCard | null {
 	if (target.uma !== null && target.uma !== undefined) {
 		for (const banner of umaBannerData) {
 			const uma = banner.umas.find((candidate) => candidate.id === target.uma)
@@ -248,30 +375,40 @@ export function findGuaranteedCard(
 	return null
 }
 
+/** A card step 5 gives, with its art and the climbs it gives it on. */
+export interface StepFiveCard extends SelectedCardArt {
+	id: number
+	climbs: number[]
+}
+
 /**
- * The art for the step 5 pick, or null when the user hasn't named one.
+ * The cards step 5 gives, drawn: `stepFivePicks` with each card's art. A card
+ * the catalogue doesn't hold is left out.
  *
  * What the planner row's image cell shows: once you've said which copy you'd
- * guarantee, that card IS what the row is about. Only the guaranteed one, not
- * all ten — the other nine are candidates for random guarantees, and ten faces
- * in a 64px cell would say nothing.
+ * guarantee, that card IS what the row is about. Only the guaranteed ones, not
+ * all ten — the others are candidates for random guarantees, and ten faces in a
+ * 64px cell would say nothing.
  *
  * DELIBERATELY NOT FILTERED BY THE CUTOFF, unlike useEligibleCardCatalogue. A
  * pick that a later cutoff correction put out of reach should keep rendering
  * rather than blink out of the planner; the picker is where staleness is
  * flagged, and this is only a thumbnail.
  */
-export function findGuaranteedCardArt(
+export function findStepFiveCards(
 	selections: UserStepUpSelection[],
+	stepUp: BannerStepUp,
 	umaBannerData: BannerUma[],
 	supportBannerData: BannerSupport[]
-): SelectedCardArt | null {
-	const pick = findGuaranteedCard(selections, umaBannerData, supportBannerData)
-	if (!pick) return null
-	const { name, image } = pick.card
-	return pick.pool === "uma"
-		? { name, image, uma: { id: pick.card.id, portrait: pick.card.portrait ?? null, portrait_layers: pick.card.portrait_layers ?? null } }
-		: { name, image, uma: null, frame: cardFrameArt(pick.card) }
+): StepFiveCard[] {
+	return stepFivePicks(selections, stepUp).flatMap(({ pick, climbs }): StepFiveCard[] => {
+		const found = findPickedCard(pick, umaBannerData, supportBannerData)
+		if (!found) return []
+		const { id, name, image } = found.card
+		return found.pool === "uma"
+			? [{ id, climbs, name, image, uma: { id, portrait: found.card.portrait ?? null, portrait_layers: found.card.portrait_layers ?? null } }]
+			: [{ id, climbs, name, image, uma: null, frame: cardFrameArt(found.card) }]
+	})
 }
 
 /**

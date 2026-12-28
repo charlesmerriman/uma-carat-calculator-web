@@ -397,7 +397,7 @@ export interface PlanPost extends PlanPostRow {
 	 * sends all three keys or, before posted selectors, none.
 	 */
 	purchases?: PostedPurchase[] | null
-	/** Only step-ups the author picked cards for; `is_target` is the guaranteed one. */
+	/** Only step-ups the author picked cards for; `is_target` is the first climb's guaranteed one. */
 	step_up_picks?: UserStepUpSelection[] | null
 	/** Only with the author's notes ticked too, and only for a campaign that shows. */
 	campaign_notes?: { anniversary_event: number; note: string }[] | null

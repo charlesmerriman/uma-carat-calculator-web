@@ -63,7 +63,7 @@ import type {
 	BannerRowType,
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
-import { STEPS_PER_ROUND, stepUpCopyDistribution } from "../../utils/stepUpLadder"
+import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -84,7 +84,7 @@ import { usePhoneOddsHidden } from "../../hooks/usePhoneOddsHidden"
 import { ChevronDown, Dices } from "lucide-react"
 import { BannerTypeBadge } from "./BannerTypeBadge"
 import { BannerArt } from "./BannerArt"
-import { stepUpPool } from "../../utils/stepUpSelection"
+import { cardIdOf, certainCopiesOf, findStepFiveCards, pickForClimb, selectionsForStepUp, stepUpPool } from "../../utils/stepUpSelection"
 import { TrashIcon } from "./TrashIcon"
 import { CountStepper } from "./CountStepper"
 import { buildCopyChips, buildCountChips, coarsePullDelta } from "../../utils/countChips"
@@ -408,6 +408,21 @@ export const BannerRow = ({
 	// the link's tooltip (and a screen reader) would announce the wrong banner.
 	const bannerName = currentBanner?.name ?? "this banner"
 
+	// A step-up's step 5 picks. Read from the stored rows alone: an untouched
+	// step-up shows a default, which has one pick, and one pick is nothing to
+	// choose between. Building that default sorts the whole catalogue.
+	const stepUpSelections = target.type === "StepUp" ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
+	const stepUpCards =
+		target.type === "StepUp"
+			? findStepFiveCards(stepUpSelections, target.banner, umaBannerData, supportBannerData)
+			: []
+	// The one the odds strip is about: the picture the player chose, saved in the
+	// column an ordinary row keeps its card in, or else the first climb's. An id
+	// that is no longer one of the picks (they changed, or the plan was copied
+	// from somebody else) falls back too.
+	const stepUpCard = stepUpCards.find((card) => card.id === plannedBanner.primary_card) ?? stepUpCards[0] ?? null
+	const choosesStepUpCard = stepUpCards.length > 1
+
 	/** The images cell, shared by the desktop grid and (via props) the card. */
 	const imagesCell = (
 		<BannerArt
@@ -415,8 +430,15 @@ export const BannerRow = ({
 			userStepUpSelectionData={userStepUpSelectionData}
 			umaBannerData={umaBannerData}
 			supportBannerData={supportBannerData}
+			choice={
+				choosesStepUpCard && stepUpCard
+					? { chosenId: stepUpCard.id, onChoose: (cardId) => handlePrimaryCardChange(cardId) }
+					: undefined
+			}
 		/>
 	)
+	// The pictures are the row's buttons there, so they can't also be a link.
+	const imagesHref = choosesStepUpCard ? null : timelineHref
 
 	// --- Odds ---
 	// Which featured cards the strip is about: the row's saved choices, checked
@@ -434,7 +456,10 @@ export const BannerRow = ({
 	// steps 3 and 4, and a guaranteed pick on step 5 — none of which the
 	// standard binomial over `pulls` would get right. Built from chargeableSteps
 	// rather than the raw input so the odds and the carat deduction agree about
-	// how many steps happened. See stepUpCopyDistribution.
+	// how many steps happened. See stepUpCopyDistribution. Only the climbs whose
+	// pick is the strip's card are certain copies of it, and the reserved copies
+	// are copies of the first climb's pick (stepUpReservedCards in the engine), so
+	// they count for that card alone.
 	//
 	// An ordinary banner's run at its chosen card's own rate, which is 0.75%
 	// only on a typical banner (utils/rateUpRates.ts). With a second card the
@@ -457,11 +482,18 @@ export const BannerRow = ({
 	const ownedOf = (cardId: number): number => ownedCopies.of(cardKind, cardId)
 	const ownedPrimary = chosenCards?.primary ? ownedOf(chosenCards.primary.id) : 0
 	const oddsGoal = oddsTarget(plannedBanner)
+	const chargedSteps = resources.chargeableSteps ?? 0
+	const firstPick = pickForClimb(stepUpSelections, 1)
+	const reservedCountForStepUpCard = !stepUpCard || !firstPick || cardIdOf(firstPick) === stepUpCard.id
 	const odds =
 		target.type === "StepUp"
 			? shiftDistribution(
-					stepUpCopyDistribution(resources.chargeableSteps ?? 0, constants),
-					fundedReservedCopies
+					stepUpCopyDistribution(
+						chargedSteps,
+						constants,
+						certainCopiesOf(stepUpSelections, stepUpCard?.id ?? null, guaranteedCopies(chargedSteps))
+					),
+					reservedCountForStepUpCard ? fundedReservedCopies : 0
 				)
 			: chosenCards === null
 				? null
@@ -629,8 +661,13 @@ export const BannerRow = ({
 				open={open}
 				onToggle={onToggle}
 			/>
+		) : choosesStepUpCard && stepUpCard ? (
+			// The pictures choose, so here the name is only a name.
+			<p className="truncate bg-gray-600 px-1 text-center text-[10px] leading-3 text-gray-100">
+				{oddsCaptionText(stepUpCard, null, "")}
+			</p>
 		) : undefined
-	const hasOddsCaption = Boolean(chosenCards?.primary)
+	const hasOddsCaption = Boolean(chosenCards?.primary) || choosesStepUpCard
 
 	const renderOddsPanel = (className: string, show = oddsPanelOpen, layout: "inline" | "stacked" = "inline") =>
 		show && chosenCards?.primary ? (
@@ -1154,7 +1191,7 @@ export const BannerRow = ({
 			bannerType={bannerType}
 			images={images}
 			imagesSlot={isStepUp ? imagesCell : undefined}
-			imagesHref={timelineHref}
+			imagesHref={imagesHref}
 			bannerSelect={mobileBannerSelect}
 			dates={dateDisplay}
 			maxCount={maxCountCell}
@@ -1182,9 +1219,9 @@ export const BannerRow = ({
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
 				{/* The link carries the cell's own flex box so wrapping moves nothing.
 				    An unselected row has no banner to link to and stays inert. */}
-				{timelineHref ? (
+				{imagesHref ? (
 					<Link
-						to={timelineHref}
+						to={imagesHref}
 						title={`View ${bannerName} on the timeline`}
 						className="flex items-center justify-center gap-1.5"
 					>

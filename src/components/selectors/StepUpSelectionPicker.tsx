@@ -11,6 +11,8 @@ import {
 	clearSlot,
 	effectiveSelections,
 	hasCustomSelection,
+	pickClimbs,
+	pickForClimb,
 	poolFor,
 	selectedCardIds,
 	setTarget,
@@ -97,6 +99,11 @@ export const StepUpSelectionPicker = ({
 	const slots = slotView(selections)
 	const chosenIds = selectedCardIds(selections)
 	const isFull = selections.length >= SELECTION_SLOTS
+	// The rounds this step-up is sold for, each with a step 5 pick of its own.
+	// Sold once, there is one marker and it is the star; sold more than once,
+	// a slot has one numbered marker per round.
+	const rounds = pickClimbs(stepUp)
+	const severalRounds = rounds.length > 1
 
 	// Cards resolved by id so a slot can show its art. The catalogue is already
 	// filtered to the cutoff, so anything missing here is a STALE pick — one an
@@ -114,7 +121,8 @@ export const StepUpSelectionPicker = ({
 	const renderSlot = (selection: UserStepUpSelection | null, index: number) => {
 		const slotNumber = index + 1
 		const card = selection ? cardsById.get(cardIdOf(selection) ?? -1) : undefined
-		const isTargetSlot = selection?.is_target ?? false
+		const slotRounds = selection ? rounds.filter((round) => pickForClimb(selections, round) === selection) : []
+		const isTargetSlot = slotRounds.length > 0
 		// A chosen slot's art opens the card's Encyclopedia page (early access).
 		// The candidates below stay pick-only: there a click chooses.
 		const page = card ? (isUma ? hrefs.uma(card.value) : hrefs.card(card.value)) : null
@@ -136,7 +144,7 @@ export const StepUpSelectionPicker = ({
 			<div key={slotNumber} className={`flex min-w-0 flex-col items-center ${card?.portrait ? "gap-3" : "gap-1"}`}>
 				<span className="flex items-center gap-0.5 text-[0.65rem] font-semibold uppercase tracking-wide text-gray-500">
 					{slotNumber}
-					{isTargetSlot && <Star className="h-3 w-3 fill-brand text-brand" />}
+					{isTargetSlot && !severalRounds && <Star className="h-3 w-3 fill-brand text-brand" />}
 				</span>
 				<div
 					// A framed uma or card draws its own corners, and clipping would
@@ -163,21 +171,29 @@ export const StepUpSelectionPicker = ({
 					)}
 				</div>
 				{selection ? (
-					<div className="flex gap-0.5">
-						<button
-							type="button"
-							aria-label={`Guarantee slot ${slotNumber} at step 5`}
-							aria-pressed={isTargetSlot}
-							title="Guarantee this one at step 5"
-							className={`flex h-6 w-6 items-center justify-center rounded-md border text-xs transition ${
-								isTargetSlot
-									? "border-brand bg-brand/20 text-brand"
-									: "border-gray-600 text-gray-400 hover:border-gray-500 hover:text-gray-200"
-							}`}
-							onClick={() => onChange(setTarget(selections, slotNumber))}
-						>
-							<Star className={`h-3 w-3 ${isTargetSlot ? "fill-brand" : ""}`} />
-						</button>
+					// Three buttons to a line, so a third round's marker sends the X
+					// under them instead of widening all ten slots.
+					<div className="flex max-w-19 flex-wrap justify-center gap-0.5">
+						{rounds.map((round) => {
+							const isMarked = slotRounds.includes(round)
+							return (
+								<button
+									key={round}
+									type="button"
+									aria-label={`Guarantee slot ${slotNumber} at step 5${severalRounds ? `, round ${round}` : ""}`}
+									aria-pressed={isMarked}
+									title={`Guarantee this one at step 5${severalRounds ? `, round ${round}` : ""}`}
+									className={`flex h-6 w-6 items-center justify-center rounded-md border text-xs transition ${
+										isMarked
+											? "border-brand bg-brand/20 text-brand"
+											: "border-gray-600 text-gray-400 hover:border-gray-500 hover:text-gray-200"
+									} ${severalRounds ? "font-bold tabular-nums" : ""}`}
+									onClick={() => onChange(setTarget(selections, slotNumber, round))}
+								>
+									{severalRounds ? round : <Star className={`h-3 w-3 ${isMarked ? "fill-brand" : ""}`} />}
+								</button>
+							)
+						})}
 						<button
 							type="button"
 							aria-label={`Clear slot ${slotNumber}`}
@@ -297,10 +313,28 @@ export const StepUpSelectionPicker = ({
 						<div className="flex flex-wrap justify-center gap-2 sm:justify-start">
 							{slots.map(renderSlot)}
 						</div>
+						{severalRounds && (
+							// What the numbers under the slots are, by showing what they hold.
+							<ul aria-label="Step 5 picks" className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-gray-300">
+								{rounds.map((round) => {
+									const pick = pickForClimb(selections, round)
+									const label = pick && cardsById.get(cardIdOf(pick) ?? -1)?.label
+									return (
+										<li key={round}>
+											Step 5, round {round}: <span className="font-semibold text-gray-100">{label ?? "–"}</span>
+										</li>
+									)
+								})}
+							</ul>
+						)}
 						<p className="mt-2 text-xs text-gray-500">
-							Steps 3 and 4 guarantee a random one of these. The{" "}
-							<Star className="inline h-3 w-3 fill-brand text-brand" /> marks the
-							one you'd take at step 5.
+							Steps 3 and 4 guarantee a random one of these.
+							{!severalRounds && (
+								<>
+									{" "}The <Star className="inline h-3 w-3 fill-brand text-brand" /> marks the
+									one you'd take at step 5.
+								</>
+							)}
 						</p>
 						{isDefault && (
 							<p className="mt-1 text-xs text-gray-500">

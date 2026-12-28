@@ -830,6 +830,19 @@ How that compares with a standard banner:
 | Random attempts | the planned pull count at the rate-up card's rate (**0.75%** on a typical banner; see "Odds on an ordinary banner") | pool pulls at **0.3%** (the ~3% pool split across your 10 picks), plus selection slots at **1 in 10** |
 | Guarantees | one per 200 pulls (pity) | one per completed 5-step round (the step 5 pick) |
 
+**The certain copies are counted per card.** Each climb of a step-up sold more than once can take a
+different card at step 5, so `stepUpCopyDistribution(steps, constants, certainCopies)` is told how
+many of the certain ones are the card being asked about (`certainCopiesOf`). The pool pulls and the
+slots are the same for every one of the ten. Two climbs (10 steps, 94 / 4 / 2):
+
+| Picks | Card A | Card B |
+|---|---|---|
+| A, A | 2 certain, 50.5% for 3 or more | none certain, 50.5% for at least one |
+| A, B | 1 certain, 50.5% for 2 or more | 1 certain, 50.5% for 2 or more |
+
+A row with more than one step 5 card shows a picture of each, and the picture chosen (the row's
+`primary_card`, first pick when unset) is the card the strip is about.
+
 Reading a step-up's step count as a pull count would understate a plan tenfold.
 `copyDistribution({ attempts, guaranteed })` in `utils/probabilityCalculations.ts`
 is the shared core both go through. `attempts` is a list of `{ trials, rate }`
@@ -862,8 +875,8 @@ Free carats, uma tickets, support tickets, free pulls, SSR crystals, and the
 daily discount allowance all pass through a step-up row's PULLS unchanged.
 
 **Reserved copies work like any row's** (since 2026-10-21): they are copies of the
-step 5 pick, the card the odds strip is about, so that one card stands in for a
-banner's featured list. A selector pays if it can take the pick (the intrinsic gate
+first climb's step 5 pick, so that one card stands in for a banner's featured list, and
+they move the odds only while the strip is about that card. A selector pays if it can take the pick (the intrinsic gate
 and its date), then, on a support step-up only, SSR crystals. An uma step-up takes no
 crystals, as on an uma banner. The odds shift by the funded copies, the same
 `shiftDistribution` an ordinary row uses. v1 zeroed them in the engine while the field
@@ -873,11 +886,10 @@ still took input, so a typed copy never reached the odds.
 
 A step-up row can carry the ten cards the user intends to select
 (`UserStepUpSelection`, edited on the campaign card in `/app/selectors`). **None of
-it reaches the carats or the odds maths.** The target rate is `step_up_target_rate` = 3% ÷ 10 —
+it reaches the carats or a drop rate.** The target rate is `step_up_target_rate` = 3% ÷ 10 —
 the pool rate split across the ten cards you named — and the selection slot is
 1 ÷ 10. Both hold whichever ten they are, so a partial, empty or edited selection
-moves no number. It is a planning
-record, as it was on the source sheet it came from.
+moves no rate. The step 5 picks do decide which card each certain copy is of ("Odds" above).
 
 The tempting mistake is deriving the rate from how many slots are filled (six
 selections → 3% ÷ 6 = 0.5%). Don't: the game fixes the selection at ten, so a partial
@@ -894,6 +906,26 @@ The pick also supplies the planner row's thumbnail, resolving
 guaranteed pick → `BannerStepUp.image` → the typographic `★3` / `SSR` chip.
 
 Slot bookkeeping lives in `utils/stepUpSelection.ts`, deliberately free of React.
+
+### A pick for each climb
+
+The campaigns sell the same ladder up to three times (`banner_count`), and each climb's step 5 is its
+own choice. `is_target` is the first climb's pick; `later_pick` (2 or 3) marks the card a later climb
+takes. **A climb with no pick of its own repeats the one before it**, so a plan with a single pick reads
+as it always did:
+
+| Climbs 1, 2, 3 | Stored |
+|---|---|
+| A, A, A | A is the pick |
+| A, B, B | A is the pick, B has 2 |
+| A, A, B | A is the pick, B has 3 |
+| A, B, A | A is the pick and has 3, B has 2 |
+| A, B, C | A is the pick, B has 2, C has 3 |
+
+`pickForClimb(selections, climb)` is the one reader and `setTarget(selections, slot, climb)` the one
+writer; nothing else looks at the two columns. A `later_pick` past the `banner_count` is kept and
+ignored, so an editor correcting a count loses nobody's choice. The code says "climb"; players read
+"round".
 
 ### The default selection
 

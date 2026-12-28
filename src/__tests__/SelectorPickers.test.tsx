@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SelectorTargetPicker } from "../components/selectors/SelectorTargetPicker"
 import { StepUpSelectionPicker } from "../components/selectors/StepUpSelectionPicker"
 import { TestQueryProvider } from "../test/TestQueryProvider"
-import type { AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma } from "../types"
+import type { AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserStepUpSelection } from "../types"
 
 /**
  * The Selectors page's two pickers: filters and a sort over the eligible cards.
@@ -152,5 +152,43 @@ describe("a step-up's picker", () => {
 		sortBy("name")
 		expect(tiles()).toEqual(["Maruzensky", "Oguri Cap"])
 		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	const pickerFor = (banner_count: number, selections: UserStepUpSelection[], onChange = vi.fn()) => {
+		const stepUp = { id: 7, name: "Select Step-Up", card_type: "uma", jp_cutoff_date: "2022-01-01", banner_count } as unknown as BannerStepUp
+		render(
+			<StepUpSelectionPicker stepUp={stepUp} selections={selections} umaBannerData={UMAS} supportBannerData={CARDS} onClose={() => {}} onChange={onChange} />,
+			{ wrapper }
+		)
+		return onChange
+	}
+	const marker = (name: string) => screen.getByRole("button", { name })
+
+	it("has the one star on a step-up sold once", () => {
+		const onChange = pickerFor(1, [])
+		expect(marker("Guarantee slot 1 at step 5")).toHaveAttribute("aria-pressed", "true")
+		expect(screen.queryByRole("list", { name: "Step 5 picks" })).toBeNull()
+		expect(screen.queryByRole("button", { name: /round/ })).toBeNull()
+		fireEvent.click(marker("Guarantee slot 2 at step 5"))
+		const rows: UserStepUpSelection[] = onChange.mock.calls[0][0]
+		expect(rows.map((row) => [row.is_target, row.later_pick])).toEqual([[false, null], [true, null], [false, null]])
+	})
+
+	it("has a marker per round on one sold more than once, and a round follows the one before", () => {
+		const onChange = pickerFor(2, [])
+		// The untouched default: one card, on both rounds.
+		expect(marker("Guarantee slot 1 at step 5, round 1")).toHaveAttribute("aria-pressed", "true")
+		expect(marker("Guarantee slot 1 at step 5, round 2")).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(marker("Guarantee slot 3 at step 5, round 2"))
+		const rows: UserStepUpSelection[] = onChange.mock.calls[0][0]
+		expect(rows.map((row) => [row.is_target, row.later_pick])).toEqual([[true, null], [false, null], [false, 2]])
+		cleanup()
+
+		pickerFor(2, rows)
+		expect(marker("Guarantee slot 1 at step 5, round 2")).toHaveAttribute("aria-pressed", "false")
+		expect(marker("Guarantee slot 3 at step 5, round 2")).toHaveAttribute("aria-pressed", "true")
+		const picks = within(screen.getByRole("list", { name: "Step 5 picks" })).getAllByRole("listitem")
+		expect(picks).toHaveLength(2)
+		expect(new Set(picks.map((pick) => pick.textContent?.split(": ")[1])).size).toBe(2)
 	})
 })
