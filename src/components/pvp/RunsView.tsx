@@ -517,6 +517,10 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 							onWrite={write}
 							onTeam={(slots, choice) => bulkTeam(slots, choice, `${dayLabel(tab, shape)}'s tickets`)}
 							onClear={(slots) => bulkClear(slots, `${dayLabel(tab, shape)}'s tickets`)}
+							onSkip={(slots) => {
+								setTab(tab)
+								bulk(slots, () => ({ ...emptyContent(), skipped: true }), slots.length === 1 ? "1 ticket marked skipped." : `${slots.length} tickets marked skipped.`)
+							}}
 						/>
 					)}
 				</section>
@@ -914,7 +918,7 @@ function DayHeader({ event, day, today, runs, shape, carats }: { event: RaceEven
 	)
 }
 
-function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shared, onWrite, onTeam, onClear }: {
+function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shared, onWrite, onTeam, onClear, onSkip }: {
 	day: number
 	today: number | null
 	runs: PvpRun[]
@@ -927,6 +931,7 @@ function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shar
 	onWrite: (slot: PvpRunSlot, change: RunChange) => void
 	onTeam: (slots: PvpRunSlot[], choice: LineupChoice) => void
 	onClear: (slots: PvpRunSlot[]) => void
+	onSkip: (slots: PvpRunSlot[]) => void
 }) {
 	// A day that is over, with tickets that have nothing logged: offered as
 	// skipped in one tap, never assumed (the player may still type them in).
@@ -943,11 +948,7 @@ function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shar
 					<button
 						type="button"
 						className="min-h-10 self-start rounded-lg border border-brand px-3.5 text-[13px] font-bold text-brand transition hover:bg-brand/10 sm:min-h-9 sm:self-auto"
-						onClick={() =>
-							unlogged.forEach((ticket) =>
-								onWrite({ stage: "day", day, ticket }, () => ({ ...emptyContent(), skipped: true }))
-							)
-						}
+						onClick={() => onSkip(unlogged.map((ticket): PvpRunSlot => ({ stage: "day", day, ticket })))}
 					>
 						Mark the rest skipped
 					</button>

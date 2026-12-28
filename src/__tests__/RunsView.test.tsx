@@ -547,9 +547,10 @@ describe("skipping", () => {
 		expect(screen.getByText("Day 1 is over. Nothing is logged for Tickets 2, 3 and 4.")).toBeTruthy()
 		fireEvent.click(screen.getByRole("button", { name: "Mark the rest skipped" }))
 
-		await waitFor(() => expect(puts()).toHaveLength(3))
-		expect(puts().map(({ path }) => path)).toEqual([2, 3, 4].map((ticket) => `/pvp-runs/cm/10/day/1/ticket/${ticket}`))
-		expect(puts().every(({ body }) => body.skipped === true)).toBe(true)
+		// One request for the three, not one each.
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].path).toBe("/pvp-runs/cm/10/slots")
+		expect(puts()[0].body.slots).toMatchObject([2, 3, 4].map((ticket) => ({ stage: "day", day: 1, ticket, run: { skipped: true } })))
 		expect(screen.queryByRole("button", { name: "Mark the rest skipped" })).toBeNull()
 		const summary = screen.getByRole("complementary", { name: "Your win rates" })
 		expect(within(summary).getByText("1 ticket used, 3 skipped")).toBeTruthy()
