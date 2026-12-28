@@ -48,6 +48,8 @@ describe("sortList", () => {
 		// The veteran windows' two (utils/veteranFilters.ts).
 		expect([directionWords("trained", false), directionWords("trained", true)]).toEqual(["Newest first", "Oldest first"])
 		expect([directionWords("score", false), directionWords("score", true)]).toEqual(["Highest first", "Lowest first"])
+		// And a Team Trials runner's.
+		expect([directionWords("offer", false), directionWords("rank", true)]).toEqual(["Highest first", "Lowest first"])
 	})
 
 	it("leaves the input alone", () => {

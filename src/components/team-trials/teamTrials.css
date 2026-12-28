@@ -1586,6 +1586,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-filters .enc-need { font-size: 0.84rem; font-weight: 800; }
 .g-filters .pick-tally { font-size: 0.78rem; font-weight: 800; }
 .g-filters .pick-tally > .g-affinity { margin: 0 0 0 auto; }
+/* The runner window's own switches, a line above Favorites and Sort, and how many show at the end of theirs. */
+.g-filters .g-toggles { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 0.5rem; }
+.g-filters .g-pick__count { align-self: center; }
 .g-filters.pick-panel > * { margin-bottom: 0.9rem; }
 .g-filters.pick-panel > .enc-tokens:not(:first-child) { padding-top: 0.625rem; }
 /* Under open filters or tokens, which bring the room above it. */

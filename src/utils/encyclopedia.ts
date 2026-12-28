@@ -308,7 +308,7 @@ export const SORT_OPTIONS: { value: SortOrder; label: string }[] = [
 ]
 
 /** Sorts that read best (or newest) first by default; every other sort runs low to high. */
-const HIGH_FIRST = /^(release|trained|score|effect|apt_)/
+const HIGH_FIRST = /^(release|trained|score|effect|apt_|offer$|rank$)/
 
 /** Does `order` run high to low, after the reverse button? */
 export function sortsHighFirst(order: string, reversed: boolean): boolean {

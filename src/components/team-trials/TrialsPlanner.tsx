@@ -478,10 +478,10 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 			pickingRace
 				? [
 						{
-							key: "offer",
+							value: "offer",
 							label: `Skill points on offer in ${trialsRace(pickingRace).label}`,
-							// A veteran with no skills on record goes under everyone who has them.
-							compare: (a, b) => (pickerOffer(b) ?? -1) - (pickerOffer(a) ?? -1),
+							// Null with no skills on record: she goes under everyone who has them, both ways round.
+							figure: pickerOffer,
 						},
 					]
 				: [],

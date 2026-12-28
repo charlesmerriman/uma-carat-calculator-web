@@ -10,8 +10,8 @@ import { useCallback, useId, useMemo, useState } from "react"
 import { useVeteranSparks } from "../services/trainedUmaQueries"
 import type { TrainedUma } from "../types/trainedUma"
 import {
-	NO_VETERAN_PICKS, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
-	type SparksHeld, type VeteranPicks, type VeteranWindow,
+	NO_VETERAN_PICKS, askedSparks, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
+	type SparksHeld, type VeteranOrder, type VeteranPicks, type VeteranWindow,
 } from "../utils/veteranFilters"
 
 interface VeteranMemory {
@@ -29,14 +29,16 @@ export function resetVeteranFiltersForTests() {
 	remembered.clear()
 }
 
-export function useVeteranFilters({ window, veterans, onChange }: {
+export function useVeteranFilters({ window, veterans, first = NO_VETERAN_PICKS.sort, onChange }: {
 	window: VeteranWindow
 	/** Everybody the window offers, before the search. A stable array: the choices are read off it. */
 	veterans: readonly TrainedUma[]
+	/** The order this kind of window starts on. */
+	first?: VeteranOrder
 	/** The list or its order just changed: a window goes back to its first tiles. */
 	onChange?: () => void
 }) {
-	const [memory, setMemory] = useState<VeteranMemory>(() => remembered.get(window) ?? { picks: NO_VETERAN_PICKS, open: false })
+	const [memory, setMemory] = useState<VeteranMemory>(() => remembered.get(window) ?? { picks: { ...NO_VETERAN_PICKS, sort: first }, open: false })
 	const { open } = memory
 	const save = (next: VeteranMemory) => {
 		setMemory(next)
@@ -58,9 +60,13 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 	const passes = useCallback((veteran: TrainedUma) => veteranPasses(veteran, picks, held), [picks, held])
 	const { sort, reversed } = picks
 	const order = useCallback(
-		<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[]) => sortVeterans(rows, sort, reversed),
+		<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[], figure?: (row: T) => number | null) => sortVeterans(rows, sort, reversed, figure),
 		[sort, reversed]
 	)
+
+	const { needs } = picks
+	// Kept between renders, for a list that draws its tiles again only when what they say changes.
+	const asked = useCallback((veteran: number) => (needs.length > 0 ? askedSparks(held, veteran, needs) : null), [held, needs])
 
 	return {
 		window, picks, change, offer, passes, order, open,
@@ -68,6 +74,8 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 		waiting: picks.needs.length > 0 && offer.sparks === "loading",
 		/** The sparks asked for that this veteran's parents carry. */
 		parentsSparks: (veteran: number) => parentsSparks(held, veteran, picks.needs),
+		/** The sparks asked for that she and her parents carry, each where it was asked for. Null while none is. */
+		asked,
 		setOpen: (next: boolean) => save({ ...memory, open: next }),
 		/** How many choices the folded panel holds. The Favorites switch is in plain sight, so it isn't one. */
 		folded: picks.needs.length + picks.aptitudes.length + picks.favorites.filter((pick) => pick !== "any").length,

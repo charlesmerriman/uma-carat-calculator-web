@@ -30,16 +30,26 @@ function iconOptions(icons: readonly number[]): PickOption<FavoritePick>[] {
 	]
 }
 
-/** The Favorites switch and Sort. `children` is the line under them: how many show, and the window's own figure. */
-export function VeteranBar({ filters, children }: { filters: VeteranFilters; children?: ReactNode }) {
+/**
+ * The Favorites switch and Sort, over `sorts`. `lead` comes before them: the
+ * list's own control. `children` is the line under them: how many show, and the
+ * window's own figure.
+ */
+export function VeteranBar({ filters, sorts = VETERAN_SORTS, lead, children }: {
+	filters: VeteranFilters
+	sorts?: typeof VETERAN_SORTS
+	lead?: ReactNode
+	children?: ReactNode
+}) {
 	const { picks, change, offer, panelId } = filters
 	return (
 		<PickerBarLine panelId={panelId}>
+			{lead}
 			{offer.favorites && (
 				<PickerSwitch label="Favorites" on={onlyFavorites(picks.favorites)} onChange={(on) => change({ favorites: on ? ["any"] : [] })} />
 			)}
 			<SortControl
-				options={VETERAN_SORTS}
+				options={sorts}
 				value={picks.sort}
 				onChange={(sort) => change({ sort })}
 				reversed={picks.reversed}

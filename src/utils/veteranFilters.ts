@@ -32,10 +32,11 @@ import { isColoredSpark, type Spark } from "./veteranGameData"
 
 /**
  * The kinds of window, each with its own rows and its own memory: a parent
- * (My team's and Team Trials', one memory for both), and one of the two places
- * under a parent, where somebody else is being looked for.
+ * (My team's and Team Trials', one memory for both), one of the two places
+ * under a parent, where somebody else is being looked for, a Team Trials
+ * runner, and "Which X is she?", the veterans of one outfit.
  */
-export type VeteranWindow = "parent" | "under"
+export type VeteranWindow = "parent" | "under" | "runner" | "one"
 
 /** One row of the folded panel; "sparks" is the three of them (blue, pink, then green and white). */
 type VeteranFilterRow = AptitudeGroupId | "icon" | "sparks"
@@ -46,6 +47,10 @@ const PARENT_ROWS: readonly VeteranFilterRow[] = ["sparks", "surface", "distance
 export const VETERAN_ROWS: Readonly<Record<VeteranWindow, readonly VeteranFilterRow[]>> = {
 	parent: PARENT_ROWS,
 	under: PARENT_ROWS,
+	// Her letters come first where she isn't being picked as a parent. The race's
+	// surface and distance are the window's own two switches, so not here as well.
+	runner: ["style", "sparks", "icon"],
+	one: ["surface", "distance", "style", "sparks", "icon"],
 }
 
 /** Whose sparks count: hers and her two parents' added up, only hers, or only her parents'. */
@@ -61,10 +66,14 @@ export const SPARK_PLACE_LABELS: Readonly<Record<SparkPlace, string>> = { all: "
 export const SPARK_PLACES: Readonly<Record<VeteranWindow, readonly SparkPlace[]>> = {
 	parent: ["all", "her", "parents"],
 	under: ["her"],
+	runner: ["all", "her", "parents"],
+	one: ["all", "her", "parents"],
 }
 
+/** What a Team Trials runner is worth in the race: skill points on offer, and Team Rank. The window works both out itself. */
+export type RaceOrder = "offer" | "rank"
 /** The keys the Collection's list sorts by too; directionWords (utils/encyclopedia.ts) words their directions. */
-export type VeteranOrder = "trained" | "score" | "name"
+export type VeteranOrder = "trained" | "score" | "name" | RaceOrder
 
 export const VETERAN_SORTS: { value: VeteranOrder; label: string }[] = [
 	{ value: "trained", label: "Date acquired" },
@@ -251,6 +260,18 @@ export function parentsSparks(held: SparksHeld, veteran: number, needs: readonly
 	return (held.get(veteran)?.parents ?? []).filter((spark) => counted.some((need) => isSameSpark(need, spark)))
 }
 
+/**
+ * The sparks she is listed for, hers and her parents', each counted where it
+ * was asked for: what a tile with no sparks of its own says.
+ */
+export function askedSparks(held: SparksHeld, veteran: number, needs: readonly SparkNeed[]): { her: Spark[]; parents: Spark[] } {
+	const counted = needs.filter((need) => need.where !== "parents")
+	return {
+		her: (held.get(veteran)?.her ?? []).filter((spark) => counted.some((need) => isSameSpark(need, spark))),
+		parents: parentsSparks(held, veteran, needs),
+	}
+}
+
 /** When she was trained, as epoch ms; the day she was added for one with no training date. */
 function acquired(veteran: TrainedUma): number | null {
 	return parseApiDate(veteran.trained_at ?? veteran.created_at)?.getTime() ?? null
@@ -260,14 +281,17 @@ function acquired(veteran: TrainedUma): number | null {
  * `rows` in the chosen order, as a new array. Reversing turns the comparison
  * round and never the list, so whoever can't be placed stays last. Equal ones
  * keep the order they came in (the API's, newest first), where the site's
- * shared sortByValue would put them by name.
+ * shared sortByValue would put them by name. `figure` is what a window's own
+ * order reads (a RaceOrder), null for whoever has none.
  */
-export function sortVeterans<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[], order: VeteranOrder, reversed: boolean): T[] {
+export function sortVeterans<T extends { veteran: TrainedUma; uma: { name: string } }>(
+	rows: readonly T[], order: VeteranOrder, reversed: boolean, figure?: (row: T) => number | null
+): T[] {
 	const direction = sortsHighFirst(order, reversed) ? -1 : 1
 	if (order === "name") return [...rows].sort((a, b) => direction * compareNames(a.uma.name, b.uma.name))
-	const valueOf = (veteran: TrainedUma) => (order === "trained" ? acquired(veteran) : veteran.rank_score)
+	const valueOf = figure ?? (({ veteran }: T) => (order === "trained" ? acquired(veteran) : veteran.rank_score))
 	return rows
-		.map((row) => ({ row, value: valueOf(row.veteran) }))
+		.map((row) => ({ row, value: valueOf(row) }))
 		.sort((a, b) => {
 			if (a.value === null || b.value === null) return Number(a.value === null) - Number(b.value === null)
 			return direction * (a.value - b.value)

@@ -35,6 +35,13 @@ describe("sorting veterans", () => {
 		expect(names("score", true)).toEqual(["Rice Shower", "Oguri Cap", "Agnes Digital", "Typed by hand"])
 	})
 
+	it("goes by a window's own figure, one with none last both ways round", () => {
+		const figure = ({ uma }: { uma: { name: string } }) => ({ "Rice Shower": 700, "Oguri Cap": 1200, "Agnes Digital": 0 })[uma.name] ?? null
+		const named = (reversed: boolean) => sortVeterans(ROWS, "offer", reversed, figure).map(({ uma }) => uma.name)
+		expect(named(false)).toEqual(["Oguri Cap", "Rice Shower", "Agnes Digital", "Typed by hand"])
+		expect(named(true)).toEqual(["Agnes Digital", "Rice Shower", "Oguri Cap", "Typed by hand"])
+	})
+
 	it("goes by name", () => {
 		expect(names("name")).toEqual(["Agnes Digital", "Oguri Cap", "Rice Shower", "Typed by hand"])
 		expect(names("name", true)).toEqual(["Typed by hand", "Rice Shower", "Oguri Cap", "Agnes Digital"])
