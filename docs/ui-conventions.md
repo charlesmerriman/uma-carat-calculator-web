@@ -2714,6 +2714,22 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
     only narrows what the picker already offers. Umas and cards keep their own picks; a team
     slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
     `TrialsPicker` (veterans) has its own list and sorts.
+- **The veteran filters** (`components/filters/VeteranFilters.tsx`, on the same pieces): the two
+  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials.
+  - **In view**: search and the Filters button; the Favorites switch, sort (Date acquired, Rating,
+    Name) and direction; how many show, with the affinity at the end of that line. The folded panel
+    has Surface, Distance, Style and the favorite icons these veterans wear.
+  - `hooks/useVeteranFilters.ts` holds the picks, one memory per kind of window until a reload (a
+    parent; a place under a parent). `utils/veteranFilters.ts` has the rules and each kind's rows
+    (`VETERAN_ROWS`). A list of veterans that filters or sorts goes through these, never its own copy.
+  - **A veteran who doesn't have a fact never passes a filter on it and sorts last both ways.** With
+    no training date she goes by the day she was added.
+  - **The Favorites switch and the icons are one state over two fields**: the switch reads
+    `is_locked`, an icon `favorite_icon`, and No icon is an empty `favorite_icon`, so a favorite
+    whose icon can't be read passes both.
+  - A window's own rule comes after the sort: whoever can't be picked stays last.
+  - In a game window the pieces need `.g-filters` (`teamTrials.css`): its button and list resets are
+    in no layer and beat `encyclopedia.css`.
 - **Placeholder cards** (`placeholder` in the catalogue, owner 2026-10-27): stand-ins for
   "Your best SSR Speed card". `loadPvpCatalogue` renames them once on load (`placeholderName`)
   and lists them first, SSR first (`placeholderOrder`), so every name on screen is right

@@ -10,7 +10,7 @@ import type { ParentSkin } from "../parents/parentSkin"
 import { SparkWindow } from "../parents/SparkWindow"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import type { ParentPosition } from "../../types/parents"
-import { Chip, GameButton, GameWindow, SearchBox, Toggle } from "./gamePieces"
+import { Chip, GameButton, GameWindow, SearchBox } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 import { useTrialsGuest } from "./trialsGuest"
 
@@ -20,10 +20,12 @@ const GAME_SKIN: ParentSkin = {
 	Portrait: ({ uma, grade }) => <RoundPortrait size="md" src={uma.portrait ?? uma.image} trained={uma.trained_icon} grade={grade} />,
 	Chip,
 	SearchBox,
-	Toggle,
 	classes: {
 		tabs: "g-seg g-seg--tabs",
 		bar: "g-pick__bar g-pick__bar--parent",
+		// Points the shared filter pieces at the game's palette, as .g-kin does the spark chips.
+		filters: "g-filters",
+		scroll: "g-pick__scroll",
 		list: "g-pick__list",
 		tile: "g-vet",
 		tileTop: "g-vet__top",

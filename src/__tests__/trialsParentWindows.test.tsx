@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import { resetVeteranFiltersForTests } from "../hooks/useVeteranFilters"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 import { TrialsGuestContext } from "../components/team-trials/trialsGuest"
@@ -74,6 +75,7 @@ afterEach(() => {
 	localStorage.clear()
 	resetLineageSparksForTests()
 	resetVeteranBatchForTests()
+	resetVeteranFiltersForTests()
 })
 
 const book = {
@@ -104,8 +106,8 @@ function show(parents: TrialsPlannedRunner["parents"], guest = false) {
 	return document.querySelector(".g-lane__kin") as HTMLElement
 }
 
-/** One tag a line, so a difference reads as one. */
-const markup = (element: Element) => element.outerHTML.replace(/></g, ">\n<")
+/** One tag a line, so a difference reads as one. React's own ids count every useId on the page, so they are left out. */
+const markup = (element: Element) => element.outerHTML.replace(/></g, ">\n<").replace(/_r_\w+?_/g, "_id_")
 
 const LINKED = { position: 1 as const, uma: 1, trained_uma: 11 }
 const TYPED = { position: 2 as const, uma: 3, trained_uma: null, sparks: [103, 3202, 10460102, 2003601, 1000101] }

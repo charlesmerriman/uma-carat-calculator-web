@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TeamGrid } from "../components/pvp/TeamGrid"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
+import { resetVeteranFiltersForTests } from "../hooks/useVeteranFilters"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { RaceEvent } from "../types"
@@ -61,6 +62,7 @@ afterEach(() => {
 	localStorage.clear()
 	resetLineageSparksForTests()
 	resetVeteranBatchForTests()
+	resetVeteranFiltersForTests()
 })
 
 const at = (position: PlannedParent["position"], uma: number, sparks: number[] = [], trained_uma: number | null = null): PlannedParent => ({ position, uma, trained_uma, sparks })
@@ -173,6 +175,75 @@ describe("an uma's parents on My team", () => {
 		expect(panel().getByText("Gold Ship")).toBeInTheDocument()
 		expect(panel().queryByText("Smart Falcon")).toBeNull()
 		expect(panel().queryByRole("button", { name: /Change (Gold|Agnes)|Add parent|Sparks of/ })).toBeNull()
+	})
+
+	it("sorts and filters the veterans it offers, whoever can't be picked last", () => {
+		const veterans = [
+			makeVeteran(21, 2, { trained_at: "2026-12-03T00:00:00Z", rank_score: 9000, is_locked: true, favorite_icon: 3 }),
+			makeVeteran(22, 6, { trained_at: "2026-12-02T00:00:00Z", rank_score: 20000, is_locked: true, favorite_icon: 5 }),
+			makeVeteran(23, 4, { trained_at: "2026-12-01T00:00:00Z", rank_score: 15000, apt: { ...ALL_A, dirt: 5 } }),
+		]
+		show([], { veterans })
+		fireEvent.click(panel().getByRole("button", { name: "Add parents for Oguri Cap" }))
+		const names = () => window().queryAllByRole("button", { name: /Gold Ship|Late Bloomer|Agnes Tachyon/ }).map((tile) => /Gold Ship|Late Bloomer|Agnes Tachyon/.exec(tile.textContent!)![0])
+		const press = (name: string) => fireEvent.click(window().getByRole("button", { name }))
+		// Newest first, and the one not out by the event last whatever the sort.
+		expect(names()).toEqual(["Gold Ship", "Agnes Tachyon", "Late Bloomer"])
+		fireEvent.change(window().getByRole("combobox", { name: "Sort by" }), { target: { value: "score" } })
+		expect(names()).toEqual(["Agnes Tachyon", "Gold Ship", "Late Bloomer"])
+		press("Highest first")
+		expect(names()).toEqual(["Gold Ship", "Agnes Tachyon", "Late Bloomer"])
+		// Folded until it is asked for.
+		expect(window().queryByRole("group", { name: "Surface" })).toBeNull()
+		press("Filters")
+		fireEvent.click(within(window().getByRole("group", { name: "Surface" })).getByRole("button", { name: "Dirt" }))
+		expect(names()).toEqual(["Gold Ship", "Late Bloomer"])
+		expect(window().getByText("Showing 2 of 3")).toBeInTheDocument()
+		fireEvent.change(window().getByRole("combobox", { name: "Lowest Dirt grade" }), { target: { value: "5" } })
+		expect(names()).toEqual(["Gold Ship", "Agnes Tachyon", "Late Bloomer"])
+		press("Remove Dirt")
+		// The icons and the Favorites switch are one state.
+		press("Favorite 3")
+		expect(window().getByRole("button", { name: "Favorites" })).toHaveAttribute("aria-pressed", "true")
+		expect(names()).toEqual(["Gold Ship"])
+		press("No icon")
+		expect(window().getByRole("button", { name: "Favorites" })).toHaveAttribute("aria-pressed", "false")
+		expect(names()).toEqual(["Gold Ship", "Agnes Tachyon"])
+		press("Remove Favorite 3")
+		expect(names()).toEqual(["Agnes Tachyon"])
+		press("Favorites")
+		expect(names()).toEqual(["Gold Ship", "Late Bloomer"])
+		press("Favorites")
+		expect(names()).toHaveLength(3)
+	})
+
+	it("keeps a parent's filters until the page reloads, apart from those of a place under a parent", () => {
+		const veterans = [makeVeteran(21, 2, { is_locked: true, favorite_icon: 3 }), makeVeteran(23, 4)]
+		show([at(1, 3)], { veterans })
+		fireEvent.click(row())
+		const lit = () => window().getByRole("button", { name: "Favorites" }).getAttribute("aria-pressed")
+		const open = (name: string) => fireEvent.click(panel().getByRole("button", { name }))
+		const close = () => fireEvent.click(window().getByRole("button", { name: "Close" }))
+		open("Add parent 2 of Oguri Cap")
+		fireEvent.click(window().getByRole("button", { name: "Favorites" }))
+		close()
+		open("Add parent 1 of Smart Falcon")
+		expect(lit()).toBe("false")
+		close()
+		open("Add parent 2 of Oguri Cap")
+		expect(lit()).toBe("true")
+	})
+
+	it("goes back to the first thirty when a filter changes", () => {
+		show([], { veterans: Array.from({ length: 40 }, (_, index) => makeVeteran(100 + index, 2)) })
+		fireEvent.click(panel().getByRole("button", { name: "Add parents for Oguri Cap" }))
+		const tiles = () => window().getAllByRole("button", { name: /Gold Ship/ }).length
+		expect(tiles()).toBe(30)
+		fireEvent.click(window().getByRole("button", { name: "Show more" }))
+		expect(tiles()).toBe(40)
+		fireEvent.click(window().getByRole("button", { name: "Newest first" }))
+		expect(tiles()).toBe(30)
+		expect(window().getByText("Showing 40 of 40")).toBeInTheDocument()
 	})
 
 	it("draws no row for a veteran with no game file", () => {

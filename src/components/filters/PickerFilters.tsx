@@ -40,7 +40,8 @@ function backToTop(panelId: string) {
 	if (place?.above) place.panel.scrollIntoView({ block: "start" })
 }
 
-export function PickerFiltersButton({ filters }: { filters: PickerFilters }) {
+/** Any picker's state will do that folds a panel: the veteran windows' too (VeteranFilters.tsx). */
+export function PickerFiltersButton({ filters }: { filters: Pick<PickerFilters, "panelId" | "open" | "folded" | "setOpen"> }) {
 	const { panelId, open, folded, setOpen } = filters
 	return (
 		<FiltersButton
@@ -74,17 +75,25 @@ function AptitudeRow({ filters, group, bare }: { filters: PickerFilters; group: 
 	)
 }
 
-/** `rarity` replaces the rarity row (the team builder's has its stand-in cards beside it); `children` are the picker's own switches. */
-export function PickerBar({ filters, rarity, children }: { filters: PickerFilters; rarity?: ReactNode; children?: ReactNode }) {
-	const { pool, picks, change, sorts, sort, effectType, offer, panelId, fixedRarity, hasAptitudes } = filters
+/** The always-visible line, whatever is on it: every chip and menu here changes what the list holds or its order. */
+export function PickerBarLine({ panelId, children }: { panelId: string; children: ReactNode }) {
 	return (
 		<div
 			className="pick-bar"
 			data-picker-bar=""
-			// Every chip and menu here changes what the list holds or its order.
 			onClick={(click) => (click.target as Element).closest("button") && backToTop(panelId)}
 			onChange={() => backToTop(panelId)}
 		>
+			{children}
+		</div>
+	)
+}
+
+/** `rarity` replaces the rarity row (the team builder's has its stand-in cards beside it); `children` are the picker's own switches. */
+export function PickerBar({ filters, rarity, children }: { filters: PickerFilters; rarity?: ReactNode; children?: ReactNode }) {
+	const { pool, picks, change, sorts, sort, effectType, offer, panelId, fixedRarity, hasAptitudes } = filters
+	return (
+		<PickerBarLine panelId={panelId}>
 			{pool === "support" && (
 				<PickChips label="Card type" options={TYPE_PICKS} picks={picks.types} onChange={(types) => change({ types })} bare />
 			)}
@@ -101,7 +110,7 @@ export function PickerBar({ filters, rarity, children }: { filters: PickerFilter
 			>
 				{effectType && <EffectSortSelect options={offer.effects} value={String(effectType.type)} onChange={(effect) => change({ effect })} />}
 			</SortControl>
-		</div>
+		</PickerBarLine>
 	)
 }
 

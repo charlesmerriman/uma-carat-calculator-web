@@ -12,6 +12,7 @@ import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
 import { resetPickerTabForTests } from "../services/trialsPickerStore"
 import { resetPinsForTests } from "../services/trialsPinStore"
+import { resetVeteranFiltersForTests } from "../hooks/useVeteranFilters"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 
@@ -231,6 +232,7 @@ afterEach(() => {
 	resetLineageSparksForTests()
 	// Veteran records leave a few milliseconds after they are asked for: none may land in the next test.
 	resetVeteranBatchForTests()
+	resetVeteranFiltersForTests()
 })
 
 /** The paths the page asked the server for, in order. */

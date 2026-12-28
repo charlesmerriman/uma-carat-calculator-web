@@ -6,7 +6,7 @@
 
 import { useEffect, type ComponentProps } from "react"
 import { createPortal } from "react-dom"
-import { Check, Search, X } from "lucide-react"
+import { Search, X } from "lucide-react"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { FramedUma } from "../FramedUma"
@@ -98,22 +98,11 @@ const SITE_SKIN: ParentSkin = {
 			/>
 		</label>
 	),
-	Toggle: ({ on, onChange, children }) => (
-		<button
-			type="button"
-			aria-pressed={on}
-			onClick={() => onChange(!on)}
-			className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
-				on ? "border-brand/60 bg-brand/10 text-brand" : "border-gray-600 text-gray-300 hover:border-gray-500 hover:text-gray-100"
-			}`}
-		>
-			<Check className="h-3.5 w-3.5" aria-hidden="true" />
-			{children}
-		</button>
-	),
 	classes: {
 		tabs: "pvp-kin-tabs",
 		bar: "pvp-kin-bar",
+		filters: "",
+		scroll: "pvp-kin-scroll",
 		list: "pvp-kin-list",
 		tile: "pvp-kin-tile",
 		tileTop: "pvp-kin-tile__top",
