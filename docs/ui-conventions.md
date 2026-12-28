@@ -2828,13 +2828,17 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   2026-12-22): beside the page tabs a solid one read as the same kind of control.
 - **A narrow band says less, never drops a name**: under `lg` Current / Goal and the class alone,
   under `md` "Watch". The full words stay each button's accessible name.
-- **Below the band the page is drawn the game's way, in the game's own colours, never the
-  theme's tokens** (owner, 2026-12-11): the game's daylight on every light theme, and on every
-  dark theme ONE night palette shared by all seven (owner, 2026-12-18;
-  `notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
-  under `.tt-game`. A rule with a night colour reads a role with its daylight value as the
-  fallback (`var(--tt-raised, #fff)`); the `--tt-*` roles are defined only under
-  `:root[data-theme-mode="dark"]`, so a light theme draws exactly the daylight. What changes
+- **Below the band the page is drawn the game's way, in the game's own colours** (owner,
+  2026-12-11), in one of three palettes: the game's daylight on every light theme; **Night**, its
+  slate purple, on every dark theme but Dark (owner, 2026-12-18); and **Black** on the Dark theme
+  (`gold`; 2026-12-28), which is Night with its surfaces, lines, greys and shadows taken from the
+  site's own Dark tokens, because in purple it read as Winning Live
+  (`notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
+  under `.tt-game`. A rule with a dark colour reads a role with its daylight value as the
+  fallback (`var(--tt-raised, #fff)`); the `--tt-*` roles are defined only on `<html>`, under
+  `:root[data-theme-mode="dark"]` (Night) and `:root[data-theme="gold"]` (Black, only what
+  differs), so a light theme draws exactly the daylight. A new role goes in Night, and in Black
+  too when it is a surface, a line, a grey or a shadow. What changes
   shape at night (a solid green fill becoming a tint with an edge) is in "Night shapes" at
   the end of the file. Game art (race tab plates, ACE, MVP, badges, frames) is never recoloured.
   A window is
@@ -4883,7 +4887,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
-  root, so it follows the palette: the night look on a dark theme (owner, 2026-12-18).
+  root, so it follows the page's palette, the dark ones included (owner, 2026-12-18).
   Its Aces stand in their layered art, ears whole (`[data-layers]`; an uma without it keeps
   her portrait), and its stage is tall enough that the ears end below the Team Rank emblem. The
   page's own stage still draws the portrait.

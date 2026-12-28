@@ -675,6 +675,8 @@ html:has([data-screen-tabs]) {
    - Two of the family's roles get Dark's own values: the ink on a solid gold
      face is a warm near-black instead of pure black, and a well is set by
      hand a step below this card.
+   - Team Trials takes its black surfaces and greys from this block
+     (teamTrials.css, "Black"), so a change here changes it too.
 
    Measured on the card (#1a1e25): text 14.0:1, secondary 8.5:1, labels
    5.7:1, the gold 11.1:1, its ink on it 11.9:1. */
