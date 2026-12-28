@@ -495,5 +495,4 @@ export interface PlanFeed {
 
 export const GALLERY_CAPTION_MAX = 140
 export const GALLERY_STRATEGY_MAX = 2000
-export const GALLERY_COMMENT_MAX = 500
 export const GALLERY_REPORT_NOTE_MAX = 200

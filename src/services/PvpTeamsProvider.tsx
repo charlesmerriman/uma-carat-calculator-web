@@ -81,6 +81,7 @@ function fromPayload(payload: PvpTeamPayload): PvpTeam {
 		members: payload.members,
 		updatedAt: Date.parse(payload.updated_at) || 0,
 		post: payload.post ?? null,
+		notePass: payload.note_pass,
 	}
 }
 
@@ -130,7 +131,7 @@ async function refusalMessage(response: Response): Promise<string> {
 }
 
 export function PvpTeamsProvider({ children }: { children: ReactNode }) {
-	const { isLoggedIn } = useAccount()
+	const { isLoggedIn, refresh: refreshAccount } = useAccount()
 	const { championsMeetingData, leagueOfHeroesData } = useCalculatorData()
 	// Read, not required: a team save that moved CM Runs tickets refreshes them
 	// (below), and a test that mounts this provider alone has no QueryClient.
@@ -202,11 +203,15 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 			if (team.id === null) continue
 			dirtyRef.current.delete(key)
 			try {
-				const response = await pvpTeamReplace(team.id, team.members, team.notes)
+				const response = await pvpTeamReplace(team.id, team.members, team.notes, team.notePass)
 				if (response.ok) {
 					// Unraced CM Runs tickets that follow this team took its new lineup
 					// on the server (backend pvp_teams.sync_followers): re-read them.
-					const { tickets_followed: moved = 0 } = ((await response.json().catch(() => ({}))) ?? {}) as { tickets_followed?: number }
+					const { tickets_followed: moved = 0, note_pass: notePass } = ((await response.json().catch(() => ({}))) ?? {}) as {
+						tickets_followed?: number
+						note_pass?: string
+					}
+					if (notePass) update(key, (current) => ({ ...current, notePass }))
 					if (moved > 0) {
 						void queryClient?.invalidateQueries({ queryKey: pvpRunKeys.event({ kind: team.kind, id: team.event }) })
 						toast.success(
@@ -218,6 +223,8 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 					// A refusal is about this exact team; sending it again would be
 					// refused again. The player's next edit tries once more.
 					toast.error(await refusalMessage(response))
+					// It may be a note over a limit that has dropped since this page loaded.
+					refreshAccount()
 				}
 			} catch {
 				failed = true
@@ -226,7 +233,7 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 			}
 		}
 		setRequestState(failed ? "error" : "saved")
-	}, [queryClient])
+	}, [queryClient, refreshAccount, update])
 
 	const { timerIsGoing, startTimer } = useAutoSave({ saveFn: saveDirty, delayMs: SAVE_DELAY_MS })
 
@@ -317,7 +324,7 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 				void pvpTeamDelete(payload.id)
 				return
 			}
-			update(key, (team) => ({ ...team, id: payload.id }))
+			update(key, (team) => ({ ...team, id: payload.id, notePass: payload.note_pass }))
 			const team = teamsRef.current.find((candidate) => candidate.key === key)
 			if (!team) return
 			if (team.name !== payload.name || team.isFocus !== payload.is_focus) {
@@ -329,7 +336,7 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 	)
 
 	const createTeam = useCallback(
-		(ref: PvpEventRef, content: Partial<PvpTeamContent> = {}): string | null => {
+		(ref: PvpEventRef, content: Partial<PvpTeamContent> = {}, notePass?: string): string | null => {
 			const forEvent = teamsRef.current.filter((team) => sameEvent({ kind: team.kind, id: team.event }, ref))
 			if (forEvent.length >= PVP_TEAM_CAP_PER_EVENT) return null
 			const team: PvpTeam = {
@@ -346,7 +353,7 @@ export function PvpTeamsProvider({ children }: { children: ReactNode }) {
 			commit([...teamsRef.current, team])
 			if (modeRef.current === "account") {
 				setRequestState("saving")
-				void pvpTeamCreate(ref, contentOf(team))
+				void pvpTeamCreate(ref, contentOf(team), notePass)
 					.then(async (response) => {
 						if (!response.ok) {
 							commit(teamsRef.current.filter((candidate) => candidate.key !== team.key))

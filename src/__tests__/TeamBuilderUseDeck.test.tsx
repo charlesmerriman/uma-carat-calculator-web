@@ -197,13 +197,15 @@ describe("Duplicate team", () => {
 	const NOTES: PvpTeam["notes"] = [{ text: "Save Kitasan for round 2", color: "yellow" }]
 
 	it("copies the selected team's umas, cards and notes as Copy of Team 1", () => {
-		const value = renderBuilder(teamsValue([{ ...team("t1"), notes: NOTES }]), null)
+		// The pass goes along so a note longer than the account's limit now
+		// allows (a lapsed supporter's) can still be copied whole.
+		const value = renderBuilder(teamsValue([{ ...team("t1"), notes: NOTES, notePass: "signed" }]), null)
 		fireEvent.click(screen.getByRole("button", { name: "Duplicate team" }))
 		expect(value.createTeam).toHaveBeenCalledWith(expect.objectContaining({ kind: "cm", id: 10 }), {
 			name: "Copy of Team 1",
 			notes: NOTES,
 			members: MEMBERS,
-		})
+		}, "signed")
 	})
 
 	it("keeps a long name within the 40 characters the API takes", () => {

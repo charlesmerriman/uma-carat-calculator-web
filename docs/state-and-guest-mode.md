@@ -123,6 +123,21 @@ a guest, an account still loading and an older API. The API is what holds the ru
   is how the server takes those notes. If it refuses one all the same, the rest is in the account
   and the device copy stays, marked `importBlocked`.
 
+**The other long texts** follow the same rule with a limit of their own, and the server refuses a
+save that goes over with a sentence:
+
+| Text | `useLimit(...)` | Free | Supporters |
+|---|---|---|---|
+| a comment (`GalleryComments.tsx`), on a post or a guide | `comment_length` | 500 | 1,000 |
+| a note on a PvP team (`TeamNotes.tsx`) | `pvp_note_length` | 1,000 | 2,000 |
+| a note on a veteran, in the Collection and in Team Trials (`VeteranForm.tsx`, `VeteranLaneNote`) | `pvp_note_length` | 1,000 | 2,000 |
+| a note on a planned uma or a week in Team Trials | none: `NOTE_MAX_LENGTH` | 1,000 | 1,000 |
+
+A team's notes have no ids, so the server can't tell that a note which comes back was there before.
+A team with a long note therefore carries a signed `notePass` (`types/pvpTeam.ts`): `PvpTeamsProvider`
+keeps the newest one and sends it with each save, so Undo works after a pledge ended, and with a
+duplicate. A guest's teams and lineups stay at 1,000 on the device.
+
 ---
 
 ## Plans

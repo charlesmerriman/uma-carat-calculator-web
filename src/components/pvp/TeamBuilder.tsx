@@ -514,11 +514,11 @@ function ReadyBuilder({ event, teamsState, index }: {
 							if (!team) return
 							// The content only: the copy starts unpinned and with no gallery
 							// post, and createTeam applies the per-event cap.
-							const key = createTeam(ref, {
-								name: copyName(team, eventTeams.indexOf(team)),
-								notes: team.notes,
-								members: team.members,
-							})
+							const key = createTeam(
+								ref,
+								{ name: copyName(team, eventTeams.indexOf(team)), notes: team.notes, members: team.members },
+								team.notePass
+							)
 							if (key) setSelectedKey(key)
 						}}
 						onCompare={compareFirst ? () => setComparing(true) : null}

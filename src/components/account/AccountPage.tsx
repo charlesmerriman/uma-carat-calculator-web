@@ -75,6 +75,9 @@ const BENEFIT_LABELS: Record<string, string> = {
 	ad_free: "Ad-free browsing",
 	oshi: "Extra favorite slots and costume variants",
 	longer_notes: "Longer notes",
+	longer_comments: "Longer comments",
+	more_plans: "More plans",
+	more_saved_posts: "More saved posts",
 }
 
 const CARD = "card-panel p-5"

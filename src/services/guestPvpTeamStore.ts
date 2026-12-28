@@ -27,7 +27,7 @@ const STORAGE_KEY = "guestPvpTeams.v1"
 
 /** The note limits the server enforces (views/pvp_team.py NoteSerializer). */
 export const PVP_NOTE_CAP = 10
-export const PVP_NOTE_MAX_LENGTH = 1000
+const PVP_NOTE_MAX_LENGTH = 1000
 const NOTE_COLORS: PvpNoteColor[] = ["yellow", "pink", "blue", "green"]
 
 export interface GuestPvpTeam {

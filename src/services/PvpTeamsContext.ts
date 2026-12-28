@@ -36,8 +36,9 @@ export interface PvpTeamsContextType {
 	 * A new team for an event, on screen at once. Returns its key, or null at
 	 * the per-event cap. An account's team is created on the server in the
 	 * background; edits made before that returns are saved once it does.
+	 * `notePass`: the one of the team this duplicates.
 	 */
-	createTeam: (ref: PvpEventRef, content?: Partial<PvpTeamContent>) => string | null
+	createTeam: (ref: PvpEventRef, content?: Partial<PvpTeamContent>, notePass?: string) => string | null
 	/** Change a team's members and/or notes. Saved after a short pause. */
 	editTeam: (key: string, changes: { members?: PvpTeamMember[]; notes?: PvpNote[] }) => void
 	renameTeam: (key: string, name: string) => void
