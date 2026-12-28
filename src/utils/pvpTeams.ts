@@ -25,6 +25,7 @@ import type {
 	CatalogueSupportCard,
 	CatalogueUma,
 	MemberStyle,
+	PvpCatalogue,
 	PvpTeam,
 	PvpTeamCardSlot,
 	PvpTeamMember,
@@ -53,6 +54,16 @@ function defaultStyleFor(uma: Pick<CatalogueUma, "running_style">): MemberStyle 
 	}
 }
 
+/** Every uma a team slot may hold: the catalogue's, and the stand-ins only the team builder offers. */
+export function umasForTeam(catalogue: Pick<PvpCatalogue, "umas" | "placeholder_umas">): CatalogueUma[] {
+	return [...(catalogue.placeholder_umas ?? []), ...catalogue.umas]
+}
+
+/** What FramedUma writes in a stand-in's frame where her name isn't beside it: "NPC" for "NPC uma". Undefined for a real uma. */
+export function standInWord(uma: Pick<CatalogueUma, "name" | "placeholder"> | undefined): string | undefined {
+	return uma?.placeholder ? uma.name.split(" ")[0] : undefined
+}
+
 export function memberAt<T extends Pick<PvpTeamMember, "position">>(members: T[], position: number): T | undefined {
 	return members.find((member) => member.position === position)
 }
@@ -70,12 +81,13 @@ function sortCards(cards: PvpTeamCardSlot[]): PvpTeamCardSlot[] {
  * the uma is the common edit: "try Oguri instead of Gold Ship with this deck")
  * and its style unless `style` is given, and its planned parents: they were
  * picked for the race too (umaBlockReason refuses an uma who is one of them).
- * A new member starts on the uma's own running style.
+ * A new member starts on the uma's own running style. A stand-in has no
+ * parents, so they go when she comes in.
  */
 export function setMemberUma(
 	members: PvpTeamMember[],
 	position: number,
-	uma: Pick<CatalogueUma, "id" | "running_style">,
+	uma: Pick<CatalogueUma, "id" | "running_style" | "placeholder">,
 	style?: MemberStyle
 ): PvpTeamMember[] {
 	const current = memberAt(members, position)
@@ -86,6 +98,7 @@ export function setMemberUma(
 				style: style ?? current.style,
 				// A veteran is one outfit: another uma in the spot drops the link.
 				trained_uma: current.uma === uma.id ? current.trained_uma : null,
+				...(uma.placeholder && { parents: [] }),
 			}
 		: { position, uma: uma.id, style: style ?? defaultStyleFor(uma), cards: [], parents: [] }
 	return sortMembers([...members.filter((member) => member.position !== position), next])
@@ -240,7 +253,7 @@ export function dropUma(
 	drag: UmaDrag,
 	target: UmaDropTarget,
 	// The rules' lookups, with what setMemberUma needs of her too.
-	lookups: Omit<TeamRuleLookups, "umasById"> & { umasById: Map<number, Pick<CatalogueUma, "id" | "name" | "character_id" | "running_style">> }
+	lookups: Omit<TeamRuleLookups, "umasById"> & { umasById: Map<number, Pick<CatalogueUma, "id" | "name" | "character_id" | "running_style" | "placeholder">> }
 ): { members: PvpTeamMember[] } | { reason: string } {
 	const candidate = lookups.umasById.get(drag.umaId)
 	if (!candidate) return { reason: "Not in the uma list" }
@@ -302,13 +315,17 @@ export type TeamRuleLookups = {
  * A swap keeps her planned parents too, and nobody is her own parent: an uma
  * whose character is one of the spot's two is refused (the server's rule,
  * parents.check_families). A grandparent may be her own character.
+ *
+ * A stand-in ("NPC uma") is nobody, so none of this is about her: she goes
+ * anywhere, as often as wanted.
  */
 export function umaBlockReason(
 	members: PvpTeamMember[],
 	position: number,
-	candidate: Pick<CatalogueUma, "id" | "name" | "character_id">,
+	candidate: Pick<CatalogueUma, "id" | "name" | "character_id" | "placeholder">,
 	lookups: TeamRuleLookups
 ): string | null {
+	if (candidate.placeholder) return null
 	for (const member of members) {
 		if (member.position === position) continue
 		if (member.uma === candidate.id) return "Already on this team"

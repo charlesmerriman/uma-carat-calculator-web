@@ -2177,6 +2177,14 @@
 		margin: 0 -0.625rem -0.625rem;
 	}
 
+	/* No such row (a stand-in uma): no line for it either, or its gap shows
+	   under the plate. */
+	.pvp-member:not(:has(> .pvp-member__parents)) {
+		grid-template-areas:
+			"head head"
+			"plate cards";
+	}
+
 	.pvp-kin-row,
 	.pvp-kin-add {
 		display: flex;
@@ -2669,6 +2677,12 @@
 		/* Up over the grid's row gap, so its line meets the plate. */
 		.pvp-member__parents {
 			margin: -0.6rem 0 0;
+		}
+
+		.pvp-member:not(:has(> .pvp-member__parents)) {
+			grid-template-areas:
+				"plate head"
+				"plate cards";
 		}
 
 		/* The row under it closes the panel's corner. */

@@ -2754,6 +2754,15 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   rules and may sit in one deck twice (`cardBlockReason`; the API agrees). In the picker they
   show ONLY under their own Placeholder switch, a separate box right of All/SSR/SR/R, never
   under All or a rarity (owner, 2026-10-27), and Owned only never hides them. Guides don't use them ("Any Wit" slots do that).
+- **The stand-in uma** ("NPC uma", `placeholder_umas` in the catalogue): a spot any filler uma can
+  take. Unlike the cards she is NOT in `catalogue.umas`, so a list of umas never offers her by
+  accident; the team builder's two uma pickers ask for her (`umasForTeam`), under a Placeholder
+  switch that isn't remembered between spots. `umasById` holds her, so every team draws her: a list
+  made from its VALUES must drop `placeholder`. She is always out, may be on a team twice
+  (`umaBlockReason`), so nothing on a team is keyed by uma alone, and has no letters, veteran,
+  parents or Encyclopedia page. Her name shows as the admin row has it. Where no name sits beside
+  her face (a team's tab, CM Runs, the share pictures) `FramedUma`'s `word` writes "NPC" under the
+  art: her picture may be see-through.
 - **"Use this deck"** (owner, 2026-10-24; release C of `guide-visuals-plan-2.md`): a button
   in the deck tray's head on a style's tab (not the All tab) switches to My team with `{ useDeck:
   { deckId } }` in the ROUTER STATE, never the URL. `TeamBuilder` reads it once at mount (the

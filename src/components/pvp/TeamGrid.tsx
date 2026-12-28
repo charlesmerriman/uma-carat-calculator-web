@@ -293,10 +293,10 @@ function MemberPanel({
 						/>
 						{outfit && <span className="pvp-member__outfit">{" "}{outfit}</span>}
 					</h3>
-					{course && uma && (
+					{course && uma && !uma.placeholder && (
 						<AptitudeLetters apt={memberLetters(member, uma, family, book)} course={course} style={member.style} />
 					)}
-					{veterans && onVeteranChange && (
+					{veterans && onVeteranChange && !uma?.placeholder && (
 						<VeteranPicker
 							uma={uma}
 							value={member.trained_uma}
@@ -378,7 +378,7 @@ function MemberPanel({
 				{cardTile(PVP_BORROW_SLOT)}
 			</div>
 
-			{uma && onParentsChange && (
+			{uma && !uma.placeholder && onParentsChange && (
 				<MemberParents
 					// Another uma in the spot starts closed: these are someone else's parents.
 					key={member.uma}

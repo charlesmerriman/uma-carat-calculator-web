@@ -1190,6 +1190,24 @@
 	background-color: var(--color-gray-700);
 }
 
+/* A stand-in uma's word (FramedUma `word`), on the grey square and under the
+   art, so a real picture covers it. Sized by the tile: 8px at the 24px faces
+   on a team's tab. */
+.uma-frame__word {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	container-type: size;
+	color: var(--color-gray-300);
+	font-weight: 800;
+	line-height: 1;
+}
+
+.uma-frame__word > span {
+	font-size: 34cqw;
+}
+
 /* preserveAspectRatio="none" in both SVGs: if rounding leaves the box a hair
    off square, the frame stretches to it rather than shrinking inside it. */
 .uma-frame::after {
