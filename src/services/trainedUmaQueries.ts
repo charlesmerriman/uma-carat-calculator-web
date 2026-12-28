@@ -14,10 +14,13 @@
  * veteran from the game never changes, so it is never refetched on its own:
  * an edit or a delete updates it here, and an import drops every one.
  *
+ * Who holds which spark, for all of them at once, is a query of its own too
+ * (`useVeteranSparks`): the list leaves it out, and only a spark filter reads it.
+ *
  * Account only; the QueryProvider resets every query on a sign-in change.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { refusalText } from "./galleryFetchCalls"
 import { importRefusal } from "./importRefusal"
 import { HttpError } from "./queryClient"
@@ -27,17 +30,20 @@ import {
 	trainedUmaDelete,
 	trainedUmaImport,
 	trainedUmaPatch,
+	trainedUmaSparksFetch,
 	trainedUmasFetch,
 } from "./trainedUmaFetchCalls"
 import { loadVeteran } from "./veteranBatch"
-import type { TrainedUma, VeteranDetail, VeteranInput } from "../types/trainedUma"
+import type { TrainedUma, VeteranDetail, VeteranInput, VeteranSparks } from "../types/trainedUma"
 import type { PackedBody } from "../utils/gameImport/collectionWork"
+import { readSparksHeld } from "../utils/veteranFilters"
 
 export const trainedUmaKeys = {
 	all: ["trainedUmas"] as const,
 	/** Every veteran's own record, so an import can drop them all at once. */
 	details: ["trainedUmas", "detail"] as const,
 	detail: (id: number) => ["trainedUmas", "detail", id] as const,
+	sparks: ["trainedUmas", "sparks"] as const,
 }
 
 async function readVeteran(response: Response, fallback: string): Promise<TrainedUma> {
@@ -58,6 +64,37 @@ export const trainedUmasQuery = {
 /** Every veteran, newest first. Only asks while `enabled` (signed in). */
 export function useTrainedUmas(enabled: boolean) {
 	return useQuery({ ...trainedUmasQuery, enabled })
+}
+
+/**
+ * Who holds which spark, across every veteran (utils/veteranFilters.ts reads
+ * it). Only asks while `enabled`: a large Collection's answer is 400 KB, for a
+ * filter most visits never open. Once in, it stays for the visit. It is asked
+ * for again after five minutes of use, behind what is on screen, for the
+ * veterans another device added; this page's own writes drop it at once.
+ */
+export function useVeteranSparks(enabled: boolean) {
+	return useQuery({
+		queryKey: trainedUmaKeys.sparks,
+		enabled,
+		staleTime: 5 * 60_000,
+		gcTime: Infinity,
+		queryFn: async (): Promise<VeteranSparks> => {
+			const response = await trainedUmaSparksFetch()
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your veterans' sparks didn't load."))
+			return (await response.json()) as VeteranSparks
+		},
+		select: readSparksHeld,
+	})
+}
+
+/**
+ * Veterans came in by a write that puts the list in the cache by hand, which
+ * says nothing to the sparks beside it. Reset, not marked stale: an import
+ * rewrites veterans in place, so the old answer is wrong until the new one is in.
+ */
+function dropSparks(client: QueryClient) {
+	void client.resetQueries({ queryKey: trainedUmaKeys.sparks })
 }
 
 /**
@@ -113,10 +150,14 @@ export function useCreateVeteran() {
 
 /** Add the veteran a Partner ID found (PartnerLookup.tsx); `item` is toImportItem's. */
 export function useAddLookedUpVeteran() {
+	const client = useQueryClient()
 	const cache = useCacheVeteran()
 	return useMutation({
 		mutationFn: async (item: unknown) => readVeteran(await trainedUmaAddLookup(item), "That veteran wasn't saved."),
-		onSuccess: cache,
+		onSuccess: (veteran) => {
+			cache(veteran)
+			dropSparks(client)
+		},
 	})
 }
 
@@ -165,6 +206,7 @@ export function useImportVeterans() {
 			client.setQueryData<TrainedUma[]>(trainedUmaKeys.all, outcome.veterans)
 			// An import rewrites veterans in place, game data and all.
 			client.removeQueries({ queryKey: trainedUmaKeys.details })
+			dropSparks(client)
 		},
 	})
 }

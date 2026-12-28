@@ -35,6 +35,11 @@ export function trainedUmaDetailsFetch(ids: readonly number[]): Promise<Response
 	return fetch(`${API_URL}/trained-umas/details?ids=${ids.join(",")}`, { method: "GET", headers: jsonHeaders() })
 }
 
+/** Every veteran's sparks and her parents', as ids with their names once each: what the spark filters read. */
+export function trainedUmaSparksFetch(): Promise<Response> {
+	return fetch(`${API_URL}/trained-umas/sparks`, { method: "GET", headers: jsonHeaders() })
+}
+
 export function trainedUmaCreate(input: VeteranInput): Promise<Response> {
 	return fetch(`${API_URL}/trained-umas`, { method: "POST", headers: jsonHeaders(), body: JSON.stringify(input) })
 }

@@ -94,6 +94,16 @@ export interface SparkName {
 	stars: number
 }
 
+/**
+ * GET /trained-umas/sparks: every veteran's sparks as they are now, upgrades and
+ * all. A veteran is three lists of ids, hers and each of her two parents'; one
+ * with no game file is absent, which is "not known" and not "none".
+ */
+export interface VeteranSparks {
+	sparks: Record<string, SparkName>
+	veterans: Record<string, number[][]>
+}
+
 /** One veteran as GET /trained-umas/<id> sends her: the list's fields plus her game data. */
 export interface VeteranDetail extends TrainedUma {
 	/** The game's whole object for her, null for a hand entry. Read only through utils/veteranGameData.ts. */

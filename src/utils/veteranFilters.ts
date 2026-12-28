@@ -11,14 +11,24 @@
  *
  * A FILTER ONLY EVER NARROWS what a window offers. Who may stand where is
  * decided before this, and who is blocked goes last after it.
+ *
+ * SPARKS ARE ASKED FOR BY PLACE, not only added up: "3 stars of Medium on her,
+ * and 1 star of Dirt anywhere". A spark on the uma being picked is about twice
+ * as likely to be passed on as the same one on her parent, so two umas with the
+ * same stars in total are not the same find. Every spark asked for must hold.
+ * Who holds what is one request for the whole Collection
+ * (services/trainedUmaQueries.ts useVeteranSparks), so a window can be waiting
+ * for it: until it is in, nobody is known to hold anything.
  */
 
 import type { AptitudeKey } from "../types/pvpTeam"
-import type { TrainedUma } from "../types/trainedUma"
+import type { SparkKind, SparkName, TrainedUma, VeteranSparks } from "../types/trainedUma"
 import { parseApiDate } from "./dateFormat"
 import { aptitudeMatches, sortsHighFirst, type AptitudeGroupId } from "./encyclopedia"
 import { DEFAULT_GRADE } from "./encyclopediaFilters"
 import { compareNames } from "./nameOrder"
+import { nameMatches, searchKey } from "./searchText"
+import { isColoredSpark, type Spark } from "./veteranGameData"
 
 /**
  * The kinds of window, each with its own rows and its own memory: a parent
@@ -27,15 +37,30 @@ import { compareNames } from "./nameOrder"
  */
 export type VeteranWindow = "parent" | "under"
 
-/** One row of the folded panel. */
-type VeteranFilterRow = AptitudeGroupId | "icon"
+/** One row of the folded panel; "sparks" is the three of them (blue, pink, then green and white). */
+type VeteranFilterRow = AptitudeGroupId | "icon" | "sparks"
 
-const PARENT_ROWS: readonly VeteranFilterRow[] = ["surface", "distance", "style", "icon"]
+const PARENT_ROWS: readonly VeteranFilterRow[] = ["sparks", "surface", "distance", "style", "icon"]
 
 /** Which rows a window's panel has, top to bottom. */
 export const VETERAN_ROWS: Readonly<Record<VeteranWindow, readonly VeteranFilterRow[]>> = {
 	parent: PARENT_ROWS,
 	under: PARENT_ROWS,
+}
+
+/** Whose sparks count: hers and her two parents' added up, only hers, or only her parents'. */
+export type SparkPlace = "all" | "her" | "parents"
+
+export const SPARK_PLACE_LABELS: Readonly<Record<SparkPlace, string>> = { all: "Anywhere", her: "On her", parents: "Her parents" }
+
+/**
+ * The places a spark can be asked for in each window, the one a new spark
+ * starts at first. With one place there is no menu: of a parent's own parent,
+ * only her own sparks reach the uma being trained.
+ */
+export const SPARK_PLACES: Readonly<Record<VeteranWindow, readonly SparkPlace[]>> = {
+	parent: ["all", "her", "parents"],
+	under: ["her"],
 }
 
 /** The keys the Collection's list sorts by too; directionWords (utils/encyclopedia.ts) words their directions. */
@@ -59,11 +84,13 @@ export interface VeteranPicks {
 	 * never disagree: the switch alone is ["any"]. Several mean any of them.
 	 */
 	favorites: FavoritePick[]
+	/** The sparks asked for, in the order they were. */
+	needs: SparkNeed[]
 	sort: VeteranOrder
 	reversed: boolean
 }
 
-export const NO_VETERAN_PICKS: VeteranPicks = { aptitudes: [], mins: {}, favorites: [], sort: "trained", reversed: false }
+export const NO_VETERAN_PICKS: VeteranPicks = { aptitudes: [], mins: {}, favorites: [], needs: [], sort: "trained", reversed: false }
 
 /** What these veterans can be filtered by, as far as it differs from player to player. */
 export interface VeteranOffer {
@@ -71,24 +98,38 @@ export interface VeteranOffer {
 	favorites: boolean
 	/** The favorite icons in use, by the game's number. */
 	icons: number[]
+	/** The green and white sparks they hold, by name, or why we can't say. */
+	sparks: readonly SparkChoice[] | "loading" | "failed"
 }
 
-export function veteranOffer(veterans: readonly TrainedUma[]): VeteranOffer {
+export function veteranOffer(veterans: readonly TrainedUma[], window: VeteranWindow, held: SparksHeld | "loading" | "failed"): VeteranOffer {
 	const icons = new Set(veterans.flatMap((veteran) => veteran.favorite_icon ?? []))
-	return { favorites: veterans.some((veteran) => veteran.is_locked), icons: [...icons].sort((a, b) => a - b) }
+	return {
+		favorites: veterans.some((veteran) => veteran.is_locked),
+		icons: [...icons].sort((a, b) => a - b),
+		sparks: typeof held === "string" ? held : sparkChoices(veterans, window, held),
+	}
 }
 
 /**
  * The remembered picks these veterans still offer. One they don't (an icon
  * nobody wears any more) would empty the list with no chip to say why, so it
- * doesn't filter (the rule of utils/listFilters.ts knownPicks).
+ * doesn't filter (the rule of utils/listFilters.ts knownPicks). The same goes
+ * for a green or white spark nobody here holds; a blue or pink one stays,
+ * because its chip is always there to say so. When who holds what didn't load,
+ * no spark filters, and the ones asked for are still remembered.
  */
 export function knownVeteranPicks(picks: VeteranPicks, offer: VeteranOffer): VeteranPicks {
 	const offered = (pick: FavoritePick) => {
 		if (pick === "any") return offer.favorites
 		return pick === "none" ? offer.icons.length > 0 : offer.icons.includes(Number(pick))
 	}
-	return { ...picks, favorites: picks.favorites.filter(offered) }
+	const { sparks } = offer
+	const holds = (need: SparkNeed) => {
+		if (typeof sparks === "string") return sparks === "loading"
+		return need.kind === "stat" || need.kind === "aptitude" || sparks.some((spark) => isSameSpark(spark, need))
+	}
+	return { ...picks, favorites: picks.favorites.filter(offered), needs: picks.needs.filter(holds) }
 }
 
 /** Is the Favorites switch lit: does the list hold favorites and nobody else? */
@@ -106,12 +147,108 @@ function favoritePasses(veteran: TrainedUma, pick: FavoritePick): boolean {
 	return pick === "none" ? veteran.favorite_icon == null : veteran.favorite_icon === Number(pick)
 }
 
-/** Does she pass everything picked? Every letter must hold, and any one of the favorites. */
-export function veteranPasses(veteran: TrainedUma, picks: VeteranPicks): boolean {
+/** Does she pass everything picked? Every letter and every spark must hold, and any one of the favorites. */
+export function veteranPasses(veteran: TrainedUma, picks: VeteranPicks, held: SparksHeld): boolean {
 	return (
+		picks.needs.every((need) => needPasses(held.get(veteran.id), need)) &&
 		picks.aptitudes.every((key) => aptitudeMatches(veteran.apt, key, picks.mins[key] ?? DEFAULT_GRADE)) &&
 		(picks.favorites.length === 0 || picks.favorites.some((pick) => favoritePasses(veteran, pick)))
 	)
+}
+
+/** A spark by what it is, whatever its stars: no name is in two kinds, but the kind is its colour. */
+export type SparkChoice = Pick<SparkName, "kind" | "name">
+
+/** One spark asked for: at least `stars` of it, counted over `where`. */
+export interface SparkNeed extends SparkChoice {
+	stars: number
+	where: SparkPlace
+}
+
+/** Every veteran's sparks as they are now, by her id. One typed by hand isn't in it: what she holds isn't known. */
+export type SparksHeld = ReadonlyMap<number, {
+	her: readonly Spark[]
+	/** Her two parents', in one list. */
+	parents: readonly Spark[]
+}>
+
+/** Who holds what, out of the API's answer. The carnival bonus is an event's and nobody looks for it, so it goes here. */
+export function readSparksHeld({ sparks, veterans }: VeteranSparks): SparksHeld {
+	const byId = new Map(
+		Object.entries(sparks).flatMap(([id, spark]) => (spark.kind === "carnival" ? [] : [[Number(id), { id: Number(id), ...spark }] as const]))
+	)
+	const named = (ids: readonly number[] = []) => ids.flatMap((id) => byId.get(id) ?? [])
+	return new Map(
+		Object.entries(veterans).map(([id, [hers, ...parents]]) => [Number(id), { her: named(hers), parents: named(parents.flat()) }])
+	)
+}
+
+export function isSameSpark(one: SparkChoice, other: SparkChoice): boolean {
+	return one.kind === other.kind && one.name === other.name
+}
+
+/**
+ * The most stars of a spark a place can hold: 3 on each uma. A green spark is
+ * one outfit's own, and she and her parents are three different umas, so only
+ * one of them can have it.
+ */
+export function mostStars(kind: SparkKind, where: SparkPlace): number {
+	if (kind === "unique") return 3
+	return { all: 9, her: 3, parents: 6 }[where]
+}
+
+/** `needs` with the spark asked for at the window's widest place, from 1 star, or taken off when it was on. */
+export function toggleNeed(needs: readonly SparkNeed[], { kind, name }: SparkChoice, window: VeteranWindow): SparkNeed[] {
+	const others = needs.filter((need) => !isSameSpark(need, { kind, name }))
+	return others.length < needs.length ? others : [...needs, { kind, name, stars: 1, where: SPARK_PLACES[window][0] }]
+}
+
+/** `needs` with one of them changed. A smaller place lowers its stars to the most that place can hold. */
+export function changeNeed(needs: readonly SparkNeed[], need: SparkNeed, next: Partial<Pick<SparkNeed, "stars" | "where">>): SparkNeed[] {
+	return needs.map((each) => {
+		if (!isSameSpark(each, need)) return each
+		const changed = { ...each, ...next }
+		return { ...changed, stars: Math.min(changed.stars, mostStars(changed.kind, changed.where)) }
+	})
+}
+
+/** Has she the stars, in the place they are asked for? Never one whose sparks aren't known. */
+function needPasses(held: ReturnType<SparksHeld["get"]>, need: SparkNeed): boolean {
+	if (!held) return false
+	const counted = need.where === "her" ? held.her : need.where === "parents" ? held.parents : [...held.her, ...held.parents]
+	return counted.reduce((sum, spark) => sum + (isSameSpark(spark, need) ? spark.stars : 0), 0) >= need.stars
+}
+
+/** The green and white sparks these veterans hold where this window counts them, by name. */
+function sparkChoices(veterans: readonly TrainedUma[], window: VeteranWindow, held: SparksHeld): SparkChoice[] {
+	const withParents = SPARK_PLACES[window].some((place) => place !== "her")
+	const choices = new Map<string, SparkChoice>()
+	for (const { id } of veterans) {
+		const hers = held.get(id)
+		if (!hers) continue
+		for (const spark of withParents ? [...hers.her, ...hers.parents] : hers.her) {
+			if (spark.kind !== "stat" && spark.kind !== "aptitude") choices.set(`${spark.kind}:${spark.name}`, { kind: spark.kind, name: spark.name })
+		}
+	}
+	return [...choices.values()].sort((a, b) => compareNames(a.name, b.name))
+}
+
+/** The sparks a search finds, at most `limit`, without the ones already asked for. Nothing until a letter is typed. */
+export function findSparks(choices: readonly SparkChoice[], query: string, needs: readonly SparkNeed[], limit = 8): SparkChoice[] {
+	if (!searchKey(query)) return []
+	return choices.filter((spark) => nameMatches(query, spark.name) && !needs.some((need) => isSameSpark(need, spark))).slice(0, limit)
+}
+
+/** Her own sparks as her tile reads them: the coloured ones and the white ones asked for by name, the rest a count. */
+export function tileSparks(sparks: readonly Spark[], needs: readonly SparkNeed[]): { named: Spark[]; whites: number } {
+	const named = sparks.filter((spark) => isColoredSpark(spark) || needs.some((need) => isSameSpark(need, spark)))
+	return { named, whites: sparks.length - named.length }
+}
+
+/** The sparks asked for that her parents carry, when theirs count: the rest of why she is listed. */
+export function parentsSparks(held: SparksHeld, veteran: number, needs: readonly SparkNeed[]): Spark[] {
+	const counted = needs.filter((need) => need.where !== "her")
+	return (held.get(veteran)?.parents ?? []).filter((spark) => counted.some((need) => isSameSpark(need, spark)))
 }
 
 /** When she was trained, as epoch ms; the day she was added for one with no training date. */

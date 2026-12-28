@@ -3,7 +3,8 @@
  * the uma and card pickers keep theirs (PickerFilters.tsx says why): the
  * Filters button beside the search (that file's PickerFiltersButton),
  * VeteranBar always in view, and VeteranPanel, the FIRST THING INSIDE the
- * list's scroller. What is picked stays under the panel, folded or not.
+ * list's scroller. What is picked stays under the panel, folded or not: a
+ * letter or an icon as a token, a spark as a line of its own (SparkFilters.tsx).
  *
  * Which rows the panel has is the window's kind (utils/veteranFilters.ts
  * VETERAN_ROWS); the state is hooks/useVeteranFilters.ts.
@@ -19,6 +20,7 @@ import { VETERAN_ROWS, VETERAN_SORTS, onlyFavorites, type FavoritePick } from ".
 import { favoriteIconSrc } from "../team-trials/gameArt"
 import { FilterTokens, PickChips, SortControl, type PickOption } from "./filterParts"
 import { PickerBarLine, PickerSwitch } from "./PickerFilters"
+import { SparkNeeds, SparkRows } from "./SparkFilters"
 
 /** The icons these veterans wear, then "No icon". The game shows its icons without names, so a number stands in for a screen reader. */
 function iconOptions(icons: readonly number[]): PickOption<FavoritePick>[] {
@@ -72,6 +74,7 @@ export function VeteranPanel({ filters, className = "" }: { filters: VeteranFilt
 			{open && (
 				<div className="enc-filters">
 					{VETERAN_ROWS[window].map((row) => {
+						if (row === "sparks") return <SparkRows key={row} filters={filters} />
 						if (row === "icon") {
 							if (icons.length === 0) return null
 							return (
@@ -103,6 +106,7 @@ export function VeteranPanel({ filters, className = "" }: { filters: VeteranFilt
 				</div>
 			)}
 			<FilterTokens tokens={tokens} />
+			<SparkNeeds filters={filters} />
 		</div>
 	)
 }
