@@ -226,7 +226,11 @@ export interface BannerSupport {
 }
 
 /**
- * A paid-carats-only Select Step-Up banner sold during a campaign.
+ * A banner that takes paid carats only: a Select Step-Up sold during a
+ * campaign, or a guaranteed scout (`kind`; read it through utils/paidBanner.ts,
+ * never here). What follows was written for the step-up. A scout shares the
+ * dates, the pool, the picture and `banner_count`, and has no ladder, no picks
+ * and maybe no campaign.
  *
  * The third peer of BannerUma and BannerSupport, and deliberately shaped like
  * them: the same `banner_timeline` FK (pointed at the campaign's Part 2), so
@@ -247,15 +251,19 @@ export interface BannerSupport {
  */
 export interface BannerStepUp {
 	id: number
+	/** Absent only while an older API is still running, when every one is a step-up. */
+	kind?: "step_up" | "scout"
 	banner_timeline: BannerTimeline
-	/** FK id — the campaign itself arrives in `anniversary_event_data`. */
-	anniversary_event: number
+	/** FK id: the campaign itself arrives in `anniversary_event_data`. Null on a scout sold alone. */
+	anniversary_event: number | null
 	name: string
 	/** Which pool this step-up draws from. Drives the odds labels. */
 	card_type: "uma" | "support"
 	banner_count: number
+	/** A scout batch's own words for what each gives cards from: "Sprint, Mile, Medium". Empty on a step-up. */
+	groups?: string
 	/**
-	 * banner_count x 5 — the real ceiling on a plan. Served rather than derived
+	 * banner_count x 5 (banner_count on a scout): the real ceiling on a plan. Served rather than derived
 	 * client-side so the count and the rule that turns it into steps stay
 	 * together.
 	 */
@@ -333,6 +341,7 @@ export interface BannerTimelineForViewing {
 /** Just enough of a step-up to caption it on the Timeline. */
 export interface BannerStepUpSummary {
 	id: number
+	kind?: BannerStepUp["kind"]
 	name: string
 	card_type: "uma" | "support"
 	banner_count: number

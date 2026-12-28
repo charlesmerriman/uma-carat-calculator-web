@@ -103,6 +103,8 @@ export interface CalculationConstants {
 	 * odds clamp at a banner's own banner_count * 5, which is always lower.
 	 */
 	step_up_max_rounds: number
+	/** Paid carats for one guaranteed scout: a 10-pull with a guaranteed ★3 or SSR. */
+	paid_scout_cost: number
 
 	// Rate-up rates
 	/**

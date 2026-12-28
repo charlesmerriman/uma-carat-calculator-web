@@ -208,6 +208,25 @@ export function buildCountChips({
 }
 
 /**
+ * The pad for a batch of guaranteed scouts: bought one at a time, up to what
+ * the batch sells. `limit` is Infinity until a banner is picked, which drops
+ * the chip, and going past it is shown rather than stopped, both as on a
+ * step-up (buildCountChips).
+ */
+export function buildScoutChips(limit: number): CountChipSet {
+	return {
+		deltas: [
+			{ label: "−1", title: "One scout fewer", next: (current) => Math.max(0, current - 1) },
+			{ label: "+1", title: "One scout more", next: (current) => current + 1 },
+		],
+		presets: Number.isFinite(limit)
+			? [{ label: `Limit ${limit}`, title: `Every scout this banner sells (${limit})`, next: () => limit }]
+			: [],
+		hint: "↑↓ ±1",
+	}
+}
+
+/**
  * The pad for the copies field (copies taken with a selector or crystal). The
  * whole range is 0-5, so one copy either way is the only useful button.
  */

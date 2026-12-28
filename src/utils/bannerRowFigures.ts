@@ -7,6 +7,7 @@ import {
 	getStepCountStatus,
 	plannedBannerTimeline,
 } from "./bannerHelpers"
+import { getScoutCountStatus, isScout } from "./paidBanner"
 import { endedBefore } from "./projectionAnchor"
 import { pullsAlreadyMade } from "./rowOptions"
 import type { PullCountStatus, ReservedFunding } from "./bannerHelpers"
@@ -137,7 +138,10 @@ export function bannerRowFigures(
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const plannedCount = plannedBanner.number_of_pulls
 	const alreadyMade = isStepUp ? 0 : pullsAlreadyMade(plannedBanner)
-	const countStatus = isStepUp
+	const scout = isStepUp && isScout(plannedBanner.banner_step_up)
+	const countStatus = scout
+		? getScoutCountStatus(plannedCount, stepUpperBound)
+		: isStepUp
 		? getStepCountStatus(plannedCount, stepUpperBound)
 		: getPullCountStatus(plannedCount, pullUpperBound, alreadyMade)
 
@@ -151,7 +155,13 @@ export function bannerRowFigures(
 	// without touching the shared header. Plain strings, never NumberFlow (web
 	// #156 tried it and lagged 20-row plans; reverted 2026-10-22).
 	const stats: BannerRowStat[] = [
-		isStepUp
+		scout
+			? {
+					label: "Cost",
+					value: resources.paidCaratsSpent.toLocaleString(),
+					title: "Paid carats these scouts cost",
+				}
+			: isStepUp
 			? {
 					label: "Step #",
 					// "5x2-3" is two completed banners plus three steps into a third.
@@ -171,7 +181,13 @@ export function bannerRowFigures(
 			title: "Estimated paid (purchased) carats available for this banner",
 			valueClass: "text-brand",
 		},
-		isStepUp
+		scout
+			? {
+					label: "Max Scouts",
+					value: String(maxPossibleSteps),
+					title: "The most scouts you could buy here before your paid carats or the scouts on sale run out",
+				}
+			: isStepUp
 			? {
 					label: "Max Steps",
 					value: String(maxPossibleSteps),

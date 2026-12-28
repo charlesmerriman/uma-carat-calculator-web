@@ -290,7 +290,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 						plural(summary.row_count, "banner", "banners"),
 						// Absent from an API older than the link preview (dev:live
 						// against prod before the release), so the line just skips them.
-						summary.pull_count !== undefined && planTotalsLine(summary.pull_count, summary.step_count ?? 0),
+						summary.pull_count !== undefined && planTotalsLine(summary.pull_count, summary.step_count ?? 0, summary.scout_count),
 						`Updated ${formatDate(summary.updated_at.slice(0, 10))}`,
 						copiedLine(summary.copy_count),
 						includes

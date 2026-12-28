@@ -69,6 +69,7 @@ running spend total — it just stops carrying income.
 | `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
+| `utils/paidBanner.ts` | What differs between a step-up and a guaranteed scout, and the scout's cost |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
 | `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
@@ -767,8 +768,11 @@ row has pulls planned and a rate-up card, never on a step-up.
 
 ## Step-up banners
 
-A **Select Step-Up** is a third kind of planner row, alongside Uma and Support.
-It is not a banner you pull on: it is a five-step cost ladder you climb with
+A **paid banner** is a third kind of planner row, alongside Uma and Support. There are two: the
+Select Step-Up, described first, and the guaranteed scout ("Guaranteed scouts, the other paid
+banner").
+
+A **Select Step-Up** is not a banner you pull on: it is a five-step cost ladder you climb with
 **paid carats only**, where the fifth step of each round hands over a card you
 choose from the back catalogue.
 
@@ -950,10 +954,45 @@ which is why clearing every slot returns you to the default rather than strandin
 an empty one. Read it through `effectiveSelections()`; the picker, the campaign-card row
 and the planner thumbnail all do, so the three can never disagree.
 
+### Guaranteed scouts, the other paid banner
+
+A scout is a 10-pull with one guaranteed ★3 or SSR for a flat `paid_scout_cost` (1,500 paid
+carats), sold a fixed number of times. It is a `BannerStepUp` with `kind: "scout"` on a
+`StepUp` row, because it shares what the row needs: dates, one pool, paid carats only, and a
+planned number that isn't pulls. **`utils/paidBanner.ts` is the one place `kind` is read**;
+everything else asks `isScout()` or `paidUnit()`. A missing `kind` is a step-up.
+
+| | Step-up | Scout |
+|---|---|---|
+| `number_of_pulls` | steps | scouts |
+| Cost | the ladder | `n × paid_scout_cost` |
+| Most that exist | `banner_count × 5` | `banner_count` |
+| Odds strip | the ladder's odds | "3 guaranteed SSR", no odds |
+| Reserved copies, ten picks | yes | none, a scout names no card |
+| Counted to | the banner's end | the end, **at most 30 days from its start** |
+| Boxes 1 and 4 | Step #, Max Steps | Cost, Max Scouts |
+
+The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,500, leave
+-500, and show 2 as the most possible (`applyScoutStrategy`). The 30 days hold for the
+default date, "End date", and a date set by hand (`plannedCountDate`).
+
+**The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
+each listing that pool's step-ups and scouts by date. A new row holds no banner to say which
+button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
+never saved: an unpicked row isn't either.
+
+### A hidden paid banner
+
+`is_shown` off takes a banner out of `stepUpBannerData`, so out of every list of choices. The
+payload still sends its record in `banner_step_up_hidden_data` (`hiddenStepUpBannerData` in the
+provider), because a guest's row, a shared plan and a posted one hold only an id. Resolve an id
+with `knownPaidBanners()`; build a list from `stepUpBannerData` alone. A row already on a hidden
+banner keeps its name, dates and cost, and can be edited; once moved off it, it can't go back.
+
 ### `number_of_pulls` carries steps
 
-A step-up row stores its step count in `number_of_pulls` — one column, two
-meanings. Read it through `plannedSteps()` / `plannedPulls()` in
+A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts: one
+column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
 `utils/bannerHelpers.ts`, which return 0 for the kind of row they don't apply to.
 Never read the field directly.
 

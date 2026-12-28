@@ -10,6 +10,8 @@ import { CountStepper } from "../carat-calculator/CountStepper"
 import { buildQuantityChips } from "../../utils/countChips"
 import { SelectorTargetPicker } from "./SelectorTargetPicker"
 import { StepUpSelectionStrip } from "./StepUpSelectionStrip"
+import { ScoutList } from "./ScoutList"
+import { isScout } from "../../utils/paidBanner"
 import type { PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
@@ -93,9 +95,12 @@ export const CampaignCard = ({
 
 	// A step-up belongs to the campaign selling it, so this is a plain filter
 	// rather than anything the planner hook has to know about.
-	const stepUps = stepUpBannerData.filter(
+	// Its guaranteed scouts apart: they have no picks, so they are only listed.
+	const paidBanners = stepUpBannerData.filter(
 		(stepUp) => stepUp.anniversary_event === event.id
 	)
+	const stepUps = paidBanners.filter((banner) => !isScout(banner))
+	const scouts = paidBanners.filter(isScout)
 
 	const packs = lines.filter((line) => line.product.product_type === "carat_pack")
 	const selectors = lines.filter(
@@ -161,6 +166,7 @@ export const CampaignCard = ({
 					disabled={locked}
 					onChange={onStepUpSelectionChange}
 				/>
+				<ScoutList scouts={scouts} />
 			</section>
 		)
 	}
@@ -342,8 +348,9 @@ export const CampaignCard = ({
 				disabled={locked}
 				onChange={onStepUpSelectionChange}
 			/>
+			<ScoutList scouts={scouts} />
 
-			{lines.length === 0 && stepUps.length === 0 && <p className="border-t border-gray-700 px-4 py-3 text-sm text-gray-500">No packs or selectors recorded for this campaign yet.</p>}
+			{lines.length === 0 && paidBanners.length === 0 && <p className="border-t border-gray-700 px-4 py-3 text-sm text-gray-500">No packs or selectors recorded for this campaign yet.</p>}
 
 			{/* A note is the player's own text, so it can be a long word or many short
 			    lines: both wrap here, and nothing is cut. An undated campaign can

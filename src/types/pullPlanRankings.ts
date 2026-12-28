@@ -10,8 +10,8 @@ export type PlannedBannerType = "uma" | "support" | "step_up"
 
 export interface PlannedBannerRank {
 	type: PlannedBannerType
-	/** A step-up's figures are ladder STEPS, never pulls (rules file step-up.md). */
-	unit: "pulls" | "steps"
+	/** A step-up's figures are ladder STEPS and a guaranteed scout's are scouts, never pulls (rules file step-up.md). */
+	unit: "pulls" | "steps" | "scouts"
 	id: number
 	name: string
 	/** The banner's window, predicted until the game announces it. */

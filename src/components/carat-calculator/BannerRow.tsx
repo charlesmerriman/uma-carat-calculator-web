@@ -36,7 +36,7 @@ import type { PullSimulator } from "./PullSimulator"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
+import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
@@ -53,6 +53,7 @@ import {
 	plannedBannerKey,
 	plannedBannerRowType,
 	plannedBannerTarget,
+	plannedPaidPool,
 	comparePlannedBanners,
 	plannedBannerTimeline,
 	plannedCountDate,
@@ -64,6 +65,7 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
+import { guaranteedCardsText, isScout, paidUnit } from "../../utils/paidBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -87,7 +89,7 @@ import { BannerArt } from "./BannerArt"
 import { cardIdOf, certainCopiesOf, findStepFiveCards, pickForClimb, selectionsForStepUp, stepUpPool } from "../../utils/stepUpSelection"
 import { TrashIcon } from "./TrashIcon"
 import { CountStepper } from "./CountStepper"
-import { buildCopyChips, buildCountChips, coarsePullDelta } from "../../utils/countChips"
+import { buildCopyChips, buildCountChips, buildScoutChips, coarsePullDelta } from "../../utils/countChips"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 // Static, so built once rather than per render.
@@ -204,6 +206,10 @@ export const BannerRow = ({
 	})
 
 	const isStepUp = bannerType === "StepUp"
+	// A StepUp row holding a guaranteed scout: one flat price, no odds, no copies
+	// to reserve (utils/paidBanner.ts).
+	const scout = isScout(plannedBanner.banner_step_up)
+	const paidPool = plannedPaidPool(plannedBanner)
 	// Phone cards only: one device-wide switch that folds every card's odds strip.
 	const phoneOdds = usePhoneOddsHidden()
 
@@ -211,13 +217,15 @@ export const BannerRow = ({
 		umaBannerData,
 		supportBannerData,
 		stepUpBannerData,
-	})
+	}, paidPool)
 
 	// Match within the type namespace only. targetBannerData is already scoped to
 	// bannerType, and uma/support ids are independent — comparing against the
 	// other type's id could resolve to an unrelated banner of the same number.
 	const selectedBannerId = target.type === "Empty" ? undefined : target.banner.id
-	const currentBanner = targetBannerData.find((banner) => banner.id === selectedBannerId)
+	// The row's own banner when the list doesn't have it: an editor hid it after it
+	// was planned (BannerStepUp.is_shown), and the row still names it.
+	const currentBanner = targetBannerData.find((banner) => banner.id === selectedBannerId) ?? target.banner
 
 	// Two moments. `currentDate` is the clock: what is running. `countedFrom` is when
 	// the balances are from, which is the clock too until the player sets a date
@@ -317,6 +325,8 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
+			// A scout names no card, so there is no copy to take beside it.
+			...(isStepUp && isScout(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
 			// "50 left" and "350 so far" were about the banner this row had
 			// before. # Pulls is the plan, so it stays as typed.
 			...(plannedBannerKey(banner) !== optionKey(option)
@@ -372,7 +382,7 @@ export const BannerRow = ({
 	// The step-up's pool chip, JP cutoff and the hint explaining them (null on
 	// other rows). The images cell draws the chip; the phone card spells out the
 	// cutoff below the dates. See BannerArt.
-	const pool = stepUpPool(target)
+	const pool = scout ? null : stepUpPool(target)
 	const stepUpCutoff = pool?.cutoff ?? null
 	const stepUpCutoffHint = pool?.hint
 
@@ -410,8 +420,9 @@ export const BannerRow = ({
 
 	// A step-up's step 5 picks. Read from the stored rows alone: an untouched
 	// step-up shows a default, which has one pick, and one pick is nothing to
-	// choose between. Building that default sorts the whole catalogue.
-	const stepUpSelections = target.type === "StepUp" ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
+	// choose between. Building that default sorts the whole catalogue. A scout
+	// takes no picks.
+	const stepUpSelections = target.type === "StepUp" && !scout ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
 	const stepUpCards =
 		target.type === "StepUp"
 			? findStepFiveCards(stepUpSelections, target.banner, umaBannerData, supportBannerData)
@@ -486,7 +497,9 @@ export const BannerRow = ({
 	const firstPick = pickForClimb(stepUpSelections, 1)
 	const reservedCountForStepUpCard = !stepUpCard || !firstPick || cardIdOf(firstPick) === stepUpCard.id
 	const odds =
-		target.type === "StepUp"
+		scout
+			? null
+			: target.type === "StepUp"
 			? shiftDistribution(
 					stepUpCopyDistribution(
 						chargedSteps,
@@ -524,6 +537,12 @@ export const BannerRow = ({
 							),
 							fundedReservedCopies + ownedPrimary
 						)
+	// What stands in the odds' place: a scout's cards are certain, so they are
+	// counted, not rolled for. From the charged number, like a step-up's odds.
+	const noOddsText =
+		target.type === "StepUp" && scout
+			? guaranteedCardsText(resources.chargeableSteps ?? 0, target.banner.card_type)
+			: null
 	// Hover title of the strip: what is already in those numbers. Not on a
 	// step-up, whose copies come from its own ladder.
 	const oddsTitle = chosenCards?.primary
@@ -696,9 +715,10 @@ export const BannerRow = ({
 		isRecommendedBanner(option.value, bannerType) &&
 		!alreadyPlannedBannerKeys.has(optionKey(option))
 
+	const selectWords = bannerSelectWords(bannerType, paidPool)
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
 		<PickerSelect<BannerOption>
-			sheetTitle={BANNER_SHEET_TITLES[bannerType]}
+			sheetTitle={selectWords.sheetTitle}
 			sheetOption={(option, label, near) => <BannerSheetOption banner={option.value} type={bannerType} label={label} drawArt={near} />}
 			className="w-full"
 			styles={withRecommendedOption<BannerOption>(
@@ -714,7 +734,7 @@ export const BannerRow = ({
 			// noun phrase and read as this card's title rather than as an empty
 			// field waiting to be filled — the same thing the transparent control
 			// styling was doing (see mobileBannerSelectStyles).
-			placeholder={isStepUp ? "Select a step-up campaign…" : `Select a ${bannerType.toLowerCase()} banner…`}
+			placeholder={selectWords.placeholder}
 			value={
 				currentBanner
 					? { value: currentBanner, label: currentBanner.name, key: currentBanner.id }
@@ -867,6 +887,8 @@ export const BannerRow = ({
 						/>
 					)}
 				</>
+			) : noOddsText ? (
+				<div className="py-2.5 text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
 			) : (
 				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
 			)}
@@ -880,7 +902,12 @@ export const BannerRow = ({
 	// Both kinds say the same three things — unaffordable, cleanly completed,
 	// or stranded part-way — about different units, so the wording is per kind
 	// while the states are shared.
-	const countStatusHint = isStepUp
+	const unit = paidUnit(plannedBanner.banner_step_up)
+	const countStatusHint = scout
+		? countStatus === "over"
+			? `More scouts than you can afford here (max ${stepUpperBound})`
+			: undefined
+		: isStepUp
 		? countStatus === "over"
 			? `More steps than you can afford here (max ${stepUpperBound})`
 			: countStatus === "ok"
@@ -892,7 +919,7 @@ export const BannerRow = ({
 		? `On a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
 		: `Not on a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
 
-	const countLabel = isStepUp ? "Number of steps" : "Number of pulls"
+	const countLabel = `Number of ${isStepUp ? unit.many : "pulls"}`
 
 	// --- Note ---
 	// Open/closed is view state: it is not part of the plan and must not trigger
@@ -1085,7 +1112,9 @@ export const BannerRow = ({
 	// with no pick yet funds nothing. A title attribute cannot hold a link, so
 	// the copy names the page instead.
 	const reservedHint =
-		reservedStatus === "over" && resources.unpickedSelectorTickets > 0
+		scout
+			? undefined
+			: reservedStatus === "over" && resources.unpickedSelectorTickets > 0
 			? "You have a selector with no card picked. Pick one on the Selectors page to use it here."
 			: reservedStatus === "over"
 			? `${reservedFunding.unfunded} more ${
@@ -1103,13 +1132,15 @@ export const BannerRow = ({
 	// to preserve). Infinity until a banner is picked, which drops the chip.
 	const stepLimit = target.type === "StepUp" ? target.banner.max_steps : Infinity
 
-	const countChips = buildCountChips({
-		rowType: bannerType,
-		stepLimit,
-		pullsPerPity: PULLS_PER_PITY_COPY,
-		stepsPerRound: STEPS_PER_ROUND,
-		priorPulls: alreadyMade,
-	})
+	const countChips = scout
+		? buildScoutChips(stepLimit)
+		: buildCountChips({
+				rowType: bannerType,
+				stepLimit,
+				pullsPerPity: PULLS_PER_PITY_COPY,
+				stepsPerRound: STEPS_PER_ROUND,
+				priorPulls: alreadyMade,
+			})
 
 	// ONE node, rendered by both the phone card and the desktop cell below. They
 	// used to hold separate copies of the same NumberField with the same five
@@ -1121,7 +1152,7 @@ export const BannerRow = ({
 			value={plannedCount}
 			onChange={handlePullCountChange}
 			chips={countChips}
-			label={isStepUp ? "Steps" : "Pulls"}
+			label={isStepUp ? unit.label : "Pulls"}
 			preferAbove={isLastRow}
 		>
 			<NumberField
@@ -1133,7 +1164,7 @@ export const BannerRow = ({
 				// The keyboard mirror of the pad's delta row. A step-up gets no
 				// large step: its ladder tops out around 25, so there is no third
 				// quantity for Ctrl to mean.
-				mediumStep={isStepUp ? STEPS_PER_ROUND : 10}
+				mediumStep={scout ? 1 : isStepUp ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}
 			/>
@@ -1161,7 +1192,7 @@ export const BannerRow = ({
 					title={reservedHint}
 					ariaLabel="Copies obtained without pulling"
 					ariaInvalid={reservedStatus === "over"}
-					disabled={!hasBanner}
+					disabled={!hasBanner || scout}
 					onChange={handleReservedChange}
 				/>
 			</CountStepper>
@@ -1207,13 +1238,15 @@ export const BannerRow = ({
 			noteEditor={renderNoteEditor("border-t border-gray-700 p-2")}
 			onRemove={handleDeleteBannerClick}
 			removeLabel="Delete banner"
+			scout={scout}
+			unpicked={!hasBanner}
 		/>
 
 		{/* Column widths come from .banner-grid (App.css), shared with the header
 		    row and StagedBannerRow — never re-declare a width on a cell here. */}
 		<div className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
-			<BannerTypeBadge type={bannerType} />
+			<BannerTypeBadge type={bannerType} scout={scout} unpicked={!hasBanner} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
@@ -1312,6 +1345,8 @@ export const BannerRow = ({
 						pairedWith={pairedTopLabel}
 						title={oddsTitle}
 					/>
+				) : noOddsText ? (
+					<div className="w-full text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
 				) : (
 					<div className="w-full text-center text-xs text-gray-500">Select a banner</div>
 				)}

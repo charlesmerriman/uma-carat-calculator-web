@@ -91,6 +91,8 @@ export interface SharedPlanSummary {
 	 * link preview omits them. */
 	pull_count?: number
 	step_count?: number
+	/** Guaranteed scouts, counted apart from both. Missing on an older API. */
+	scout_count?: number
 	/**
 	 * In the owner's order, in the shape a guest copy takes: catalogue ids,
 	 * counts and the row's choices, `note` only under share_notes. Exactly one

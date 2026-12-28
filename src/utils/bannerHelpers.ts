@@ -6,6 +6,8 @@ import {
 	stepLabel,
 	stepsAffordable,
 } from "./stepUpLadder"
+import { SCOUT_COUNT_DAYS, isScout, scoutGroups } from "./paidBanner"
+import type { PaidPool } from "./paidBanner"
 import { lastFreePullsAt } from "./freePulls"
 import { rowCountTo, rowFreePullsLeft } from "./rowOptions"
 import { spendSelectorTickets } from "./selectorTickets"
@@ -347,14 +349,29 @@ export interface BannerCatalogue {
  * property sniffing plannedBannerTarget exists to replace. The kind already
  * decides the list, so once the list is picked by kind there is nothing left
  * to sniff.
+ *
+ * `paidPool` is a paid row's half (plannedPaidPool): uma and support are two
+ * lists, as the two buttons that make the rows say. Without one, both.
  */
 export function bannersForRowType(
 	type: BannerRowType,
-	catalogue: BannerCatalogue
+	catalogue: BannerCatalogue,
+	paidPool?: PaidPool
 ): PlannableBanner[] {
 	if (type === "Uma") return catalogue.umaBannerData
 	if (type === "Support") return catalogue.supportBannerData
-	return catalogue.stepUpBannerData
+	return paidPool
+		? catalogue.stepUpBannerData.filter((banner) => banner.card_type === paidPool)
+		: catalogue.stepUpBannerData
+}
+
+/** Which cards a paid row is for: its banner's, else what it was staged for. Undefined on any other row. */
+export function plannedPaidPool(
+	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "initialPaidPool">
+): PaidPool | undefined {
+	const target = plannedBannerTarget(plannedBanner)
+	if (target.type === "Empty") return plannedBanner.initialPaidPool
+	return target.type === "StepUp" ? target.banner.card_type : undefined
 }
 
 /**
@@ -392,10 +409,11 @@ export function bannerTargetFields(
  * uma's character comes from her game id, a card carries its own.
  *
  * Narrowed on the row's KIND, as isRecommendedBanner() is. A step-up has no
- * featured cards (its candidates are the back catalogue), so only its name.
+ * featured cards (its candidates are the back catalogue), so only its name,
+ * and a batch of scouts what each one is for ("Sprint", "Wit").
  */
 export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType, nicknames?: CharacterNicknameMap): string[] {
-	if (type === "StepUp") return []
+	if (type === "StepUp") return scoutGroups(banner as BannerStepUp)
 	const featured: Array<{ name: string; game_id?: number | null; character: number | null }> =
 		type === "Uma"
 			? (banner as BannerUma).umas.map((uma) => ({ ...uma, character: outfitCharacter(uma.game_id) }))
@@ -824,17 +842,26 @@ export function plannedBannerTimeline(
  * them: using some early doesn't change when the last ones come. Never after
  * the end. It may be in the past on a running banner; WalkEntry.countAt is
  * where that is dealt with.
+ *
+ * A guaranteed scout never counts past SCOUT_COUNT_DAYS from its start, so one
+ * in a longer window has a date of its own even when the row says nothing.
  */
 export function plannedCountDate(
 	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "count_to">
 ): Date | null {
 	const countTo = rowCountTo(plannedBanner)
 	const target = plannedBannerTarget(plannedBanner)
-	if (!countTo || !target.timeline?.start_date || !target.timeline.end_date) return null
+	if (!target.timeline?.start_date || !target.timeline.end_date) return null
+	const end = new Date(target.timeline.end_date)
+	if (!countTo) {
+		if (target.type !== "StepUp" || !isScout(target.banner)) return null
+		const latest = new Date(target.timeline.start_date)
+		latest.setUTCDate(latest.getUTCDate() + SCOUT_COUNT_DAYS)
+		return latest < end ? latest : null
+	}
 	const freePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
 	const date =
 		countTo === "start" ? new Date(target.timeline.start_date) : lastFreePullsAt(freePulls, target.timeline)
-	const end = new Date(target.timeline.end_date)
 	return date < end ? date : end
 }
 
@@ -848,7 +875,7 @@ export function plannedCountDate(
  * second sort key that makes the tie deterministic, in the order the sheet
  * reads best:
  *
- *   Uma -> Support -> Step-Up Uma -> Step-Up Support
+ *   Uma -> Support -> Step-Up Uma -> Step-Up Support -> Scout Uma -> Scout Support
  *
  * Note the step-up split: the two step-up ranks are NOT the row type, which is
  * a single "StepUp". They come off `BannerStepUp.card_type`, the model's own
@@ -876,9 +903,9 @@ function plannedBannerOrderRank(
 		case "Support":
 			return 1
 		case "StepUp":
-			return target.banner.card_type === "uma" ? 2 : 3
+			return (isScout(target.banner) ? 4 : 2) + (target.banner.card_type === "uma" ? 0 : 1)
 		default:
-			return 4
+			return 6
 	}
 }
 

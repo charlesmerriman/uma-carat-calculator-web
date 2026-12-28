@@ -1,5 +1,5 @@
 import type React from "react"
-import { Fragment, useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
@@ -31,20 +31,24 @@ import {
 	comparePlannedBanners,
 } from "../../utils/bannerHelpers"
 import type { BannerRowType } from "../../utils/bannerHelpers"
+import type { PaidPool } from "../../utils/paidBanner"
 import type { UserPlannedBanner } from "../../types"
 
 /**
- * The three "add a row" buttons, in one place rather than three near-identical
- * blocks — the same reason `TYPE_STYLES` exists in MobileBannerCard. A fourth
+ * The four "add a row" buttons, in one place rather than four near-identical
+ * blocks — the same reason `TYPE_STYLES` exists in MobileBannerCard. Another
  * banner kind is one entry here.
  *
  * `short` is what a phone shows; `full` is the accessible name at every width.
- * The step-up is outlined in its own purple rather than the brand colour its
- * neighbours share: it plans a different kind of thing (a paid-only cost ladder,
- * not pulls), and the row it creates carries that purple on its type badge.
+ * The paid two are outlined in the step-up purple rather than the brand colour
+ * their neighbours share: they plan a different kind of thing (paid carats only,
+ * and steps or scouts rather than pulls), and the row they create carries that
+ * purple on its type badge. Both make a "StepUp" row; `pool` says which half of
+ * the paid banners it lists.
  */
 const ADD_BANNER_BUTTONS: {
 	type: BannerRowType
+	pool?: PaidPool
 	short: string
 	full: string
 	className: string
@@ -67,9 +71,17 @@ const ADD_BANNER_BUTTONS: {
 	},
 	{
 		type: "StepUp",
-		// "Step Up", unhyphenated, matching the type tile on the row this creates.
-		short: "Step Up",
-		full: "New Step-Up Banner",
+		pool: "uma",
+		short: "Paid Uma",
+		full: "New Paid Uma Banner",
+		className: "step-up-add-button border bg-transparent",
+		hook: "add-banner-button--step-up",
+	},
+	{
+		type: "StepUp",
+		pool: "support",
+		short: "Paid Support",
+		full: "New Paid Support Banner",
 		className: "step-up-add-button border bg-transparent",
 		hook: "add-banner-button--step-up",
 	},
@@ -176,7 +188,7 @@ export const CaratCalculator: React.FC = () => {
 	// Every click stages another row. The staging area is a queue, not a single
 	// slot: a user planning several banners can line them all up, fill each one
 	// in, and confirm them independently.
-	const handleAddBanner = (bannerType: BannerRowType): void => {
+	const handleAddBanner = (bannerType: BannerRowType, paidPool?: PaidPool): void => {
 		setStagedBanners((prev) => [
 			...prev,
 			{
@@ -185,6 +197,7 @@ export const CaratCalculator: React.FC = () => {
 				number_of_pulls: 0,
 				reserved_copies: 0,
 				initialBannerType: bannerType,
+				...(paidPool && { initialPaidPool: paidPool }),
 			} satisfies UserPlannedBanner,
 		])
 	}
@@ -356,18 +369,18 @@ export const CaratCalculator: React.FC = () => {
 									)
 								}
 							/>
-							{/* Add banner buttons — one row at EVERY width. Stacked, the three
-							    of them cost ~156px of a phone screen before a single planner
-							    row appeared; side by side they cost ~44px. */}
+							{/* Add banner buttons: two by two, uma on the left and support on
+							    the right, until four fit side by side. A grid of equal tracks,
+							    so all four are one size at every width (the team, 2026-12-28).
+							    Stacked one under another they would cost a phone ~200px before
+							    a single planner row appeared. */}
 							<div className="flex w-full gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
-								{ADD_BANNER_BUTTONS.map((button, index) => (
-									<Fragment key={button.type}>
-										{index > 0 && (
-											<div className="hidden w-px bg-gray-700 self-stretch sm:block" />
-										)}
+								<div className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+								{ADD_BANNER_BUTTONS.map((button) => (
 										<button
-											className={`add-banner-button ${button.hook} flex-1 rounded-md py-2.5 font-medium transition ${button.className}`}
-											onClick={() => handleAddBanner(button.type)}
+											key={button.full}
+											className={`add-banner-button ${button.hook} rounded-md py-2.5 font-medium transition ${button.className}`}
+											onClick={() => handleAddBanner(button.type, button.pool)}
 										>
 											⊕{" "}
 											{/* Short visible label on a phone, full one from `sm:` — but
@@ -381,8 +394,8 @@ export const CaratCalculator: React.FC = () => {
 											</span>
 											<span className="sr-only sm:not-sr-only">{button.full}</span>
 										</button>
-									</Fragment>
 								))}
+								</div>
 								{/* A guest has no PLANS bar, so their share button stays on the
 								    row that is already the sheet's toolbar at every width. */}
 								{userPlannedBannerData.length > 0 && !hasPlansBar(plans, activePlanId) && (

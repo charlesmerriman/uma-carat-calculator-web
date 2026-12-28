@@ -166,7 +166,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 									<span className="min-w-0">
 										<span className="block truncate text-sm font-medium text-gray-100">{post.caption}</span>
 										<span className="block truncate text-xs text-gray-400">
-											{plural(post.totals.row_count, "banner", "banners")} · {planTotalsLine(post.totals.pull_count, post.totals.step_count)}
+											{plural(post.totals.row_count, "banner", "banners")} · {planTotalsLine(post.totals.pull_count, post.totals.step_count, post.totals.scout_count)}
 										</span>
 									</span>
 									<span className="shrink-0 text-sm font-semibold text-gray-100" title={`Score ${post.score}`}>
@@ -186,7 +186,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 							<li key={plan.public_id}>
 								<Link to={`/app/${plan.public_id}`} onClick={onClose} className={ROW}>
 									<span className="min-w-0 truncate text-sm text-gray-100">
-										{plural(plan.row_count, "banner", "banners")} · {planTotalsLine(plan.pull_count, plan.step_count)}
+										{plural(plan.row_count, "banner", "banners")} · {planTotalsLine(plan.pull_count, plan.step_count, plan.scout_count)}
 									</span>
 									<span className="shrink-0 text-sm font-semibold text-brand">Open</span>
 								</Link>

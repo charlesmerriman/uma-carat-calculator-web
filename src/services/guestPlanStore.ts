@@ -52,6 +52,7 @@ import { parseApiDate } from "../utils/dateFormat"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
 import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
+import { knownPaidBanners } from "../utils/paidBanner"
 
 const STORAGE_KEY = "guestPlan.v1"
 
@@ -329,6 +330,8 @@ export interface GuestPlanCatalogue {
 	banner_uma_data: BannerUma[]
 	banner_support_data: BannerSupport[]
 	banner_step_up_data?: BannerStepUp[]
+	/** Hidden by an editor: a stored row can still point at one (knownPaidBanners). */
+	banner_step_up_hidden_data?: BannerStepUp[]
 	anniversary_event_data?: AnniversaryEvent[]
 	club_rank_data: { id: number }[]
 	team_trials_rank_data: { id: number }[]
@@ -377,7 +380,7 @@ export function guestPlanToState(
 		catalogue.league_of_heroes_rank_data
 	)
 
-	const stepUps = catalogue.banner_step_up_data ?? []
+	const stepUps = knownPaidBanners(catalogue)
 	const banners: LocalPlannedBanner[] = []
 	for (const row of plan.banners) {
 		// The first id that is set names the row's target, in the same order

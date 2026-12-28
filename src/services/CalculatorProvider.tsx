@@ -104,6 +104,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [umaBannerData, setUmaBannerData] = useState<BannerUma[]>([])
 	const [supportBannerData, setSupportBannerData] = useState<BannerSupport[]>([])
 	const [stepUpBannerData, setStepUpBannerData] = useState<BannerStepUp[]>([])
+	const [hiddenStepUpBannerData, setHiddenStepUpBannerData] = useState<BannerStepUp[]>([])
 	const [userPlannedBannerData, setUserPlannedBannerData] = useState<UserPlannedBanner[]>([])
 	// The account's plans, and which one userPlannedBannerData belongs to. A
 	// guest keeps [] and null: one unnamed plan on this device, no switcher.
@@ -352,6 +353,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// ?? [] because an older API predates this key — the same tolerance
 		// calculation_constants gets. A missing catalogue must not blank the page.
 		setStepUpBannerData(data.banner_step_up_data ?? [])
+		setHiddenStepUpBannerData(data.banner_step_up_hidden_data ?? [])
 		// Defaulted, unlike the keys above, because these two arrived later
 		// than the rest of the payload. A backend running a build from
 		// before the selector planner omits them entirely, and an
@@ -1132,6 +1134,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		umaBannerData: previewed?.umaBannerData ?? umaBannerData,
 		supportBannerData: previewed?.supportBannerData ?? supportBannerData,
 		stepUpBannerData: previewed?.stepUpBannerData ?? stepUpBannerData,
+		hiddenStepUpBannerData,
 		userPlannedBannerData,
 		stagedBanners,
 		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,

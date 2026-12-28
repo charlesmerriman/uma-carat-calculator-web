@@ -94,7 +94,7 @@ export function PlanPostBody({ publicId, onTakenDown }: { publicId: string; onTa
 function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
 	const aboutId = useId()
 	const linked = useLinkedComment()
-	const { pull_count: pulls, step_count: steps, row_count: rowCount } = post.plan
+	const { pull_count: pulls, step_count: steps, scout_count: scouts, row_count: rowCount } = post.plan
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
 			{post.hidden && (
@@ -120,7 +120,7 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 
 			<section className={SECTION} aria-label="Banners">
 				<p className="text-sm text-gray-300">
-					{plural(rowCount, "banner", "banners")} · {planTotalsLine(pulls, steps)}
+					{plural(rowCount, "banner", "banners")} · {planTotalsLine(pulls, steps, scouts)}
 				</p>
 				<StagedRows post={post} />
 			</section>
@@ -147,6 +147,8 @@ function StagedRows({ post }: { post: PlanPost }) {
 				<span className="text-xs font-semibold text-gray-300">{where === "planned" ? "Already in calculator" : "Already staged"}</span>
 			)
 		}
+		// Hidden since it was posted: it still shows, and nobody new can plan it.
+		if (target.type === "StepUp" && !stepUpBannerData.some((banner) => banner.id === target.banner.id)) return null
 		// The author's pulls (steps on a step-up), and the banner. Nothing else
 		// of theirs: the row's options are the player's to set at "Add to calculator".
 		const banner =

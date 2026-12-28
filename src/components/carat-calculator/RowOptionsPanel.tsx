@@ -9,6 +9,8 @@ import { BalanceDatePrompt } from "./BalanceDate"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { CountStepper } from "./CountStepper"
 import { formatDate } from "../../utils/dateFormat"
+import { plannedCountDate } from "../../utils/bannerHelpers"
+import { SCOUT_COUNT_DAYS } from "../../utils/paidBanner"
 import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
 import type { BoxSteps } from "../../utils/countChips"
 import {
@@ -366,6 +368,9 @@ export const RowOptionsPanel = ({
 	)
 
 	// On a step-up too, which has no free pulls: Start and End only.
+	// A guaranteed scout in a long window stops before its end (plannedCountDate),
+	// so the last choice is named for the day it really counts to.
+	const endIsCapped = plannedCountDate({ ...plannedBanner, count_to: null }) !== null
 	const countToField = hasDates && (
 		// The drawer's own line under its two columns, whose fields and order are the
 		// team's: the label over the left one, the box over the right.
@@ -388,7 +393,7 @@ export const RowOptionsPanel = ({
 			>
 				{COUNT_TO_OPTIONS.filter((option) => option.value !== "free_pulls" || bannerFreePulls > 0).map((option) => (
 					<option key={option.value} value={option.value}>
-						{option.label}
+						{option.value === "" && endIsCapped ? `${SCOUT_COUNT_DAYS} days in` : option.label}
 					</option>
 				))}
 			</select>
