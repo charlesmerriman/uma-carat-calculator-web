@@ -9,8 +9,9 @@ import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router-dom"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { BannerNoteButton, BannerNoteEditor, NOTE_MAX_LENGTH } from "../components/carat-calculator/BannerNote"
+import { BannerNoteButton, BannerNoteEditor } from "../components/carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../components/notes/PlayerNote"
+import { FREE_NOTE_LENGTH } from "../hooks/useNoteLimit"
 import { resetSkillListForTests } from "../services/skillsFetchCalls"
 import type { PvpCatalogueState } from "../hooks/usePvpCatalogue"
 import type { CatalogueSkill, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
@@ -225,8 +226,8 @@ describe("the note box's tools", () => {
 		vi.unstubAllGlobals()
 	})
 
-	it("never lets a tool take the note past the cap, which would fail the plan's save", async () => {
-		const full = "x".repeat(NOTE_MAX_LENGTH - 2)
+	it("never lets a tool take the note past the limit, which the save would leave out", async () => {
+		const full = "x".repeat(FREE_NOTE_LENGTH - 2)
 		open(full)
 		select(0, 5)
 		await userEvent.click(screen.getByRole("button", { name: "Bold" }))

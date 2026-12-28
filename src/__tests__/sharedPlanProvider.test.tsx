@@ -31,7 +31,7 @@ import {
 } from '../services/planFetchCalls'
 import { clearAuthToken, setAuthToken } from '../services/authToken'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
-import { readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
+import { readGuestNotePass, readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
 import type {
 	BannerUma,
 	CalculatorContextType,
@@ -307,6 +307,22 @@ describe('a guest copy', () => {
 		mockedCopy.mockResolvedValue(
 			json({ user_planned_banner_data: [SHARED_ROW], user_stats_data: null })
 		)
+	})
+
+	it('keeps a long note whole on the device, with the pass that vouches for it', async () => {
+		const note = 'x'.repeat(1800)
+		mockedCopy.mockResolvedValueOnce(
+			json({ user_planned_banner_data: [{ ...SHARED_ROW, note }], user_stats_data: null, note_pass: 'signed' })
+		)
+		await renderLoaded()
+
+		await copy()
+		expect(readGuestPlan()?.banners[0].note).toBe(note)
+		expect(readGuestNotePass()).toBe('signed')
+
+		// The next copy has no long note, so the last one's pass goes.
+		await copy()
+		expect(readGuestNotePass()).toBeNull()
 	})
 
 	it('replaces the rows on the device and sends nothing to save', async () => {

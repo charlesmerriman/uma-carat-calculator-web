@@ -84,9 +84,8 @@ overlap, the next save sends all four.
   person types, because every change to `userPlannedBannerData` re-arms this timer and the
   PATCH re-sends the whole row list. The note is an optional `note?: string` on the row and
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
-  guest's device store all carry it. `NOTE_MAX_LENGTH` (2000) mirrors the API's cap, and the
-  textarea's `maxLength` (and the same check on what a tool inserts) keeps a save from ever
-  failing on it. How a note is formatted: `ui-conventions.md` ("Notes with formatting").
+  guest's device store all carry it. How long it may be: "How long a note may be" below. How it
+  is formatted: `ui-conventions.md` ("Notes with formatting").
 - **A campaign's note (Selectors page) uses the same editor**, but it is a collection of its
   own, `userCampaignNoteData`: `{anniversary_event, note}` in both directions, no row id. Two
   rules keep it from losing text. **The save sends the whole list as loaded, ended campaigns
@@ -102,6 +101,27 @@ overlap, the next save sends all four.
   still loads. The row options (`tickets_to_use`, `paid_carat_use`, `pulls_already_made`,
   `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`, `count_to`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
+
+### How long a note may be
+
+`useNoteLimit()` gives the number: `account.limits.note_length` as the server resolved it (2,000
+for supporters, creators and staff, 1,000 for a free account), and `FREE_NOTE_LENGTH` (1,000) for
+a guest, an account still loading and an older API. The API is what holds the rule
+(`note_limits.py`); the box only stops where a save would.
+
+**A note that exists is never cut or refused**, whoever wrote it and whatever its owner pays now.
+
+- The box's cap is the limit or the note's own length, whichever is longer: a lapsed supporter's
+  1,600 characters can be shortened and not lengthened. At the free limit a guest and a free
+  account get the Patreon link, as under the favorites ("More slots on Patreon").
+- **A refused note never fails the save.** The rest is written, the stored note stays, and the
+  answer's `refused_notes` makes the toast "Saved, except a note over 1,000 characters." It takes a
+  tab that is out of date (the pledge ended while it was open), so the account is read again. The
+  text is then only on that screen, so a plan switch waiting on that save stops once.
+- **A guest's copy of a posted or shared plan can hold long notes.** The copy comes with a signed
+  `note_pass`, kept beside the plan (`guestPlanNotePass`) and sent with the import at sign-in, which
+  is how the server takes those notes. If it refuses one all the same, the rest is in the account
+  and the device copy stays, marked `importBlocked`.
 
 ---
 
@@ -293,7 +313,8 @@ device**; an account is what puts a plan on every device, and what the account-o
 ### The device store (`services/guestPlanStore.ts`)
 
 One `localStorage` key, `guestPlan.v1`: `{ version, savedAt, stats, banners, purchases,
-stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
+stepUpSelections, campaignNotes }` (and `guestPlanNotePass` beside it after copying a plan with
+long notes, "How long a note may be"). Four rules, each with a failure behind it.
 
 - **Ids, never objects.** A planned row in state carries the whole banner. Stored, that
   object would keep the dates it had on the day of the save:

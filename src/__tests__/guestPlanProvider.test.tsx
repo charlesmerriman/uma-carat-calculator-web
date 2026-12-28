@@ -27,7 +27,7 @@ import {
 import { planCreate, planDelete } from '../services/planFetchCalls'
 import { clearAuthToken, setAuthToken } from '../services/authToken'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
-import { readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
+import { readGuestNotePass, readGuestPlan, writeGuestNotePass, writeGuestPlan } from '../services/guestPlanStore'
 import { IMPORTED_PLAN_NAME } from '../services/guestPlanImport'
 import { reloadPage } from '../services/reloadPage'
 import type {
@@ -358,7 +358,7 @@ describe('signing in with a plan on the device', () => {
 
 		expect(mockedCreate).not.toHaveBeenCalled()
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null, null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Re-fetched so the rows on screen carry real ids.
 		expect(mockedInitialFetch).toHaveBeenCalledTimes(2)
@@ -373,7 +373,7 @@ describe('signing in with a plan on the device', () => {
 		// The new plan's id, no stats, and purchases and picks OMITTED (null):
 		// nothing of the account's is resent, so nothing of it can be replaced.
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null, null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Still on the account's own plan and its own carats.
 		expect(ctx().activePlanId).toBe(MAIN.id)
@@ -430,12 +430,32 @@ describe('signing in with a plan on the device', () => {
 		expect(mockedPatch).not.toHaveBeenCalled()
 	})
 
+	it('sends the pass that came with a copied plan, so its long notes are taken', async () => {
+		writeGuestNotePass('signed')
+		mockedInitialFetch.mockResolvedValue(json(accountPayload([])))
+		await renderLoaded()
+
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null, 'signed')
+		expect(readGuestNotePass()).toBeNull()
+	})
+
+	it('keeps the device copy when a note in it was refused', async () => {
+		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
+		mockedPatch.mockResolvedValue(json({ message: 'ok', refused_notes: { count: 1, limit: 1000 } }))
+		await renderLoaded()
+
+		// The rest of the plan is in the account; the text is only here.
+		expect(mockedDelete).not.toHaveBeenCalled()
+		expect(readGuestPlan()?.banners).toEqual([GUEST_ROW])
+		expect(readGuestPlan()?.importBlocked).toBe(true)
+	})
+
 	it('drops a row whose banner has left the catalogue before sending', async () => {
 		writeGuestPlan(null, [GUEST_ROW, { ...GUEST_ROW, banner_uma: 999 }], [], [])
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
 		await renderLoaded()
 
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null, null)
 	})
 })
 
@@ -465,7 +485,7 @@ describe('signing in with campaign notes on the device', () => {
 		await renderLoaded()
 
 		expect(mockedPatch).toHaveBeenCalledWith(
-			IMPORTED.id, null, [GUEST_ROW], null, null, [note(1, 'account'), note(2, 'guest')]
+			IMPORTED.id, null, [GUEST_ROW], null, null, [note(1, 'account'), note(2, 'guest')], null
 		)
 	})
 

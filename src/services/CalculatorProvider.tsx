@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
+import { AuthContext } from "./AuthContext"
 import { CalculatorContext } from "./CalculatorContext"
 import { clearAuthToken, getAuthToken, subscribeToAuthToken } from "./authToken"
 import type {
@@ -40,6 +41,7 @@ import {
 	CALCULATOR_DATA_TIMEOUT_MS,
 	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
+	refusedNotes,
 	resetCalculatorDataPrefetch,
 	userCalculatorDataPatch,
 	toBannerPayload,
@@ -52,6 +54,7 @@ import {
 	guestPlanToState,
 	readGuestPlan,
 	subscribeToGuestPlan,
+	writeGuestNotePass,
 	writeGuestPlan
 } from "./guestPlanStore"
 import { importGuestPlan } from "./guestPlanImport"
@@ -226,6 +229,9 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// can tell at its end whether anything overlapped it at either end.
 	const overlapsRef = useRef(0)
 
+	// Optional: the provider is tested on its own, with no AuthProvider round it.
+	const refreshAccount = useContext(AuthContext)?.refresh
+
 	const performSave = useCallback(async (): Promise<void> => {
 		// Guests never PATCH: their plan is kept on the device (guestPlanStore).
 		// The auto-save timer is already gated, but saveNow could still land
@@ -265,10 +271,19 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					changed("selections", collections.selections),
 					changed("notes", collections.notes)
 				)
-			lastSaveOkRef.current = response.ok
 			landed = response.ok
+			const refused = response.ok ? await refusedNotes(response) : null
+			// A refused note is text that is only on this screen, so a plan
+			// switch waiting on this save stops once.
+			lastSaveOkRef.current = response.ok && refused === null
 			if (!response.ok) {
 				toast.error("Save failed. Your changes may not have been saved.")
+			} else if (refused) {
+				const which = refused.count === 1 ? "a note" : `${refused.count} notes`
+				toast.error(`Saved, except ${which} over ${refused.limit.toLocaleString("en-US")} characters.`)
+				// The box let it be typed, so the limit this tab holds is out of
+				// date: a pledge ended since the page loaded.
+				refreshAccount?.()
 			} else {
 				toast.success("Saved")
 			}
@@ -285,7 +300,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					: { planId: null, payloads: {} }
 		}
 	}, [activePlanId, userStatsData, prepareBannerData, preparePurchaseData,
-		prepareStepUpSelectionData, userCampaignNoteData])
+		prepareStepUpSelectionData, userCampaignNoteData, refreshAccount])
 
 	const { timerIsGoing, startTimer, saveNow, cancelTimer, waitForSave } = useAutoSave({
 		saveFn: performSave,
@@ -985,6 +1000,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					},
 					catalogue
 				)
+				writeGuestNotePass(copy.note_pass)
 				setUserPlannedBannerData(rebuilt.banners)
 				// Both checks: the server only sends resources that were asked
 				// for, and a server that sent them anyway still does not get to

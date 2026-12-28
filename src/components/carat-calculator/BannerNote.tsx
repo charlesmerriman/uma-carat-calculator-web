@@ -1,6 +1,8 @@
 import { useId, useMemo, useState } from "react"
-import { SlidersHorizontal } from "lucide-react"
+import { ArrowUpRight, SlidersHorizontal } from "lucide-react"
+import { PATREON_URL } from "../../constants/links"
 import { useMentionBox } from "../../hooks/useMentionBox"
+import { useNoteLimit } from "../../hooks/useNoteLimit"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useSkillList } from "../../hooks/useSkillList"
 import { withShownSkills } from "../../utils/skillList"
@@ -11,16 +13,8 @@ import { FormatTools } from "../pvp/editor/FormatTools"
 import { MentionList } from "../pvp/editor/MentionList"
 import { ICON_BUTTON } from "../pvp/editor/editorStyles"
 
-/**
- * The cap on a planned banner's note, and a campaign's. Mirrors NOTE_MAX_LENGTH in the API's
- * views/user_planned_banner.py, which is the one that is enforced: a longer
- * note is a 400 there. The textarea's maxLength stops the field ever holding
- * more, so an auto-save can't fail on it. Change both numbers together.
- */
-export const NOTE_MAX_LENGTH = 2000 // 1,000 until 2026-12-28: too short for the notes posted with a plan
-
-/** The counter stays hidden until the note is this close to the cap. */
-const COUNTER_THRESHOLD = NOTE_MAX_LENGTH - 100
+/** The counter stays hidden until the note is this close to the limit. */
+const COUNTER_MARGIN = 100
 
 interface BannerNoteButtonProps {
 	/** The saved note, so the button can show whether the row has one. */
@@ -143,12 +137,19 @@ export const BannerNoteEditor = ({
 		setDraft(note)
 	}
 
+	// A note already over the limit (a pledge that ended, a copied plan) keeps
+	// its length: it can be shortened and not lengthened, the rule the server
+	// saves by (backend note_limits.py). `draft` is in it because the limit can
+	// drop under a note being typed, and deleting must still work then.
+	const { limit, canGetMore } = useNoteLimit()
+	const cap = Math.max(limit, note.length, draft.length)
+
 	const box = useMentionBox({
 		value: draft,
 		// The box's own maxLength stops typing at the cap, but not a tool or a
-		// picked name, and one note over it fails the whole plan's save.
+		// picked name, and the save would leave out a note over it.
 		onChange: (next) => {
-			if (next.length <= NOTE_MAX_LENGTH) setDraft(next)
+			if (next.length <= cap) setDraft(next)
 		},
 		index,
 	})
@@ -198,7 +199,7 @@ export const BannerNoteEditor = ({
 							box.leave()
 							commit()
 						}}
-						maxLength={NOTE_MAX_LENGTH}
+						maxLength={cap}
 						rows={2}
 						autoFocus={standalone}
 						aria-label={`Note for ${bannerName}`}
@@ -211,10 +212,23 @@ export const BannerNoteEditor = ({
 					<MentionList id={listId} box={box} inFlow={!fill} />
 				</div>
 			)}
-			{draft.length >= COUNTER_THRESHOLD && (
-				<span className="self-end text-[10px] text-gray-400">
-					{draft.length}/{NOTE_MAX_LENGTH}
-				</span>
+			{draft.length >= limit - COUNTER_MARGIN && (
+				<div className="flex items-center gap-2 text-gray-400">
+					{canGetMore && draft.length >= limit && (
+						<a
+							href={PATREON_URL}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="inline-flex items-center gap-1 text-xs text-brand underline-offset-2 hover:underline"
+						>
+							Longer notes on Patreon
+							<ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+						</a>
+					)}
+					<span className="ml-auto text-[10px]">
+						{draft.length}/{limit}
+					</span>
+				</div>
 			)}
 		</div>
 	)

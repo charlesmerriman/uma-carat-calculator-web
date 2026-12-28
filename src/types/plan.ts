@@ -131,6 +131,12 @@ export interface SharedPlanCopy {
 	 * because an API from before purchases were shared omits it.
 	 */
 	user_planned_purchase_data?: PlannedPurchasePayload[] | null
+	/**
+	 * There when a note is longer than a free account may write. Kept beside
+	 * the plan (guestPlanStore) and sent back at sign-in, so the server takes
+	 * those notes whole. A posted plan's copy carries it too.
+	 */
+	note_pass?: string
 }
 
 /** POST /plans and GET /plans/<id>: a plan together with its banner rows. */

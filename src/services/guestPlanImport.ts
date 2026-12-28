@@ -41,6 +41,7 @@ import type { CalculatorData, PlanWithRows, UserCampaignNote } from "../types"
 import { PLAN_CAP } from "../types/plan"
 import {
 	initialCalculatorDataFetch,
+	refusedNotes,
 	toBannerPayload,
 	toPurchasePayload,
 	toStepUpSelectionPayload,
@@ -55,6 +56,7 @@ import {
 	blockGuestPlanImport,
 	clearGuestPlan,
 	guestPlanToState,
+	readGuestNotePass,
 	readGuestPlan,
 	writeGuestPlan
 } from "./guestPlanStore"
@@ -102,6 +104,7 @@ export async function importGuestPlan(
 	const purchases = toPurchasePayload(state.purchases)
 	const selections = toStepUpSelectionPayload(state.stepUpSelections)
 	const notes = state.campaignNotes
+	const notePass = readGuestNotePass()
 
 	// Called once the server has everything it can take. An API from before
 	// campaign notes can't take those, so they stay on the device by themselves
@@ -156,7 +159,8 @@ export async function importGuestPlan(
 				// Per step-up, not concatenated: two partial selections for one
 				// banner collide on the unique slot index and 400 the lot.
 				mergeStepUpSelections(accountSelections, selections),
-				withNotes(data.user_campaign_note_data)
+				withNotes(data.user_campaign_note_data),
+				notePass
 			)
 		} else if (banners.length === 0) {
 			// Only facts on the device, and the account's facts win. The picks
@@ -201,7 +205,8 @@ export async function importGuestPlan(
 					selections.length > 0
 						? mergeStepUpSelections(accountSelections, selections)
 						: null,
-					withNotes(createdPlan.user_campaign_note_data)
+					withNotes(createdPlan.user_campaign_note_data),
+					notePass
 				)
 				successMessage = `We added the plan from this device to your account. It is in your plans as "${IMPORTED_PLAN_NAME}".`
 			} else {
@@ -210,7 +215,15 @@ export async function importGuestPlan(
 		}
 
 		if (response.ok) {
-			forget()
+			// Everything landed but a note too long for this account, which only
+			// a damaged or missing note pass can cause. The device copy is the
+			// one place that text still is, so it stays, and is not offered again.
+			if (await refusedNotes(response)) {
+				blockGuestPlanImport()
+				toast.error("A note on this device was too long to add. It is still here when you sign out.")
+			} else {
+				forget()
+			}
 			if (successMessage) toast.success(successMessage)
 			// Re-fetch so the imported rows come back with real database ids
 			// and the new plan is in the plan list.
