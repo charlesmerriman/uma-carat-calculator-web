@@ -1,6 +1,4 @@
 import type { ReactNode } from "react"
-import cardGlow from "../../assets/ssr-glow-card.webp"
-import umaGlow from "../../assets/ssr-glow-uma.webp"
 import type { EligibleCard } from "../../hooks/useEligibleCardCatalogue"
 import type { SelectorCards, SelectorLine } from "../../hooks/useSelectorCards"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -10,6 +8,7 @@ import { poolFor, targetOf } from "../../utils/stepUpSelection"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
+import { SsrGlow } from "../SsrGlow"
 
 /**
  * A planned selector, and the ten cards picked for a step-up, as something to
@@ -70,34 +69,13 @@ export function StepUpPicks({ stepUp, picks, catalogue, onPage = false }: {
 					if (!card) return null
 					return (
 						<div key={pick.slot} className="relative shrink-0">
-							{pick === guaranteed && <Glow uma={card.portrait != null} />}
+							{pick === guaranteed && <SsrGlow uma={card.portrait != null} />}
 							<CardArt card={card} onPage={onPage} umaClass={onPage ? "h-11 sm:h-14" : "h-14"} cardClass={onPage ? "w-11 sm:w-14" : "w-14"} />
 						</div>
 					)
 				})}
 			</div>
 		</div>
-	)
-}
-
-/**
- * The game's glow behind an SSR pull. The card's edge sits on the brightest line
- * of its band, 15px in from each side of the 135 by 171 picture. The uma's band
- * is thinner and paler, so her edge sits just inside that line (11px in, of
- * 125): on it, the glow all but vanished on a light theme, and any further in,
- * the band's rounder corners leave a gap at hers. The insets below are those as
- * a share of the art inside them (105 by 141, 103 square).
- */
-function Glow({ uma }: { uma: boolean }) {
-	return (
-		<img
-			src={uma ? umaGlow : cardGlow}
-			alt=""
-			aria-hidden="true"
-			className={`absolute -z-10 max-w-none ${
-				uma ? "top-[-10.68%] left-[-10.68%] h-[121.36%] w-[121.36%]" : "top-[-10.64%] left-[-14.29%] h-[121.28%] w-[128.57%]"
-			}`}
-		/>
 	)
 }
 

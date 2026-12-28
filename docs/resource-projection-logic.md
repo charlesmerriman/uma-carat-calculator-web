@@ -742,7 +742,7 @@ row has pulls planned and a rate-up card, never on a step-up.
 - **It rolls the banner's full pool**, from the game's own files: `GET /gacha-pools/<uma|support>/<banner id>`
   (`services/gachaPoolQueries.ts`, about 10 KB), asked for when the window opens and never on page load. Every
   pull is then a card with its name and art, and SRs and Rs are counted too. The buttons wait for the answer, so
-  a run is never half of each kind.
+  a run is never half of each kind. An SSR or ★3 in the ten boxes has the game's glow behind it (`SsrGlow`, the step-up picks' too).
 - **It has no odds of its own for a featured card** (`utils/pullSimulator.ts`). A named card's chance is its
   `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
   first), the exchanges are `pityExchanges`, and the strip in the window is the

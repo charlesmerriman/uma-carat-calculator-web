@@ -14,6 +14,7 @@ import type { CardFinish, PullResult, RunRules } from "../../utils/pullSimulator
 import type { OddsCards, RateUpTarget } from "../../utils/rateUpRates"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
+import { SsrGlow } from "../SsrGlow"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
@@ -217,7 +218,7 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 						{made} of {rules.planned}
 					</p>
 					{/* Five across at every width once the boxes carry names, which need the room. */}
-					<ol className={`grid grid-cols-5 gap-x-2 gap-y-3 ${pool ? "" : "sm:grid-cols-10 sm:gap-x-1.5"}`}>
+					<ol className={`isolate grid grid-cols-5 gap-x-2 gap-y-3 ${pool ? "" : "sm:grid-cols-10 sm:gap-x-1.5"}`}>
 						{Array.from({ length: Math.min(TEN, rules.planned) }, (_, slot) => {
 							const index = newestFrom + slot
 							const result = results[index]
@@ -229,7 +230,8 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 								// Keyed by its pull, not its place: a box used again would show the last
 								// card's face under the new name until the new picture loads.
 								<li key={index} className="flex flex-col items-center gap-1 text-[11px] tabular-nums text-gray-400">
-									<span className={`w-full ${pool ? "max-w-16" : ""}`}>
+									<span className={`relative w-full ${pool ? "max-w-16" : ""}`}>
+										{face && card?.rarity === 3 && <SsrGlow uma={isUma} />}
 										{face || blankBox(card && mark(isUma, card.rarity))}
 									</span>
 									<span>

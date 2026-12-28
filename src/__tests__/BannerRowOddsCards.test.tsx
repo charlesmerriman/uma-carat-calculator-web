@@ -423,7 +423,11 @@ describe('the pull simulator', () => {
       pullTen(0.02)
       expect(dialog.getAllByRole('img', { name: 'Tokai Teio' })).toHaveLength(11) // ten boxes and her line
       expect(dialog.getByText('Pulls 1, 2, 3, 4, 5, 6, 7, 8, 9, 10')).toBeInTheDocument()
+      // The game's glow marks a ★3 in the boxes, and nothing below one.
+      const glows = () => document.querySelectorAll('dialog img[src*="ssr-glow-uma"]')
+      expect(glows()).toHaveLength(10)
       pullTen(0.1)
+      expect(glows()).toHaveLength(0)
       expect(dialog.getByRole('heading', { name: '★2 10' })).toBeInTheDocument()
       // No art and no row of ours: a box with her rarity, and her name.
       pullTen(0.5)
