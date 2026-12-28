@@ -18,7 +18,7 @@ import type { CalculationConstants, CalculatorContextType, CareerPeriod, UserSta
 let latestStats: UserStats | null = null
 const resetGuestPlan = vi.fn()
 
-function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANTS, careers = false }: { stats?: Partial<UserStats>; signedIn?: boolean; constants?: CalculationConstants; careers?: boolean | CareerPeriod[] }) {
+function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANTS, careerPeriods = [] }: { stats?: Partial<UserStats>; signedIn?: boolean; constants?: CalculationConstants; careerPeriods?: CareerPeriod[] }) {
   const [stats, setStats] = useState<UserStats | null>({ ...DEFAULT_GUEST_STATS, ...initial })
   // Reported after render, where the test reads it.
   useEffect(() => {
@@ -28,8 +28,7 @@ function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANT
     userStatsData: stats,
     setUserStatsData: setStats,
     calculationConstants: constants,
-    // The provider's gate: null while careers are closed (careersAccess.test.tsx).
-    careerPeriods: careers === true ? [] : careers || null,
+    careerPeriods,
     resetGuestPlan,
   } as unknown as CalculatorContextType
   const auth = { isLoggedIn: signedIn, account: null } as unknown as AuthContextType
@@ -50,7 +49,7 @@ describe('ProjectionSettings', () => {
     render(<Harness />)
     expect(header()).toHaveAttribute('aria-expanded', 'false')
     // The defaults: the four everyday switches on, the two daily-pull ones off.
-    expect(header()).toHaveTextContent('4 of 6 on')
+    expect(header()).toHaveTextContent('4 of 7 on')
     expect(header()).toHaveTextContent('Tickets on banners · Misc earnings · Discounted pulls · Full-price pulls')
     // Closed means out of reach, not just out of sight.
     expect(screen.queryByRole('checkbox', { name: 'Misc Earnings' })).not.toBeInTheDocument()
@@ -60,22 +59,22 @@ describe('ProjectionSettings', () => {
     render(<Harness />)
     open()
     expect(header()).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByRole('checkbox')).toHaveLength(6)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(7)
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Discounted Paid Pulls' }))
     expect(latestStats?.discounted_paid_pulls).toBe(false)
-    expect(header()).toHaveTextContent('3 of 6 on')
+    expect(header()).toHaveTextContent('3 of 7 on')
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Daily Pull on Every Uma Banner' }))
     expect(latestStats?.daily_pulls_other_uma_banners).toBe(true)
-    expect(header()).toHaveTextContent('4 of 6 on')
+    expect(header()).toHaveTextContent('4 of 7 on')
   })
 
   it('reads a setting the API did not send as its default', () => {
     // A field newer than the deployed backend arrives undefined. The default-on
     // ones count as on and the default-off ones as off, as the projection assumes.
     render(<Harness stats={{ discounted_paid_pulls: undefined, daily_pulls_other_uma_banners: undefined } as Partial<UserStats>} />)
-    expect(header()).toHaveTextContent('4 of 6 on')
+    expect(header()).toHaveTextContent('4 of 7 on')
     open()
     expect(screen.getByRole('checkbox', { name: 'Discounted Paid Pulls' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Daily Pull on Every Uma Banner' })).not.toBeChecked()
@@ -87,7 +86,7 @@ describe('ProjectionSettings', () => {
         stats={{ spend_tickets_on_banners: false, misc_earnings: false, discounted_paid_pulls: false, full_price_paid_pulls: false }}
       />,
     )
-    expect(header()).toHaveTextContent('0 of 6 on')
+    expect(header()).toHaveTextContent('0 of 7 on')
     expect(header()).toHaveTextContent('Everything is off')
   })
 
@@ -99,26 +98,10 @@ describe('ProjectionSettings', () => {
     expect(screen.queryByLabelText('Misc earnings carats per month')).not.toBeInTheDocument()
   })
 
-  it('says nothing of careers to anyone they are closed to, whatever is saved', () => {
-    const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700 }
-    render(<Harness constants={constants} stats={{ careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }} />)
-    expect(header()).toHaveTextContent('4 of 6 on')
-    expect(header()).not.toHaveTextContent('Careers')
-    open()
-    expect(screen.getAllByRole('checkbox')).toHaveLength(6)
-    expect(screen.queryByText('Early access')).not.toBeInTheDocument()
-    expect(screen.getByText('Roughly 90 carats a day from gifts and team trials, starting 30 days out.')).toBeInTheDocument()
-    expect(screen.getByLabelText('Misc earnings carats per month')).toHaveValue('2700')
-    // Another switch leaves the saved settings alone.
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Discounted Paid Pulls' }))
-    expect(latestStats).toMatchObject({ careers_enabled: true, careers_per_day: 8 })
-  })
-
   it('starts careers off, and asks for its three numbers once it is on', () => {
-    render(<Harness careers />)
+    render(<Harness />)
     expect(header()).toHaveTextContent('4 of 7 on')
     open()
-    expect(screen.getByText('Early access')).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Careers' })).not.toBeChecked()
     expect(screen.getByText('Carats spent on TP refills and won in races.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Careers a day')).not.toBeInTheDocument()
@@ -138,7 +121,7 @@ describe('ProjectionSettings', () => {
   })
 
   it('stops each careers box at its most, the rerolls at one per career', () => {
-    render(<Harness careers stats={{ careers_enabled: true }} />)
+    render(<Harness stats={{ careers_enabled: true }} />)
     open()
     for (const label of ['Careers a day', 'Races per career', 'Rerolls a day']) {
       fireEvent.change(screen.getByLabelText(label), { target: { value: '999' } })
@@ -147,7 +130,7 @@ describe('ProjectionSettings', () => {
   })
 
   it('counts rerolls by the day, and finds them again after fewer careers for a while', () => {
-    render(<Harness careers stats={{ careers_enabled: true, careers_per_day: 12, races_per_career: 0 }} />)
+    render(<Harness stats={{ careers_enabled: true, careers_per_day: 12, races_per_career: 0 }} />)
     open()
     const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
     const spent = (carats: number) => expect(screen.getByText(`${carats} carats spent and 0 won on a normal day.`)).toBeInTheDocument()
@@ -166,7 +149,7 @@ describe('ProjectionSettings', () => {
 
   it('leaves misc earnings as they are with careers on', () => {
     const constants = { ...DEFAULT_CONSTANTS, misc_earnings_monthly: 2700 }
-    render(<Harness careers stats={{ careers_enabled: true, careers_per_day: 3, custom_misc_earnings_monthly: 3000 }} constants={constants} />)
+    render(<Harness stats={{ careers_enabled: true, careers_per_day: 3, custom_misc_earnings_monthly: 3000 }} constants={constants} />)
     open()
     expect(screen.getByText('Roughly 100 carats a day from gifts and team trials, starting 30 days out.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Use our estimate (2700)' }))

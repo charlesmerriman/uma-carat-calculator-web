@@ -66,7 +66,7 @@ export interface IncomeProjectionParams {
 	incomeLedger: IncomeLedgerRow[]
 	/**
 	 * When a career costs half the TP or its races pay more (utils/careerExpenses.ts).
-	 * Null: careers are closed to this visitor and count for nothing.
+	 * Null: these stats are somebody else's, so careers count for nothing (PostedIncome).
 	 */
 	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants

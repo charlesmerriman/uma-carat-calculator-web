@@ -49,7 +49,7 @@ interface AverageMonthlyIncomeParams {
 	championsMeetingRankData: ChampionsMeetingRank[]
 	leagueOfHeroesRankData: LeagueOfHeroesRank[]
 	incomeLedger: IncomeLedgerRow[]
-	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	/** Null: these stats are somebody else's, so careers count for nothing (PostedIncome). */
 	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
 }

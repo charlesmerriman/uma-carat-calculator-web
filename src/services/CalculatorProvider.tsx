@@ -71,7 +71,6 @@ import { planPostCopy, planPublish, refusal, type PlanPublishBody } from "./gall
 import type { PlanPost, PlanVisibility } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
-import { useCareersOpen, useCareersPending } from "../hooks/useCareersAccess"
 import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
@@ -1096,10 +1095,6 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		incomeLedger, userStatsData, mainResources, calculationConstants, championsMeetingRankData
 	)
 
-	// Careers are early access: this is the gate (hooks/useCareersAccess.ts).
-	const careersOpen = useCareersOpen()
-	const careersPending = useCareersPending(userStatsData?.careers_enabled === true)
-
 	// Admin mode's "see it before you save" (notes/admin-mode-plan.md, PR 13):
 	// while Admin view is on and a form holds unsaved values, the public slices
 	// are handed out with those values laid over them. A value consumers read,
@@ -1152,11 +1147,11 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
-		careerPeriods: careersOpen ? careerPeriods : null,
+		careerPeriods,
 		hintBookStock,
 		calculationConstants,
 		timerIsGoing,
-		isLoading: isLoading || careersPending,
+		isLoading,
 		fetchError,
 		retryLoad,
 		refreshCatalogue,
