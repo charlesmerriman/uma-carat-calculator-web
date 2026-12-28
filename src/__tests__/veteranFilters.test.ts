@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { SparkKind, SparkName, TrainedUma } from "../types/trainedUma"
 import {
-	NO_VETERAN_PICKS, changeNeed, findSparks, knownVeteranPicks, mostStars, onlyFavorites, parentsSparks, readSparksHeld,
+	NO_VETERAN_PICKS, askedSparks, changeNeed, findSparks, knownVeteranPicks, mostStars, onlyFavorites, parentsSparks, readSparksHeld,
 	sortVeterans, tileSparks, toggleNeed, veteranOffer, veteranPasses,
 	type SparkNeed, type SparksHeld, type VeteranOrder, type VeteranPicks,
 } from "../utils/veteranFilters"
@@ -38,6 +38,13 @@ describe("sorting veterans", () => {
 	it("goes by name", () => {
 		expect(names("name")).toEqual(["Agnes Digital", "Oguri Cap", "Rice Shower", "Typed by hand"])
 		expect(names("name", true)).toEqual(["Typed by hand", "Rice Shower", "Oguri Cap", "Agnes Digital"])
+	})
+
+	it("goes by a stat, highest first, not by rating", () => {
+		const rows = [row("A", { speed: 900, wit: 500, rank_score: 3 }), row("B", { speed: 1100, wit: 400, rank_score: 1 }), row("C", { speed: 1000, wit: 600, rank_score: 2 })]
+		expect(names("speed", false, rows)).toEqual(["B", "C", "A"])
+		expect(names("speed", true, rows)).toEqual(["A", "C", "B"])
+		expect(names("wit", false, rows)).toEqual(["C", "A", "B"])
 	})
 
 	it("leaves equal ones in the order they came, both ways round, and the list it was given alone", () => {
@@ -226,5 +233,15 @@ describe("filtering veterans by their sparks", () => {
 		// Asked for on her: her parents' don't count, so they aren't why she is here.
 		expect(theirs(DIGITAL, need("Medium", 1, "her"))).toEqual([])
 		expect(theirs(HAND, ANY_DIRT)).toEqual([])
+	})
+
+	it("says what she is listed for alone, hers and her parents', each where it was asked for", () => {
+		const said = (id: number, ...needs: SparkNeed[]) => {
+			const { her, parents } = askedSparks(HELD, id, needs)
+			return [her, parents].map((sparks) => sparks.map(({ name, stars }) => `${name} ${stars}`))
+		}
+		expect(said(OGURI, ON_HER, ANY_DIRT)).toEqual([["Medium 3"], ["Dirt 2"]])
+		expect(said(FALCON, need("Dirt", 6, "parents"))).toEqual([[], ["Dirt 3", "Dirt 3"]])
+		expect(said(HAND, ANY_DIRT)).toEqual([[], []])
 	})
 })

@@ -10,7 +10,7 @@ import { useCallback, useId, useMemo, useState } from "react"
 import { useVeteranSparks } from "../services/trainedUmaQueries"
 import type { TrainedUma } from "../types/trainedUma"
 import {
-	NO_VETERAN_PICKS, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
+	NO_VETERAN_PICKS, askedSparks, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
 	type SparksHeld, type VeteranPicks, type VeteranWindow,
 } from "../utils/veteranFilters"
 
@@ -62,12 +62,18 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 		[sort, reversed]
 	)
 
+	const { needs } = picks
+	// Kept between renders, for a list that draws its tiles again only when what they say changes.
+	const asked = useCallback((veteran: number) => (needs.length > 0 ? askedSparks(held, veteran, needs) : null), [held, needs])
+
 	return {
 		window, picks, change, offer, passes, order, open,
 		/** A spark is asked for and who holds it isn't in yet: the list is empty until it is. */
 		waiting: picks.needs.length > 0 && offer.sparks === "loading",
 		/** The sparks asked for that this veteran's parents carry. */
 		parentsSparks: (veteran: number) => parentsSparks(held, veteran, picks.needs),
+		/** The sparks asked for that she and her parents carry, each where it was asked for. Null while none is. */
+		asked,
 		setOpen: (next: boolean) => save({ ...memory, open: next }),
 		/** How many choices the folded panel holds. The Favorites switch is in plain sight, so it isn't one. */
 		folded: picks.needs.length + picks.aptitudes.length + picks.favorites.filter((pick) => pick !== "any").length,

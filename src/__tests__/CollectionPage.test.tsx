@@ -5,11 +5,12 @@ import { toast } from "sonner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
+import { resetVeteranFiltersForTests } from "../hooks/useVeteranFilters"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma } from "../types/pvpTeam"
 import type { GameGacha, PullRecord } from "../types/pullRecord"
 import type { PvpRun } from "../types/pvpRun"
 import type { Roster } from "../types/roster"
-import type { TrainedUma, VeteranDetail } from "../types/trainedUma"
+import type { TrainedUma, VeteranDetail, VeteranSparks } from "../types/trainedUma"
 
 /**
  * The Collection page's Veterans: who sees what, the tiles and her card (her
@@ -77,6 +78,8 @@ const fetchMock = vi.fn()
 let stored: TrainedUma[] = []
 /** What GET /trained-umas/<id> adds to a stored veteran: her raw game data and spark names. */
 let details: Record<number, Partial<Pick<VeteranDetail, "game_data" | "sparks">>> = {}
+/** What GET /trained-umas/sparks answers; null is an API without the route. */
+let heldSparks: VeteranSparks | null = null
 let roster: Roster = { umas: [], support_cards: [] }
 let runs: PvpRun[] = []
 let pullRecords: PullRecord[] = []
@@ -136,6 +139,7 @@ beforeEach(() => {
 	session.signedIn = true
 	stored = []
 	details = {}
+	heldSparks = null
 	roster = { umas: [], support_cards: [] }
 	runs = []
 	pullRecords = []
@@ -177,6 +181,7 @@ beforeEach(() => {
 			const counts = { added: 1, updated: 0, removed: 0 }
 			return new Response(JSON.stringify({ umas: counts, support_cards: counts, roster }), { status: 200 })
 		}
+		if (path === "/trained-umas/sparks") return new Response(JSON.stringify(heldSparks ?? {}), { status: heldSparks ? 200 : 404 })
 		const one = /^\/trained-umas\/(\d+)$/.exec(path)
 		if (one && method === "GET") {
 			const id = Number(one[1])
@@ -205,6 +210,8 @@ afterEach(() => {
 	// "All sparks" is remembered on the device: one test's choice must not open the next's.
 	localStorage.clear()
 	resetLineageSparksForTests()
+	// The list's filters are kept until the page reloads.
+	resetVeteranFiltersForTests()
 })
 
 describe("who sees what", () => {
@@ -959,15 +966,99 @@ describe("her card", () => {
 		expect(card.getByRole("button", { name: /Import from the game/ })).toBeInTheDocument()
 		expect(calls("GET").some((call) => call.path === "/trained-umas/1")).toBe(false)
 	})
+})
 
-	it("narrows the list to an aptitude at A or better", async () => {
-		stored = [veteran(1), veteran(2, { uma: 42, apt: { ...APT, long: 7 } })]
+describe("the list's filters", () => {
+	const region = async () => within(await screen.findByRole("region", { name: "Your veterans" }))
+	/** The veterans drawn, in order. */
+	const tiles = () => [...document.querySelectorAll("[id^='veteran-']")].map((tile) => Number(tile.id.slice("veteran-".length)))
+	const openPanel = (list: Awaited<ReturnType<typeof region>>) => fireEvent.click(list.getByRole("button", { name: /^Filters/ }))
+	const row = (list: Awaited<ReturnType<typeof region>>, name: string) => within(list.getByRole("group", { name }))
+
+	it("narrows by letters, Turf and Dirt too, and moves a letter's lowest grade", async () => {
+		stored = [veteran(1), veteran(2, { uma: 42, apt: { ...APT, long: 7, dirt: 7 } })]
 		show()
-		const list = within(await screen.findByRole("region", { name: "Your veterans" }))
-		fireEvent.click(list.getByRole("button", { name: "Long" }))
+		const list = await region()
+		expect(list.getByText("Showing 2 of 2")).toBeInTheDocument()
+		// Folded to start with.
+		expect(list.queryByRole("group", { name: "Distance" })).not.toBeInTheDocument()
+		openPanel(list)
+		fireEvent.click(row(list, "Surface").getByRole("button", { name: "Dirt" }))
 		expect(list.getByText("Showing 1 of 2")).toBeInTheDocument()
-		expect(document.getElementById("veteran-1")).toBeNull()
-		expect(document.getElementById("veteran-2")).not.toBeNull()
+		expect(tiles()).toEqual([2])
+		fireEvent.click(list.getByRole("button", { name: "Remove Dirt" }))
+		fireEvent.click(row(list, "Distance").getByRole("button", { name: "Long" }))
+		expect(tiles()).toEqual([2])
+		fireEvent.change(list.getByRole("combobox", { name: "Lowest Long grade" }), { target: { value: "6" } })
+		expect(tiles()).toEqual([1, 2])
+	})
+
+	it("finds the 9-star dirt one, and says on her tile what she is listed for", async () => {
+		stored = [veteran(1), veteran(2, { uma: 42 }), veteran(3)]
+		heldSparks = {
+			sparks: { "3203": { name: "Dirt", kind: "aptitude", stars: 3 }, "3201": { name: "Dirt", kind: "aptitude", stars: 1 }, "103": { name: "Speed", kind: "stat", stars: 3 } },
+			// The third is typed by hand: the answer doesn't have her.
+			veterans: { "1": [[3203, 103], [3201], []], "2": [[3203], [3203], [3203]] },
+		}
+		show()
+		const list = await region()
+		expect(sent.some((call) => call.path === "/trained-umas/sparks")).toBe(false)
+		openPanel(list)
+		fireEvent.click(await waitFor(() => row(list, "Pink sparks").getByRole("button", { name: "Dirt" })))
+		await waitFor(() => expect(tiles()).toEqual([1, 2]))
+		const tile = (id: number) => document.getElementById(`veteran-${id}`)
+		// Her Speed wasn't asked for, so her tile leaves it out.
+		expect(tile(1)).toHaveTextContent(/Dirt★★★, 3 starsHer parentsDirt★, 1 star$/)
+		fireEvent.change(list.getByRole("combobox", { name: "Dirt spark, fewest stars" }), { target: { value: "9" } })
+		expect(tiles()).toEqual([2])
+		expect(list.getByText("Showing 1 of 3")).toBeInTheDocument()
+		// Only on her: her parents' aren't why she is here.
+		fireEvent.change(list.getByRole("combobox", { name: "Dirt spark, whose" }), { target: { value: "her" } })
+		expect(tiles()).toEqual([1, 2])
+		expect(tile(1)).toHaveTextContent(/Dirt★★★, 3 stars$/)
+		fireEvent.click(list.getByRole("button", { name: "Remove the Dirt spark" }))
+		expect(tiles()).toEqual([1, 2, 3])
+		expect(tile(1)).not.toHaveTextContent("Dirt")
+	})
+
+	it("sorts by a stat, highest first, and turns round", async () => {
+		stored = [veteran(1, { speed: 900 }), veteran(2, { uma: 42, speed: 700, rank_score: 9000 }), veteran(3, { speed: 1100 })]
+		show()
+		const list = await region()
+		const sort = list.getByRole("combobox", { name: "Sort by" })
+		expect(within(sort).getAllByRole("option").map((option) => option.textContent)).toEqual(["Date acquired", "Rating", "Name", "Speed", "Stamina", "Power", "Guts", "Wit"])
+		fireEvent.change(sort, { target: { value: "speed" } })
+		expect(tiles()).toEqual([3, 1, 2])
+		fireEvent.click(list.getByRole("button", { name: "Highest first" }))
+		expect(tiles()).toEqual([2, 1, 3])
+		expect(list.getByRole("button", { name: "Lowest first" })).toBeInTheDocument()
+	})
+
+	it("starts on the uma a link names, among the filters", async () => {
+		stored = [veteran(1, { is_locked: true }), veteran(2, { uma: 42, is_locked: true }), veteran(3)]
+		show("/app/collection?uma=41")
+		const list = await region()
+		expect(tiles()).toEqual([1, 3])
+		const uma = list.getByRole("combobox", { name: "Uma" })
+		expect(within(uma).getAllByRole("option").map((option) => option.textContent)).toEqual(["All umas", "Maruzensky (1)", "Oguri Cap (2)"])
+		fireEvent.click(list.getByRole("button", { name: "Favorites" }))
+		expect(tiles()).toEqual([1])
+		fireEvent.change(uma, { target: { value: "" } })
+		expect(tiles()).toEqual([1, 2])
+		fireEvent.change(list.getByRole("searchbox", { name: "Search veterans" }), { target: { value: "nobody" } })
+		expect(list.getByText("No match")).toBeInTheDocument()
+	})
+
+	it("keeps them for the next visit, and still opens the veteran a link names", async () => {
+		stored = [veteran(1), veteran(2, { uma: 42, apt: { ...APT, long: 7 } })]
+		const { unmount } = show()
+		const list = await region()
+		openPanel(list)
+		fireEvent.click(row(list, "Distance").getByRole("button", { name: "Long" }))
+		unmount()
+		show("/app/collection?veteran=1")
+		expect(await screen.findByRole("heading", { name: "Oguri Cap" })).toBeInTheDocument()
+		expect(tiles()).toEqual([2])
 	})
 })
 

@@ -1309,9 +1309,17 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   else the uma's name with her outfit and trained date on the second line (`tileLines`: an
   alt outfit's brackets are split off so a narrow tile never cuts it), the grade hexagon and
   score (`veteranGrade.ts`), the five stats as columns over their colours, and ONE flag
-  (Partner ID, then Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`). Search (name, label, memo),
-  Uma, Sort (newest trained, score, each stat) and "A or better at" (one distance or style)
-  are `utils/veteranList.ts`.
+  (Partner ID, then Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`).
+- **Its filters are the parent windows'** (2026-12-27; `notes/veteran-pickers-plan.md`): the bar and the
+  folded panel of `components/filters/VeteranFilters.tsx`, as the `"collection"` kind in
+  `utils/veteranFilters.ts`: the letters, the sparks by place, the favorite icons, and Date
+  acquired, Rating, Name, then her five stats. They are kept until the page reloads. Only the
+  search (name, label, memo, nicknames) and the Uma menu are the page's own (`utils/veteranList.ts`). While
+  a spark is asked for, a tile ends with the ones she is listed for, hers and then her parents'.
+- **Every tile is drawn, never a page of them**: `?veteran=` and the way back from her card
+  scroll to `#veteran-<id>`. To stay quick with 1,000, `VeteranTile` is `memo` and the tiles follow
+  the controls through `useDeferredValue`, so what the tab hands down must keep its identity
+  between renders (`shown`, `onOpen`).
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
   running style, scenario, trained date, the grade and score; her flags, game memo and the
   site's own note (`note`, which Team Trials shows too; the form edits it, a game veteran's
@@ -1343,7 +1351,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   `data-spark`, `.place-square` by `data-place`) are fills and edges only, never text, so one
   set serves every theme. The grade and podium fills are fixed game colours with dark ink.
 - Tests: `CollectionPage.test.tsx` (the flows and her card), `trainedUmas.test.ts` (the form's
-  rules), `veteranGameData.test.ts` (reading her game data), `veteranList.test.ts` (the list),
+  rules), `veteranGameData.test.ts` (reading her game data), `veteranList.test.ts` (the search and the Uma menu), `veteranFilters.test.ts` (the filters and sorts),
   `veteranLook.test.ts` (a tile's lines and flags), `PartnerLookup.test.tsx` (the Partner ID box).
 
 ## Brand mark and display font
@@ -2715,12 +2723,14 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
     slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
     `TrialsPicker` (veterans) has its own list and sorts.
 - **The veteran filters** (`components/filters/VeteranFilters.tsx`, on the same pieces): the two
-  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials.
+  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials, and
+  the Collection's list, on the page itself ("Collection page").
   - **In view**: search and the Filters button; the Favorites switch, sort (Date acquired, Rating,
     Name) and direction; how many show, with the affinity at the end of that line. The folded panel
-    has Surface, Distance, Style and the favorite icons these veterans wear.
+    has the sparks (`SparkFilters.tsx`), Surface, Distance, Style and the favorite icons these
+    veterans wear.
   - `hooks/useVeteranFilters.ts` holds the picks, one memory per kind of window until a reload (a
-    parent; a place under a parent). `utils/veteranFilters.ts` has the rules and each kind's rows
+    parent; a place under a parent; the Collection). `utils/veteranFilters.ts` has the rules and each kind's rows
     (`VETERAN_ROWS`). A list of veterans that filters or sorts goes through these, never its own copy.
   - **A veteran who doesn't have a fact never passes a filter on it and sorts last both ways.** With
     no training date she goes by the day she was added.
