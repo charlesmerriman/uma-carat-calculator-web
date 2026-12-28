@@ -21,10 +21,10 @@ export function SkillHoverCard({ skill, wanted, pinned }: { skill: PopupSkill; w
 /** The whole card for one skill, fetched by its game id; `start` is what shows until it lands (or if it never does). */
 export function SkillPageCard({ gameId, start, link }: { gameId: number | null; start: PvpSkillRef; link: boolean }) {
 	const page = useSkillPage(gameId)
-	if (page.data) return <SkillDetail skill={detailToCardSkill(page.data)} link={link} full />
+	if (page.data) return <SkillDetail skill={detailToCardSkill(page.data)} link={link} />
 	return (
 		<>
-			<SkillDetail skill={start} link={link} full />
+			<SkillDetail skill={start} link={link} />
 			{!page.isError && <span className="enc-skeleton mt-1 block h-3 w-3/4 rounded" role="status" aria-label="Loading the skill" />}
 		</>
 	)

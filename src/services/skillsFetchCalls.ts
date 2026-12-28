@@ -25,9 +25,6 @@ export function skillListIfLoaded(): SkillListRow[] | null {
 
 export function loadSkillList(): Promise<SkillListRow[]> {
 	if (!listPromise) {
-		// The token, when there is one: while the work is shelved the API
-		// answers guide editors only (pvp_guide_editing.sees_skills_preview),
-		// and a guest's request with no header is a plain 404.
 		listPromise = fetch(`${API_URL}/skills`, { method: "GET", headers: authHeaders() })
 			.then(async (response) => {
 				if (!response.ok) throw new Error(`GET /skills failed: ${response.status}`)

@@ -1,6 +1,7 @@
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { InlineNote, SkillCell, SkillChip, UmaTile } from "../components/pvp/PvpTiles"
@@ -86,6 +87,30 @@ describe("hover details in a guide", () => {
 		expect(first.className).toContain("border-gray-600")
 		expect(second.className).toContain("border-step-up-border/70")
 		expect(second.className).not.toContain("border-gray-600")
+	})
+
+	it("gives a guest the whole card on a chip, a deck cell and a mention (the owner, 2026-12-28)", () => {
+		const gold = skill({
+			id: 6, name: "Top Runner", game_id: 201271, rarity: 2, cost: 180, total_cost: 360,
+			sources: { umas: [], uma_count: 0, cards: [{ id: 3, name: "Kitasan Black", source: "hint", on_global: true }], card_count: 1 },
+		})
+		// No AuthProvider: nobody is signed in.
+		render(
+			<MemoryRouter>
+				<SkillMentionsContext.Provider value={{ "top runner": gold }}>
+					<SkillChip skill={gold} note="" />
+					<SkillCell skill={gold} note="" size="small" />
+					<InlineNote text="Take [[Top Runner]]." />
+				</SkillMentionsContext.Provider>
+			</MemoryRouter>
+		)
+		const cards = screen.getAllByRole("tooltip")
+		expect(cards).toHaveLength(3)
+		for (const card of cards) {
+			expect(card).toHaveTextContent("180 SP 360 total")
+			expect(card).toHaveTextContent("Cards: Kitasan Black (hint)")
+			expect(within(card).getByRole("link", { name: "Open Encyclopedia" })).toHaveAttribute("href", "/app/skills/201271")
+		}
 	})
 
 	it("leaves out the skill a chip is about when its note names itself", () => {

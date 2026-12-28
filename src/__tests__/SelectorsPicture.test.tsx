@@ -294,7 +294,7 @@ describe("a campaign's note", () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit note' }))
     const field = screen.getByLabelText('Note for First Fest')
     expect(field).toHaveFocus()
-    expect(field).toHaveAttribute('maxlength', '1000')
+    expect(field).toHaveAttribute('maxlength', '2000')
     fireEvent.change(field, { target: { value: ' Only the uma ' } })
     expect(setNotes).not.toHaveBeenCalled()
     fireEvent.blur(field)

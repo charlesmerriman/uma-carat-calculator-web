@@ -1178,7 +1178,7 @@ describe('Timeline recommended banners and card purposes', () => {
 })
 
 describe('Timeline tiles link to the Encyclopedia', () => {
-  /** The Encyclopedia is supporters-first: early access sees the links (useSkillsPreview). */
+  /** The Encyclopedia is public: the links are there with early access or without. */
   function renderAs(earlyAccess: boolean) {
     const value = {
       isLoggedIn: true,
