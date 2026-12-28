@@ -70,7 +70,7 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 							value={find.query}
 							onChange={(change) => onFind({ ...find, query: change.target.value })}
 							placeholder="Search a name, label or memo"
-							className="min-h-9 w-full rounded-lg border border-gray-600 bg-gray-800 px-2.5 pl-9 text-sm text-gray-100 focus:border-brand focus:outline-none"
+							className="min-h-9 w-full rounded-lg border border-gray-600 bg-gray-800 px-2.5 pl-9 text-base text-gray-100 focus:border-brand focus:outline-none md:text-sm"
 						/>
 					</label>
 					<PickerFiltersButton filters={filters} />
