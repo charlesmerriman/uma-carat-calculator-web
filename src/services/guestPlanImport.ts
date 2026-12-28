@@ -18,7 +18,7 @@
  *
  * The middle row is the reason this file exists. The old rule appended the
  * guest's rows to the active plan and let edited guest stats overwrite the
- * account's. That was fine for a stash at most an hour old that the person had
+ * account's. That was fine for a handoff at most an hour old that the person had
  * just asked to save. A plan kept on a device can be weeks old:
  *
  *   Sep 1   plans on a work PC as a guest: 5,000 carats, 4 rows
@@ -47,10 +47,8 @@ import {
 	userCalculatorDataPatch
 } from "./calculatorFetchCalls"
 import {
-	clearGuestPlanStash,
 	mergeCampaignNotes,
 	mergeStepUpSelections,
-	readGuestPlanStash,
 	statsAreDirty
 } from "./guestMigration"
 import {
@@ -58,8 +56,7 @@ import {
 	clearGuestPlan,
 	guestPlanToState,
 	readGuestPlan,
-	writeGuestPlan,
-	type GuestPlan
+	writeGuestPlan
 } from "./guestPlanStore"
 import { planCreate, planDelete } from "./planFetchCalls"
 
@@ -82,28 +79,6 @@ function capNoticeAlreadyShown(): boolean {
 }
 
 /**
- * A stash written by the bundle before this one, as a GuestPlan.
- *
- * TRANSITIONAL, one release: someone who pressed "Sign in to save" on the old
- * bundle and came back from the provider's consent screen onto this one has
- * their plan in sessionStorage and nowhere else. Delete this, and
- * guestMigration.ts's stash functions, once that release has shipped.
- */
-function legacyStashAsPlan(): GuestPlan | null {
-	const stash = readGuestPlanStash()
-	if (!stash) return null
-	return {
-		version: 1,
-		savedAt: stash.createdAt,
-		stats: stash.stats,
-		banners: stash.banners,
-		purchases: stash.purchases ?? [],
-		stepUpSelections: stash.stepUpSelections ?? [],
-		campaignNotes: []
-	}
-}
-
-/**
  * Import the device's plan, if there is one, and return the payload the
  * provider should render: re-fetched after a successful import so the new rows
  * carry real ids, otherwise `data` as it was given.
@@ -115,8 +90,7 @@ export async function importGuestPlan(
 	data: CalculatorData,
 	signal: AbortSignal
 ): Promise<CalculatorData> {
-	const devicePlan = readGuestPlan()
-	const source = devicePlan ?? legacyStashAsPlan()
+	const source = readGuestPlan()
 	if (!source || source.importBlocked) return data
 
 	// Through guestPlanToState and back out: that is what drops a row whose
@@ -135,7 +109,6 @@ export async function importGuestPlan(
 	const forget = (): void => {
 		if (data.user_campaign_note_data === undefined) writeGuestPlan(null, [], [], [], notes)
 		else clearGuestPlan()
-		clearGuestPlanStash()
 	}
 	// The body's notes: `account` is the block being written to. null leaves
 	// them out of the save, which is all a guest without notes needs.
@@ -251,10 +224,8 @@ export async function importGuestPlan(
 
 		if (response.status < 500) {
 			// 4xx: the same body would fail on every load. Keep the plan on the
-			// device, stop offering it. A legacy stash has no such flag and an
-			// hour to live, so it is dropped as it always was.
-			if (devicePlan) blockGuestPlanImport()
-			else clearGuestPlanStash()
+			// device, stop offering it.
+			blockGuestPlanImport()
 			toast.error(
 				"Couldn't add the plan from this device to your account. It is still here when you sign out."
 			)

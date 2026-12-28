@@ -24,7 +24,7 @@ import { PROVIDERS } from "../../constants/providers"
  *
  *   sign-in  → trade the code for an API token, hand off to /app, or to the
  *              /app page the sign-in started from (where CalculatorProvider
- *              picks up any stashed guest plan either way).
+ *              picks up any guest plan on the device either way).
  *   link     → attach the identity to the signed-in account, re-read
  *              /account, hand off to /account.
  *

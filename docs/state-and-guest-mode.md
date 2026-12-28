@@ -390,12 +390,8 @@ the account's carats back.
   same body is not retried on every load; the next guest edit rewrites the entry without
   the flag.
 
-**Transitional, one release:** before 2026-10 the plan was in memory and "Sign in to save"
-stashed it in sessionStorage (`guestPlanMigration.v1`, `services/guestMigration.ts`).
-Nothing writes that stash now, but the import still reads one, for someone who was on a
-provider's consent screen while the deploy landed. Delete the stash functions and their
-tests after that release. `DEFAULT_GUEST_STATS`, `statsAreDirty`, `mergeStepUpSelections` and
-`mergeCampaignNotes` in the same file stay.
+`services/guestMigration.ts` holds `DEFAULT_GUEST_STATS`, `statsAreDirty` and the two merges,
+`mergeStepUpSelections` and `mergeCampaignNotes`.
 
 ---
 

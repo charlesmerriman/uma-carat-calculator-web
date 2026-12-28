@@ -1163,7 +1163,6 @@ export const BannerRow = ({
 			notice={renderExcludedNotice("border-t border-gray-700 px-3 py-2")}
 			pullsInput={pullsInput}
 			reservedInput={renderReservedInput("w-14")}
-			chanceDisplay={null}
 			noteButton={renderNoteButton(
 				"my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-button-border) bg-black/10 transition hover:bg-black/25"
 			)}

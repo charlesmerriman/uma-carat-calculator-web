@@ -72,17 +72,6 @@ interface MobileBannerCardProps {
 	pullsInput: ReactNode
 	reservedInput: ReactNode
 	/**
-	 * Optional block under `summary`. Owns its own padding, as `summary` does.
-	 *
-	 * A **staged** row passes none: the odds strip is the widest, most expensive
-	 * band on a phone, and a row that isn't on the sheet yet has nothing to spend
-	 * it on — the numbers it would show are answering a question the user hasn't
-	 * finished asking. The desktop table shows no odds on staged rows for the
-	 * same reason, and puts the confirm button in the MLB track instead
-	 * (.banner-grid--staged).
-	 */
-	chanceDisplay?: ReactNode
-	/**
 	 * The row's note toggle, placed beside the remove button. A staged row passes
 	 * none: a note belongs to a row that is on the sheet.
 	 */
@@ -205,7 +194,6 @@ export const MobileBannerCard = ({
 	summary,
 	pullsInput,
 	reservedInput,
-	chanceDisplay,
 	noteButton,
 	oddsPanel,
 	notice,
@@ -328,7 +316,6 @@ export const MobileBannerCard = ({
 
 				{summary}
 				{notice}
-				{chanceDisplay}
 				{oddsPanel}
 				{noteEditor}
 			</div>
