@@ -1,10 +1,15 @@
 import type React from "react"
+import { useState } from "react"
 import { Line, LineChart, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts"
-import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, niceTicks } from "./forecastAxis"
+import type { ForecastEvent } from "../../utils/forecastEvents"
+import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, niceTicks, zoomedFloor, type dateAxis } from "./forecastAxis"
+import ForecastEventMarks from "./ForecastEventMarks"
 
 /**
  * THE SMALL CHARTS under the forecast's plot, one per balance: uma and support
  * tickets (the Tickets layer of the Carats view) and SR crystals (the Shards view).
+ * The Hint Books view is four of them with no plot over them (`alone`), so there
+ * they carry what the plot would: the months, the events and the readout's date.
  *
  * A chart each and never a second scale on the plot (owner, 2026-10-19), and
  * never two balances on one: every reward ahead pays the same number of both
@@ -23,6 +28,8 @@ import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, niceTicks } from "./forecastAxis"
 export interface ForecastStrip<Row> {
 	key: string
 	label: string
+	/** The item's own picture, in place of the line key. */
+	icon?: string
 	color: string
 	height: (row: Row) => number
 	text: (row: Row) => string
@@ -40,26 +47,59 @@ interface ForecastStripsProps<Row> {
 	/** The plot's own click and marked day, so all the charts pick and show the same one. */
 	onPick?: (state: unknown, event: React.MouseEvent<Element>) => void
 	pickedDay: number | null
+	/** Given when no plot stands over them. */
+	alone?: {
+		dates: ReturnType<typeof dateAxis>
+		events: ForecastEvent[] | null
+		zoomed: boolean
+		/** The lines have drawn themselves in. */
+		onEntered: () => void
+		dayOf: (row: Row) => string
+		eventsAt: (row: Row) => ForecastEvent[]
+	}
 }
 
-function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, syncId, hovered, animate, onPick, pickedDay }: ForecastStripsProps<Row>) {
-	return strips.map(({ key, label, color, height, text }) => {
+function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, syncId, hovered, animate, onPick, pickedDay, alone }: ForecastStripsProps<Row>) {
+	// The chart the pointer is on, which names the day for all of them. The first
+	// until then: the arrow keys reach it first.
+	const [pointed, setPointed] = useState(0)
+	return strips.map(({ key, label, icon, color, height, text }, position) => {
 		const last = data[data.length - 1]
+		const heights = data.map(height)
+		const floor = alone?.zoomed ? zoomedFloor(Math.min(...heights), Math.max(...heights)) : 0
 		// At least two tall, so a plan with one of them still has whole numbers up its side.
-		const ticks = niceTicks(0, Math.max(2, ...data.map(height)), 2)
+		const ticks = niceTicks(floor, Math.max(floor + 2, ...heights), 2)
+		const dates = position === strips.length - 1 ? alone?.dates : undefined
 		return (
-			<div key={key}>
-				<p className="flex items-center gap-1.5 pl-3 text-xs text-gray-400">
-					<span className="h-0.5 w-3 rounded-full" style={{ background: color }} aria-hidden="true" />
+			<div key={key} onPointerEnter={() => setPointed(position)} onFocus={() => setPointed(position)}>
+				<p className={`flex items-center gap-1.5 pl-3 text-xs text-gray-400 ${icon ? "pt-1.5" : ""}`}>
+					{icon ? (
+						// Empty alt: the label beside it already names it.
+						<img src={icon} alt="" className="h-5 w-5 shrink-0 object-contain" />
+					) : (
+						<span className="h-0.5 w-3 rounded-full" style={{ background: color }} aria-hidden="true" />
+					)}
 					{label}
 				</p>
-				<div className="h-[90px]">
+				{/* The dates are 30px under the last one, so every plot is as tall. */}
+				<div className={dates ? "h-[120px]" : "h-[90px]"}>
 					<ResponsiveContainer width="100%" height="100%">
 						<LineChart data={data} margin={PLOT_MARGIN} syncId={syncId} onClick={onPick}>
 							<CartesianGrid vertical={false} stroke="var(--color-gray-700)" />
-							<XAxis dataKey="t" type="number" scale="time" domain={[start, end]} hide />
+							<XAxis
+								dataKey="t"
+								type="number"
+								scale="time"
+								domain={[start, end]}
+								hide={!dates}
+								{...dates}
+								minTickGap={28}
+								tick={AXIS_TICK}
+								axisLine={false}
+								tickLine={false}
+							/>
 							<YAxis
-								domain={[0, ticks[ticks.length - 1]]}
+								domain={[ticks[0], ticks[ticks.length - 1]]}
 								ticks={ticks}
 								// Every one: this short, Recharts would drop the zero.
 								interval={0}
@@ -68,14 +108,21 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
+							{alone?.events && <ForecastEventMarks events={alone.events} />}
 							{pickedDay !== null && <ReferenceLine x={pickedDay} stroke="var(--color-gray-200)" strokeWidth={1.5} />}
 							<Tooltip
 								content={(props) => {
 									const at = hovered ?? (props.payload?.[0]?.payload as Row | undefined)
 									if (!props.active || !at) return null
+									// Once for all of them: the day is the same on each.
+									const named = alone && position === pointed
 									return (
-										<div className="rounded-md border border-edge bg-gray-800 px-2 py-1 text-xs font-semibold text-gray-100 tabular-nums shadow-lg">
-											{text(at)}
+										<div className="max-w-[15rem] rounded-md border border-edge bg-gray-800 px-2 py-1 text-xs shadow-lg">
+											<div className="font-semibold text-gray-100 tabular-nums">{text(at)}</div>
+											{named && <div className="text-gray-400">{alone.dayOf(at)}</div>}
+											{named && alone.eventsAt(at).map((event) => (
+												<div key={event.key} className="font-medium text-gray-300">{event.name}</div>
+											))}
 										</div>
 									)
 								}}
@@ -92,6 +139,7 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 								activeDot={{ r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: color }}
 								isAnimationActive={animate}
 								animationDuration={900}
+								onAnimationEnd={alone?.onEntered}
 							/>
 							{/* Where the count ends up, like the plot's own end label. */}
 							<ReferenceDot
@@ -102,6 +150,8 @@ function ForecastStrips<Row extends { t: number }>({ strips, data, start, end, s
 									value: text(last),
 									position: "insideBottomRight",
 									offset: 8,
+									// Down a little, or a count on the top line loses its head to the chart's edge.
+									dy: 4,
 									fill: "var(--color-gray-200)",
 									fontSize: 11,
 									fontWeight: 600,

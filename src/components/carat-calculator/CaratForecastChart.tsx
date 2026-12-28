@@ -20,8 +20,9 @@ import { shownCarats } from "../../utils/bannerRowFigures"
 import { plannedBannerTarget, plannedBannerTimeline, plannedCountDate } from "../../utils/bannerHelpers"
 import { upcomingSkippedRaces } from "../../utils/raceParticipation"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
-import { dayRewards, incomeSource, shardSource, type DayCut } from "../../utils/dayRewards"
+import { bookSource, dayRewards, incomeSource, shardSource, type DayCut } from "../../utils/dayRewards"
 import { forecastEvents } from "../../utils/forecastEvents"
+import { buildHintBookSeries, heldHintBooks, hintBookPayouts } from "../../utils/hintBooks"
 import { createUncapCount } from "../../utils/uncapCrystals"
 import { addUtcDays, endOfUtcDay, utcDaysBetween } from "../../utils/utcDates"
 import ForecastDay from "./ForecastDay"
@@ -33,7 +34,8 @@ import type { ForecastPosition } from "../../hooks/useForecastPosition"
 /**
  * THE FORECAST: free carats from today to past the last planned banner,
  * dropping at each banner by what its pulls spend. The same plan can be read as
- * pulls, or as uncap crystals and what the reserved copies take of them.
+ * pulls, as uncap crystals and what the reserved copies take of them, or as the
+ * hint books held each day.
  *
  * The data is utils/caratForecast, built from the engine's own `incomeTo` and
  * the rows' own results, so every dot on the line is the number its row shows.
@@ -80,12 +82,12 @@ const FORECAST_LAYERS = [
 	{ key: "counts", label: "Carat counts", views: ["carats"], swatch: false },
 	// Two small charts under the plot (ForecastStrips), each with a key of its own.
 	{ key: "tickets", label: "Tickets", views: ["carats"], swatch: false },
-	// Anniversaries, PvP events and scenarios behind the line (ForecastPlot's EventMarks).
-	{ key: "events", label: "Events", views: ["carats", "pulls", "shards"], swatch: false },
+	// Anniversaries, PvP events and scenarios behind the line (ForecastEventMarks).
+	{ key: "events", label: "Events", views: ["carats", "pulls", "shards", "books"], swatch: false },
 	// A click picks a day, and what it pays is listed under the chart (ForecastDay).
-	{ key: "days", label: "Day by day", views: ["carats", "pulls", "shards"], swatch: false },
+	{ key: "days", label: "Day by day", views: ["carats", "pulls", "shards", "books"], swatch: false },
 	// A slider that picks which part of a long plan is drawn (ForecastRange).
-	{ key: "zoom", label: "Zoom", views: ["carats", "pulls", "shards"], swatch: false },
+	{ key: "zoom", label: "Zoom", views: ["carats", "pulls", "shards", "books"], swatch: false },
 ] as const satisfies readonly { key: string; label: string; views: readonly ForecastUnit[]; swatch: boolean }[]
 
 type LayerKey = (typeof FORECAST_LAYERS)[number]["key"]
@@ -115,16 +117,19 @@ const UNITS: { value: ForecastUnit; label: string }[] = [
 	{ value: "carats", label: "Carats" },
 	{ value: "pulls", label: "Pulls" },
 	{ value: "shards", label: "Shards" },
+	{ value: "books", label: "Hint Books" },
 ]
 
 /**
  * How tall each view's charts are before they load, so nothing under them jumps:
- * the plot, and the SR chart (its key and 90px) under the shards view's.
+ * the plot, and the SR chart (its key and 90px) under the shards view's. The
+ * Hint Books view is four such charts, with an icon each and the dates below.
  */
 const LOADING_HEIGHT: Record<ForecastUnit, string> = {
 	carats: "h-[198px] sm:h-[248px]",
 	pulls: "h-[198px] sm:h-[248px]",
 	shards: "h-[304px] sm:h-[354px]",
+	books: "h-[502px]",
 }
 
 /** The line keys of a view, in its legend. */
@@ -135,6 +140,8 @@ const LINE_KEYS: Record<ForecastUnit, { label: string; color: string }[]> = {
 		{ label: "Support pulls", color: "bg-(--color-series-support)" },
 	],
 	shards: [{ label: "SSR crystals", color: "bg-brand" }],
+	// Each chart has its own.
+	books: [],
 }
 
 /**
@@ -206,6 +213,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			userPlannedPurchaseData: calculatorData.userPlannedPurchaseData,
 			incomeLedger: calculatorData.incomeLedger,
 			fullIncomeLedger: calculatorData.fullIncomeLedger,
+			hintBookStock: calculatorData.hintBookStock,
 			careerPeriods: calculatorData.careerPeriods,
 			calculationConstants: calculatorData.calculationConstants,
 			resources,
@@ -223,6 +231,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 			calculatorData.userPlannedPurchaseData,
 			calculatorData.incomeLedger,
 			calculatorData.fullIncomeLedger,
+			calculatorData.hintBookStock,
 			calculatorData.careerPeriods,
 			calculatorData.calculationConstants,
 			resources,
@@ -241,6 +250,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		userPlannedPurchaseData,
 		incomeLedger,
 		fullIncomeLedger,
+		hintBookStock,
 		careerPeriods,
 		calculationConstants,
 		resources: chartResources,
@@ -410,6 +420,23 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		[forecast, uncapCount, calculationConstants]
 	)
 
+	// The Hint Books view, the same way: the list of payouts the Hint Books panel
+	// adds up, to the plan's last day, and what is held on each day drawn.
+	const bookPayouts = useMemo(
+		() =>
+			unit === "books" && userStatsData && projection && wholePlan
+				? hintBookPayouts(
+						projection.now, new Date(wholePlan.points[wholePlan.points.length - 1].t),
+						incomeLedger, hintBookStock, userStatsData, calculationConstants
+				  )
+				: null,
+		[unit, userStatsData, projection, wholePlan, incomeLedger, hintBookStock, calculationConstants]
+	)
+	const bookSeries = useMemo(
+		() => (forecast && userStatsData && bookPayouts ? buildHintBookSeries(forecast.points, heldHintBooks(userStatsData), bookPayouts) : null),
+		[forecast, userStatsData, bookPayouts]
+	)
+
 	// A red dot for each skipped Champions Meeting or League of Heroes still
 	// ahead. From the FULL ledger: the one the engine reads has skipped races
 	// removed, which is how a skip works (utils/raceParticipation).
@@ -517,8 +544,9 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 		const cuts = (wholePlan?.markers ?? []).map(
 			(marker): DayCut => ({ at: new Date(marker.t), banner: bannerName(marker), counted: isCounted(marker) })
 		)
-		return dayRewards(uncapCount ? shardSource(projection, uncapCount) : incomeSource(projection), new Date(shownDay), cuts)
-	}, [projection, uncapCount, open, layers.days, shownDay, wholePlan, bannerName, isCounted])
+		const source = bookPayouts ? bookSource(bookPayouts) : uncapCount ? shardSource(projection, uncapCount) : incomeSource(projection)
+		return dayRewards(source, new Date(shownDay), cuts)
+	}, [projection, uncapCount, bookPayouts, open, layers.days, shownDay, wholePlan, bannerName, isCounted])
 	const stepDay = (days: number) => setPicked(addUtcDays(new Date(shownDay), days).getTime())
 
 	const sectionRef = useRef<HTMLElement>(null)
@@ -636,7 +664,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 									type="button"
 									aria-pressed={unit === option.value}
 									onClick={() => chooseUnit(option.value)}
-									className={`rounded px-2.5 py-1 font-medium transition ${
+									className={`whitespace-nowrap rounded px-2.5 py-1 font-medium transition ${
 										unit === option.value
 											? "bg-gray-700 text-gray-100"
 											: "text-gray-400 hover:text-gray-200"
@@ -672,6 +700,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 							unit={unit}
 							pullSeries={pullSeries}
 							shardSeries={shardSeries}
+							bookSeries={bookSeries}
 							shardsPerCrystal={calculationConstants.shards_per_crystal}
 							showPaid={showPaid}
 							showCounts={layers.counts}

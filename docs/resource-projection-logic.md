@@ -75,7 +75,7 @@ running spend total — it just stops carrying income.
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
-| `utils/hintBooks.ts` | The Hint Books panel: books coming by a banner's end, and how many can be spent now |
+| `utils/hintBooks.ts` | Hint books: every payout ahead, which the panel adds up to a banner's end and the forecast's Hint Books view to each day; and how many can be spent now |
 | `utils/incomeWorking.ts` | The working behind each part, for a row's breakdown |
 
 Many of these functions name the spreadsheet cell they came from, and say where ours
@@ -1013,8 +1013,8 @@ count:
 
 The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
 `EstimatePanel.tsx`) answers "how many books can I spend now
-and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row, tile or
-chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
+and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row and no tile,
+and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are always listed as Book, Textbook, Rare Book, Rare
 Textbook, and never added together, because the game swaps none for another.
 
 **Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
@@ -1042,6 +1042,14 @@ The Friend Point shop to a banner ending 2027-05-20, seen on 2026-12-26 with the
 **Needed** is the number of umas times the four `*_per_uma` constants. **Spend now** is what is held less what the coming books don't
 cover (`hintBookGoal`): 35 held, 20 coming and 48 needed keeps 28 and frees 7. With 10 held, 10 coming and 24 needed it
 reads "Short 4" instead.
+
+**One list of payouts.** `hintBookPayouts` lists every payout with its day, its four counts and its source's name. The
+panel's Coming is that list added up (`comingHintBooks`). The forecast's Hint Books view walks the same list once along the
+days it draws (`buildHintBookSeries`), so each line is what is held plus what the panel would say for that day, and its
+"Day by day" lists the payouts themselves (`bookSource`). Asking `comingHintBooks` for each day instead reads the whole
+ledger every time: 57 ms against 0.4 on a three-year plan. A day's point is the end of its UTC day, so on a banner's last
+day it also holds what pays at 22:00, after the banner ended; "Day by day" lists that apart. No row spends a book, so the
+lines only rise. `forecastHintBooks.test.ts` checks every day drawn against the panel.
 
 What is held is a balance on the stats block, so changing it under a set date asks the "Balances as of" question. The banner and
 the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals), and so is which half of the

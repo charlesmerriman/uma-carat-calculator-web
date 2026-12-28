@@ -29,10 +29,12 @@ import type {
 import { forecastValueAt, formatCarats, formatCrystals, formatSsr } from "../../utils/caratForecast"
 import { shownCarats } from "../../utils/bannerRowFigures"
 import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
+import { HINT_BOOKS, type HintBookPoint } from "../../utils/hintBooks"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
 import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderPointer, zoomedFloor } from "./forecastAxis"
+import ForecastEventMarks from "./ForecastEventMarks"
 import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 
@@ -43,7 +45,7 @@ import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCar
  * the unit switch and the move button live in CaratForecastChart, in the main
  * bundle.
  *
- * THREE VIEWS
+ * FOUR VIEWS
  * -----------
  * - Carats: free carats over time, a dot at each banner where the line meets
  *   its row, a red dot at each skipped PvP event where it would have paid.
@@ -57,8 +59,11 @@ import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCar
  * - Shards: SSR crystals, a step up on each payday (buildShardSeries), with a
  *   dot and a drop at each banner whose reserved copies crystals pay for. SR
  *   crystals are a small chart under it: no row spends them.
+ * - Hint Books: four small charts and no plot, one per kind (buildHintBookSeries).
+ *   The game swaps none for another, so they are never one line or one total. No
+ *   row spends a book, so there is no banner on them.
  *
- * The first two draw the 200-pull pity line. All of them send a click on a
+ * The first two draw the 200-pull pity line. The first three send a click on a
  * banner back to the page, which scrolls to that row and flashes it.
  */
 
@@ -112,6 +117,12 @@ const SR_STRIP: readonly ForecastStrip<ShardDatum>[] = [
 	{ key: "sr", label: "SR crystals", color: "var(--color-gray-400)", height: (row) => row.srHeight, text: (row) => formatCrystals(row.sr.srCrystals, row.sr.srShards) },
 ]
 
+/** The Hint Books view's four. */
+const BOOK_STRIPS: readonly ForecastStrip<HintBookPoint>[] = HINT_BOOKS.map((kind, index) => ({
+	key: kind.held, label: kind.label, icon: kind.icon, color: "var(--color-brand)",
+	height: (row) => row.books[index], text: (row) => formatCarats(row.books[index]),
+}))
+
 /** The least the shards axis covers, in crystals, so it always counts in whole ones. */
 const FEWEST_CRYSTALS = 4
 
@@ -124,7 +135,7 @@ const LINE_COLOR: Record<PullLine, string> = {
 	support: "var(--color-series-support)",
 }
 
-export type ForecastUnit = "carats" | "pulls" | "shards"
+export type ForecastUnit = "carats" | "pulls" | "shards" | "books"
 
 export interface PlotProps {
 	forecast: CaratForecast
@@ -139,6 +150,8 @@ export interface PlotProps {
 	pullSeries: PullPoint[]
 	/** The shards view's line and small chart (buildShardSeries); null in the other views. */
 	shardSeries: ShardPoint[] | null
+	/** The Hint Books view's four lines (buildHintBookSeries); null in the other views. */
+	bookSeries: HintBookPoint[] | null
 	/** Shards per crystal, from the API's calculation constants. */
 	shardsPerCrystal: number
 	skipMarkers: SkipMarker[]
@@ -196,6 +209,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	showTickets,
 	pullSeries,
 	shardSeries,
+	bookSeries,
 	shardsPerCrystal,
 	skipMarkers,
 	events,
@@ -481,7 +495,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			}}
 		>
 			{/* ResponsiveContainer fills this box, so its height is the chart's. */}
-			<div className="h-[190px] sm:h-[240px]">
+			{!bookSeries && <div className="h-[190px] sm:h-[240px]">
 				<ResponsiveContainer width="100%" height="100%">
 					{unit === "carats" ? (
 						<ComposedChart
@@ -524,7 +538,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
-							{events && <EventMarks events={events} />}
+							{events && <ForecastEventMarks events={events} />}
 							<ReferenceLine y={0} stroke="var(--color-gray-500)" />
 							{showCaratPity && (
 								<ReferenceLine
@@ -644,7 +658,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
-							{events && <EventMarks events={events} />}
+							{events && <ForecastEventMarks events={events} />}
 							{shardTicks[0] <= 0 && <ReferenceLine y={0} stroke="var(--color-gray-500)" />}
 							{pickedLine}
 							{tooltip}
@@ -717,7 +731,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								tickLine={false}
 								width={Y_AXIS_WIDTH}
 							/>
-							{events && <EventMarks events={events} />}
+							{events && <ForecastEventMarks events={events} />}
 							<ReferenceLine
 								y={pityPulls}
 								stroke="var(--color-gray-400)"
@@ -792,7 +806,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						</ComposedChart>
 					)}
 				</ResponsiveContainer>
-			</div>
+			</div>}
 
 			{showTickets && unit === "carats" && (
 				<ForecastStrips
@@ -821,6 +835,24 @@ const ForecastPlot: React.FC<PlotProps> = ({
 					pickedDay={pickedDay}
 				/>
 			)}
+			{bookSeries && (
+				<ForecastStrips
+					strips={BOOK_STRIPS}
+					data={bookSeries}
+					start={start}
+					end={end}
+					syncId={syncId}
+					hovered={null}
+					animate={animate}
+					onPick={pickAt}
+					pickedDay={pickedDay}
+					alone={{
+						dates, events, zoomed, onEntered: entered,
+						dayOf: ({ t }) => vertexDate(t),
+						eventsAt: ({ t }) => (events ? eventsOn(events, bookSeries, t) : []),
+					}}
+				/>
+			)}
 
 			{/* The table view, for screen readers: every banner's numbers in order.
 			    Sighted readers have the planner rows, which carry the same. */}
@@ -831,7 +863,15 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						{formatSsr(m.crystals.before, shardsPerCrystal)}, {m.excluded ? "left out of the projection" : crystalsTaken(m.crystals, shardsPerCrystal)}
 					</li>
 				))}
-				{!shards && markers.map((m) => (
+				{bookSeries && HINT_BOOKS.map((kind, index) => {
+					const [first, last] = [bookSeries[0], bookSeries[bookSeries.length - 1]]
+					return (
+						<li key={kind.held}>
+							{kind.label}: {formatCarats(first.books[index])} on {vertexDate(first.t)}, {formatCarats(last.books[index])} by {vertexDate(last.t)}
+						</li>
+					)
+				})}
+				{!shards && !bookSeries && markers.map((m) => (
 					<li key={`${m.index}-${m.t}`}>
 						{bannerName(m)}, {isCounted(m) ? `counted to ${markerDate(m)}` : `ends ${formatDate(endDateOf(m))}`}: {rowCarats(m.before)} free carats
 						available
@@ -844,7 +884,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							: ""}
 					</li>
 				))}
-				{skipMarkers.map((s) => (
+				{/* A race pays no books, so a skipped one is nothing to say there. */}
+				{!bookSeries && skipMarkers.map((s) => (
 					<li key={`skip-${s.kind}-${s.t}`}>
 						Skipping {s.name}, {formatDate(new Date(s.t).toISOString())}: its rewards are not counted
 					</li>
@@ -857,48 +898,6 @@ const ForecastPlot: React.FC<PlotProps> = ({
 				))}
 			</ul>
 		</div>
-	)
-}
-
-/** How tall the strip of Champions Meetings and League of Heroes is, in pixels. */
-const RACE_STRIP = 5
-
-/**
- * THE EVENTS LAYER: what is on, behind the lines. A long plan holds dozens of
- * these, so each kind takes only the room it needs: anniversaries and New Year
- * a grey band the height of the plot, Champions Meetings and League of Heroes a
- * block each in a strip along its foot (as bands, 46 of them were stripes), and
- * a new scenario a line. No text: the readout names what is on at the pointer.
- *
- * Drawn through Recharts' own scales, like CaratCountLabels below, and placed
- * before the lines in the chart, so they are drawn over it.
- */
-const EventMarks: React.FC<{ events: ForecastEvent[] }> = ({ events }) => {
-	const xScale = useXAxisScale()
-	const plot = usePlotArea()
-	if (!xScale || !plot) return null
-	const right = plot.x + plot.width
-	const foot = plot.y + plot.height
-	const at = (t: number) => Math.min(right, Math.max(plot.x, xScale(t) ?? plot.x))
-	return (
-		<g className="pointer-events-none" aria-hidden="true">
-			{events.map(({ key, kind, from, to }) => {
-				const x = at(from)
-				if (kind === "scenario") {
-					// Lighter on a phone (owner, 2026-12-27): a long plan has one every 25 pixels there, and at full
-					// strength they competed with the forecast line. The grey the bands take, since it comes out
-					// about as strong on every theme (1.7 to 2.3 to 1 on the card, where a band is 1.2).
-					return <line key={key} x1={x} x2={x} y1={plot.y} y2={foot} strokeWidth={1} className="stroke-gray-400/40 sm:stroke-gray-500" />
-				}
-				// Never thinner than two pixels: six days of a three-year plan on a phone are less than that.
-				const width = Math.max(2, at(to) - x)
-				return kind === "campaign" ? (
-					<rect key={key} x={x} y={plot.y} width={width} height={plot.height} fill="var(--color-gray-400)" fillOpacity={0.14} />
-				) : (
-					<rect key={key} x={x} y={foot - RACE_STRIP} width={width} height={RACE_STRIP} fill="var(--color-gray-400)" />
-				)
-			})}
-		</g>
 	)
 }
 

@@ -3,9 +3,9 @@
  * regular income that lands on one UTC day.
  *
  * Which balances is the caller's `DaySource`. The Carats and Pulls views list the
- * engine's five (`incomeSource`), the Shards view SSR and SR (`shardSource`). The
- * day, the split at a banner's end and the total are worked out the same way for
- * each, here.
+ * engine's five (`incomeSource`), the Shards view SSR and SR (`shardSource`), the
+ * Hint Books view the four kinds (`bookSource`). The day, the split at a banner's
+ * end and the total are worked out the same way for each, here.
  *
  * Read off the engine, never added up a second way: its answer for the end of
  * the day, minus its answer for the end of the day before, part by part (the
@@ -30,6 +30,7 @@
  * like any other.
  */
 
+import { HINT_BOOKS, totalHintBooks, type HintBookCounts, type HintBookPayout } from "./hintBooks"
 import { INCOME_LABELS } from "./incomeLabels"
 import type { IncomeBreakdown, IncomePart, IncomeProjection } from "./incomeProjection"
 import { LEDGER_CURRENCIES, entriesBetween, entryKey, sameAmount, type EntryBalance } from "./incomeWindows"
@@ -177,6 +178,23 @@ export const shardSource = (
 		}
 	},
 })
+
+const bookAmounts = (books: HintBookCounts): DayAmounts => Object.fromEntries(HINT_BOOKS.map(({ held }, index) => [held, books[index]]))
+
+/** The Hint Books view's four, off the list of payouts its lines are drawn from (utils/hintBooks). */
+export const bookSource = (payouts: readonly HintBookPayout[]): DaySource => {
+	const paidBetween = (from: Date, to: Date) =>
+		payouts.filter(({ at }) => at > from && at <= to).sort((a, b) => a.at.getTime() - b.at.getTime())
+	const line = ({ at, name, books }: HintBookPayout): DayLine => ({ key: `${name}-${at.getTime()}`, name, amounts: bookAmounts(books) })
+	return {
+		columns: HINT_BOOKS.map(({ held, label }) => ({ key: held, label })),
+		linesBetween: (from, to) => {
+			const paid = paidBetween(from, to)
+			return { dated: paid.filter(({ regular }) => !regular).map(line), regular: paid.filter(({ regular }) => regular).map(line) }
+		},
+		totalBetween: (from, to) => bookAmounts(totalHintBooks(paidBetween(from, to))),
+	}
+}
 
 interface DatedLine extends DayLine {
 	at: number
