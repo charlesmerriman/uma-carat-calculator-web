@@ -102,6 +102,16 @@ function renderRow(
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 describe('BannerRow odds cards', () => {
+  it('gives the name its own line on the phone card, only beside two pictures', () => {
+    // The card's header: the strip, the select and the two buttons share this box.
+    const header = () => screen.getAllByRole('button', { name: 'Delete banner' })[0].parentElement!
+    const { unmount } = renderRow(pair)
+    expect(header()).toHaveClass('@max-xl:flex-wrap')
+    unmount()
+    renderRow(banner([uma(1, 'Kitasan Black')]))
+    expect(header()).not.toHaveClass('@max-xl:flex-wrap')
+  })
+
   it('offers a one-card banner its owned copies and nothing to pick', () => {
     const { setOwned } = renderRow(banner([uma(1, 'Kitasan Black')]))
     fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
