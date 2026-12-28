@@ -2412,14 +2412,29 @@
 		margin-left: auto;
 	}
 
+	/* The open filters and the tiles scroll as one. It fills the window, so what is under it stays at the foot. */
+	.pvp-kin-scroll {
+		display: flex;
+		flex: 1 1 auto;
+		flex-direction: column;
+		min-height: 0;
+		overflow-y: auto;
+	}
+
+	.pvp-kin-scroll > * {
+		flex: none;
+	}
+
+	/* Under open filters or tokens, which bring the room above it. */
+	.pvp-kin-scroll > .pick-panel:not(:empty) + .pvp-kin-list {
+		padding-top: 0.25rem;
+	}
+
 	.pvp-kin-list {
 		display: grid;
-		flex: 0 1 auto;
-		min-height: 0;
 		grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 		align-content: start;
 		gap: 0.6rem;
-		overflow-y: auto;
 		/* The frames' ears rise above a tile's top edge. */
 		padding: 0.9rem 1rem 1rem;
 	}
@@ -2513,6 +2528,11 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.25rem;
+	}
+
+	/* Her parents' sparks, under her own. */
+	.pvp-kin-tile__sparks + .pvp-kin-tile__sparks {
+		margin-top: 0.25rem;
 	}
 
 	.pvp-kin-tile__sparks > small {

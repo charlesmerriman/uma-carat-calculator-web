@@ -4,18 +4,18 @@ import { averageMonthlyIncome } from '../hooks/useAverageMonthlyIncome'
 import type { CareerPeriod, UserStats } from '../types'
 import type { CalculationConstants } from '../types/constants'
 import {
-	averagePaidRaces, careerDay, careerDayName, careerExpenses, careerSettings, ordinaryDay, rerollsWaiting, wholeCarats,
+	averagePaidRaces, careerDay, careerDayName, careerExpenses, careerSettings, ordinaryDay, storedRerollsPerDay, wholeCarats,
 } from '../utils/careerExpenses'
 import { createIncomeProjection } from '../utils/incomeProjection'
 
 /**
  * Two players to follow through the file. A runs 8 careers a day, 12 races in
- * each, with 1 reroll. B runs 3 a day, 21 races in each, with none.
+ * each, with 8 rerolls. B runs 3 a day, 21 races in each, with none.
  */
 const careers = (perDay: number, races: number, rerolls: number, extra: Partial<UserStats> = {}) => ({
-	careers_enabled: true, careers_per_day: perDay, races_per_career: races, rerolls_per_career: rerolls, ...extra,
+	careers_enabled: true, careers_per_day: perDay, races_per_career: races, rerolls_per_day: rerolls, ...extra,
 }) as UserStats
-const A = careers(8, 12, 1)
+const A = careers(8, 12, 8)
 const B = careers(3, 21, 0)
 
 /** The site's constants: 144 free TP a day. And the same with none, for what the free TP changes. */
@@ -25,12 +25,11 @@ const NONE_FREE: CalculationConstants = { ...DEFAULT_CONSTANTS, career_free_tp_p
 const half = (start: string, end: string): CareerPeriod => ({ kind: 'tp', value: 15, start, end })
 const rewards = (value: number, start: string, end: string): CareerPeriod => ({ kind: 'rewards', value, start, end })
 
-/** The three changes that never end, as the API dates them today. */
-const RISE = '2027-12-17T22:00:00Z'
+/** The two changes that never end, as the API dates them today. */
+const PACK_SALE = '2027-12-17T22:00:00Z'
 const PACK_STEP = '2028-03-11T22:00:00Z'
 const LASTING: CareerPeriod[] = [
-	{ kind: 'max_rerolls', value: 3, start: RISE, end: null },
-	{ kind: 'reroll_pack', value: 0, start: RISE, end: null },
+	{ kind: 'reroll_pack', value: 0, start: PACK_SALE, end: null },
 	{ kind: 'daily_pack_rewards', value: 100, start: PACK_STEP, end: null },
 ]
 
@@ -55,7 +54,7 @@ const usualDay = (stats: UserStats, k: CalculationConstants) => {
 
 describe('one day', () => {
 	const net = (stats: UserStats, k: CalculationConstants, careerTp: number, rewardPercent: number) =>
-		wholeCarats(1, careerDay(careerSettings(stats, [])!, k, { careerTp, rewardPercent, rerolls: stats.rerolls_per_career! }).net)
+		wholeCarats(1, careerDay(careerSettings(stats, [])!, k, { careerTp, rewardPercent, rerolls: stats.rerolls_per_day! }).net)
 
 	// The kind of day, then A and B with no TP counted as free, then with 144 a day.
 	it.each([
@@ -81,7 +80,18 @@ describe('one day', () => {
 		expect(DEFAULT_CONSTANTS.career_free_tp_per_day).toBe(144)
 		const spent = (stats: UserStats) => usualDay(stats, SOME_FREE).spent
 		// 90 TP, then 180: the first 144 of either are free.
-		expect([spent(careers(3, 20, 0)), spent(careers(3, 20, 1))]).toEqual([0, 12])
+		expect([spent(careers(3, 20, 0)), spent(careers(3, 20, 3))]).toEqual([0, 12])
+	})
+
+	// Someone who rerolls in 5 of 12 careers, beside nobody's and everybody's.
+	it.each([[12, 0, 72], [12, 5, 122], [12, 12, 192], [8, 8, 112]])('%i careers with %i rerolls spend %i carats', (perDay, rerolls, spent) => {
+		expect(usualDay(careers(perDay, 12, rerolls), SOME_FREE).spent).toBe(spent)
+	})
+
+	it('never halves a reroll', () => {
+		const settings = careerSettings(careers(12, 12, 5), [])!
+		// 12 x 15 + 5 x 30 = 330 TP, 186 of it bought.
+		expect(careerDay(settings, SOME_FREE, { careerTp: 15, rewardPercent: 100, rerolls: 5 }).spent).toBe(62)
 	})
 
 	it("a career's first race never pays, and one with no races wins nothing", () => {
@@ -91,7 +101,7 @@ describe('one day', () => {
 
 /**
  * The game's later changes, for two more players: 3 careers a day of 20 races
- * with 1 reroll, and 8 of 12 races with 3 typed. The figures come from a second
+ * with 3 rerolls, and 8 of 12 races with 8. The figures come from a second
  * calculation, written from the team's words and not from this code: it walks a
  * day career by career and reroll by reroll (notes/expenses-plan.md).
  */
@@ -101,7 +111,7 @@ describe('a day after each change that never ends', () => {
 		normal: [], 'half TP': [half(...WEEK)], '1/3 TP': [{ ...half(...WEEK), value: 10 }], double: [rewards(200, ...WEEK)],
 		'half + double': [half(...WEEK), rewards(200, ...WEEK)], 'half + triple': [half(...WEEK), rewards(300, ...WEEK)],
 	}
-	const REROLLS = LASTING.filter(({ kind }) => kind !== 'daily_pack_rewards')
+	const BEFORE_STEP = LASTING.filter(({ kind }) => kind !== 'daily_pack_rewards')
 	const NEITHER = {}
 	const REROLL_PACK = { reroll_pack: true }
 	const DAILY = { daily_carat: true }
@@ -115,27 +125,25 @@ describe('a day after each change that never ends', () => {
 		['today', [], 'double', BOTH, [12, 28.5], [112, 44]],
 		['today', [], 'half + double', BOTH, [0, 28.5], [72, 44]],
 		['today', [], 'half + triple', BOTH, [0, 42.75], [72, 66]],
-		['3 rerolls', LASTING, 'normal', NEITHER, [12, 14.25], [592, 22]],
-		['3 rerolls', LASTING, 'half TP', NEITHER, [0, 14.25], [552, 22]],
-		['3 rerolls', LASTING, 'double', NEITHER, [12, 28.5], [592, 44]],
-		['3 rerolls', LASTING, 'half + double', NEITHER, [0, 28.5], [552, 44]],
+		['neither pack', LASTING, 'normal', NEITHER, [12, 14.25], [112, 22]],
+		['neither pack', LASTING, 'half TP', NEITHER, [0, 14.25], [72, 22]],
 		['the Reroll Pack', LASTING, 'normal', REROLL_PACK, [0, 14.25], [32, 22]],
 		['the Reroll Pack', LASTING, 'half TP', REROLL_PACK, [0, 14.25], [0, 22]],
 		['the Reroll Pack', LASTING, 'double', REROLL_PACK, [0, 28.5], [32, 44]],
-		['the Daily Carat Pack before its step', REROLLS, 'normal', DAILY, [12, 14.25], [592, 22]],
-		["the Daily Carat Pack's step", LASTING, 'normal', DAILY, [12, 28.5], [592, 44]],
-		["the Daily Carat Pack's step", LASTING, 'half + triple', DAILY, [0, 57], [552, 88]],
+		['the Daily Carat Pack before its step', BEFORE_STEP, 'normal', DAILY, [12, 14.25], [112, 22]],
+		["the Daily Carat Pack's step", LASTING, 'normal', DAILY, [12, 28.5], [112, 44]],
+		["the Daily Carat Pack's step", LASTING, 'half + triple', DAILY, [0, 57], [72, 88]],
 		['both packs', LASTING, 'normal', BOTH, [0, 28.5], [32, 44]],
 		['both packs', LASTING, 'half + double', BOTH, [0, 42.75], [0, 66]],
 	])('%s, %#: %s', (_, inForce, week, buys, small, large) => {
-		// One reset: May 3 2028, long after all three.
+		// One reset: May 3 2028, long after both.
 		const day = (stats: UserStats) => {
 			const [stretch, ...others] = careerExpenses(stats, SOME_FREE, [...WEEKS[week], ...inForce], new Date('2028-05-03T10:00:00Z'))
 				.stretchesTo(new Date('2028-05-03T21:59:59Z'))
 			expect(others).toEqual([])
 			return stretch
 		}
-		for (const [stats, [spent, won]] of [[careers(3, 20, 1, buys), small], [careers(8, 12, 3, buys), large]] as const) {
+		for (const [stats, [spent, won]] of [[careers(3, 20, 3, buys), small], [careers(8, 12, 8, buys), large]] as const) {
 			expect(day(stats).spent).toBeCloseTo(spent, 2)
 			expect(day(stats).won).toBeCloseTo(won, 6)
 		}
@@ -190,31 +198,27 @@ describe('across the days the game changes', () => {
 
 	// From the second calculation, a reset at a time: the days and carats of each kind of day.
 	it.each([
-		['neither pack', {}, DECEMBER, [[7, 16], [8, 18]], [[7, -630], [8, -4_560]]],
+		['neither pack', {}, DECEMBER, [[15, 34]], [[15, -1_350]]],
 		['the Reroll Pack', { reroll_pack: true }, DECEMBER, [[7, 16], [8, 114]], [[7, -630], [8, -80]]],
-		['neither pack', {}, MARCH, [[19, 43]], [[19, -10_830]]],
-		['the Daily Carat Pack', { daily_carat: true }, MARCH, [[10, 23], [9, 149]], [[10, -5_700], [9, -4_932]]],
+		['neither pack', {}, MARCH, [[19, 43]], [[19, -1_710]]],
+		['the Daily Carat Pack', { daily_carat: true }, MARCH, [[10, 23], [9, 149]], [[10, -900], [9, -612]]],
 		['both', { reroll_pack: true, daily_carat: true }, MARCH, [[10, 143], [9, 257]], [[10, -100], [9, 108]]],
 		['both', { reroll_pack: true, daily_carat: true }, BOTH_DATES, [[7, 16], [85, 1_211], [9, 257]], [[7, -630], [85, -850], [9, 108]]],
 	])('%s, %#', (_, buys, dates, small, large) => {
-		const merged = (days: number[][]) => [days.reduce((sum, [count]) => sum + count, 0), days.reduce((sum, [, carats]) => sum + carats, 0)]
-		// Three careers with 1 reroll: the rise alone changes nothing, so those days are one kind.
-		const found = stretches(careers(3, 20, 1, buys), dates)
-		if (found.length === small.length) expect(found).toEqual(small)
-		else expect(found).toEqual([merged(small)])
-		expect(stretches(careers(8, 12, 3, buys), dates)).toEqual(large)
+		expect(stretches(careers(3, 20, 3, buys), dates)).toEqual(small)
+		expect(stretches(careers(8, 12, 8, buys), dates)).toEqual(large)
 	})
 
 	it('starts on the reset after the change, not before', () => {
-		const daysTo = (end: string) => stretches(careers(8, 12, 3), ['2027-12-16T18:00:00Z', end])
+		const daysTo = (end: string) => stretches(careers(8, 12, 8, { reroll_pack: true }), ['2027-12-16T18:00:00Z', end])
 		expect(daysTo('2027-12-17T21:59:59Z')).toEqual([[1, -90]])
-		expect(daysTo('2027-12-18T21:59:59Z')).toEqual([[1, -90], [1, -570]])
+		expect(daysTo('2027-12-18T21:59:59Z')).toEqual([[1, -90], [1, -10]])
 	})
 
 	it('names the days so the working adds up', () => {
-		const names = careerExpenses(careers(8, 12, 3, { reroll_pack: true, daily_carat: true }), SOME_FREE, LASTING, new Date(BOTH_DATES[0]))
+		const names = careerExpenses(careers(8, 12, 8, { reroll_pack: true, daily_carat: true }), SOME_FREE, LASTING, new Date(BOTH_DATES[0]))
 			.stretchesTo(new Date(BOTH_DATES[1])).map((stretch) => careerDayName(stretch, SOME_FREE, true)[1])
-		expect(names).toEqual(['ordinary days with 1 reroll', 'ordinary days with free rerolls', 'days with double rewards and free rerolls'])
+		expect(names).toEqual(['ordinary days with 8 rerolls', 'ordinary days with free rerolls', 'days with double rewards and free rerolls'])
 		expect(careerDayName({ careerTp: 15, rewardPercent: 400, rerolls: 3 }, SOME_FREE, true)[0]).toBe('day at half TP with quadruple rewards and 3 rerolls')
 	})
 
@@ -277,20 +281,18 @@ describe('when there is nothing to count', () => {
 		expect(total(A, null)).toBe(0)
 	})
 
-	it('reads no more rerolls than the game allows, and leaves the saved count alone', () => {
-		const many = careers(8, 12, 3)
-		const counted = (now: string, periods = LASTING, k = SOME_FREE) => ordinaryDay(careerSettings(many, periods)!, k, periods, new Date(now)).rerolls
-		// The afternoon before the rise, and the morning after it: the next reset is the first of the new days.
-		expect([counted('2027-12-17T14:00:00Z'), counted('2027-12-18T10:00:00Z')]).toEqual([1, 3])
-		expect(counted('2030-01-01T00:00:00Z', [])).toBe(1)
-		expect(counted('2027-01-01T00:00:00Z', [], { ...SOME_FREE, career_max_rerolls: 3 })).toBe(3)
-		expect(many.rerolls_per_career).toBe(3)
+	it('counts one reroll per career at most, and leaves the saved number alone', () => {
+		const stats = (perDay: number) => careers(perDay, 12, 5)
+		expect([12, 5, 3].map((perDay) => careerSettings(stats(perDay), [])!.rerollsPerDay)).toEqual([5, 5, 3])
+		expect(stats(3).rerolls_per_day).toBe(5)
 	})
 
-	it('says how many rerolls count until when, only when more are typed', () => {
-		const waiting = (typed: number, now: string, periods = LASTING) => rerollsWaiting(typed, SOME_FREE, periods, new Date(now))
-		expect(waiting(3, '2026-12-27T18:00:00Z')).toEqual({ counted: 1, from: RISE })
-		expect([waiting(1, '2026-12-27T18:00:00Z'), waiting(3, '2027-12-18T10:00:00Z'), waiting(3, '2026-12-27T18:00:00Z', [])]).toEqual([null, null, null])
+	it('reads settings kept from when rerolls were typed per career at the same price', () => {
+		const before = (careers_per_day: number, rerolls_per_career: number) => storedRerollsPerDay({ careers_per_day, rerolls_per_career })
+		expect([before(8, 1), before(8, 3), before(12, 0), before(0, 1)]).toEqual([8, 8, undefined, 0])
+		// A number typed since then wins, 0 included.
+		expect(storedRerollsPerDay({ careers_per_day: 8, rerolls_per_career: 1, rerolls_per_day: 0 })).toBe(0)
+		expect(storedRerollsPerDay({ careers_per_day: 8 })).toBeUndefined()
 	})
 })
 

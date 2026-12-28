@@ -18,13 +18,12 @@ export interface ParentSkin {
 	Portrait: ComponentType<{ uma: CatalogueUma; grade?: string | null }>
 	Chip: ComponentType<{ children: ReactNode }>
 	SearchBox: ComponentType<{ label: string; hint: string; value: string; onChange: (text: string) => void }>
-	Toggle: ComponentType<{ on: boolean; onChange: (on: boolean) => void; children: ReactNode }>
 	classes: Record<ParentSkinClass, string>
 }
 
 type ParentSkinClass =
-	// The parent window: its tabs, its bar, and a candidate's tile.
-	| "tabs" | "bar" | "list" | "tile" | "tileTop" | "tileText" | "tag" | "favorite" | "sparksRoot" | "sparks" | "empty" | "more"
+	// The parent window: its tabs, its bar, the veterans' filters (components/filters/VeteranFilters.tsx), the scroller, and a candidate's tile.
+	| "tabs" | "bar" | "filters" | "scroll" | "list" | "tile" | "tileTop" | "tileText" | "tag" | "favorite" | "sparksRoot" | "sparks" | "empty" | "more"
 	// The affinity figure.
 	| "affinity" | "tileAffinity" | "mark" | "up" | "down"
 	// The spark window.

@@ -412,7 +412,7 @@ describe('buildCaratForecast with the real engine', () => {
     const base = realEngineParams()
     const params = {
       ...base,
-      userStatsData: { ...base.userStatsData, careers_enabled: true, careers_per_day: 20, races_per_career: 0, rerolls_per_career: 1 } as UserStats,
+      userStatsData: { ...base.userStatsData, careers_enabled: true, careers_per_day: 20, races_per_career: 0, rerolls_per_day: 20 } as UserStats,
     }
     const banners = [umaBanner(1, 0, 9, 0), umaBanner(2, 10, 19, 0), umaBanner(3, 20, 40, 0)]
     const { result } = renderHook(() => useBannerResources({ ...params, userPlannedBannerData: banners }))

@@ -56,7 +56,7 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	careers_enabled: false,
 	careers_per_day: 0,
 	races_per_career: 0,
-	rerolls_per_career: 0,
+	rerolls_per_day: 0,
 	reroll_pack: false,
 	// Off so planned purchases stay budgeting-only until explicitly opted into,
 	// and estimates never move on their own.
@@ -75,6 +75,10 @@ export const DEFAULT_GUEST_STATS: UserStats = {
 	rare_hint_books: 0,
 	rare_hint_textbooks: 0,
 	monthly_shop_books: true,
+	rainbow_cleat_books: false,
+	gold_cleat_books: false,
+	silver_cleat_books: false,
+	club_point_books: false,
 	// The balances are from now, the same as the backend's NULL.
 	balances_at: null,
 	// Taking part in every race event, the same as the backend's {} default.

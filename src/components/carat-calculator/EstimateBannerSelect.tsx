@@ -18,7 +18,7 @@ export function EstimateBannerSelect({ type, options, selected, onSelect }: {
 			styles={compactSelectStyles}
 			menuPortalTarget={document.body}
 			menuPosition="fixed"
-			placeholder="Select Banner for Estimate"
+			placeholder="Select a banner"
 			options={options}
 			value={selected}
 			onChange={(option: SingleValue<EstimateBannerOption>) => onSelect(option?.value ?? null)}

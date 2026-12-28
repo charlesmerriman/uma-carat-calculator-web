@@ -1277,7 +1277,17 @@
    and 2048/2148), its corners 120/1536 by 120/2048 of the art's own box. Every
    overlay (frame, type icon, limit breaks) stretches over the whole card, as
    that pipeline's output does. Checked against its own 450 x 600 render: a mean
-   difference of 2/255 (notes/support-card-art-plan.md). */
+   difference of 2/255 (notes/support-card-art-plan.md).
+
+   THE ART TUCKS UNDER THE FRAME, a step past that padding (a teammate,
+   2026-12-27: a dark line inside the frame, top and right). The padding ends
+   where the frame's 24-unit line does, an overlap of 0.04px on a 42px card, and
+   browsers round each picture's box to whole pixels on its own. So the art's box
+   starts 8 units in, and its clip 13 units in, about the middle of the line, with
+   the line's own corner there (radius 71). The clip is what holds both edges: it
+   isn't rounded to whole pixels, so the art neither falls short of the frame nor
+   shows past its corners. Measured at 80 widths from 28 to 87px, Chrome at 1x to
+   2x and WebKit at 2x and 3x. The picture is 4% larger than the padding made it. */
 .card-frame {
 	position: relative;
 	display: block;
@@ -1302,12 +1312,12 @@
    which is what the overlays' own pipeline does when it scales its padded
    canvas to 3:4. */
 .card-frame__art {
-	left: 3.0562%;
-	top: 2.3277%;
-	width: 93.8875%;
-	height: 95.3445%;
+	left: 1.0499%;
+	top: 0.8%;
+	width: 97.9003%;
+	height: 98.4%;
 	object-fit: fill;
-	border-radius: 7.8125% / 5.8594%;
+	clip-path: inset(0.5081% 0.6702% round 9.5174% / 7.2154%);
 }
 
 .card-frame__layer,
@@ -1321,7 +1331,7 @@
 	pointer-events: none;
 }
 
-/* The bordered picture's backing (FramedCard): the art's box, so it stays
+/* The bordered picture's backing (FramedCard): the padded art's box, so it stays
    inside the picture's own frame, in the empty card's grey. */
 .card-frame__backing {
 	position: absolute;

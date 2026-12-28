@@ -51,6 +51,8 @@ export interface FilterToken {
 	/** Unique on the list: the filter, then the value ("type:speed"). */
 	key: string
 	label: string
+	/** A picture drawn in the label's place, the label kept for a screen reader: a favorite's icon. */
+	icon?: string
 	remove: () => void
 	/** A choice with a setting of its own, set on its token: the lowest grade an aptitude lets through ("Turf at least A"). */
 	grade?: { column: string; value: string; onChange: (value: string) => void }

@@ -165,6 +165,16 @@ export function trainingPassPayoutDates(today: Date, end: Date, k: CalculationCo
 	return payoutDates(today > launch ? today : launch, trainingPassMonths(today, end, k))
 }
 
+/**
+ * The Mondays the weekly transfer requests start over, from the week after
+ * `from` (utils/hintBooks). The week `from` is in has been paid or collected
+ * already. As many as teamTrialsWeeks says, always: both turn on Monday.
+ */
+export function transferPayoutDates(from: Date, end: Date): Date[] {
+	const monday = startOfUtcWeek(from)
+	return Array.from({ length: teamTrialsWeeks(from, end) }, (_, index) => addUtcDays(monday, 7 * (index + 1)))
+}
+
 /** What one month of the Training Pass pays (see below). */
 export function trainingPassMonthly(hasPaidPass: boolean, k: CalculationConstants): TrainingPassIncome {
 	return {

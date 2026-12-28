@@ -30,9 +30,8 @@ import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
 import { EarlyAccessPill } from "./EarlyAccessPill"
-import { careerDay, careerSettings, ordinaryDay, rerollsWaiting, wholeCarats } from "../../utils/careerExpenses"
+import { careerDay, careerSettings, ordinaryDay, wholeCarats } from "../../utils/careerExpenses"
 import { miscEarningsMonthly, miscEarningsPerDay } from "../../utils/cumulativeIncome"
-import { formatDate } from "../../utils/dateFormat"
 import { projectionAnchor } from "../../utils/projectionAnchor"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
 import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
@@ -208,38 +207,25 @@ const MiscEarningsAmount = ({
 /** The three boxes under the Careers switch, shown while it's on. */
 const CareerCounts = ({
 	stats,
-	constants,
-	careerPeriods,
 	onChange,
 }: {
 	stats: UserStats
-	constants: CalculationConstants
-	careerPeriods: CareerPeriod[]
 	onChange: (next: Partial<UserStats>) => void
-}) => {
-	const waiting = rerollsWaiting(stats.rerolls_per_career ?? 0, constants, careerPeriods, projectionAnchor(stats).now)
-	return (
-		<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
-			{CAREER_FIELDS.map(({ key, label, title, max }) => {
-				const most = max(constants, careerPeriods)
-				return (
-					<label key={key} title={title} className="flex items-center gap-1.5">
-						{label}
-						<NumberField
-							value={Math.min(stats[key] ?? 0, most)}
-							onChange={(next) => onChange({ [key]: Math.min(next, most) })}
-							ariaLabel={label}
-							className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
-						/>
-						{key === "rerolls_per_career" && waiting && (
-							<span className="text-gray-400">{waiting.counted} until {formatDate(waiting.from)}</span>
-						)}
-					</label>
-				)
-			})}
-		</div>
-	)
-}
+}) => (
+	<div className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-gray-300">
+		{CAREER_FIELDS.map(({ key, label, title, max }) => (
+			<label key={key} title={title} className="flex items-center gap-1.5">
+				{label}
+				<NumberField
+					value={Math.min(stats[key] ?? 0, max(stats))}
+					onChange={(next) => onChange({ [key]: Math.min(next, max(stats)) })}
+					ariaLabel={label}
+					className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
+				/>
+			</label>
+		))}
+	</div>
+)
 
 export const ProjectionSettings = () => {
 	const calculatorData = useCalculatorDataSafe()
@@ -352,8 +338,6 @@ export const ProjectionSettings = () => {
 								{key === "careers_enabled" && checked && careerPeriods !== null && (
 									<CareerCounts
 										stats={userStatsData}
-										constants={constants}
-										careerPeriods={careerPeriods}
 										onChange={(next) => setUserStatsData({ ...userStatsData, ...next })}
 									/>
 								)}

@@ -20,7 +20,7 @@
  * list (notes/pvp-planner-plan.md, "Manage in the Collection").
  */
 
-import { useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { VeteranForm } from "./VeteranForm"
@@ -31,8 +31,9 @@ import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } 
 import { usePartnerLookupOpen } from "../../services/partnerLookup"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useVeteranFilters } from "../../hooks/useVeteranFilters"
 import { failureText } from "../../services/galleryQueries"
-import { NO_FILTER, shownVeterans, type VeteranFilter } from "../../utils/veteranList"
+import { foundVeterans, umaChoices, type VeteranFind } from "../../utils/veteranList"
 import { draftFromVeteran, draftToInput, emptyDraft, hasGameNumbers, type VeteranDraft } from "../../utils/trainedUmas"
 import type { TrainedUma } from "../../types/trainedUma"
 import { nicknamesOf } from "../../utils/characterNicknames"
@@ -43,6 +44,9 @@ export type Editing = null | "new" | TrainedUma
 
 /** Wide enough for the list and her card side by side: Tailwind's `lg`. */
 const SIDE_BY_SIDE = "(min-width: 1024px)"
+
+/** Before the list is in. One array, so what is worked out from it stays put. */
+const NONE: TrainedUma[] = []
 
 export function VeteransTab({ editing, onEditing, onImport }: {
 	editing: Editing
@@ -60,7 +64,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	// form's first frame instead of pushing its fields down a moment later.
 	const lookupOpen = usePartnerLookupOpen()
 	const [params, setParams] = useSearchParams()
-	const [filter, setFilter] = useState<VeteranFilter>(() => ({ ...NO_FILTER, uma: Number(params.get("uma")) || null }))
+	const [find, setFind] = useState<VeteranFind>(() => ({ query: "", uma: Number(params.get("uma")) || null }))
 	const cardRef = useRef<HTMLDivElement>(null)
 	const nameRef = useRef<HTMLHeadingElement>(null)
 	/** The veteran the Partner ID box just opened, until focus has reached her card. */
@@ -69,10 +73,24 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	const index = catalogue.status === "ready" ? catalogue : null
 	const byGameId = useMemo<GameIdIndex | null>(() => (index ? gameIdIndex(index.catalogue) : null), [index])
 
-	const veterans = list.data ?? []
-	const umaName = (uma: number) => index?.umasById.get(uma)?.name ?? ""
-	const umaNicknames = (uma: number) => nicknamesOf(index?.umasById.get(uma)?.character_id, index?.catalogue.character_nicknames)
-	const shown = shownVeterans(veterans, filter, umaName, umaNicknames)
+	const veterans = list.data ?? NONE
+	const umasById = index?.umasById
+	const nicknames = index?.catalogue.character_nicknames
+	const umaName = useCallback((uma: number) => umasById?.get(uma)?.name ?? "Unknown uma", [umasById])
+	const filters = useVeteranFilters({ window: "collection", veterans })
+	const { order, passes } = filters
+	// Sorted first and narrowed after, each kept until what it reads changes:
+	// typing never sorts a long Collection again, and the tiles only follow a
+	// list that changed (VeteranList.tsx).
+	const ordered = useMemo(
+		() => order(veterans.map((veteran) => ({ veteran, uma: { name: umaName(veteran.uma) } }))).map(({ veteran }) => veteran),
+		[order, veterans, umaName]
+	)
+	const shown = useMemo(
+		() => foundVeterans(ordered.filter(passes), find, umaName, (uma) => nicknamesOf(umasById?.get(uma)?.character_id, nicknames)),
+		[ordered, passes, find, umaName, umasById, nicknames]
+	)
+	const choices = useMemo(() => umaChoices(veterans, umaName), [veterans, umaName])
 	const asked = Number(params.get("veteran")) || null
 	// The one a link or a tap opened, else (side by side only) the first shown.
 	const chosen = veterans.find((veteran) => veteran.id === asked)
@@ -98,6 +116,8 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [list.isSuccess])
 
+	const choose = useCallback((id: number | null) => setParams(id === null ? {} : { veteran: String(id) }), [setParams])
+
 	if (list.isError || catalogue.status === "error") {
 		return <Notice>Your veterans didn&apos;t load. Reload the page to try again.</Notice>
 	}
@@ -110,7 +130,6 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 		)
 	}
 
-	const choose = (id: number | null) => setParams(id === null ? {} : { veteran: String(id) })
 	const back = () => {
 		const id = chosen?.id
 		choose(null)
@@ -162,14 +181,16 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 		<div className="flex flex-col gap-5 lg:flex-row lg:items-start">
 			<div className={`min-w-0 flex-1 ${chosen ? "hidden lg:block" : ""}`}>
 				<VeteranList
-					veterans={veterans}
+					total={veterans.length}
+					choices={choices}
 					shown={shown}
-					filter={filter}
-					onFilter={setFilter}
+					filters={filters}
+					find={find}
+					onFind={setFind}
 					index={index}
 					oshiIds={oshiIds}
 					openId={open?.id ?? null}
-					onOpen={(veteran) => choose(veteran.id)}
+					onOpen={choose}
 				/>
 			</div>
 			{open && (

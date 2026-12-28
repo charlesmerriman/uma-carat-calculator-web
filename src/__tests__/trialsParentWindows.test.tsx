@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import { ALL_A, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
+import { resetVeteranFiltersForTests } from "../hooks/useVeteranFilters"
 import { resetVeteranBatchForTests } from "../services/veteranBatch"
 import { resetLineageSparksForTests } from "../services/lineageSparksStore"
 import { TrialsGuestContext } from "../components/team-trials/trialsGuest"
@@ -64,6 +65,7 @@ beforeEach(() => {
 		const { pathname: path, searchParams } = new URL(url, "http://test")
 		if (path.endsWith("/team-trials/sparks")) return json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
+		if (path.endsWith("/trained-umas/sparks")) return json({ sparks: NAMES, veterans: Object.fromEntries(VETERANS.map(({ id }) => [id, [[2003601], [2003602], []]])) })
 		const ids = path.endsWith("/details") ? (searchParams.get("ids") ?? "").split(",").map(Number) : [Number(path.split("/").pop())]
 		const records = ids.map((id) => ({ ...VETERANS.find((each) => each.id === id), game_data: GAME[id], sparks: NAMES }))
 		return json(path.endsWith("/details") ? records : records[0])
@@ -74,6 +76,7 @@ afterEach(() => {
 	localStorage.clear()
 	resetLineageSparksForTests()
 	resetVeteranBatchForTests()
+	resetVeteranFiltersForTests()
 })
 
 const book = {
@@ -104,8 +107,8 @@ function show(parents: TrialsPlannedRunner["parents"], guest = false) {
 	return document.querySelector(".g-lane__kin") as HTMLElement
 }
 
-/** One tag a line, so a difference reads as one. */
-const markup = (element: Element) => element.outerHTML.replace(/></g, ">\n<")
+/** One tag a line, so a difference reads as one. React's own ids count every useId on the page, so they are left out. */
+const markup = (element: Element) => element.outerHTML.replace(/></g, ">\n<").replace(/_r_\w+?_/g, "_id_")
 
 const LINKED = { position: 1 as const, uma: 1, trained_uma: 11 }
 const TYPED = { position: 2 as const, uma: 3, trained_uma: null, sparks: [103, 3202, 10460102, 2003601, 1000101] }
@@ -129,6 +132,20 @@ describe("Team Trials' parents, as they were", () => {
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("my veterans")
 		fireEvent.click(within(window).getByRole("tab", { name: "Any uma" }))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("any uma")
+	})
+
+	it("finds a white spark by name and names it on the tiles, hers and her parents'", async () => {
+		const kin = show([LINKED, TYPED])
+		fireEvent.click(await within(kin).findByRole("button", { name: "Parent 1: Oguri Cap" }))
+		const window = within(screen.getByRole("dialog"))
+		fireEvent.click(window.getByRole("button", { name: "Filters" }))
+		const search = await window.findByRole("searchbox", { name: "Search your veterans' sparks" })
+		fireEvent.change(search, { target: { value: "straight" } })
+		fireEvent.click(window.getByRole("button", { name: "Straightaway Adept" }))
+		expect(search).toHaveValue("")
+		expect(window.getByRole("combobox", { name: "Straightaway Adept spark, whose" })).toHaveValue("all")
+		const tile = window.getAllByRole("button", { name: /Her parents/ })[0]
+		expect(tile).toHaveTextContent("Her parentsStraightaway Adept")
 	})
 
 	it("draws the parent window for a guest, with no veterans to offer", async () => {

@@ -953,8 +953,8 @@ included, until its iPhone export is settled (board, "Plan Images Export").
   an owned card, the limit-break diamonds (`lb-0` to `lb-4`, from `limitBreaks`). Frames and
   diamonds are those files untouched; the icons are theirs, shrunk to today's size with a darker
   outline (the owner's pick, canvas version 7).
-- **The geometry is the overlays' own pipeline's** (App.css "Card frames"): the art inset by its 50 px
-  padding with its 120 px corners, every overlay stretched over the whole 3:4 card
+- **The geometry is the overlays' own pipeline's** (App.css "Card frames"), except that the art tucks under the
+  frame's line and is clipped along its middle, so no dark line shows inside the frame at small sizes; every overlay stretched over the whole 3:4 card
   (`preserveAspectRatio="none"` in the files). Each overlay is its own `<img>`, so the
   files' gradient ids never meet.
 - **The diamonds mean two things by place**: on an owned Collection card, the card's own
@@ -1309,9 +1309,17 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   else the uma's name with her outfit and trained date on the second line (`tileLines`: an
   alt outfit's brackets are split off so a narrow tile never cuts it), the grade hexagon and
   score (`veteranGrade.ts`), the five stats as columns over their colours, and ONE flag
-  (Partner ID, then Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`). Search (name, label, memo),
-  Uma, Sort (newest trained, score, each stat) and "A or better at" (one distance or style)
-  are `utils/veteranList.ts`.
+  (Partner ID, then Borrowed, then "Not in your latest import", then By hand; `utils/veteranLook.tileFlag`).
+- **Its filters are the parent windows'** (2026-12-27; `notes/veteran-pickers-plan.md`): the bar and the
+  folded panel of `components/filters/VeteranFilters.tsx`, as the `"collection"` kind in
+  `utils/veteranFilters.ts`: the letters, the sparks by place, the favorite icons, and Date
+  acquired, Rating, Name, then her five stats. They are kept until the page reloads. Only the
+  search (name, label, memo, nicknames) and the Uma menu are the page's own (`utils/veteranList.ts`). While
+  a spark is asked for, a tile ends with the ones she is listed for, hers and then her parents'.
+- **Every tile is drawn, never a page of them**: `?veteran=` and the way back from her card
+  scroll to `#veteran-<id>`. To stay quick with 1,000, `VeteranTile` is `memo` and the tiles follow
+  the controls through `useDeferredValue`, so what the tab hands down must keep its identity
+  between renders (`shown`, `onOpen`).
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
   running style, scenario, trained date, the grade and score; her flags, game memo and the
   site's own note (`note`, which Team Trials shows too; the form edits it, a game veteran's
@@ -1343,7 +1351,7 @@ redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mocku
   `data-spark`, `.place-square` by `data-place`) are fills and edges only, never text, so one
   set serves every theme. The grade and podium fills are fixed game colours with dark ink.
 - Tests: `CollectionPage.test.tsx` (the flows and her card), `trainedUmas.test.ts` (the form's
-  rules), `veteranGameData.test.ts` (reading her game data), `veteranList.test.ts` (the list),
+  rules), `veteranGameData.test.ts` (reading her game data), `veteranList.test.ts` (the search and the Uma menu), `veteranFilters.test.ts` (the filters and sorts),
   `veteranLook.test.ts` (a tile's lines and flags), `PartnerLookup.test.tsx` (the Partner ID box).
 
 ## Brand mark and display font
@@ -2425,8 +2433,9 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   shows only the per-uma bars.
 - **Which veteran ran** (`VeteranPicker`, under each runner; a picker, never a dropdown,
   owner 2026-10-26): the account's veterans of that outfit only, each a card with her
-  portrait, grade and score, stats, best letters, skills, memo and training date, plus "No
-  veteran"; drawn only when there is one. **A veteran is named by `veteranText`**
+  portrait, favorite icon, grade and score, stats, best letters, skills, memo and training date,
+  plus "No veteran"; drawn only when there is one. From six of that outfit it has the veteran
+  filters (below), and "No veteran" and the one linked now stay listed whatever is asked for. **A veteran is named by `veteranText`**
   (`utils/veteranGrade.ts`): her label, else her game memo, then the game's grade and score
   ("Main Oguri · A+ 13,815"); the stat line only when she has none of those, otherwise in
   the tooltip. On the owner's real file the score alone told every same-uma pair apart. The
@@ -2713,7 +2722,32 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   - `hooks/usePickerFilters.ts` holds the picks, `utils/pickerFilters.ts` the rules. A filter
     only narrows what the picker already offers. Umas and cards keep their own picks; a team
     slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
-    `TrialsPicker` (veterans) has its own list and sorts.
+    `TrialsPicker` (veterans) has the veteran filters.
+- **The veteran filters** (`components/filters/VeteranFilters.tsx`, on the same pieces): the two
+  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials, the
+  runner window's (`TrialsPicker`), "Which X is she?" (`VeteranPicker`), and the Collection's list,
+  on the page itself ("Collection page").
+  - **In view**: search and the Filters button; the Favorites switch, sort (Date acquired, Rating,
+    Name) and direction; how many show, with the affinity at the end of that line. The folded panel
+    has the sparks (`SparkFilters.tsx`), Surface, Distance, Style and the favorite icons these
+    veterans wear.
+  - `hooks/useVeteranFilters.ts` holds the picks, one memory per kind of window until a reload (a
+    parent; a place under a parent; a runner; one outfit; the Collection). `utils/veteranFilters.ts` has the rules and each kind's rows
+    (`VETERAN_ROWS`). A list of veterans that filters or sorts goes through these, never its own copy.
+  - **A veteran who doesn't have a fact never passes a filter on it and sorts last both ways.** With
+    no training date she goes by the day she was added.
+  - **The Favorites switch and the icons are one state over two fields**: the switch reads
+    `is_locked`, an icon `favorite_icon`, and No icon is an empty `favorite_icon`, so a favorite
+    whose icon can't be read passes both.
+  - A window's own rule comes after the sort: whoever can't be picked stays last.
+  - **The runner window** has the race's surface and distance as its own two switches, so its panel
+    has Style alone of the letters, and its two race orders come before the shared three. "Best of each
+    uma" runs after the filters and keeps her best by the race's order (Team Rank when that is picked,
+    else skill points on offer), then what is left is sorted: by date or reversed, the first of each
+    uma isn't her best.
+  - Where a card has no sparks of its own, the ones asked for are named on it (`SparkLines`).
+  - In a game window the pieces need `.g-filters` (`teamTrials.css`): its button and list resets are
+    in no layer and beat `encyclopedia.css`.
 - **Placeholder cards** (`placeholder` in the catalogue, owner 2026-10-27): stand-ins for
   "Your best SSR Speed card". `loadPvpCatalogue` renames them once on load (`placeholderName`)
   and lists them first, SSR first (`placeholderOrder`), so every name on screen is right
@@ -2887,7 +2921,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   the tab's tag and the compare's "can fire here" rows stay undrawn.
 - **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
   `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
-  <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
+  <race>" is the picker's own and stays the second; then date, rating and name) and a `cardExtra` line under each card's
   Team Rank figure ("15,300 on offer here"; "Skills not on record" for a hand entry, which
   sorts under everyone with skills). The offers are `ifAllActivate` for the place being picked,
   worked out once when the picker opens.

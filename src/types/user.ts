@@ -83,7 +83,7 @@ export interface UserStats {
 	careers_enabled?: boolean
 	careers_per_day?: number
 	races_per_career?: number
-	rerolls_per_career?: number
+	rerolls_per_day?: number
 	/** Buys the Reroll Pack: rerolls are free from the day it goes on sale. */
 	reroll_pack?: boolean
 	/** Off by default — planned purchases are budgeting-only until switched on. */
@@ -113,8 +113,16 @@ export interface UserStats {
 	hint_textbooks?: number
 	rare_hint_books?: number
 	rare_hint_textbooks?: number
-	/** Buys the shop's hint books every month. On by default, so absent is on. */
+	/**
+	 * The monthly shops the player buys every hint book from. The Friend Point
+	 * one is on by default and the others off, so absent means that. Read them
+	 * through clearsShop (utils/hintBooks).
+	 */
 	monthly_shop_books?: boolean
+	rainbow_cleat_books?: boolean
+	gold_cleat_books?: boolean
+	silver_cleat_books?: boolean
+	club_point_books?: boolean
 	/**
 	 * Optional because an API older than the field doesn't send it, and that
 	 * has to mean "skipping nothing", which is what every plan did before.

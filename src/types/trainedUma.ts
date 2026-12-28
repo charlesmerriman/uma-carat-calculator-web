@@ -63,6 +63,11 @@ export interface TrainedUma extends VeteranInput {
 	 * absent from an API older than the field, when a favorite shows a plain mark.
 	 */
 	favorite_icon?: number | null
+	/**
+	 * How many spark upgrades her file lists, her parents' included, so the
+	 * umadump watch can tell the game raised one. Absent from an API older than the field.
+	 */
+	spark_upgrades?: number
 	/** Another player's veteran (a rental), from the game. */
 	is_borrowed: boolean
 	/**
@@ -87,6 +92,16 @@ export interface SparkName {
 	kind: SparkKind
 	/** 1..3. */
 	stars: number
+}
+
+/**
+ * GET /trained-umas/sparks: every veteran's sparks as they are now, upgrades and
+ * all. A veteran is three lists of ids, hers and each of her two parents'; one
+ * with no game file is absent, which is "not known" and not "none".
+ */
+export interface VeteranSparks {
+	sparks: Record<string, SparkName>
+	veterans: Record<string, number[][]>
 }
 
 /** One veteran as GET /trained-umas/<id> sends her: the list's fields plus her game data. */

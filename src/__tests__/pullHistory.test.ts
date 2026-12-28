@@ -173,4 +173,19 @@ describe("the cards of a record", () => {
 		// Card 4 has no date the site knows: offered, since the player says they hold it.
 		expect(offered({ cardType: "support" })).toEqual([30900, 30903])
 	})
+
+	it("never offers one only events give away, on any banner", () => {
+		const cards = pullCards(
+			[uma(1, 190101, 3, { in_gacha: true }), uma(2, 190201, 3, { in_gacha: false })],
+			[card(1, 30900, 3, { in_gacha: true }), card(2, 30901, 3, { in_gacha: false }), card(3, 20901, 2, { in_gacha: false })]
+		)
+		const offered = (kind: "rate_up" | "ticket" | "selector", cardType: "uma" | "support") =>
+			cardsOutBy(cards.values(), { kind, cardType, endsAt: null }, { umas: new Map(), supports: new Map() }).map((each) => each.gameId)
+		for (const kind of ["rate_up", "ticket", "selector"] as const) {
+			expect(offered(kind, "support")).toEqual([30900])
+			expect(offered(kind, "uma")).toEqual([190101])
+		}
+		// One saved before the rule still has its name and art.
+		expect(cards.get(30901)?.name).toBe("Card 2")
+	})
 })

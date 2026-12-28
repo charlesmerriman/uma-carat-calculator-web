@@ -247,14 +247,14 @@ local reading makes estimates depend on the viewer's timezone.
 
 What a player's daily training runs spend on TP refills and win in races:
 `utils/careerExpenses.ts`, whose header works one day out line by line. The settings are the
-player's (`careers_per_day`, `races_per_career`, `rerolls_per_career`, `reroll_pack`, and the
+player's (`careers_per_day`, `races_per_career`, `rerolls_per_day`, `reroll_pack`, and the
 `daily_carat` switch), the prices and odds are constants, and `career_periods` in the payload says when
 a career costs half the TP (or a third), when races pay more, and what changes for good. The TP that comes back by itself, 144 a day, is used up before any carat is spent.
 "Races per career" is the total the game shows at the end of a career, so the debut, which never pays,
 is taken off it.
 
 A banner ending Feb 10, from balances typed on Dec 27 at 18:00 UTC, for a player with 8 careers
-a day, 12 races each and 1 reroll:
+a day, 12 races each and 8 rerolls:
 
 | Resets | Days | Kind of day | A day | Carats |
 |---|---|---|---|---|
@@ -264,20 +264,22 @@ a day, 12 races each and 1 reroll:
 | Feb 8 to Feb 10 | 3 | ordinary | -90 | -270 |
 | **The row** | **45** | | | **-2,630** |
 
-Three changes start on a predicted day and never end (`end: null`): up to 3 rerolls a career, the
-Reroll Pack, and the Daily Carat Pack's extra step on race carats. A banner ending Mar 20, 2028, from
-balances typed on Dec 10, 2027, for a player with 8 careers, 12 races, 3 rerolls typed and both packs:
+Two changes start on a predicted day and never end (`end: null`): the Reroll Pack, and the Daily Carat
+Pack's extra step on race carats. A banner ending Mar 20, 2028, from balances typed on Dec 10, 2027, for a player with 8 careers, 12 races, 8 rerolls and both packs:
 
 | Resets | Days | Kind of day | A day | Carats |
 |---|---|---|---|---|
-| Dec 11 to Dec 17 | 7 | 1 reroll is the most | -90 | -630 |
-| Dec 18 to Mar 11 | 85 | the Reroll Pack: all 3 free | -10 | -850 |
+| Dec 11 to Dec 17 | 7 | ordinary | -90 | -630 |
+| Dec 18 to Mar 11 | 85 | the Reroll Pack: rerolls are free | -10 | -850 |
 | Mar 12 to Mar 20 | 9 | and race carats doubled | +12 | +108 |
 | **The row** | **101** | | | **-1,372** |
 
-- **A change counts from its day, never before.** The rerolls box takes 3 at once so the plan can hold
-  them, and says how many count until when (`rerollsWaiting`). Without the Reroll Pack the second and
-  third cost 30 carats each, so the same player's day goes from -90 to -570.
+- **A change counts from its day, never before.**
+- **Rerolls are typed per day**, and one per career is the most that counts. `careerSettings()` caps
+  them where they are read and the saved number stays, so careers lowered and raised again find it.
+  12 careers with 5 rerolls spend 122 carats on an ordinary day; with none, 72.
+- **Settings kept on a device from when the box asked per career** (a guest's plan, the Lab's sample)
+  are read through `storedRerollsPerDay()`: 1 or more per career is one in every career, the same price.
 - **It is the one source that can lower a balance as the date moves on.** The answer still depends
   on the date alone. Free carats only: a balance below zero is already a deficit the pull rules know.
 - **`careerSettings()` is the one test for "does this player count careers"**: the switch on and at
@@ -737,16 +739,27 @@ chased to MLB.
 opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
 row has pulls planned and a rate-up card, never on a step-up.
 
-- **It has no odds of its own** (`utils/pullSimulator.ts`). A named card's chance is its
+- **It rolls the banner's full pool**, from the game's own files: `GET /gacha-pools/<uma|support>/<banner id>`
+  (`services/gachaPoolQueries.ts`, about 10 KB), asked for when the window opens and never on page load. Every
+  pull is then a card with its name and art, and SRs and Rs are counted too. The buttons wait for the answer, so
+  a run is never half of each kind. An SSR or ★3 in the ten boxes has the game's glow behind it (`SsrGlow`, the step-up picks' too).
+- **It has no odds of its own for a featured card** (`utils/pullSimulator.ts`). A named card's chance is its
   `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
   first), the exchanges are `pityExchanges`, and the strip in the window is the
   row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.
-- **Named:** every SSR rate-up on an ordinary banner. A select banner lists ten and rates up
-  two, so only the row's own cards are named there. An SR or R is named only when the row's
-  odds are about it. The rest of the 3% is "Other ★3" or "Other SSR": the site has no full
-  pool for a predicted banner, so it never says which, and it says nothing about SRs and Rs.
+- **Everything else is the pool's** (`poolOutcomes`, `gachaPool.test.ts`): each rarity has the pool's own chance,
+  and the cards that aren't featured share what is left of it evenly, as in the game's file. Nine uma banners
+  give a ★3 on 4.5% of pulls, so more of the other ★3s turn up there; the featured one is still 0.75%. On a
+  ten-pull's last pull no R comes and the SRs take the Rs' share in proportion.
+- **The strip's rates and the file's agree**: compared on 389 banners and their 724 featured cards on 2026-12-27, to
+  1 in 1,000,000.
+- **No pool, an older API or a failed request** rolls the featured cards alone (`pullOutcomes`): any other SSR is "Other ★3"
+  or "Other SSR", and nothing is said about SRs and Rs.
+- **A select banner lists ten and rates up two**, so only the row's own cards are named at the rate-up rate
+  (`namedCards`). A row that names one pick leaves the other as "Other pick": a real 0.75%, but only the player
+  knows which card it is.
 - **Free copies are handed out when the last planned pull is made**, by the strip's own rules
   (`finishRun`). A two-card run whose first card falls short of its target lands in no box,
   because the strip has none for it.
@@ -988,16 +1001,21 @@ and still max an uma on that banner". It stands apart from the rest of the proje
 chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
 Textbook, and never added together, because the game swaps none for another.
 
-**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from three sources:
+**Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
 
 - **Events**: a ledger row's `hint_books`, all on its first day (`eventPaysInWindow`, the rule its tickets follow). A row can be
   in the ledger for its books alone; `eventRewardEntries` leaves that one out, so no breakdown lists an event that adds 0.
-- **The monthly shop**, unless `monthly_shop_books` is off. The stock is not a constant: it grows on dates the prediction
-  moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
+- **The monthly shops** the player says they clear (`HINT_BOOK_SHOPS`, one switch each in `HintBookShops.tsx`). The Friend Point
+  one starts on; the three Cleat shops and the Club Point one start off, because their currency buys other things. The stock is
+  not a constant: it grows on dates the prediction moves. So `shopPayoutDates` gives the days `shopMonths` counts, and each day looks up the step in force in `hint_book_stock_data`.
 - **The Training Pass**, the same way over `trainingPassPayoutDates`. The free part always counts, and the paid part comes on
   top when the pass is on. A payout is the pass that ends that day, so it takes the step in force the day before.
+- **Transfer requests**: the first ones the day transfers start, then new ones every Monday (`transferPayoutDates`, as many as
+  `teamTrialsWeeks` says).
+- **One-offs**, on their own day, for everybody: a limited transfer event, a limited Monies shop, the Uma Outings and the Daily
+  Races' first clears. The Club Point shop's first lot goes with its switch.
 
-The shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
+The Friend Point shop to a banner ending 2027-05-20, seen on 2026-12-26 with the stock raised in mid-April:
 
 | Restock | Books each time | Total |
 |---|---|---|

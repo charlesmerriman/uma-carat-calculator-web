@@ -45,6 +45,13 @@ describe("sortList", () => {
 		expect(directionWords("game_id", false)).toBe("Lowest first")
 		expect(directionWords("effect", false)).toBe("Highest first")
 		expect(directionWords("apt_mile", false)).toBe("Best first")
+		// The veteran windows' two (utils/veteranFilters.ts).
+		expect([directionWords("trained", false), directionWords("trained", true)]).toEqual(["Newest first", "Oldest first"])
+		expect([directionWords("score", false), directionWords("score", true)]).toEqual(["Highest first", "Lowest first"])
+		// A Team Trials runner's.
+		expect([directionWords("offer", false), directionWords("rank", true)]).toEqual(["Highest first", "Lowest first"])
+		// And the Collection's stats.
+		for (const stat of ["speed", "stamina", "power", "guts", "wit"]) expect(directionWords(stat, false)).toBe("Highest first")
 	})
 
 	it("leaves the input alone", () => {

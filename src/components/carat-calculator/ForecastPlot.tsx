@@ -396,6 +396,12 @@ const ForecastPlot: React.FC<PlotProps> = ({
 				event.currentTarget.dataset.pointer = ""
 			}}
 			onKeyUp={(event) => delete event.currentTarget.dataset.pointer}
+			// A dot that a zoom removes from under the pointer never reports it leaving,
+			// and its readout stuck to every other day (a team report, 2026-12-28). So
+			// the plot checks too: a pointer that is on no dot hovers none.
+			onMouseMove={(event) => {
+				if (!(event.target as Element).closest("[data-forecast-dot]")) setHovered(null)
+			}}
 		>
 			{/* ResponsiveContainer fills this box, so its height is the chart's. */}
 			<div className="h-[190px] sm:h-[240px]">
@@ -885,6 +891,7 @@ type OnHover = (datum: HoverDatum | null) => void
  * its row, leaving hands the choice back to Recharts.
  */
 const hoverProps = (datum: HoverDatum, onHover: OnHover) => ({
+	"data-forecast-dot": "",
 	onMouseEnter: () => onHover(datum),
 	onMouseLeave: () => onHover(null),
 })

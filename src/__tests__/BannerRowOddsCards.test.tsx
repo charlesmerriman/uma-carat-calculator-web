@@ -1,12 +1,14 @@
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import type { BannerUma, Uma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import { twoCardDistribution } from '../utils/probabilityCalculations'
 import { ownedCopiesOf } from '../test/ownedCopies'
+import { TestQueryProvider } from '../test/TestQueryProvider'
+import type { GachaPool, PoolCard } from '../types/gachaPool'
 
 // The banner picker is irrelevant here; see BannerRow.test.tsx.
 vi.mock('react-select', () => ({ default: () => null }))
@@ -89,7 +91,7 @@ function renderRow(
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600, tenPulls }}
       initialBannerType="Uma"
     />,
-    { wrapper: MemoryRouter },
+    { wrapper: ({ children }) => <MemoryRouter><TestQueryProvider>{children}</TestQueryProvider></MemoryRouter> },
   )
   /** The row list the last change handed to the provider. */
   const lastSaved = () =>
@@ -301,12 +303,21 @@ describe('Half by pull N', () => {
 })
 
 describe('the pull simulator', () => {
-  afterEach(() => vi.restoreAllMocks())
+  /** What GET /gacha-pools answers: a pool, null for a banner without one, or a status for an API without the route. */
+  const answer = (pool: GachaPool | null | number) =>
+    vi.stubGlobal('fetch', vi.fn(async () => (typeof pool === 'number' ? new Response('', { status: pool }) : Response.json({ pool }))))
+  beforeEach(() => { answer(null) })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
   const kitasan = banner([uma(1, 'Kitasan Black')])
   const open = async (caption: RegExp | string) => {
     fireEvent.click(screen.getAllByRole('button', { name: caption }).at(-1)!)
     fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' }).at(-1)!)
-    return within(await screen.findByRole('dialog', { name: /^Simulated: / }))
+    const dialog = within(await screen.findByRole('dialog', { name: /^Simulated: / }))
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Pull all' })).toBeEnabled())
+    return dialog
   }
   /** Every pull gives this number: 0 is the first card, 0.02 an SSR off the rate-up, 0.9 nothing. */
   const roll = (value: number) => vi.spyOn(Math, 'random').mockReturnValue(value)
@@ -367,5 +378,66 @@ describe('the pull simulator', () => {
     fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
     expect(dialog.getByText('30 of 30')).toBeInTheDocument()
     expect(dialog.queryByText('Simulated result')).toBeNull()
+  })
+
+  it.each([['no pool', null], ['an API without the route', 404]])('%s: the other ★3 has no name, and nothing is said of the rest', async (_, status) => {
+    answer(status)
+    renderRow(kitasan, { number_of_pulls: 2 })
+    const dialog = await open('Odds for Kitasan Black')
+    roll(0.02)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('Other ★3').parentElement).toHaveTextContent('Pulls 1, 2')
+    expect(dialog.queryByText('★1')).toBeNull()
+  })
+
+  describe("with the banner's full pool", () => {
+    const poolCard = (id: number | null, name: string, rarity: number, extra: Partial<PoolCard> = {}): PoolCard =>
+      ({ id, game_id: 100_000 + (id ?? 999), name, rarity, rate: null, image: id ? `${id}.png` : null, ...extra })
+    const pool: GachaPool = {
+      gacha: 30250,
+      odds: { 1: 0.775, 2: 0.18, 3: 0.045 },
+      cards: [
+        poolCard(1, 'Kitasan Black', 3, { rate: 0.0075 }),
+        poolCard(3, 'Tokai Teio', 3),
+        poolCard(4, 'Gold Ship', 2),
+        poolCard(null, 'Haru Urara', 1),
+      ],
+    }
+
+    it('asks for this banner once, when the window opens', async () => {
+      answer(pool)
+      renderRow(kitasan, { number_of_pulls: 10 })
+      expect(fetch).not.toHaveBeenCalled()
+      await open('Odds for Kitasan Black')
+      expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual([expect.stringMatching(/\/gacha-pools\/uma\/10$/)])
+    })
+
+    it('names every result, with its art, and counts the ★2s and ★1s', async () => {
+      answer(pool)
+      renderRow(kitasan, { number_of_pulls: 40 })
+      const dialog = await open('Odds for Kitasan Black')
+      const pullTen = (value: number) => {
+        roll(value)
+        fireEvent.click(dialog.getByRole('button', { name: 'Pull 10' }))
+      }
+      pullTen(0.02)
+      expect(dialog.getAllByRole('img', { name: 'Tokai Teio' })).toHaveLength(11) // ten boxes and her line
+      expect(dialog.getByText('Pulls 1, 2, 3, 4, 5, 6, 7, 8, 9, 10')).toBeInTheDocument()
+      // The game's glow marks a ★3 in the boxes, and nothing below one.
+      const glows = () => document.querySelectorAll('dialog img[src*="ssr-glow-uma"]')
+      expect(glows()).toHaveLength(10)
+      pullTen(0.1)
+      expect(glows()).toHaveLength(0)
+      expect(dialog.getByRole('heading', { name: '★2 10' })).toBeInTheDocument()
+      // No art and no row of ours: a box with her rarity, and her name.
+      pullTen(0.5)
+      expect(dialog.queryByRole('img', { name: 'Haru Urara' })).toBeNull()
+      expect(dialog.getAllByText('Haru Urara')).toHaveLength(11)
+      expect(dialog.getByRole('heading', { name: '★1 10' })).toBeInTheDocument()
+      pullTen(0)
+      expect(dialog.getByText('Pulls 31, 32, 33, 34, 35, 36, 37, 38, 39, 40')).toBeInTheDocument()
+      expect(dialog.getByText('Simulated result').parentElement).toHaveTextContent('5x')
+      expect(dialog.queryByText(/^Other/)).toBeNull()
+    })
   })
 })

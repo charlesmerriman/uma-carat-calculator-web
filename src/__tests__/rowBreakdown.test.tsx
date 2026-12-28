@@ -190,7 +190,7 @@ describe("a row's breakdown", () => {
 	// The card says "these parts don't add up" when they don't. Nobody should ever read it.
 	it.each([
 		["a set balance date", { balances_at: day(-20, "T18:00:00Z") }],
-		["careers counted", { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_career: 1 }],
+		["careers counted", { careers_enabled: true, careers_per_day: 8, races_per_career: 12, rerolls_per_day: 8 }],
 		["paid pulls at both prices", { discounted_paid_pulls: true, full_price_paid_pulls: true, current_paid_carat: 9000 }],
 		["tickets kept", { spend_tickets_on_banners: false }],
 	])("agrees with the row at every hour of the day (%s)", (_, extra) => {

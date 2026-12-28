@@ -172,6 +172,7 @@ exports[`Team Trials' parents, as they were > draws the parent window for a gues
 <input class="g-input" placeholder="Search an uma" type="search" value="">
 </label>
 </div>
+<div class="g-pick__scroll">
 <ul class="g-pick__list">
 <li>
 <button type="button" class="g-vet" aria-pressed="false">
@@ -209,6 +210,7 @@ exports[`Team Trials' parents, as they were > draws the parent window for a gues
 </button>
 </li>
 </ul>
+</div>
 </div>
 </div>
 </div>"
@@ -248,6 +250,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 <p class="g-affinity">Affinity<b>24+</b>
 </p>
 </div>
+<div class="g-pick__scroll">
 <ul class="g-pick__list">
 <li>
 <button type="button" class="g-vet" aria-pressed="false">
@@ -285,6 +288,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </button>
 </li>
 </ul>
+</div>
 <footer class="g-dialog__foot">
 <button type="button" class="g-btn g-btn--sm">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
@@ -327,7 +331,8 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </button>
 <button type="button" role="tab" aria-selected="false">Any uma</button>
 </div>
-<div class="g-pick__bar g-pick__bar--parent">
+<div class="pick-head g-filters">
+<div class="pick-find">
 <label class="g-search">
 <span class="sr-only">Search veterans</span>
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true">
@@ -338,13 +343,63 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </svg>
 <input class="g-input" placeholder="Search a name, label or memo" type="search" value="">
 </label>
-<button type="button" class="g-toggle" aria-pressed="false">
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true">
-<path d="M20 6 9 17l-5-5">
+<button type="button" class="enc-finder__toggle" aria-expanded="false" aria-controls="_id_">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sliders-horizontal" aria-hidden="true">
+<path d="M10 5H3">
 </path>
-</svg>Favorites</button>
+<path d="M12 19H3">
+</path>
+<path d="M14 3v4">
+</path>
+<path d="M16 17v4">
+</path>
+<path d="M21 12h-9">
+</path>
+<path d="M21 19h-5">
+</path>
+<path d="M21 5h-7">
+</path>
+<path d="M8 10v4">
+</path>
+<path d="M8 12H3">
+</path>
+</svg>Filters<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down enc-finder__chevron" aria-hidden="true">
+<path d="m6 9 6 6 6-6">
+</path>
+</svg>
+</button>
+</div>
+<div class="pick-bar" data-picker-bar="">
+<button type="button" aria-pressed="false" class="enc-chip">Favorites</button>
+<div role="group" aria-label="Sort" class="pick-sort">
+<div class="enc-filter__chips">
+<label class="enc-grade">
+<select aria-label="Sort by">
+<option value="trained">Date acquired</option>
+<option value="score">Rating</option>
+<option value="name">Name</option>
+</select>
+</label>
+<button type="button" class="enc-chip" title="Turn the order round">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down h-3.5 w-3.5" aria-hidden="true">
+<path d="M12 5v14">
+</path>
+<path d="m19 12-7 7-7-7">
+</path>
+</svg>
+<span class="max-[479px]:sr-only">Newest first</span>
+</button>
+</div>
+</div>
+<div class="pick-tally">
+<span>Showing 2 of 2</span>
 <p class="g-affinity">Affinity<b>24+</b>
 </p>
+</div>
+</div>
+</div>
+<div class="g-pick__scroll">
+<div id="_id_" class="pick-panel pick-panel--inset g-filters">
 </div>
 <ul class="g-pick__list">
 <li>
@@ -414,6 +469,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </button>
 </li>
 </ul>
+</div>
 <footer class="g-dialog__foot">
 <button type="button" class="g-btn g-btn--sm">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
