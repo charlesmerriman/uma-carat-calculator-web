@@ -1609,8 +1609,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   what the guide does with it, and the most copied posts. The owner removed it as redundant
   with the Rankings page's PvP tab, which counts every finished saved team and shows each pick's
   share of the gallery. An old `?view=rankings` link reads as Recommendations. The API's `GET
-  /rankings/gallery/<kind>/<id>` stays (that PvP tab reads it); its `copied` list (the most
-  copied posts) has no reader now.
+  /rankings/gallery/<kind>/<id>` stays (that PvP tab reads it), without the most copied posts.
 - **Only the guide is fetched**, by `hooks/usePvpGuide.ts`, with a module-level cache for
   the tab's life (errors are not cached). A 404 is "No guide for this event yet"; staff get
   drafts with a "Private, visible to staff only." bar. A guide an editor marked **Under
@@ -2527,8 +2526,8 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   (`useScrollReset` below two panes, `KeepRowInPlace` from two panes up); moving between posts (the arrows, or another row), sorting and
   filtering REPLACE. A post's permanent link is `/post/<public_id>`, which the API serves
   (link-preview tags) and which moves people on to `?view=gallery&post=<id>`. Copy link
-  copies the `/post` URL, never the `/app/pvp` address. Locally `/post` is only on :8000
-  (Vite does not route it), so a copied local link 404s in the SPA.
+  copies the `/post` URL, never the `/app/pvp` address. The dev server redirects `/post/…`
+  itself (`vite.config.ts`), once the API has said what kind of post it is.
 - **Data lives in the query cache** (`services/galleryQueries.ts`, TanStack Query; the why is
   in `services/queryClient.ts`). One post can be drawn as feed rows in several cached sorts,
   in the panel, and on the account page; `patchPost` writes a vote or a comment count to

@@ -509,6 +509,7 @@ export function projectBannerResources({
 					// where the API does not send it yet.
 					spendTickets: spendSettings.spendTickets,
 					ticketLimit: spendSettings.ticketLimit,
+					costs: constants,
 			  })
 
 		// A selector only has to reach ONE card on the banner — it takes a
