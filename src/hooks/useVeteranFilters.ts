@@ -11,7 +11,7 @@ import { useVeteranSparks } from "../services/trainedUmaQueries"
 import type { TrainedUma } from "../types/trainedUma"
 import {
 	NO_VETERAN_PICKS, askedSparks, knownVeteranPicks, parentsSparks, sortVeterans, veteranOffer, veteranPasses,
-	type SparksHeld, type VeteranPicks, type VeteranWindow,
+	type SparksHeld, type VeteranOrder, type VeteranPicks, type VeteranWindow,
 } from "../utils/veteranFilters"
 
 interface VeteranMemory {
@@ -29,14 +29,16 @@ export function resetVeteranFiltersForTests() {
 	remembered.clear()
 }
 
-export function useVeteranFilters({ window, veterans, onChange }: {
+export function useVeteranFilters({ window, veterans, first = NO_VETERAN_PICKS.sort, onChange }: {
 	window: VeteranWindow
 	/** Everybody the window offers, before the search. A stable array: the choices are read off it. */
 	veterans: readonly TrainedUma[]
+	/** The order this kind of window starts on. */
+	first?: VeteranOrder
 	/** The list or its order just changed: a window goes back to its first tiles. */
 	onChange?: () => void
 }) {
-	const [memory, setMemory] = useState<VeteranMemory>(() => remembered.get(window) ?? { picks: NO_VETERAN_PICKS, open: false })
+	const [memory, setMemory] = useState<VeteranMemory>(() => remembered.get(window) ?? { picks: { ...NO_VETERAN_PICKS, sort: first }, open: false })
 	const { open } = memory
 	const save = (next: VeteranMemory) => {
 		setMemory(next)
@@ -58,7 +60,7 @@ export function useVeteranFilters({ window, veterans, onChange }: {
 	const passes = useCallback((veteran: TrainedUma) => veteranPasses(veteran, picks, held), [picks, held])
 	const { sort, reversed } = picks
 	const order = useCallback(
-		<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[]) => sortVeterans(rows, sort, reversed),
+		<T extends { veteran: TrainedUma; uma: { name: string } }>(rows: readonly T[], figure?: (row: T) => number | null) => sortVeterans(rows, sort, reversed, figure),
 		[sort, reversed]
 	)
 

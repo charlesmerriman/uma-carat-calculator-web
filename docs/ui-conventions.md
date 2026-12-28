@@ -2433,8 +2433,9 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   shows only the per-uma bars.
 - **Which veteran ran** (`VeteranPicker`, under each runner; a picker, never a dropdown,
   owner 2026-10-26): the account's veterans of that outfit only, each a card with her
-  portrait, grade and score, stats, best letters, skills, memo and training date, plus "No
-  veteran"; drawn only when there is one. **A veteran is named by `veteranText`**
+  portrait, favorite icon, grade and score, stats, best letters, skills, memo and training date,
+  plus "No veteran"; drawn only when there is one. From six of that outfit it has the veteran
+  filters (below), and "No veteran" and the one linked now stay listed whatever is asked for. **A veteran is named by `veteranText`**
   (`utils/veteranGrade.ts`): her label, else her game memo, then the game's grade and score
   ("Main Oguri · A+ 13,815"); the stat line only when she has none of those, otherwise in
   the tooltip. On the owner's real file the score alone told every same-uma pair apart. The
@@ -2721,16 +2722,17 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   - `hooks/usePickerFilters.ts` holds the picks, `utils/pickerFilters.ts` the rules. A filter
     only narrows what the picker already offers. Umas and cards keep their own picks; a team
     slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
-    `TrialsPicker` (veterans) has its own list and sorts.
+    `TrialsPicker` (veterans) has the veteran filters.
 - **The veteran filters** (`components/filters/VeteranFilters.tsx`, on the same pieces): the two
-  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials, and
-  the Collection's list, on the page itself ("Collection page").
+  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials, the
+  runner window's (`TrialsPicker`), "Which X is she?" (`VeteranPicker`), and the Collection's list,
+  on the page itself ("Collection page").
   - **In view**: search and the Filters button; the Favorites switch, sort (Date acquired, Rating,
     Name) and direction; how many show, with the affinity at the end of that line. The folded panel
     has the sparks (`SparkFilters.tsx`), Surface, Distance, Style and the favorite icons these
     veterans wear.
   - `hooks/useVeteranFilters.ts` holds the picks, one memory per kind of window until a reload (a
-    parent; a place under a parent; the Collection). `utils/veteranFilters.ts` has the rules and each kind's rows
+    parent; a place under a parent; a runner; one outfit; the Collection). `utils/veteranFilters.ts` has the rules and each kind's rows
     (`VETERAN_ROWS`). A list of veterans that filters or sorts goes through these, never its own copy.
   - **A veteran who doesn't have a fact never passes a filter on it and sorts last both ways.** With
     no training date she goes by the day she was added.
@@ -2738,6 +2740,12 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
     `is_locked`, an icon `favorite_icon`, and No icon is an empty `favorite_icon`, so a favorite
     whose icon can't be read passes both.
   - A window's own rule comes after the sort: whoever can't be picked stays last.
+  - **The runner window** has the race's surface and distance as its own two switches, so its panel
+    has Style alone of the letters, and its two race orders come before the shared three. "Best of each
+    uma" runs after the filters and keeps her best by the race's order (Team Rank when that is picked,
+    else skill points on offer), then what is left is sorted: by date or reversed, the first of each
+    uma isn't her best.
+  - Where a card has no sparks of its own, the ones asked for are named on it (`SparkLines`).
   - In a game window the pieces need `.g-filters` (`teamTrials.css`): its button and list resets are
     in no layer and beat `encyclopedia.css`.
 - **Placeholder cards** (`placeholder` in the catalogue, owner 2026-10-27): stand-ins for
@@ -2913,7 +2921,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   the tab's tag and the compare's "can fire here" rows stay undrawn.
 - **The picker lists veterans by skill points on offer first.** `TrialsPlanner` hands
   `TrialsPicker` its `sorts` ("Skill points on offer in <race>", the default; "Team Rank in
-  <race>" is the picker's own and stays the second) and a `cardExtra` line under each card's
+  <race>" is the picker's own and stays the second; then date, rating and name) and a `cardExtra` line under each card's
   Team Rank figure ("15,300 on offer here"; "Skills not on record" for a hand entry, which
   sorts under everyone with skills). The offers are `ifAllActivate` for the place being picked,
   worked out once when the picker opens.

@@ -21,16 +21,16 @@
  */
 
 import { memo, useDeferredValue, useMemo } from "react"
-import { Search } from "lucide-react"
 import { FramedUma } from "../FramedUma"
-import { SparkChip } from "./LineageCard"
 import { FlagChip, GradeBadge } from "./veteranBadges"
 import { PickerFiltersButton } from "../filters/PickerFilters"
+import { PickerSearch } from "../filters/PickerSearch"
+import { SparkLines } from "../filters/SparkLines"
 import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { STAT_COLORS, tileFlag, tileLines } from "../../utils/veteranLook"
 import { formatScore, gradeLabel, statsTitle } from "../../utils/veteranGrade"
 import { STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
-import { COLLECTION_SORTS, SPARK_PLACE_LABELS } from "../../utils/veteranFilters"
+import { COLLECTION_SORTS } from "../../utils/veteranFilters"
 import type { VeteranFind, umaChoices } from "../../utils/veteranList"
 import type { VeteranFilters } from "../../hooks/useVeteranFilters"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
@@ -62,17 +62,7 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 			{/* On the page there is no window edge to stand off from. */}
 			<div className="pick-head p-0">
 				<div className="pick-find">
-					<label className="relative">
-						<span className="sr-only">Search veterans</span>
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-						<input
-							type="search"
-							value={find.query}
-							onChange={(change) => onFind({ ...find, query: change.target.value })}
-							placeholder="Search a name, label or memo"
-							className="min-h-9 w-full rounded-lg border border-gray-600 bg-gray-800 px-2.5 pl-9 text-base text-gray-100 focus:border-brand focus:outline-none md:text-sm"
-						/>
-					</label>
+					<PickerSearch label="Search veterans" hint="Search a name, label or memo" value={find.query} onChange={(query) => onFind({ ...find, query })} />
 					<PickerFiltersButton filters={filters} />
 				</div>
 				<VeteranBar
@@ -127,20 +117,6 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 				</ul>
 			)}
 		</section>
-	)
-}
-
-/** The sparks she is listed for, her own and then her parents'. */
-function AskedSparks({ sparks, label }: { sparks: readonly Spark[] | undefined; label?: string }) {
-	if (!sparks?.length) return null
-	return (
-		<span className="flex flex-wrap items-center gap-1">
-			{label && <span className="text-[11px] text-gray-300">{label}</span>}
-			{/* Both parents may carry the same one. */}
-			{sparks.map((spark, index) => (
-				<SparkChip key={index} spark={spark} small />
-			))}
-		</span>
 	)
 }
 
@@ -205,8 +181,7 @@ const VeteranTile = memo(function VeteranTile({ veteran, umaName, portrait, laye
 					</span>
 				))}
 			</span>
-			<AskedSparks sparks={her} />
-			<AskedSparks sparks={parents} label={SPARK_PLACE_LABELS.parents} />
+			{her && parents && <SparkLines hers={her} parents={parents} className="block min-w-0" line="pvp-kin-tile__sparks" />}
 		</button>
 	)
 })

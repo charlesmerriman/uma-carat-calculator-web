@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from "react"
-import { Lock, Trash2 } from "lucide-react"
+import { Trash2 } from "lucide-react"
 import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { useVeteranFilters } from "../../hooks/useVeteranFilters"
@@ -15,14 +15,14 @@ import type { CatalogueUma } from "../../types/pvpTeam"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { canBeParent, parentAbove, parentAt, siblingOf, type ParentBook } from "../../utils/parents"
 import { nameMatches } from "../../utils/searchText"
-import { SPARK_PLACE_LABELS, tileSparks, type SparkNeed } from "../../utils/veteranFilters"
-import { whiteSparkCount, type Spark } from "../../utils/veteranGameData"
+import { tileSparks, type SparkNeed } from "../../utils/veteranFilters"
+import type { Spark } from "../../utils/veteranGameData"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { tileFlag } from "../../utils/veteranLook"
-import { SparkChip } from "../collection/LineageCard"
+import { FavoriteMark } from "../collection/FavoriteMark"
 import { PickerFiltersButton } from "../filters/PickerFilters"
+import { SparkLines } from "../filters/SparkLines"
 import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
-import { favoriteIconSrc } from "../team-trials/gameArt"
 import { AffinityFigure, AffinityLine } from "./AffinityFigure"
 import type { ParentSkin } from "./parentSkin"
 
@@ -30,30 +30,6 @@ import type { ParentSkin } from "./parentSkin"
 const PAGE = 30
 
 type ParentTab = "mine" | "plan"
-
-/**
- * The game's favorite: the export's lock (`is_locked`), confirmed to be what the
- * game marks as a favorite (plan-3, T10). The word is the game's own, as its
- * texture names it (`utx_btn_favorite`) in Global's US spelling. The switch that
- * keeps only them is VeteranBar's.
- */
-const FAVORITE_LABEL = "Favorite"
-
-/**
- * A favorite's mark, before her label and memo: the icon the player chose for
- * her in the game (gameArt.ts favoriteIconSrc), or a plain lock from an API
- * that sends no icon. Either way it is named "Favorite" for a screen reader.
- */
-function FavoriteMark({ icon, className }: { icon: number | null | undefined; className: string }) {
-	const src = favoriteIconSrc(icon)
-	if (src) return <img className={className} src={src} alt={FAVORITE_LABEL} />
-	return (
-		<>
-			<Lock aria-hidden="true" />
-			<span className="sr-only">{FAVORITE_LABEL}</span>
-		</>
-	)
-}
 
 /** A candidate's affinity, the last line of her row: her figure and the change she makes. */
 function CandidateFigure({ value, classes }: { value: CandidateAffinity | null; classes: ParentSkin["classes"] }) {
@@ -68,8 +44,6 @@ function CandidateFigure({ value, classes }: { value: CandidateAffinity | null; 
 /**
  * A veteran's own sparks on her row: the coloured ones and the white ones asked
  * for by name, the other white ones counted, as her parent card reads at rest.
- * Under them the ones asked for that her parents carry, so what she is listed
- * for is on her row.
  */
 function CandidateSparks({ sparks, needs, parents, classes }: {
 	sparks: readonly Spark[] | null
@@ -78,29 +52,7 @@ function CandidateSparks({ sparks, needs, parents, classes }: {
 	classes: ParentSkin["classes"]
 }) {
 	const { named, whites } = tileSparks(sparks ?? [], needs)
-	const hers = named.length > 0 || whites > 0
-	if (!hers && parents.length === 0) return null
-	return (
-		<span className={classes.sparksRoot}>
-			{hers && (
-				<span className={classes.sparks}>
-					{named.map((spark) => (
-						<SparkChip key={spark.id} spark={spark} small />
-					))}
-					{whites > 0 && <small>+ {whiteSparkCount(whites)}</small>}
-				</span>
-			)}
-			{parents.length > 0 && (
-				<span className={classes.sparks}>
-					<small>{SPARK_PLACE_LABELS.parents}</small>
-					{/* Both parents may carry the same one. */}
-					{parents.map((spark, index) => (
-						<SparkChip key={index} spark={spark} small />
-					))}
-				</span>
-			)}
-		</span>
-	)
+	return <SparkLines hers={named} whites={whites} parents={parents} className={classes.sparksRoot} line={classes.sparks} />
 }
 
 /** The rows a page's rule allows, then the ones it blocks, each in the order they came. */

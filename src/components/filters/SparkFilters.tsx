@@ -107,8 +107,12 @@ export function SparkRows({ filters }: { filters: VeteranFilters }) {
 	)
 }
 
-/** Letters past which a name takes a line of its own, over its menus: most green sparks, few white ones. */
-const LONG_NAME = 20
+/**
+ * A name too long to sit beside its menus on a phone, which takes a line of its
+ * own over them: past twenty letters (most green sparks, few white ones), or
+ * with one word wider than its column there ("Straightaway Adept").
+ */
+const LONG_NAME = /^.{21}|\S{9}/
 
 /** "Medium [3★+] [On her] x", a line for each spark asked for. No place to choose where only her own count. */
 export function SparkNeeds({ filters }: { filters: VeteranFilters }) {
@@ -118,7 +122,7 @@ export function SparkNeeds({ filters }: { filters: VeteranFilters }) {
 	return (
 		<ul className="enc-needs" aria-label="Sparks">
 			{picks.needs.map((need) => (
-				<li key={`${need.kind}:${need.name}`} className={`enc-need${places.length > 1 ? "" : " enc-need--her"}${need.name.length > LONG_NAME ? " enc-need--long" : ""}`}>
+				<li key={`${need.kind}:${need.name}`} className={`enc-need${places.length > 1 ? "" : " enc-need--her"}${LONG_NAME.test(need.name) ? " enc-need--long" : ""}`}>
 					<span className="enc-need__name">
 						<Dot kind={need.kind} />
 						{need.name}

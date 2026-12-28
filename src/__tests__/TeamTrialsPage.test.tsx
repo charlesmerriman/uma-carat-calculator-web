@@ -6,7 +6,7 @@ import { TestQueryProvider } from "../test/TestQueryProvider"
 import { instantFrames, scrollHeaderTo } from "../test/screenScroll"
 import { ALL_A, RULES, makeUma, makeVeteran } from "./fixtures/teamTrialsFixture"
 import type { StoredMatch, TrialsLineupsPayload, TrialsPlannedRunner, TrialsPlannedRunnerInput, TrialsRaces, TrialsWeek, TrialsWeekInput } from "../types/teamTrials"
-import type { TrainedUma } from "../types/trainedUma"
+import type { TrainedUma, VeteranSparks } from "../types/trainedUma"
 import { readGuestTrialsLineups, writeGuestTrialsLineups } from "../services/guestTeamTrialsStore"
 import { emptyRaces, newSlot } from "../utils/teamTrialsLineup"
 import { newPlan, planSlot } from "../utils/teamTrialsPlans"
@@ -125,6 +125,8 @@ let sparksDown = false
 let gameData: Record<number, Record<string, unknown> | null> = {}
 /** Every request for a veteran's full record, as "path?query": her own route's and the batch's. */
 let recordRequests: string[] = []
+/** What GET /trained-umas/sparks answers: who holds which sparks. */
+let sparksHeld: VeteranSparks = { sparks: {}, veterans: {} }
 /** Every PATCH /trained-umas/<id>: which veteran, and what it changed. */
 /** The account's stored matches, newest first. */
 let stored: StoredMatch[] = []
@@ -144,6 +146,7 @@ beforeEach(() => {
 	account.className = "Class 6"
 	calendar.umaBanners = []
 	veterans = []
+	sparksHeld = { sparks: {}, veterans: {} }
 	stored = []
 	saved = { current: null, goal: null }
 	puts = []
@@ -166,6 +169,7 @@ beforeEach(() => {
 		if (path.endsWith("/team-trials/sparks")) return sparksDown ? json({ error: "Down" }, 500) : json({ sparks: SPARKS })
 		if (path.endsWith("/team-trials/affinity")) return json(AFFINITY)
 		if (path.endsWith("/trained-umas")) return json(veterans)
+		if (path.endsWith("/trained-umas/sparks")) return json(sparksHeld)
 		// Several veterans' records in one request: the listed ones, a not-listed one left out.
 		if (path.endsWith("/trained-umas/details")) {
 			recordRequests.push(`/trained-umas/details?ids=${searchParams.get("ids")}`)
@@ -700,6 +704,99 @@ describe("the picker", () => {
 		expect(sort).toHaveDisplayValue("Skill points on offer in Long")
 		fireEvent.change(sort, { target: { value: "rank" } })
 		expect(cards()[0]).toContain("Gold Ship")
+	})
+
+	describe("the runner window's filters", () => {
+		const open = async () => {
+			show()
+			fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
+			const picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
+			return {
+				...within(picker),
+				/** Her cards by their labels, in order. */
+				cards: () => [...picker.querySelectorAll(".g-vet")].map((card) => /Label ([a-z]+)/.exec(card.textContent ?? "")?.[1]),
+				sortBy: (value: string) => fireEvent.change(within(picker).getByRole("combobox", { name: "Sort by" }), { target: { value } }),
+				reverse: () => fireEvent.click(within(picker).getByTitle("Turn the order round")),
+				press: (name: string | RegExp) => fireEvent.click(within(picker).getByRole("button", { name })),
+			}
+		}
+		const GOLD = [{ skill: 501, level: 1 }]
+		const WHITE = [{ skill: 502, level: 1 }]
+
+		it("keeps each uma's best by the race whatever the list is sorted by, or turned round to", async () => {
+			veterans = [
+				// Newest first, as the API sends them. Oguri Cap's newest is her weakest here, and her highest rated isn't her best.
+				makeVeteran(11, 1, { label: "Label weak", trained_at: "2026-12-20T00:00:00Z", rank_score: 12000, skills: WHITE }),
+				makeVeteran(12, 2, { label: "Label ship", trained_at: "2026-12-15T00:00:00Z", rank_score: 16000, skills: WHITE }),
+				makeVeteran(13, 1, { label: "Label best", trained_at: "2026-12-10T00:00:00Z", rank_score: 14000, skills: GOLD }),
+				makeVeteran(14, 1, { label: "Label rated", trained_at: "2026-12-01T00:00:00Z", rank_score: 20000, skills: WHITE }),
+			]
+			const picker = await open()
+			expect(picker.cards()).toEqual(["best", "ship"])
+			picker.reverse()
+			expect(picker.cards()).toEqual(["ship", "best"])
+			picker.sortBy("trained")
+			expect(picker.cards()).toEqual(["best", "ship"])
+			picker.reverse()
+			expect(picker.cards()).toEqual(["ship", "best"])
+			picker.sortBy("name")
+			expect(picker.cards()).toEqual(["ship", "best"])
+			// Rating is the site's own order, so her best is still the race's; Team Rank is the race's other one.
+			picker.sortBy("score")
+			expect(picker.cards()).toEqual(["ship", "best"])
+			picker.sortBy("rank")
+			expect(picker.cards()).toEqual(["rated", "ship"])
+			picker.press("Best of each uma")
+			expect(picker.cards()).toEqual(["rated", "ship", "best", "weak"])
+			expect(picker.getByText("Showing 4 of 4")).toBeInTheDocument()
+		})
+
+		it("keeps the best of the ones the filters leave, not nobody because her best was filtered out", async () => {
+			veterans = [
+				makeVeteran(11, 1, { label: "Label best", skills: GOLD, apt: { ...ALL_A, pace: 5 } }),
+				makeVeteran(12, 1, { label: "Label paced", skills: WHITE }),
+				makeVeteran(13, 1, { label: "Label worse", rank_score: 9000 }),
+			]
+			const picker = await open()
+			expect(picker.cards()).toEqual(["best"])
+			picker.press("Filters")
+			// The race's surface and distance are the two switches, so the panel has neither row.
+			expect(picker.queryByRole("group", { name: "Surface" })).toBeNull()
+			expect(picker.queryByRole("group", { name: "Distance" })).toBeNull()
+			fireEvent.click(within(picker.getByRole("group", { name: "Style" })).getByRole("button", { name: "Pace" }))
+			expect(picker.cards()).toEqual(["paced"])
+			expect(picker.getByText("Showing 1 of 3")).toBeInTheDocument()
+		})
+
+		it("puts one with no skills on record last both ways round", async () => {
+			veterans = [
+				makeVeteran(11, 1, { label: "Label unknown", rank_score: 30000 }),
+				makeVeteran(12, 2, { label: "Label white", skills: WHITE }),
+				makeVeteran(13, 3, { label: "Label gold", skills: GOLD }),
+			]
+			const picker = await open()
+			expect(picker.cards()).toEqual(["gold", "white", "unknown"])
+			picker.reverse()
+			expect(picker.cards()).toEqual(["white", "gold", "unknown"])
+		})
+
+		it("lists by the sparks asked for, and says on her card who carries them", async () => {
+			veterans = [makeVeteran(11, 1, { label: "Label hers" }), makeVeteran(12, 2, { label: "Label none" }), makeVeteran(13, 3, { label: "Label kin" })]
+			sparksHeld = {
+				sparks: { "1103": { name: "Long", kind: "aptitude", stars: 3 }, "101": { name: "Speed", kind: "stat", stars: 1 } },
+				veterans: { "11": [[1103, 101], [], []], "12": [[101], [], []], "13": [[], [1103], []] },
+			}
+			const picker = await open()
+			expect(asked()).not.toContain("/trained-umas/sparks")
+			picker.press("Filters")
+			const long = await waitFor(() => within(picker.getByRole("group", { name: "Pink sparks" })).getByRole("button", { name: "Long" }))
+			fireEvent.click(long)
+			await waitFor(() => expect(picker.cards()).toEqual(["hers", "kin"]))
+			const hers = picker.getByRole("button", { name: /Label hers/ })
+			expect(hers.querySelectorAll(".spark-chip")).toHaveLength(1)
+			expect(within(hers).queryByText("Her parents")).toBeNull()
+			expect(within(picker.getByRole("button", { name: /Label kin/ })).getByText("Her parents")).toBeInTheDocument()
+		})
 	})
 
 	it("moves a runner who is already on the team, and the two trade places", async () => {
