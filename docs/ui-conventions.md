@@ -376,7 +376,9 @@ because a step-up's unit of completion is a five-step round, not a pity counter.
 
 A step-up has no featured cards to thumbnail, so its images cell shows the **step 5 pick** (on
 an untouched row the default, the most recent card), then the campaign's own art, and last a
-typographic `★3` / `SSR` chip carrying the campaign's JP cutoff (`BannerArt`). A staged row
+typographic `★3` / `SSR` chip carrying the campaign's JP cutoff (`BannerArt`). With a different card
+on a later climb it shows each of them, smaller, first pick first (`StepFivePictures`). Those are
+buttons that choose the card the odds strip is about, so such a row has no picture link to the Timeline. A staged row
 shows the campaign's art, else the chip with no cutoff. Phone cards spell the
 cutoff out in the dates block, which has vertical room the `h-16` desktop track does not.
 
@@ -3780,14 +3782,16 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   one, and a lone row across half the band is the dead space this page keeps shedding.
   Each row's thumbnail resolves
   **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
-  planner row uses, so a step-up looks the same in both places.
+  planner row uses, so a step-up looks the same in both places. A step-up with a different
+  card on a later climb shows and names them all.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card
   is already a dense three-column layout and the 3rd Anniversary cutoff admits hundreds
   of candidates. A pick the cutoff no longer covers is **flagged, never dropped** —
   deleting someone's choice because shared reference data moved is worse than showing
-  them it needs revisiting.
+  them it needs revisiting. A step-up sold once keeps the one star per slot; one sold two or
+  three times has a numbered marker per climb instead, with each round's card named below.
 
 An untouched step-up renders a **default selection** — the ten most recently available
 cards, most recent starred — labelled `default` on the row and `(default)` in the dialog
@@ -4899,8 +4903,8 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   order. A campaign's selectors are on ONE row (the art in its own frame with no box round it,
   the name under it and the price under that, through `formatTicketPrice`; the page and a
   Library post keep the tag over the art's corner), then the ten cards
-  picked for each step-up (never the default ten, which nobody chose; the guaranteed one wears
-  the game's SSR glow, `assets/ssr-glow-*.webp`), its packs as a line of
+  picked for each step-up (never the default ten, which nobody chose; each guaranteed one wears
+  the game's SSR glow, `assets/ssr-glow-*.webp`, with its round numbers when there are several), its packs as a line of
   text, and the carats it brings. The whole plan's carats are one line under the title, left out
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
   judged by the selector's own cutoff as the page's tile does, so the two can't disagree. A campaign with a single selector and no step-up picks (`isCompact`) has its title, dates and
