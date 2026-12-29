@@ -51,7 +51,7 @@ export function CompareCardHead({ card, gameId, limitBreak, onLimitBreak, unique
 			{/* Always there, to hold the switch's line in the column's grid (compare.css). */}
 			<span className="cmp-unique">
 				{unique !== null && (
-					<button type="button" className="btn btn-sm" aria-pressed={unique} aria-label={`Unique, ${card.name}`} title="Unique effect" onClick={() => onUnique(!unique)}>
+					<button type="button" className="chip" aria-pressed={unique} aria-label={`Unique, ${card.name}`} title="Unique effect" onClick={() => onUnique(!unique)}>
 						Unique
 					</button>
 				)}

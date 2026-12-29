@@ -133,8 +133,10 @@
 	.cmp-unique {
 		display: flex;
 	}
+	/* The shared chip (pieces.css), filled while the unique counts. */
 	.cmp-unique button {
 		width: 100%;
+		justify-content: center;
 		padding-inline: 0;
 	}
 
