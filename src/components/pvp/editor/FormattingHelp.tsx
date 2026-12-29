@@ -25,7 +25,6 @@ import { AnyTypeLine, InlineNote, SkillMention, SupportTile, UmaMention } from "
 import { RankingPreview } from "../GuideBand"
 import { SkillMentionsContext, UmaMentionsContext } from "../skillMentionsContext"
 import { useGuideEditor } from "./GuideEditorContext"
-import { ACTION_BUTTON } from "./editorStyles"
 import { Example, HelpWindow } from "./HelpWindow"
 import { pickExamples, type FormattingExamples } from "../../../utils/formattingExamples"
 import { hydrateGuide } from "../../../utils/guideDocument"
@@ -172,7 +171,7 @@ export function FormattingHelpBody() {
 /** The editor strip's button, and the window it opens. */
 export function FormattingHelp() {
 	return (
-		<HelpWindow className={ACTION_BUTTON} label="Formatting help">
+		<HelpWindow className="btn" label="Formatting help">
 			<FormattingHelpBody />
 		</HelpWindow>
 	)

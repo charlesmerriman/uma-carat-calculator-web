@@ -53,7 +53,6 @@ import { GalleryStylesFilter } from "./GalleryStylesFilter"
 import { GallerySupportersFilter } from "./GallerySupportersFilter"
 import { GalleryWonFilter } from "./GalleryWonFilter"
 import { anyFilter, filterParams, noTeamsText, readFilters } from "./galleryFilters"
-import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useGalleryFeed, useGalleryPost } from "../../../services/galleryQueries"
@@ -233,7 +232,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			{failed ? (
 				<div className="card-panel flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
 					The gallery didn't load.
-					<button type="button" onClick={() => void feed.refetch()} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={() => void feed.refetch()} className="btn">
 						Try again
 					</button>
 				</div>
@@ -286,9 +285,9 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 							type="button"
 							disabled={feed.isPlaceholderData}
 							onClick={() => setLimits((current) => ({ ...current, [listKey]: limit + GALLERY_FEED_STEP }))}
-							className={`self-center ${SECONDARY_BUTTON}`}
+							className="self-center btn"
 						>
-							{feed.isPlaceholderData && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							{feed.isPlaceholderData && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Load more
 						</button>
 					)}
@@ -611,7 +610,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 		return (
 			<Bar glide={glide}>
 				<span className="min-w-0 flex-1">Sign in to upvote, comment and post your own team.</span>
-				<Link to="/login" state={signInState} className={ACTION_BUTTON}>
+				<Link to="/login" state={signInState} className="btn">
 					Sign in
 				</Link>
 			</Bar>
@@ -632,7 +631,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 					)}
 				</span>
 				<SavedLink />
-				<Link to={postHref(posted)} state={{ galleryFromFeed: true } satisfies FeedHistoryState} preventScrollReset className={ACTION_BUTTON}>
+				<Link to={postHref(posted)} state={{ galleryFromFeed: true } satisfies FeedHistoryState} preventScrollReset className="btn">
 					Open
 				</Link>
 			</Bar>
@@ -643,8 +642,8 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 		<Bar glide={glide}>
 			<span className="min-w-0 flex-1">Got a team for {eventName}? Post it from My team.</span>
 			<SavedLink />
-			<button type="button" onClick={onOpenMyTeam} className={ACTION_BUTTON}>
-				<Send className="h-4 w-4" aria-hidden="true" />
+			<button type="button" onClick={onOpenMyTeam} className="btn">
+				<Send aria-hidden="true" />
 				Post a team
 			</button>
 		</Bar>

@@ -14,7 +14,6 @@ import { useId, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Loader2, PenLine } from "lucide-react"
 import { GalleryModal } from "../gallery/GalleryModal"
-import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import { SavedLink } from "../gallery/GalleryBits"
 import { forgetMyGuides, useMyGuides } from "../../../services/communityGuideQueries"
 import { useAccount } from "../../../services/AuthContext"
@@ -27,9 +26,7 @@ import { refForRaceEvent } from "../../../utils/pvpEvent"
 import type { RaceEvent } from "../../../types"
 import type { CommunityGuideDocument, MyGuideRow } from "../../../types/guideDocument"
 
-const BAR = "flex flex-wrap items-center gap-2 rounded-xl border border-gray-700 bg-gray-900/40 px-3 py-2 text-sm text-gray-300"
-const BUTTON =
-	"flex items-center gap-1.5 rounded-md border border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-100 transition hover:border-brand hover:text-brand"
+const BAR = "card-panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm text-gray-300"
 const TITLE_MAX = 140
 
 export function MyGuides({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (guideId: number) => void }) {
@@ -44,8 +41,8 @@ function GuestInvite({ event }: { event: RaceEvent }) {
 	return (
 		<div className={BAR}>
 			<span className="min-w-0 flex-1">Got your own build for {event.name}?</span>
-			<button type="button" className={`${BUTTON} ml-auto`} onClick={() => prompt("Sign in to write a guide.")}>
-				<PenLine className="h-4 w-4" aria-hidden="true" />
+			<button type="button" className="btn ml-auto" onClick={() => prompt("Sign in to write a guide.")}>
+				<PenLine aria-hidden="true" />
 				Write a guide
 			</button>
 		</div>
@@ -59,8 +56,8 @@ function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (gui
 	if (!mine.data || !mine.data.can_write) return null
 	const { guides, cap } = mine.data
 	const start = (
-		<button type="button" className={`${BUTTON} ml-auto`} onClick={() => setStarting(true)}>
-			<PenLine className="h-4 w-4" aria-hidden="true" />
+		<button type="button" className="btn ml-auto" onClick={() => setStarting(true)}>
+			<PenLine aria-hidden="true" />
 			{guides.length === 0 ? "Write a guide" : "Write another"}
 		</button>
 	)
@@ -70,17 +67,17 @@ function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (gui
 				<div className={BAR}>
 					<span className="min-w-0 flex-1">Got your own build for {event.name}?</span>
 					{start}
-					<SavedLink className={BUTTON} />
+					<SavedLink className="btn" />
 				</div>
 			) : (
-				<section className="rounded-xl border border-gray-700 bg-gray-900/40 px-3 py-2 text-sm text-gray-300" aria-label="My guides">
+				<section className="card-panel px-3 py-2 text-sm text-gray-300" aria-label="My guides">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pb-2">
-						<h3 className="text-sm font-semibold text-gray-100">My guides</h3>
+						<h3 className="card-heading">My guides</h3>
 						<span className="text-xs tabular-nums text-gray-400">
 							{guides.length} of {cap}
 						</span>
 						{guides.length < cap && start}
-						<SavedLink className={guides.length < cap ? BUTTON : `${BUTTON} ml-auto`} />
+						<SavedLink className={guides.length < cap ? "btn" : "btn ml-auto"} />
 					</div>
 					<ul>
 						{guides.map((guide) => (
@@ -110,17 +107,11 @@ function MyGuideLine({ guide, onEdit }: { guide: MyGuideRow; onEdit: () => void 
 		<li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-gray-700/70 py-2 sm:grid-cols-[minmax(0,1fr)_10rem_8.5rem_auto]">
 			<span className="truncate font-semibold text-gray-100">{guide.title || "Untitled guide"}</span>
 			<span className="order-3 sm:order-none">
-				<span
-					className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-						guide.post ? "border-brand/50 bg-brand/10 text-brand" : "border-gray-600 text-gray-300"
-					}`}
-				>
-					{status}
-				</span>
+				<span className={`tag ${guide.post ? "tag-tint text-brand" : ""}`}>{status}</span>
 			</span>
 			<span className="order-4 text-xs text-gray-400 sm:order-none">Saved {formatDate(guide.updated_at)}</span>
-			<button type="button" className={`${BUTTON} justify-self-end`} onClick={onEdit}>
-				<PenLine className="h-4 w-4" aria-hidden="true" />
+			<button type="button" className="btn justify-self-end" onClick={onEdit}>
+				<PenLine aria-hidden="true" />
 				Edit
 			</button>
 		</li>
@@ -183,7 +174,7 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 				}}
 			>
 				<div className="flex flex-col gap-1">
-					<label htmlFor={titleId}>Title</label>
+					<label htmlFor={titleId} className="field-label">Title</label>
 					<input
 						id={titleId}
 						type="text"
@@ -192,12 +183,12 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 						onChange={(change) => setTitle(change.target.value)}
 						placeholder="Front runner line with a Blaze blocker"
 						aria-describedby={`${titleId}-hint`}
-						className={FIELD}
+						className="field"
 					/>
 					<span id={`${titleId}-hint`} className="text-xs text-gray-500">You can change it later. It shows on the list once you post.</span>
 				</div>
 				<fieldset className="flex flex-col gap-2">
-					<legend className="mb-1">Start from</legend>
+					<legend className="field-label mb-1">Start from</legend>
 					{fromSite && choice("official", "The site's guide", "A copy of this event's guide to build on.")}
 					{choice("empty", "Nothing", "Every section empty.")}
 					{guides.map((guide) =>
@@ -209,12 +200,12 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 						{problem}
 					</p>
 				)}
-				<div className="flex justify-end gap-2">
-					<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+				<div className="btn-row justify-end">
+					<button type="button" onClick={onClose} className="btn">
 						Cancel
 					</button>
-					<button type="submit" disabled={sending} className={PRIMARY_BUTTON}>
-						{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+					<button type="submit" disabled={sending} className="btn btn-main">
+						{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 						Start writing
 					</button>
 				</div>

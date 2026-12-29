@@ -18,7 +18,7 @@ import { MentionField } from "./MentionField"
 import { SortableGroup, SortableItem } from "./Sortable"
 import { DraggableSlot, SlotDragContext, SlotDropZone } from "./SlotDrag"
 import { FramedCard } from "../../FramedCard"
-import { ADD_BUTTON, FIELD_ERROR, ICON_BUTTON, INPUT, SECTION_HEADING, SMALL_BUTTON, SUBTLE } from "./editorStyles"
+import { FIELD_ERROR, ICON_BUTTON, SUBTLE } from "./editorStyles"
 import {
 	addAlternative,
 	addDeck,
@@ -69,7 +69,7 @@ export function DeckSection({ style }: { style: MemberStyle }) {
 	return (
 		<section id={`editor-${style}-decks`} aria-label="Example decks" className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className={SECTION_HEADING}>Example decks</h4>
+				<h4 className="section-heading">Example decks</h4>
 				<span className={SUBTLE}>Six slots; slot 6 is the borrow, except on swap-ins. Drag a card onto another slot to move it, or a deck's grip to reorder.</span>
 			</div>
 			<SortableGroup ids={decks.map(({ i }) => i)} layout="list" onMove={(from, to) => update((doc) => moveDeck(doc, from, to))}>
@@ -79,8 +79,8 @@ export function DeckSection({ style }: { style: MemberStyle }) {
 					))}
 				</div>
 			</SortableGroup>
-			<button type="button" className={`${ADD_BUTTON} w-fit`} onClick={() => update((doc) => addDeck(doc, style))}>
-				<Plus className="h-4 w-4" />
+			<button type="button" className="btn w-fit" onClick={() => update((doc) => addDeck(doc, style))}>
+				<Plus />
 				Add a deck
 			</button>
 		</section>
@@ -126,7 +126,7 @@ function DeckEditor({ deck, index: i }: { deck: GuideDeckRow; index: number }) {
 									placeholder="Label: Standard, Whale…"
 									aria-invalid={labelErrors.length > 0 || undefined}
 									onChange={(change) => update((doc) => updateDeck(doc, i, { label: change.target.value }))}
-									className={`${INPUT} w-full font-semibold`}
+									className="field w-full font-semibold"
 								/>
 								{labelErrors.map((message) => (
 									<p key={message} className={FIELD_ERROR} role="alert">
@@ -149,7 +149,7 @@ function DeckEditor({ deck, index: i }: { deck: GuideDeckRow; index: number }) {
 						<div className="flex items-center gap-1">
 							<button
 								type="button"
-								className={`${SMALL_BUTTON} whitespace-nowrap ${deck.is_highlighted ? "text-brand" : ""}`}
+								className={`btn btn-sm whitespace-nowrap ${deck.is_highlighted ? "text-brand" : ""}`}
 								aria-pressed={Boolean(deck.is_highlighted)}
 								title="Draw this deck as a row of swap-ins, in a darker panel: cards that can replace one in the decks above"
 								onClick={() => update((doc) => updateDeck(doc, i, { is_highlighted: !deck.is_highlighted }))}
@@ -284,7 +284,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 		<SlotDropZone deckIndex={deckIndex} slot={slot} className="flex min-w-0 flex-col gap-1">
 			<div className="relative">{tile}</div>
 			<div className="flex flex-wrap items-center justify-center gap-0.5 [&>button]:whitespace-nowrap">
-				<button type="button" className={SMALL_BUTTON} onClick={() => onPick(0)} title={main?.support_card ? "Change the card" : "Pick a card"}>
+				<button type="button" className="btn btn-sm" onClick={() => onPick(0)} title={main?.support_card ? "Change the card" : "Pick a card"}>
 					{main?.support_card ? "Change" : "Card"}
 				</button>
 				{/* A filled slot always shows its note field (the team, 2026-11-24:
@@ -292,7 +292,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 				    keeps the button, to start a note-only slot ("or any speed")
 				    without a field under every blank slot. */}
 				{!main && (
-					<button type="button" className={`${SMALL_BUTTON} ${noting ? "text-brand" : ""}`} aria-pressed={noting} onClick={() => setNoting(!noting)}>
+					<button type="button" className={`btn btn-sm ${noting ? "text-brand" : ""}`} aria-pressed={noting} onClick={() => setNoting(!noting)}>
 						Note
 					</button>
 				)}
@@ -312,7 +312,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 					onChange={(change) =>
 						update((doc) => updateSlot(doc, deckIndex, slot, 0, { limit_break: change.target.value === "" ? null : Number(change.target.value) }))
 					}
-					className={`${INPUT} w-full px-1 py-0.5 text-[11px] ${main.limit_break == null ? "text-gray-400" : ""}`}
+					className={`field w-full px-1 py-0.5 text-[11px] ${main.limit_break == null ? "text-gray-400" : ""}`}
 				>
 					{LIMIT_BREAK_CHOICES.map(([value, label]) => (
 						<option key={label} value={value}>
@@ -361,7 +361,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 								maxLength={MAX_LENGTH.slot_note}
 								placeholder="any speed"
 								onChange={(change) => update((doc) => updateSlot(doc, deckIndex, slot, row.order, { note: change.target.value }))}
-								className={`${INPUT} min-w-0 flex-1 px-1 py-0.5 text-[11px]`}
+								className="field min-w-0 flex-1 px-1 py-0.5 text-[11px]"
 							/>
 						)}
 						<button type="button" className={ICON_BUTTON} aria-label={`Remove alternative for slot ${slot}`} onClick={() => update((doc) => clearSlot(doc, deckIndex, slot, row.order))}>
@@ -372,10 +372,10 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 			})}
 			{main && (
 				<div className="flex flex-wrap items-center justify-center gap-0.5">
-					<button type="button" className={`${SMALL_BUTTON} whitespace-nowrap`} onClick={() => onPick("new")} title="An alternative card for this slot">
+					<button type="button" className="btn btn-sm whitespace-nowrap" onClick={() => onPick("new")} title="An alternative card for this slot">
 						+ or card
 					</button>
-					<button type="button" className={`${SMALL_BUTTON} whitespace-nowrap`} onClick={() => update((doc) => addAlternative(doc, deckIndex, slot, null, "any"))} title="An alternative note for this slot">
+					<button type="button" className="btn btn-sm whitespace-nowrap" onClick={() => update((doc) => addAlternative(doc, deckIndex, slot, null, "any"))} title="An alternative note for this slot">
 						+ or note
 					</button>
 				</div>
@@ -400,12 +400,12 @@ function CopyNoteButtons({ cardId, note, style }: { cardId: number; note: string
 		<div className="flex flex-wrap items-center justify-center gap-0.5 text-[11px] text-gray-400 [&>button]:whitespace-nowrap">
 			<span>Copy note to</span>
 			{here > 0 && (
-				<button type="button" className={SMALL_BUTTON} title="Give this card the same note in this style's other decks" onClick={() => update((doc) => copyNoteToCard(doc, cardId, note, style))}>
+				<button type="button" className="btn btn-sm" title="Give this card the same note in this style's other decks" onClick={() => update((doc) => copyNoteToCard(doc, cardId, note, style))}>
 					this style ({here})
 				</button>
 			)}
 			{everywhere > here && (
-				<button type="button" className={SMALL_BUTTON} title="Give this card the same note in every deck of every style" onClick={() => update((doc) => copyNoteToCard(doc, cardId, note, null))}>
+				<button type="button" className="btn btn-sm" title="Give this card the same note in every deck of every style" onClick={() => update((doc) => copyNoteToCard(doc, cardId, note, null))}>
 					all styles ({everywhere})
 				</button>
 			)}

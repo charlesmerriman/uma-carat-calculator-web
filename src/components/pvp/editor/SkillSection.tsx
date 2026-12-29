@@ -14,7 +14,7 @@ import { useFieldErrors, useGuideEditor } from "./GuideEditorContext"
 import { MentionField } from "./MentionField"
 import { PvpSkillPicker } from "./PvpSkillPicker"
 import { SortableGroup, SortableItem } from "./Sortable"
-import { ADD_BUTTON, DANGER_BUTTON, FIELD_ERROR, ICON_BUTTON, SECONDARY_BUTTON, SECTION_HEADING, SELECT, SUBTLE } from "./editorStyles"
+import { FIELD_ERROR, ICON_BUTTON, SUBTLE } from "./editorStyles"
 import { addSkill, moveSkill, removeSkill, updateSkill } from "../../../utils/guideDocumentEdits"
 import { CATEGORY_CHOICES, MAX_LENGTH, TIER_CHOICES } from "../../../utils/guideDocument"
 import { SKILL_CATEGORY_LABELS, STYLE_LABELS } from "../../../utils/pvpGuide"
@@ -50,7 +50,7 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 	return (
 		<section id={`editor-${tab}-skill_recommendations`} aria-label={title} className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className={SECTION_HEADING}>{title}</h4>
+				<h4 className="section-heading">{title}</h4>
 				<span className={SUBTLE}>{hint ?? "By category, then tier. Drag within a tier to reorder."}</span>
 			</div>
 			{/* The eight categories side by side where there is room (review item 15,
@@ -78,8 +78,8 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 									</div>
 								</SortableGroup>
 							))}
-							<button type="button" className={`${ADD_BUTTON} w-fit px-2 py-1`} onClick={() => setPicking(category)}>
-								<Plus className="h-3.5 w-3.5" />
+							<button type="button" className="btn w-fit px-2 py-1" onClick={() => setPicking(category)}>
+								<Plus />
 								Add skill
 							</button>
 						</div>
@@ -156,7 +156,7 @@ function SkillDialog({ index: i, onClose }: { index: number; onClose: () => void
 				<div className="flex flex-wrap gap-4 text-sm text-gray-300">
 					<label className="flex items-center gap-2">
 						Category
-						<select aria-label="Category" value={row.category} onChange={(change) => update((doc) => updateSkill(doc, i, { category: change.target.value as PvpSkillCategory }))} className={SELECT}>
+						<select aria-label="Category" value={row.category} onChange={(change) => update((doc) => updateSkill(doc, i, { category: change.target.value as PvpSkillCategory }))} className="field">
 							{CATEGORY_CHOICES.map((choice) => (
 								<option key={choice} value={choice} disabled={choice !== row.category && taken(choice)}>
 									{SKILL_CATEGORY_LABELS[choice]}
@@ -166,7 +166,7 @@ function SkillDialog({ index: i, onClose }: { index: number; onClose: () => void
 					</label>
 					<label className="flex items-center gap-2">
 						Tier
-						<select aria-label="Tier" value={row.tier === null ? "" : String(row.tier)} onChange={(change) => update((doc) => updateSkill(doc, i, { tier: change.target.value === "" ? null : Number(change.target.value) }))} className={SELECT}>
+						<select aria-label="Tier" value={row.tier === null ? "" : String(row.tier)} onChange={(change) => update((doc) => updateSkill(doc, i, { tier: change.target.value === "" ? null : Number(change.target.value) }))} className="field">
 							{TIER_CHOICES.map((choice) => (
 								<option key={choice.label} value={choice.value === null ? "" : String(choice.value)}>
 									{choice.label}
@@ -184,23 +184,23 @@ function SkillDialog({ index: i, onClose }: { index: number; onClose: () => void
 					onChange={(note) => update((doc) => updateSkill(doc, i, { note }))}
 				/>
 				<div className="flex flex-wrap items-center gap-2">
-					<button type="button" className={SECONDARY_BUTTON} disabled={earlier === null} onClick={() => earlier !== null && update((doc) => moveSkill(doc, i, earlier))}>
-						<ChevronUp className="h-4 w-4" />
+					<button type="button" className="btn" disabled={earlier === null} onClick={() => earlier !== null && update((doc) => moveSkill(doc, i, earlier))}>
+						<ChevronUp />
 						Move earlier
 					</button>
-					<button type="button" className={SECONDARY_BUTTON} disabled={later === null} onClick={() => later !== null && update((doc) => moveSkill(doc, i, later))}>
-						<ChevronDown className="h-4 w-4" />
+					<button type="button" className="btn" disabled={later === null} onClick={() => later !== null && update((doc) => moveSkill(doc, i, later))}>
+						<ChevronDown />
 						Move later
 					</button>
 					<button
 						type="button"
-						className={`${DANGER_BUTTON} ml-auto flex items-center gap-1.5`}
+						className="btn btn-danger ml-auto flex items-center gap-1.5"
 						onClick={() => {
 							update((doc) => removeSkill(doc, i))
 							onClose()
 						}}
 					>
-						<Trash2 className="h-4 w-4" />
+						<Trash2 />
 						Remove
 					</button>
 				</div>

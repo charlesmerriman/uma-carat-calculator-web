@@ -152,10 +152,10 @@ export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch,
 				const covered = group.skills.filter((pick) => familySources(teamSkillSources, pick.skill) !== null).length
 				return (
 					<section key={group.category} aria-label={SKILL_CATEGORY_LABELS[group.category]}>
-						<h3 className="mb-1.5 flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-brand">
+						<h3 className="card-heading mb-1.5 flex items-baseline justify-between gap-2">
 							{SKILL_CATEGORY_LABELS[group.category]}
 							<span
-								className="text-[11px] font-normal normal-case tracking-normal text-gray-500"
+								className="shrink-0 font-sans text-xs font-normal text-gray-400"
 								title="Skills your team can already get"
 							>
 								{covered} of {group.skills.length} on your team
@@ -200,7 +200,7 @@ function FilterChips({ label, options, value, onChange, disabled = false }: {
 }) {
 	return (
 		<div role="group" aria-label={label}>
-			<p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-gray-500">{label}</p>
+			<p className="field-label mb-1">{label}</p>
 			<div className="flex flex-wrap gap-1">
 				{options.map((option) => (
 					<button
@@ -209,11 +209,7 @@ function FilterChips({ label, options, value, onChange, disabled = false }: {
 						aria-pressed={value === option.value}
 						disabled={disabled}
 						onClick={() => onChange(option.value)}
-						className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
-							value === option.value
-								? "border-brand bg-brand/15 text-brand"
-								: "border-gray-600 text-gray-300 hover:border-gray-500"
-						}`}
+						className="chip"
 					>
 						{option.label}
 					</button>
@@ -326,9 +322,9 @@ function SkillRow({ pick, sources, open, onToggle, spots, onSearch, verdict }: {
 										type="button"
 										aria-label={`Search for ${skill.name}: ${spot.label}`}
 										onClick={() => onSearch(spot.position)}
-										className="flex shrink-0 items-center gap-1 rounded-md border border-gray-600 px-2 py-0.5 font-medium text-gray-100 transition hover:border-brand hover:text-brand"
+										className="btn btn-sm"
 									>
-										<Search className="h-3 w-3" aria-hidden="true" />
+										<Search aria-hidden="true" />
 										Search
 									</button>
 								</li>

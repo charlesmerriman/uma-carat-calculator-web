@@ -105,7 +105,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 			{picks.umas.length > 0 && (
 				<section aria-labelledby="guide-picks-umas">
 					<h3 id="guide-picks-umas" className={SECTION_HEADING}>
-						Recommended umas <span className="font-normal text-gray-500">({picks.umas.length})</span>
+						Recommended umas <span className="font-normal text-gray-400">({picks.umas.length})</span>
 					</h3>
 					<PickGrid
 						items={picks.umas.map((pick) => ({
@@ -133,7 +133,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 			{picks.cards.length > 0 && (
 				<section aria-labelledby="guide-picks-cards">
 					<h3 id="guide-picks-cards" className={SECTION_HEADING}>
-						Recommended support cards <span className="font-normal text-gray-500">({picks.cards.length})</span>
+						Recommended support cards <span className="font-normal text-gray-400">({picks.cards.length})</span>
 					</h3>
 					<PickGrid
 						items={picks.cards.map((pick) => ({
@@ -162,7 +162,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 	)
 }
 
-const SECTION_HEADING = "mb-2 text-xs font-semibold uppercase tracking-wider text-brand"
+const SECTION_HEADING = "card-heading mb-2"
 
 /** "Front, Pace. Use as runaway." for the tooltip; the guide's markup made plain. */
 function describe(styles: PvpStyle[], notes: string[]): string {
@@ -330,7 +330,7 @@ function ActionRow({ item, onDone }: { item: PickItem; onDone: () => void }) {
 										button.run()
 										onDone()
 									}}
-									className="shrink-0 rounded-md border border-gray-600 px-2 py-0.5 text-xs font-medium text-gray-100 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-600 disabled:hover:text-gray-100"
+									className="btn btn-sm"
 								>
 									{button.label}
 								</button>

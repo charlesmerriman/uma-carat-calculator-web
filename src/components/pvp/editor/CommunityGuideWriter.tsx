@@ -39,7 +39,6 @@ import { CommunityGuideContext } from "../communityGuideContext"
 import { UntrustedTextContext } from "../../info/untrustedText"
 import { EditorBody } from "./GuideEditor"
 import { SaveLine } from "./EditorHeader"
-import { ACTION_BUTTON, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { ConfirmDialog, PostGuideDialog, StartOverDialog } from "./CommunityWriterDialogs"
 import { FormattingHelp } from "./FormattingHelp"
 import { canStartFromSiteGuide } from "../../../hooks/usePvpAccess"
@@ -280,14 +279,14 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 						<>
 							<span className="text-sm text-gray-300">You can't edit or post guides right now.</span>
 							{document.post && (
-								<button type="button" className={`${SECONDARY_BUTTON} ml-auto`} onClick={() => onDialog("take-down")}>
+								<button type="button" className="btn ml-auto" onClick={() => onDialog("take-down")}>
 									Take my post down
 								</button>
 							)}
 						</>
 					) : (
-						<button type="button" className={`${PRIMARY_BUTTON} ml-auto`} onClick={() => onReading(false)}>
-							<PenLine className="h-4 w-4" aria-hidden="true" />
+						<button type="button" className="btn btn-main ml-auto" onClick={() => onReading(false)}>
+							<PenLine aria-hidden="true" />
 							Back to editing
 						</button>
 					)}
@@ -440,7 +439,7 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 					maxLength={TITLE_MAX}
 					onChange={(change) => onTitle(change.target.value)}
 					placeholder="Give your guide a title"
-					className={`${INPUT} text-base font-semibold text-gray-100`}
+					className="field text-base font-semibold text-gray-100"
 				/>
 			</label>
 			<div className="flex flex-wrap items-center gap-2">
@@ -453,31 +452,31 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 				</span>
 				<SaveLine saveState={saveState} saveError={saveError} problems={problems} />
 				<span className="ml-auto flex flex-wrap items-center gap-1.5">
-					<button type="button" className={ACTION_BUTTON} title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
-						<Undo2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
+						<Undo2 aria-hidden="true" />
 						Undo
 					</button>
-					<button type="button" className={ACTION_BUTTON} title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
-						<Redo2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
+						<Redo2 aria-hidden="true" />
 						Redo
 					</button>
 					{(saveState === "pending" || saveState === "error") && (
-						<button type="button" className={SECONDARY_BUTTON} onClick={onSaveNow}>
+						<button type="button" className="btn" onClick={onSaveNow}>
 							Save now
 						</button>
 					)}
-					<button type="button" className={ACTION_BUTTON} onClick={onRead}>
-						<Eye className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" onClick={onRead}>
+						<Eye aria-hidden="true" />
 						View as a reader
 					</button>
 					<FormattingHelp />
-					<button type="button" className={`${ACTION_BUTTON} hidden 2xl:inline-flex`} aria-pressed={beside} onClick={() => onBeside(!beside)}>
-						<Columns2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn hidden 2xl:inline-flex" aria-pressed={beside} onClick={() => onBeside(!beside)}>
+						<Columns2 aria-hidden="true" />
 						{beside ? "Hide the guide" : "Guide beside"}
 					</button>
 					<button
 						type="button"
-						className={PRIMARY_BUTTON}
+						className="btn btn-main"
 						disabled={!canPost}
 						title={blocked ? "Fix the problems first." : undefined}
 						onClick={() => onOpen("post")}
@@ -485,8 +484,8 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 						{posted ? "Update my post" : "Post my guide"}
 					</button>
 					<details ref={menu} className="relative">
-						<summary className={`${ACTION_BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label="More actions">
-							<MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+						<summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
+							<MoreHorizontal aria-hidden="true" />
 							More
 						</summary>
 						<ul className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-gray-600 bg-gray-900 py-1 text-sm shadow-lg" role="menu">

@@ -25,7 +25,7 @@
 
 import type { CSSProperties, ReactNode } from "react"
 import { ArrowRight, MessageSquare } from "lucide-react"
-import { SECTION } from "./guideStyles"
+import { CHAPTER, SECTION } from "./guideStyles"
 import { AnyTypeLine, FaceTile, MiniCard, MiniNoteSlot, SkillCell } from "./PvpTiles"
 import { guideCommentCount } from "../../services/guideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
@@ -97,9 +97,8 @@ function StylePreview({ guide, style, rank, onOpen, scenarioName }: {
 	return (
 		<section className={SECTION} aria-label={label}>
 			<div className="mb-3 flex items-center justify-between gap-2">
-				{/* The style's name in its colour on the dark themes (.style-ink). */}
-				<h3 className="style-ink text-sm font-semibold uppercase tracking-wide" style={{ "--style-color": styleColor(style) } as CSSProperties}>
-					{rank !== null && <span className="mr-1.5 font-display text-xs text-gray-500">#{rank}</span>}
+				<h3 className={CHAPTER} style={{ "--ch": styleColor(style) } as CSSProperties}>
+					{rank !== null && <span className="mr-1.5 text-xs text-gray-400">#{rank}</span>}
 					{label}
 				</h3>
 				<button
@@ -258,7 +257,7 @@ function MoreChip({ count, label, onOpen }: { count: number; label: string; onOp
 			type="button"
 			onClick={onOpen}
 			aria-label={`${count} more, open ${label}`}
-			className="rounded-full border border-gray-600 bg-gray-800 px-1.5 py-0.5 text-xs font-semibold text-gray-300 transition hover:border-gray-500 hover:text-gray-100"
+			className="btn btn-sm px-1"
 		>
 			+{count}
 		</button>

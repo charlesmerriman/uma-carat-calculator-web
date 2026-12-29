@@ -13,7 +13,7 @@ import { useEffect, useState } from "react"
 import { Globe, Heart, Loader2, Lock, type LucideIcon } from "lucide-react"
 import { GalleryModal } from "../gallery/GalleryModal"
 import { Checklist } from "./Checklist"
-import { DANGER_BUTTON, FIELD_ERROR, PRIMARY_BUTTON, SECONDARY_BUTTON, SELECT, SUBTLE } from "./editorStyles"
+import { FIELD_ERROR, SUBTLE } from "./editorStyles"
 import { guideRevisionFetch, guideRevisionsFetch } from "../../../services/guideEditorFetchCalls"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
@@ -130,11 +130,11 @@ export function VisibilityDialog({ visibility, missing, errors, onConfirm, onClo
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" className={SECONDARY_BUTTON} onClick={onClose}>
+					<button type="button" className="btn" onClick={onClose}>
 						Not now
 					</button>
-					<button type="button" className={PRIMARY_BUTTON} disabled={busy || unchanged || (leavingPrivate && hasErrors)} onClick={confirm}>
-						{busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+					<button type="button" className="btn btn-main" disabled={busy || unchanged || (leavingPrivate && hasErrors)} onClick={confirm}>
+						{busy && <Loader2 className="animate-spin" aria-hidden="true" />}
 						Save
 					</button>
 				</div>
@@ -152,12 +152,12 @@ export function ConflictDialog({ onLoadTheirs, onKeepMine }: { onLoadTheirs: () 
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				<p>Another editor's save landed first. Load theirs to start from it (your unsaved changes are dropped), or keep yours to save over it. Theirs stays in the revision history either way.</p>
 				<div className="flex justify-end gap-2">
-					<button type="button" className={SECONDARY_BUTTON} onClick={onLoadTheirs}>
+					<button type="button" className="btn" onClick={onLoadTheirs}>
 						Load theirs
 					</button>
 					<button
 						type="button"
-						className={PRIMARY_BUTTON}
+						className="btn btn-main"
 						disabled={busy}
 						onClick={async () => {
 							setBusy(true)
@@ -209,7 +209,7 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 				<p>Rows are added to what this guide already has; nothing is overwritten. A row that is already here (the same uma for a style, say) is skipped. Overview text fills only blank fields.</p>
 				<label className="flex flex-col gap-1">
 					<span className="text-xs font-semibold uppercase tracking-wide text-gray-400">Copy from</span>
-					<select value={source ?? ""} onChange={(change) => setSource(Number(change.target.value))} className={SELECT} disabled={choices.length === 0}>
+					<select value={source ?? ""} onChange={(change) => setSource(Number(change.target.value))} className="field" disabled={choices.length === 0}>
 						{choices.map((guide) => (
 							<option key={guide.id} value={guide.id}>
 								{guide.name}
@@ -249,16 +249,16 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" className={SECONDARY_BUTTON} onClick={onClose}>
+					<button type="button" className="btn" onClick={onClose}>
 						{done ? "Done" : "Cancel"}
 					</button>
 					{!done && (
 						<>
-							<button type="button" className={SECONDARY_BUTTON} disabled={busy || source === null} onClick={() => run(false)}>
+							<button type="button" className="btn" disabled={busy || source === null} onClick={() => run(false)}>
 								Preview
 							</button>
-							<button type="button" className={PRIMARY_BUTTON} disabled={busy || source === null} onClick={() => run(true)}>
-								{busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							<button type="button" className="btn btn-main" disabled={busy || source === null} onClick={() => run(true)}>
+								{busy && <Loader2 className="animate-spin" aria-hidden="true" />}
 								Copy
 							</button>
 						</>
@@ -361,12 +361,12 @@ export function TrackGreensDialog({ runAction, onClose }: { runAction: GuideEdit
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" className={SECONDARY_BUTTON} onClick={onClose}>
+					<button type="button" className="btn" onClick={onClose}>
 						{added ? "Done" : "Cancel"}
 					</button>
 					{!added && (
-						<button type="button" className={PRIMARY_BUTTON} disabled={busy || !preview || preview.add.length === 0} onClick={apply}>
-							{busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+						<button type="button" className="btn btn-main" disabled={busy || !preview || preview.add.length === 0} onClick={apply}>
+							{busy && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Add {preview ? preview.add.length : ""} skills
 						</button>
 					)}
@@ -450,8 +450,8 @@ export function RevisionsDialog({ guideId, onRestore, onClose }: {
 									</p>
 								</div>
 								{position > 0 && (
-									<button type="button" className={SECONDARY_BUTTON} disabled={restoring !== null} onClick={() => restore(row.number)}>
-										{restoring === row.number ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : "Restore"}
+									<button type="button" className="btn" disabled={restoring !== null} onClick={() => restore(row.number)}>
+										{restoring === row.number ? <Loader2 className="animate-spin" aria-hidden="true" /> : "Restore"}
 									</button>
 								)}
 							</li>
@@ -492,13 +492,13 @@ export function DeleteDialog({ isPublished, onConfirm, onClose }: {
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" className={SECONDARY_BUTTON} onClick={onClose}>
+					<button type="button" className="btn" onClick={onClose}>
 						Keep it
 					</button>
 					{!isPublished && (
 						<button
 							type="button"
-							className={`${DANGER_BUTTON} px-3 py-1.5`}
+							className="btn btn-danger px-3 py-1.5"
 							disabled={busy}
 							onClick={async () => {
 								setBusy(true)

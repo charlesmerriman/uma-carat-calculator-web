@@ -31,7 +31,6 @@ import { Avatar } from "../../account/Avatar"
 import { CommentTitle, PosterLine, YouChip } from "./GalleryBits"
 import { splitText } from "../../../utils/galleryText"
 import { ReportDialog } from "./ReportDialog"
-import { DANGER_BUTTON_SMALL, FIELD, PRIMARY_BUTTON_SMALL, SECONDARY_BUTTON, SECONDARY_BUTTON_SMALL, SMALL_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import {
 	failureText,
@@ -104,7 +103,7 @@ export function GalleryComments({
 			) : thread.isError && comments.length === 0 ? (
 				<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 					The comments didn't load.
-					<button type="button" onClick={() => void thread.refetch()} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={() => void thread.refetch()} className="btn">
 						Try again
 					</button>
 				</div>
@@ -249,8 +248,8 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 				<div className="flex flex-wrap items-center gap-1">
 					<CommentVotes comment={comment} signedIn={signedIn} writes={writes} />
 					{canWrite && (
-						<button type="button" className={SMALL_BUTTON} onClick={onReply}>
-							<Reply className="h-3.5 w-3.5" aria-hidden="true" />
+						<button type="button" className="btn btn-sm" onClick={onReply}>
+							<Reply aria-hidden="true" />
 							Reply
 						</button>
 					)}
@@ -258,29 +257,29 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 						confirmDelete ? (
 							<span className="flex items-center gap-1 text-xs text-gray-300">
 								Delete it?
-								<button type="button" className={DANGER_BUTTON_SMALL} disabled={writes.remove.isPending} onClick={remove}>
+								<button type="button" className="btn btn-danger btn-sm" disabled={writes.remove.isPending} onClick={remove}>
 									Delete
 								</button>
-								<button type="button" className={SMALL_BUTTON} onClick={() => setConfirmDelete(false)}>
+								<button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(false)}>
 									Keep
 								</button>
 							</span>
 						) : (
 							<>
-								<button type="button" className={SMALL_BUTTON} onClick={() => setEditing(true)}>
-									<Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+								<button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
+									<Pencil aria-hidden="true" />
 									Edit
 								</button>
-								<button type="button" className={SMALL_BUTTON} onClick={() => setConfirmDelete(true)}>
-									<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+								<button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(true)}>
+									<Trash2 aria-hidden="true" />
 									Delete
 								</button>
 							</>
 						)
 					) : (
 						signedIn && (
-							<button type="button" className={SMALL_BUTTON} onClick={onReport}>
-								<Flag className="h-3.5 w-3.5" aria-hidden="true" />
+							<button type="button" className="btn btn-sm" onClick={onReport}>
+								<Flag aria-hidden="true" />
 								Report
 							</button>
 						)
@@ -316,7 +315,7 @@ function CommentVotes({ comment, signedIn, writes }: { comment: GalleryComment; 
 		return (
 			<button
 				type="button"
-				className={`${SMALL_BUTTON} ${chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : ""}`}
+				className={`btn btn-sm ${chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : ""}`}
 				aria-pressed={chosen}
 				aria-label={chosen ? `Take back your ${word} (score ${score})` : `Give a ${word} (score ${score})`}
 				onClick={() =>
@@ -394,7 +393,7 @@ function CommentBox({ writes, parent, editing, onDone, placeholder }: {
 				onChange={(change) => setBody(change.target.value)}
 				placeholder={parent || editing ? "Write a reply" : placeholder}
 				aria-invalid={error !== null}
-				className={FIELD}
+				className="field"
 			/>
 			{error && (
 				<p className="text-xs text-highlight" role="alert">
@@ -409,12 +408,12 @@ function CommentBox({ writes, parent, editing, onDone, placeholder }: {
 					{body.length}/{limit}
 				</span>
 				{onDone && (
-					<button type="button" onClick={onDone} className={SECONDARY_BUTTON_SMALL}>
+					<button type="button" onClick={onDone} className="btn btn-sm">
 						Cancel
 					</button>
 				)}
-				<button type="submit" disabled={!body.trim() || sending} className={PRIMARY_BUTTON_SMALL}>
-					{sending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+				<button type="submit" disabled={!body.trim() || sending} className="btn btn-main btn-sm">
+					{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 					{editing ? "Save" : parent ? "Reply" : "Comment"}
 				</button>
 			</div>

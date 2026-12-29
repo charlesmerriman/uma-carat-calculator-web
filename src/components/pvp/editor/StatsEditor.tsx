@@ -7,7 +7,7 @@
 import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react"
 import { useFieldErrors, useGuideEditor } from "./GuideEditorContext"
 import { MentionField } from "./MentionField"
-import { ADD_BUTTON, FIELD_ERROR, ICON_BUTTON, INPUT, SECTION_HEADING, SELECT, SUBTLE } from "./editorStyles"
+import { FIELD_ERROR, ICON_BUTTON, SUBTLE } from "./editorStyles"
 import { addStat, moveStat, removeStat, updateStat } from "../../../utils/guideDocumentEdits"
 import { MAX_LENGTH } from "../../../utils/guideDocument"
 import { STYLE_LABELS, STYLE_ORDER } from "../../../utils/pvpGuide"
@@ -21,7 +21,7 @@ export function StatsEditor() {
 	return (
 		<section id="editor-guide-stat_configs" aria-label="Recommended stats" className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className={SECTION_HEADING}>Recommended stats</h4>
+				<h4 className="section-heading">Recommended stats</h4>
 				<span className={SUBTLE}>As the sheet writes them: 1200, 1100+, 578*. Blank shows as a dash.</span>
 			</div>
 			{rows.length > 0 && (
@@ -48,8 +48,8 @@ export function StatsEditor() {
 					</table>
 				</div>
 			)}
-			<button type="button" className={`${ADD_BUTTON} w-fit`} onClick={() => update((doc) => addStat(doc))}>
-				<Plus className="h-4 w-4" />
+			<button type="button" className="btn w-fit" onClick={() => update((doc) => addStat(doc))}>
+				<Plus />
 				Add a row
 			</button>
 		</section>
@@ -64,7 +64,7 @@ function StatRow({ index: i, count }: { index: number; count: number }) {
 	return (
 		<tr className="align-top">
 			<td className="py-1 pr-2">
-				<select aria-label={`Style for row ${i + 1}`} value={row.style} onChange={(change) => update((doc) => updateStat(doc, i, { style: change.target.value as PvpStyle }))} className={SELECT}>
+				<select aria-label={`Style for row ${i + 1}`} value={row.style} onChange={(change) => update((doc) => updateStat(doc, i, { style: change.target.value as PvpStyle }))} className="field">
 					{STYLE_ORDER.map((style) => (
 						<option key={style} value={style}>
 							{STYLE_LABELS[style]}
@@ -73,7 +73,7 @@ function StatRow({ index: i, count }: { index: number; count: number }) {
 				</select>
 			</td>
 			<td className="py-1 pr-2">
-				<input type="text" aria-label={`Variant for row ${i + 1}`} value={row.label} maxLength={MAX_LENGTH.stat_label} placeholder="Minimum" onChange={(change) => update((doc) => updateStat(doc, i, { label: change.target.value }))} className={`${INPUT} w-28`} />
+				<input type="text" aria-label={`Variant for row ${i + 1}`} value={row.label} maxLength={MAX_LENGTH.stat_label} placeholder="Minimum" onChange={(change) => update((doc) => updateStat(doc, i, { label: change.target.value }))} className="field w-28" />
 				{labelErrors.map((message) => (
 					<p key={message} className={FIELD_ERROR} role="alert">
 						{message}
@@ -89,7 +89,7 @@ function StatRow({ index: i, count }: { index: number; count: number }) {
 						maxLength={MAX_LENGTH.stat_value}
 						placeholder="–"
 						onChange={(change) => update((doc) => updateStat(doc, i, { [stat]: change.target.value }))}
-						className={`${INPUT} w-20 tabular-nums`}
+						className="field w-20 tabular-nums"
 					/>
 				</td>
 			))}

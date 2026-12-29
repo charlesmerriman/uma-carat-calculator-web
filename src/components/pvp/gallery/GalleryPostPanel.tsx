@@ -23,7 +23,6 @@ import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./Gal
 import { ShowResultButton, WinLine } from "./GalleryWin"
 import { CopyDeckDialog } from "./CopyDeckDialog"
 import { ReportDialog } from "./ReportDialog"
-import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useCardReleases } from "../../../hooks/useCardReleases"
@@ -134,7 +133,7 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 				) : post.isError ? (
 					<div className="flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
 						The team didn't load.
-						<button type="button" onClick={() => void post.refetch()} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={() => void post.refetch()} className="btn">
 							Try again
 						</button>
 					</div>
@@ -327,13 +326,13 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 			</div>
 
 			<div className="flex flex-wrap gap-2">
-				<button type="button" disabled={copying} onClick={() => void copy()} className={ACTION_BUTTON}>
-					{copying ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+				<button type="button" disabled={copying} onClick={() => void copy()} className="btn">
+					{copying ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />}
 					Copy to My team
 				</button>
 				<SaveButton post={post} />
-				<button type="button" onClick={() => void share()} className={ACTION_BUTTON}>
-					<Link2 className="h-4 w-4" aria-hidden="true" />
+				<button type="button" onClick={() => void share()} className="btn">
+					<Link2 aria-hidden="true" />
 					Copy link
 				</button>
 				{/* Buttons that turn round, so the focus stays on them. */}
@@ -351,16 +350,16 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
 							Take it down?
-							<button type="button" disabled={takeDown.isPending} onClick={remove} className={DANGER_BUTTON}>
+							<button type="button" disabled={takeDown.isPending} onClick={remove} className="btn btn-danger">
 								Take down
 							</button>
-							<button type="button" onClick={() => setConfirmTakeDown(false)} className={SECONDARY_BUTTON}>
+							<button type="button" onClick={() => setConfirmTakeDown(false)} className="btn">
 								Keep
 							</button>
 						</span>
 					) : (
-						<button type="button" onClick={() => setConfirmTakeDown(true)} className={ACTION_BUTTON}>
-							<Trash2 className="h-4 w-4" aria-hidden="true" />
+						<button type="button" onClick={() => setConfirmTakeDown(true)} className="btn">
+							<Trash2 aria-hidden="true" />
 							Take down
 						</button>
 					)
@@ -368,9 +367,9 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 					<button
 						type="button"
 						onClick={() => (isLoggedIn ? setReporting(true) : prompt("Sign in to report a team."))}
-						className={ACTION_BUTTON}
+						className="btn"
 					>
-						<Flag className="h-4 w-4" aria-hidden="true" />
+						<Flag aria-hidden="true" />
 						Report
 					</button>
 				)}

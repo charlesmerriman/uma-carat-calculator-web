@@ -25,10 +25,10 @@ import { Link } from "react-router-dom"
 import { ArrowLeft, Eye, Flag, Link2, Loader2, MessageSquare, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
+import { EmptyBox } from "../../EmptyBox"
 import { GalleryComments } from "../gallery/GalleryComments"
 import { GalleryVote, PosterLine, SaveButton, UmaPortrait, YouChip } from "../gallery/GalleryBits"
 import { ReportDialog } from "../gallery/ReportDialog"
-import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import { PvpGuideView } from "../PvpGuideView"
 import { MyGuides } from "./MyGuides"
 import { CommunityGuideContext } from "../communityGuideContext"
@@ -50,12 +50,8 @@ import { GUIDE_SORTS, type GuidePostRow, type GuideSort } from "../../../types/g
 import type { RaceEvent } from "../../../types"
 import type { PvpDeck, PvpStyleTab } from "../../../types/pvpGuide"
 
-const PILL_GROUP = "flex gap-1 rounded-lg bg-gray-900/70 p-1"
-const PILL = "rounded-md px-3 py-1.5 text-sm font-medium transition"
-const PILL_ON = "bg-gray-700 text-brand shadow-sm"
-const PILL_OFF = "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
 const LOADING = "flex items-center gap-2 text-sm text-gray-400"
-const NOTE = "rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300"
+const NOTE = "card-panel p-4 text-sm text-gray-300"
 
 export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onBack, style, onStyleChange, onUseDeck, top, onOpenDraft }: {
 	event: RaceEvent
@@ -108,14 +104,13 @@ function GuideList({ event, sort, onSort, guideHref, top, onOpenDraft }: {
 		<div className="@container/feed flex min-w-0 flex-col gap-3">
 			<div className="flex flex-wrap items-center gap-2">
 				{top}
-				<div className={`${PILL_GROUP} ml-auto`} role="group" aria-label="Sort guides">
+				<div className="switch-tray ml-auto max-sm:[&>button]:py-1.5" role="group" aria-label="Sort guides">
 					{GUIDE_SORTS.map((option) => (
 						<button
 							key={option.id}
 							type="button"
 							aria-pressed={sort === option.id}
 							onClick={() => onSort(option.id)}
-							className={`${PILL} ${sort === option.id ? PILL_ON : PILL_OFF}`}
 						>
 							{option.label}
 						</button>
@@ -131,7 +126,7 @@ function GuideList({ event, sort, onSort, guideHref, top, onOpenDraft }: {
 			)}
 			{feed.isError && <p className={NOTE}>{failureText(feed.error, "The community guides didn't load.")}</p>}
 			{feed.data && feed.data.results.length === 0 && (
-				<p className={NOTE}>No community guides for this event yet.</p>
+				<EmptyBox>No community guides for this event yet.</EmptyBox>
 			)}
 			{feed.data && feed.data.results.length > 0 && (
 				<ol className="flex flex-col gap-3" aria-label={`Community guides for ${event.name}`}>
@@ -171,7 +166,7 @@ function GuideRow({ row, index, href }: { row: GuidePostRow; index: Pick<PvpCata
 				</div>
 				<div className="flex min-w-0 flex-1 flex-col gap-2 @4xl/feed:flex-row @4xl/feed:items-center @4xl/feed:gap-6">
 					<div className="flex min-w-0 flex-col gap-1.5 @4xl/feed:flex-1">
-						<p className="break-words text-base font-semibold text-gray-100">{row.caption}</p>
+						<p className="card-heading break-words">{row.caption}</p>
 						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 							<PosterLine
 								poster={row.poster}
@@ -352,24 +347,24 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 					</div>
 					<div className="flex flex-wrap items-center gap-2">
 						<SaveButton post={guidePost} />
-						<button type="button" onClick={() => void share()} className={ACTION_BUTTON}>
-							<Link2 className="h-4 w-4" aria-hidden="true" />
+						<button type="button" onClick={() => void share()} className="btn">
+							<Link2 aria-hidden="true" />
 							Copy link
 						</button>
 						{guidePost.is_mine ? (
 							confirmTakeDown ? (
 								<span className="flex items-center gap-1.5 text-sm text-gray-300">
 									Take it down?
-									<button type="button" disabled={takeDown.isPending} onClick={remove} className={DANGER_BUTTON}>
+									<button type="button" disabled={takeDown.isPending} onClick={remove} className="btn btn-danger">
 										Take down
 									</button>
-									<button type="button" onClick={() => setConfirmTakeDown(false)} className={SECONDARY_BUTTON}>
+									<button type="button" onClick={() => setConfirmTakeDown(false)} className="btn">
 										Keep
 									</button>
 								</span>
 							) : (
-								<button type="button" onClick={() => setConfirmTakeDown(true)} className={ACTION_BUTTON}>
-									<Trash2 className="h-4 w-4" aria-hidden="true" />
+								<button type="button" onClick={() => setConfirmTakeDown(true)} className="btn">
+									<Trash2 aria-hidden="true" />
 									Take down
 								</button>
 							)
@@ -377,9 +372,9 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 							<button
 								type="button"
 								onClick={() => (isLoggedIn ? setReporting(true) : prompt("Sign in to report a guide."))}
-								className={ACTION_BUTTON}
+								className="btn"
 							>
-								<Flag className="h-4 w-4" aria-hidden="true" />
+								<Flag aria-hidden="true" />
 								Report
 							</button>
 						)}
@@ -398,7 +393,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 			)}
 
 			{/* The thread names its own region ("Comments"). */}
-			<div className="rounded-xl border border-edge bg-gray-800/60 p-3">
+			<div className="card-panel p-3">
 				<GalleryComments source={postThread(guidePost.public_id)} linked={linked} placeholder="Leave some feedback on this guide" />
 			</div>
 			{reporting && <ReportDialog target={{ post: guidePost.public_id }} what="guide" onClose={() => setReporting(false)} />}

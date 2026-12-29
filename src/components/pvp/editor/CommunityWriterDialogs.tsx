@@ -9,7 +9,6 @@ import { useId, useState } from "react"
 import { Link } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { GalleryModal } from "../gallery/GalleryModal"
-import { DANGER_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../gallery/galleryStyles"
 import type { MyGuideRow } from "../../../types/guideDocument"
 
 /** A refusal shown in a dialog, by the action that answers it. */
@@ -63,10 +62,10 @@ export function PostGuideDialog({ displayName, title, posted, onPost, onClose }:
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
 					<div className="flex justify-end gap-2">
-						<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={onClose} className="btn">
 							Not now
 						</button>
-						<Link to="/account" className={PRIMARY_BUTTON}>
+						<Link to="/account" className="btn btn-main">
 							Set a display name
 						</Link>
 					</div>
@@ -101,11 +100,11 @@ export function PostGuideDialog({ displayName, title, posted, onPost, onClose }:
 					)}
 					<Problem text={problem} id={problemId} />
 					<div className="flex justify-end gap-2">
-						<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={onClose} className="btn">
 							Cancel
 						</button>
-						<button type="submit" disabled={sending || !title.trim() || (!posted && !agreed)} className={PRIMARY_BUTTON}>
-							{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+						<button type="submit" disabled={sending || !title.trim() || (!posted && !agreed)} className="btn btn-main">
+							{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 							{posted ? "Update my post" : "Post my guide"}
 						</button>
 					</div>
@@ -148,10 +147,10 @@ export function StartOverDialog({ hasSiteGuide, guides, onStart, onClose }: {
 				</fieldset>
 				<Problem text={problem} />
 				<div className="flex justify-end gap-2">
-					<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={onClose} className="btn">
 						Cancel
 					</button>
-					<button type="submit" disabled={sending || start === null} className={DANGER_BUTTON}>
+					<button type="submit" disabled={sending || start === null} className="btn btn-danger">
 						Replace my guide
 					</button>
 				</div>
@@ -175,10 +174,10 @@ export function ConfirmDialog({ title, body, confirm, onConfirm, onClose }: {
 				<p>{body}</p>
 				<Problem text={problem} />
 				<div className="flex justify-end gap-2">
-					<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={onClose} className="btn">
 						Keep it
 					</button>
-					<button type="button" disabled={sending} onClick={() => void run()} className={DANGER_BUTTON}>
+					<button type="button" disabled={sending} onClick={() => void run()} className="btn btn-danger">
 						{confirm}
 					</button>
 				</div>

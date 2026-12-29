@@ -28,7 +28,6 @@ import { knownAccountId } from "../../services/gameAccount"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { mergeReplays, planReplays, type PlannedGroup, type ReplayContext } from "../../utils/replayTickets"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
 import type { SlotChange } from "../../services/pvpRunQueries"
 import type { PvpRun, PvpRunSlot } from "../../types/pvpRun"
 
@@ -198,13 +197,13 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					>
 						Drop the replay files or their folder here, or
 						<span className="flex flex-wrap justify-center gap-2">
-							<label className={`${ACTION_BUTTON} cursor-pointer`}>
-								<FileUp className="h-4 w-4" aria-hidden="true" />
+							<label className="btn cursor-pointer">
+								<FileUp aria-hidden="true" />
 								Choose files
 								<input type="file" multiple accept=".json,application/json" className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
 							</label>
-							<label className={`${ACTION_BUTTON} cursor-pointer`}>
-								<FolderOpen className="h-4 w-4" aria-hidden="true" />
+							<label className="btn cursor-pointer">
+								<FolderOpen aria-hidden="true" />
 								Choose the folder
 								<input type="file" {...FOLDER_PICKER} className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
 							</label>
@@ -246,10 +245,10 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					{/* Nothing to save or clear until files are read. */}
 					{read && (
 						<div className="flex justify-end gap-2">
-							<button type="button" className={ACTION_BUTTON} onClick={onClear}>
+							<button type="button" className="btn" onClick={onClear}>
 								Clear
 							</button>
-							<button type="button" className={PRIMARY_BUTTON} disabled={saving.length === 0} onClick={save}>
+							<button type="button" className="btn btn-main" disabled={saving.length === 0} onClick={save}>
 								{/* Mock 06's label: the races the save writes. */}
 								{savedRaces > 1 ? `Save ${savedRaces} races` : "Save"}
 							</button>

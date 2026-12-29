@@ -12,7 +12,6 @@ import { STYLE_LABELS } from "../../../utils/pvpGuide"
 import { PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../../utils/pvpTeams"
 import { posterName, splitText } from "../../../utils/galleryText"
 import { failureText, useGallerySave, useGalleryVote } from "../../../services/galleryQueries"
-import { ACTION_BUTTON, SMALL_BUTTON } from "./galleryStyles"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { useAccount } from "../../../services/AuthContext"
 import { useOshiIds } from "../../../hooks/useOshiIds"
@@ -279,7 +278,7 @@ export function SaveButton({ post }: { post: GalleryRowBase }) {
 	}
 
 	return (
-		<button type="button" aria-pressed={saved} disabled={save.isPending} onClick={press} className={ACTION_BUTTON}>
+		<button type="button" aria-pressed={saved} disabled={save.isPending} onClick={press} className="btn">
 			<Bookmark className={`h-4 w-4 ${saved ? "fill-current text-brand" : ""}`} aria-hidden="true" />
 			{saved ? "Saved" : "Save"}
 		</button>
@@ -287,7 +286,7 @@ export function SaveButton({ post }: { post: GalleryRowBase }) {
 }
 
 /** The way to what you posted, from the Library's header (/app/posts). Signed in only. */
-export function YourPostsLink({ className = ACTION_BUTTON }: { className?: string }) {
+export function YourPostsLink({ className = "btn" }: { className?: string }) {
 	const { isLoggedIn } = useAccount()
 	if (!isLoggedIn) return null
 	return (
@@ -302,7 +301,7 @@ export function YourPostsLink({ className = ACTION_BUTTON }: { className?: strin
  * The way to your saved posts from a gallery's header: the Your posts page's
  * Saved tab. Signed in only (a guest has nothing saved).
  */
-export function SavedLink({ className = ACTION_BUTTON }: { className?: string }) {
+export function SavedLink({ className = "btn" }: { className?: string }) {
 	const { isLoggedIn } = useAccount()
 	if (!isLoggedIn) return null
 	return (
@@ -379,9 +378,9 @@ export function GalleryTeam({ members, rates, index, onCopyDeck }: {
 										type="button"
 										aria-label={`Copy ${uma?.name ?? "this uma"}'s deck`}
 										onClick={() => onCopyDeck(member)}
-										className={`whitespace-nowrap ${SMALL_BUTTON}`}
+										className="whitespace-nowrap btn btn-sm"
 									>
-										<Copy className="h-3 w-3" aria-hidden="true" />
+										<Copy aria-hidden="true" />
 										Copy deck
 									</button>
 								)}

@@ -14,7 +14,7 @@ import { RankingPreview } from "../GuideBand"
 import { SkillSection } from "./SkillSection"
 import { StatsEditor } from "./StatsEditor"
 import { TeamCompsEditor } from "./TeamCompsEditor"
-import { INPUT, SECTION, SECTION_HEADING, SELECT, SUBTLE } from "./editorStyles"
+import { SECTION, SUBTLE } from "./editorStyles"
 import { setField, setScenario, setUnderConstruction } from "../../../utils/guideDocumentEdits"
 import { MAX_LENGTH } from "../../../utils/guideDocument"
 
@@ -31,7 +31,7 @@ export function GuideTab() {
 		<div className="flex flex-col gap-4">
 			<section id="editor-guide-overview" aria-label="Overview" className={`${SECTION} flex flex-col gap-3`}>
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
-					<h3 className={SECTION_HEADING}>Overview</h3>
+					<h3 className="section-heading">Overview</h3>
 					<span className={SUBTLE}>Shown first, for the whole team.</span>
 				</div>
 				{/* The team, 2026-10-24: for a guide published before it is updated
@@ -52,7 +52,7 @@ export function GuideTab() {
 					<select
 						value={document.scenario ?? ""}
 						onChange={(change) => update((doc) => setScenario(doc, change.target.value === "" ? null : Number(change.target.value)))}
-						className={`${SELECT} normal-case tracking-normal`}
+						className="field normal-case tracking-normal"
 					>
 						<option value="">Not set</option>
 						{scenarioData.map((scenario) => (
@@ -116,7 +116,7 @@ export function GuideTab() {
 						value={document.admin_comments}
 						rows={3}
 						onChange={(change) => update((doc) => setField(doc, "admin_comments", change.target.value))}
-						className={`${INPUT} mt-2 w-full resize-y`}
+						className="field mt-2 w-full resize-y"
 					/>
 				)}
 				{notesErrors.map((message) => (

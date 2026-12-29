@@ -40,7 +40,6 @@ import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
 import { GalleryModal } from "./GalleryModal"
-import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { pvpTeamPublish, refusal } from "../../../services/galleryFetchCalls"
 import { rememberPublished, useGalleryPost, useMyTeamPost } from "../../../services/galleryQueries"
 import { useFinalsWin } from "../../../hooks/useFinalsWin"
@@ -90,10 +89,10 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
 					<div className="flex justify-end gap-2">
-						<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={onClose} className="btn">
 							Not now
 						</button>
-						<Link to="/account" className={PRIMARY_BUTTON}>
+						<Link to="/account" className="btn btn-main">
 							Set a display name
 						</Link>
 					</div>
@@ -192,7 +191,7 @@ function PublishForm({ teamId, event, members, umasById, parents, displayName, r
 					maxLength={GALLERY_CAPTION_MAX}
 					onChange={(change) => setCaption(change.target.value)}
 					placeholder="Runaway blocker and two pace"
-					className={`${FIELD} aria-invalid:border-highlight`}
+					className="field aria-invalid:border-highlight"
 					{...faultProps("caption")}
 				/>
 				<span className="text-xs text-gray-500">
@@ -207,7 +206,7 @@ function PublishForm({ teamId, event, members, umasById, parents, displayName, r
 					rows={6}
 					onChange={(change) => setStrategy(change.target.value)}
 					placeholder="Why these three, what each deck is for, how it did in your rounds"
-					className={`${FIELD} resize-y aria-invalid:border-highlight`}
+					className="field resize-y aria-invalid:border-highlight"
 					{...faultProps("strategy")}
 				/>
 				<span className="text-xs text-gray-500">
@@ -273,11 +272,11 @@ function PublishForm({ teamId, event, members, umasById, parents, displayName, r
 				</p>
 			)}
 			<div className="flex justify-end gap-2">
-				<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={onClose} className="btn">
 					Cancel
 				</button>
-				<button type="submit" disabled={!agreed || sending} className={PRIMARY_BUTTON}>
-					{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+				<button type="submit" disabled={!agreed || sending} className="btn btn-main">
+					{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 					{replacing ? "Update post" : "Post team"}
 				</button>
 			</div>
