@@ -45,7 +45,6 @@ import { postedCampaigns } from "../../utils/postedCampaigns"
 import { MakeRoom, PlanRows } from "../shared-plan/PlanRows"
 import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
-import { ACTION_BUTTON, DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON, SMALL_BUTTON } from "../pvp/gallery/galleryStyles"
 import { PostedIncome } from "./PostedIncome"
 import { PostedResources } from "./PostedResources"
 import { PostPlanDialog } from "./PostPlanDialog"
@@ -78,7 +77,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 			    in it becomes a link. */}
 			{post.strategy && (
 				<section aria-labelledby={aboutId} className={SECTION}>
-					<h2 id={aboutId} className="text-sm font-semibold text-gray-100">
+					<h2 id={aboutId} className="section-heading">
 						About this plan
 					</h2>
 					<p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
@@ -134,7 +133,7 @@ function StagedRows({ post }: { post: PlanPost }) {
 				onClick={() =>
 					stage({ number_of_pulls: row.number_of_pulls, reserved_copies: 0, initialBannerType: target.type, ...banner }, target.banner.name)
 				}
-				className={`${SMALL_BUTTON} border border-gray-600 text-gray-100`}
+				className="btn btn-sm"
 			>
 				Add to my plan
 			</button>
@@ -180,18 +179,18 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 		<div className="flex flex-col gap-3">
 			<div className="btn-row">
 				{post.can_edit && (
-					<button type="button" onClick={() => setEditing(true)} className={ACTION_BUTTON}>
-						<Pencil className="h-4 w-4" aria-hidden="true" />
+					<button type="button" onClick={() => setEditing(true)} className="btn">
+						<Pencil aria-hidden="true" />
 						Edit
 					</button>
 				)}
-				<button type="button" aria-expanded={copyOpen} onClick={() => setCopyOpen((was) => !was)} className={ACTION_BUTTON}>
-					<Copy className="h-4 w-4" aria-hidden="true" />
+				<button type="button" aria-expanded={copyOpen} onClick={() => setCopyOpen((was) => !was)} className="btn">
+					<Copy aria-hidden="true" />
 					Copy to my plans
 				</button>
 				<SaveButton post={post} />
-				<button type="button" onClick={() => void share()} className={ACTION_BUTTON}>
-					<Link2 className="h-4 w-4" aria-hidden="true" />
+				<button type="button" onClick={() => void share()} className="btn">
+					<Link2 aria-hidden="true" />
 					Copy link
 				</button>
 				{/* The author's own level; an API older than the levels has none. */}
@@ -203,16 +202,16 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 					confirmTakeDown ? (
 						<span className="flex items-center gap-1.5 text-sm text-gray-300">
 							Take it down?
-							<button type="button" disabled={takeDown.isPending} onClick={remove} className={DANGER_BUTTON}>
+							<button type="button" disabled={takeDown.isPending} onClick={remove} className="btn btn-danger">
 								Take down
 							</button>
-							<button type="button" onClick={() => setConfirmTakeDown(false)} className={SECONDARY_BUTTON}>
+							<button type="button" onClick={() => setConfirmTakeDown(false)} className="btn">
 								Keep
 							</button>
 						</span>
 					) : (
-						<button type="button" onClick={() => setConfirmTakeDown(true)} className={ACTION_BUTTON}>
-							<Trash2 className="h-4 w-4" aria-hidden="true" />
+						<button type="button" onClick={() => setConfirmTakeDown(true)} className="btn">
+							<Trash2 aria-hidden="true" />
 							Take down
 						</button>
 					)
@@ -220,9 +219,9 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 					<button
 						type="button"
 						onClick={() => (isLoggedIn ? setReporting(true) : prompt("Sign in to report a plan."))}
-						className={ACTION_BUTTON}
+						className="btn"
 					>
-						<Flag className="h-4 w-4" aria-hidden="true" />
+						<Flag aria-hidden="true" />
 						Report
 					</button>
 				)}
@@ -271,14 +270,14 @@ function CopyForm({ post }: { post: PlanPost }) {
 	return (
 		<form onSubmit={(event) => void submit(event)} className={SECTION}>
 			{isAccount && (
-				<label className="flex max-w-sm flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
+				<label className="field-label flex max-w-sm flex-col gap-1.5">
 					Name your copy
 					<input
 						type="text"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
 						maxLength={PLAN_NAME_MAX_LENGTH}
-						className={`${FIELD} font-normal normal-case tracking-normal`}
+						className="field"
 					/>
 				</label>
 			)}
@@ -288,17 +287,17 @@ function CopyForm({ post }: { post: PlanPost }) {
 					<p className="text-sm font-semibold text-gray-100">Replace the plan on this device?</p>
 					<p className="mt-1 text-sm text-gray-400">Your banners here will be replaced.</p>
 					<div className="mt-3 flex gap-2">
-						<button type="submit" disabled={isPlanBusy} className={PRIMARY_BUTTON}>
+						<button type="submit" disabled={isPlanBusy} className="btn btn-main">
 							Replace it
 						</button>
-						<button type="button" onClick={() => setConfirmingReplace(false)} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={() => setConfirmingReplace(false)} className="btn">
 							Cancel
 						</button>
 					</div>
 				</div>
 			) : (
 				<div className="mt-3 flex flex-wrap items-center gap-3">
-					<button type="submit" disabled={isPlanBusy || isFull || (isAccount && name.trim() === "")} className={PRIMARY_BUTTON}>
+					<button type="submit" disabled={isPlanBusy || isFull || (isAccount && name.trim() === "")} className="btn btn-main">
 						{isAccount ? "Copy as a new plan" : "Copy to this device"}
 					</button>
 					<span className="text-xs text-gray-400">

@@ -23,7 +23,7 @@ import { LIBRARY_PATH } from "../../utils/galleryPost"
 import { fromLibrary } from "../../utils/planFeedView"
 import { plural } from "../../utils/planTotals"
 import { GalleryVote, PosterLine, YouChip } from "../pvp/gallery/GalleryBits"
-import { SECONDARY_BUTTON, postPanel } from "../pvp/gallery/galleryStyles"
+import { postPanel } from "../pvp/gallery/galleryStyles"
 import { PlanTags } from "./PlanFeedRow"
 import { PlanPostBody } from "./PlanPostBody"
 import { PlanStickerPill } from "./PlanSticker"
@@ -62,7 +62,7 @@ function PlanPostView({ publicId }: { publicId: string }) {
 		page = (
 			<Note>
 				The plan didn't load.
-				<button type="button" onClick={() => void post.refetch()} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={() => void post.refetch()} className="btn">
 					Try again
 				</button>
 			</Note>
@@ -77,7 +77,7 @@ function PlanPostView({ publicId }: { publicId: string }) {
 	}
 
 	return (
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-[72rem] flex-col gap-3 sm:w-[calc(100%-2rem)]">
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col gap-3 sm:w-[calc(100%-2rem)]">
 			<Link
 				to={{ pathname: LIBRARY_PATH, search: list ?? "" }}
 				onClick={back}
@@ -109,7 +109,7 @@ function PlanArticle({ post, onTakenDown }: { post: PlanPost; onTakenDown: () =>
 				<GalleryVote post={post} layout="column" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1.5">
 					{post.sticker && <PlanStickerPill sticker={post.sticker} />}
-					<h1 className="break-words font-display text-xl font-bold text-gray-100 sm:text-2xl">{post.caption}</h1>
+					<h1 className="page-title block wrap-anywhere">{post.caption}</h1>
 					<PosterLine
 						poster={post.poster}
 						mine={post.is_mine}
