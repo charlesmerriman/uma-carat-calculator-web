@@ -35,9 +35,9 @@ export const NotFound: React.FC = () => {
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-3xl px-4 py-16 text-center">
+				<div className="mx-auto max-w-read px-4 py-16 text-center">
 					<p className="text-sm font-semibold tracking-widest text-brand">404</p>
-					<h1 className="font-display mt-3 text-3xl font-bold text-gray-100">Page not found</h1>
+					<h1 className="page-title mt-3 justify-center">Page not found</h1>
 					<p className="mt-3 text-gray-400">
 						That address doesn't match anything on the site. It may have been mistyped, or
 						the page may have moved.
@@ -45,13 +45,13 @@ export const NotFound: React.FC = () => {
 					<div className="mt-8 flex flex-wrap justify-center gap-3">
 						<Link
 							to="/app"
-							className="rounded-lg bg-brand px-5 py-2 font-semibold text-black transition hover:bg-brand/85"
+							className="btn btn-main"
 						>
 							Open the calculator
 						</Link>
 						<Link
 							to="/"
-							className="rounded-lg border border-gray-700 bg-gray-800 px-5 py-2 font-semibold text-gray-200 transition hover:border-gray-500 hover:bg-gray-700"
+							className="btn"
 						>
 							Back to home
 						</Link>

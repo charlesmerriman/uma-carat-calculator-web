@@ -54,9 +54,10 @@ export const Login: React.FC = () => {
 	// so the token still counts, as in OAuthCallback.
 	if (arrivedSignedIn && (status === "ready" || status === "error")) return <Navigate to={returnTo ?? "/app"} replace />
 
+	// The shared button in the provider's own colours, a little taller. The colours
+	// are utilities, which beat the button's own "off" look, so that is restated.
 	const buttonBase =
-		"flex w-full items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-semibold " +
-		"transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+		"btn min-h-10 w-full gap-3 text-sm disabled:border-gray-600 disabled:bg-gray-700 disabled:text-gray-400"
 
 	return (
 		<div className="flex min-h-screen flex-col bg-gray-900 p-4">
@@ -67,7 +68,7 @@ export const Login: React.FC = () => {
 				</div>
 
 				<div className="px-8 py-7">
-					<h2 className="font-display mb-6 text-xl font-semibold text-gray-100">Sign In</h2>
+					<h2 className="section-heading mb-6">Sign In</h2>
 
 					{/* Shown when this device holds a guest plan, which the calculator
 					    moves into the account on the first load after sign-in */}
@@ -82,9 +83,9 @@ export const Login: React.FC = () => {
 					{error && (
 						<div
 							role="alert"
-							className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5"
+							className="mb-5 rounded-lg border border-highlight/40 bg-highlight/10 px-3 py-2.5"
 						>
-							<p className="text-sm text-red-400">{error}</p>
+							<p className="text-sm text-highlight">{error}</p>
 						</div>
 					)}
 

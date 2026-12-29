@@ -35,19 +35,19 @@ export const About: React.FC = () => {
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-3xl px-4 py-8">
+				<div className="mx-auto max-w-read px-4 py-8">
 					{page ? (
 						<>
-							<h1 className="font-display text-3xl font-bold text-gray-100">{page.title}</h1>
+							<h1 className="page-title">{page.title}</h1>
 							{/* The date half only: the build renders in UTC and the browser
 							    in local time, and an instant near midnight would otherwise
 							    format to different days on the two sides of hydration. */}
 							<p className="mt-2 text-sm text-gray-500">Last updated: {formatDate(page.updated_at.slice(0, 10))}</p>
-							<MarkdownContent markdown={page.body} />
+							<MarkdownContent markdown={page.body} pageHeadings />
 						</>
 					) : (
 						<>
-							<h1 className="font-display text-3xl font-bold text-gray-100">About</h1>
+							<h1 className="page-title">About</h1>
 							<ContentLoading what="the page" />
 						</>
 					)}

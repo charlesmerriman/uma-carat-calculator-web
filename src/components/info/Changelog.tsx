@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { OguriSpinner } from "../OguriSpinner"
+import { EmptyBox } from "../EmptyBox"
 import { changelogFetch } from "../../services/changelogFetchCalls"
 import { formatDate } from "../../utils/dateFormat"
 import type { ChangeCategory, ChangelogEntry } from "../../types"
@@ -22,11 +23,11 @@ const fadeUp = {
 // `group` so the chevron can turn with the element's open state (group-open:).
 const card = "card-panel group"
 
-// Semantic chip colors per category, tinted like the homepage number badge.
+// Theme tokens, so each colour is deep enough to read on a light theme too.
 const categoryStyles: Record<ChangeCategory, string> = {
-	added: "bg-emerald-500/15 text-emerald-400",
-	fixed: "bg-rose-500/15 text-rose-400",
-	changed: "bg-sky-500/15 text-sky-400",
+	added: "text-status-running",
+	fixed: "text-highlight",
+	changed: "text-status-upcoming",
 }
 
 const categoryLabel: Record<ChangeCategory, string> = {
@@ -83,8 +84,8 @@ export const Changelog: React.FC = () => {
 			<div ref={topRef} aria-hidden="true" />
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-3xl px-4 py-8">
-					<h1 className="font-display text-3xl font-bold text-gray-100">Changelog</h1>
+				<div className="mx-auto max-w-read px-4 py-8">
+					<h1 className="page-title">Changelog</h1>
 					<p className="mt-2 text-sm text-gray-500">
 						Updates and fixes to the calculator, newest first.
 					</p>
@@ -106,7 +107,7 @@ export const Changelog: React.FC = () => {
 							<button
 								type="button"
 								onClick={() => window.location.reload()}
-								className="mt-4 rounded-lg bg-brand px-5 py-2 font-semibold text-black transition hover:bg-brand/85"
+								className="btn btn-main mt-4"
 							>
 								Reload
 							</button>
@@ -115,7 +116,7 @@ export const Changelog: React.FC = () => {
 
 					{/* Empty */}
 					{!isLoading && !error && entries.length === 0 && (
-						<p className="mt-10 text-center text-gray-400">No updates yet. Check back soon.</p>
+						<EmptyBox className="mt-10">No updates yet. Check back soon.</EmptyBox>
 					)}
 
 					{/* Entries */}
@@ -138,12 +139,12 @@ export const Changelog: React.FC = () => {
 													{formatDate(entry.date)}
 												</time>
 												{entry.version && (
-													<span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">
+													<span className="tag tag-tint text-brand">
 														{entry.version}
 													</span>
 												)}
 											</div>
-											<h2 className="mt-1 text-lg font-semibold text-gray-100">{entry.title}</h2>
+											<h2 className="card-heading mt-1">{entry.title}</h2>
 										</div>
 										<ChevronDown
 											className="mt-1 h-5 w-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
@@ -156,7 +157,7 @@ export const Changelog: React.FC = () => {
 											{entry.changes.map((change) => (
 												<li key={change.id} className="flex items-start gap-2.5">
 													<span
-														className={`mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold ${categoryStyles[change.category]}`}
+														className={`tag tag-tint mt-0.5 ${categoryStyles[change.category]}`}
 													>
 														{categoryLabel[change.category]}
 													</span>

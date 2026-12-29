@@ -29,7 +29,8 @@ import { Link, useSearchParams } from "react-router-dom"
 import { ArrowBigUp, Bookmark, Copy, Eye, Link2, Loader2, MessageSquare } from "lucide-react"
 import { toast } from "sonner"
 import { UmaPortrait } from "../pvp/gallery/GalleryBits"
-import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { EmptyBox } from "../EmptyBox"
+import { PageTabPanel, PageTabs, type PageTab } from "../PageTabs"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { failureText, useGallerySave, useGalleryVote, useMyGalleryPosts, useOwnPostList, useTakeDownPost } from "../../services/galleryQueries"
 import { posterName } from "../../utils/galleryText"
@@ -61,7 +62,7 @@ function postPlace(post: AnyGalleryPost | OwnListRow): { href: string; label: st
 }
 
 type Tab = "mine" | "saved" | "upvoted"
-const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
+const TABS: ReadonlyArray<PageTab<Tab>> = [
 	{ id: "mine", label: "Posted" },
 	{ id: "saved", label: "Saved" },
 	{ id: "upvoted", label: "Upvoted" },
@@ -87,27 +88,10 @@ export function MyGalleryPosts() {
 
 	return (
 		<div>
-			<div role="tablist" aria-label="Your posts" className="flex flex-wrap gap-1">
-				{TABS.map((entry) => (
-					<button
-						key={entry.id}
-						type="button"
-						role="tab"
-						id={`gallery-posts-tab-${entry.id}`}
-						aria-selected={tab === entry.id}
-						aria-controls="gallery-posts-panel"
-						onClick={() => pick(entry.id)}
-						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-							tab === entry.id ? "bg-brand/15 text-brand" : "text-gray-300 hover:text-gray-100"
-						}`}
-					>
-						{entry.label}
-					</button>
-				))}
-			</div>
-			<div role="tabpanel" id="gallery-posts-panel" aria-labelledby={`gallery-posts-tab-${tab}`}>
+			<PageTabs idBase="gallery-posts" label="Your posts" tabs={TABS} open={tab} onOpen={pick} />
+			<PageTabPanel idBase="gallery-posts" open={tab} className="mt-4">
 				{tab === "mine" ? <YourPosts /> : <OwnList key={tab} list={tab} />}
-			</div>
+			</PageTabPanel>
 		</div>
 	)
 }
@@ -133,45 +117,45 @@ function YourPosts() {
 	return (
 		<>
 			{posts.isError ? (
-				<div className="mt-3 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
+				<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 					Your posts didn't load.
-					<button type="button" onClick={() => void posts.refetch()} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={() => void posts.refetch()} className="btn">
 						Try again
 					</button>
 				</div>
 			) : posts.isPending ? (
-				<p className="mt-3 flex items-center gap-2 text-sm text-gray-400" role="status">
+				<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 					Loading your posts…
 				</p>
 			) : posts.data.length === 0 ? (
-				<p className="mt-3 text-sm text-gray-300">You haven't posted anything yet.</p>
+				<EmptyBox>You haven't posted anything yet.</EmptyBox>
 			) : (
-				<ul className="mt-3 flex flex-col gap-3">
+				<ul className="flex flex-col gap-3">
 					{posts.data.map((post) => (
 						<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 							<div className="flex flex-wrap items-center gap-2">
 								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-								<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{postPlace(post).label}</span>
+								<span className="card-heading min-w-0 flex-1 break-words">{postPlace(post).label}</span>
 								{post.hidden ? (
-									<span className="rounded-full bg-highlight/15 px-2 py-0.5 text-xs font-medium text-highlight">
+									<span className="tag tag-tint text-highlight">
 										Hidden while we review it
 									</span>
 								) : isPlanPost(post) && post.visibility && post.visibility !== "public" ? null : (
 									// A plan below the Library isn't "live" anywhere; its level
 									// control below says where it stands (say a state once).
-									<span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand">Live</span>
+									<span className="tag tag-tint text-brand">Live</span>
 								)}
 							</div>
 							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
 							<PostSummary post={post} pictures={pictures} />
 							<PostNumbers post={post} />
-							<div className="flex flex-wrap items-center gap-2">
-								<Link to={postPlace(post).href} className={ACTION_BUTTON}>
+							<div className="btn-row">
+								<Link to={postPlace(post).href} className="btn">
 									Open
 								</Link>
-								<button type="button" onClick={() => void share(post.public_id)} className={ACTION_BUTTON}>
-									<Link2 className="h-4 w-4" aria-hidden="true" />
+								<button type="button" onClick={() => void share(post.public_id)} className="btn">
+									<Link2 aria-hidden="true" />
 									Copy link
 								</button>
 								{/* A plan's level, the same control as on the open post. */}
@@ -183,16 +167,16 @@ function YourPosts() {
 											type="button"
 											disabled={takeDown.isPending}
 											onClick={() => remove(post.public_id)}
-											className={DANGER_BUTTON}
+											className="btn btn-danger"
 										>
 											Take down
 										</button>
-										<button type="button" onClick={() => setConfirming(null)} className={SECONDARY_BUTTON}>
+										<button type="button" onClick={() => setConfirming(null)} className="btn">
 											Keep
 										</button>
 									</span>
 								) : (
-									<button type="button" onClick={() => setConfirming(post.public_id)} className={ACTION_BUTTON}>
+									<button type="button" onClick={() => setConfirming(post.public_id)} className="btn">
 										Take down
 									</button>
 								)}
@@ -301,9 +285,9 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 
 	if (posts.isError && !posts.data) {
 		return (
-			<div className="mt-3 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
+			<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 				{posts.error.message}
-				<button type="button" onClick={() => void posts.refetch()} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={() => void posts.refetch()} className="btn">
 					Try again
 				</button>
 			</div>
@@ -311,7 +295,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	}
 	if (posts.isPending || isEmptied) {
 		return (
-			<p className="mt-3 flex items-center gap-2 text-sm text-gray-400" role="status">
+			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 				Loading…
 			</p>
@@ -319,21 +303,21 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	}
 	if (shown.length === 0 && !hasNextPage) {
 		return (
-			<p className="mt-3 text-sm leading-relaxed text-gray-300">
+			<EmptyBox>
 				{list === "saved"
 					? "Nothing saved yet. Open a team, a plan or a guide and press Save to keep it here."
 					: "You haven't upvoted anything yet."}
-			</p>
+			</EmptyBox>
 		)
 	}
 	return (
 		<>
-			<ul className="mt-3 flex flex-col gap-3">
+			<ul className="flex flex-col gap-3">
 				{shown.map((post) => (
 					<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 						<div className="flex flex-wrap items-center gap-2">
 							{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-							<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">
+							<span className="card-heading min-w-0 flex-1 break-words">
 								{postPlace(post).label}
 								{isPlanPost(post) && post.visibility === "link" && " · link only"}
 							</span>
@@ -342,19 +326,19 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 						<Byline post={post} />
 						<PostSummary post={post} pictures={pictures} />
 						<PostNumbers post={post} />
-						<div className="flex flex-wrap items-center gap-2">
-							<Link to={postPlace(post).href} className={ACTION_BUTTON}>
+						<div className="btn-row">
+							<Link to={postPlace(post).href} className="btn">
 								Open
 							</Link>
-							<button type="button" onClick={() => void share(post.public_id)} className={ACTION_BUTTON}>
-								<Link2 className="h-4 w-4" aria-hidden="true" />
+							<button type="button" onClick={() => void share(post.public_id)} className="btn">
+								<Link2 aria-hidden="true" />
 								Copy link
 							</button>
-							<button type="button" onClick={() => remove(post)} className={ACTION_BUTTON}>
+							<button type="button" onClick={() => remove(post)} className="btn">
 								{list === "saved" ? (
-									<Bookmark className="h-4 w-4 fill-current" aria-hidden="true" />
+									<Bookmark className="fill-current" aria-hidden="true" />
 								) : (
-									<ArrowBigUp className="h-4 w-4 fill-current" aria-hidden="true" />
+									<ArrowBigUp className="fill-current" aria-hidden="true" />
 								)}
 								Remove
 							</button>
@@ -363,8 +347,8 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 				))}
 			</ul>
 			{hasNextPage && (
-				<div className="mt-3 flex flex-wrap items-center gap-2">
-					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className={SECONDARY_BUTTON}>
+				<div className="mt-3 btn-row">
+					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className="btn">
 						{isFetchingNextPage ? "Loading…" : "Load more"}
 					</button>
 					{isFetchNextPageError && <span className="text-xs text-highlight">Those didn't load. Try again.</span>}

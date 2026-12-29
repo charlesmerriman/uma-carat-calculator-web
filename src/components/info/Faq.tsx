@@ -13,12 +13,6 @@ import { MarkdownContent } from "./MarkdownContent"
 import { ContentLoading } from "./ContentLoading"
 import { faqQuestionLinkPath } from "../../utils/appRoutes"
 
-// Same text-style vocabulary as PrivacyPolicy, so the two public content pages stay
-// visually consistent without a shared layout component that would have to accommodate
-// both a prose page and a Q&A page.
-const categoryHeading = "text-xl font-semibold text-brand"
-const question = "text-lg font-semibold text-gray-100"
-
 /**
  * "Copy link" on one question: its /help/<slug> link (faqQuestionLinkPath),
  * which Discord and X unfurl with the question and the start of its answer
@@ -48,9 +42,9 @@ const CopyQuestionLink = ({ slug, question }: { slug: string; question: string }
 			onClick={copy}
 			// Starts with the visible text, so voice control users can say what they see.
 			aria-label={`Copy link to ${question}`}
-			className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-gray-600 bg-gray-700 px-3 py-1 text-xs font-semibold text-gray-100 transition hover:border-brand/60 hover:text-brand"
+			className="btn btn-sm"
 		>
-			<Link2 className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+			<Link2 aria-hidden="true" />
 			Copy link
 		</button>
 	)
@@ -103,8 +97,8 @@ export const Faq: React.FC = () => {
 				{/* 48rem of reading column, and from lg a 64rem page: the section list
 				    becomes a sticky rail in the margin that was empty canvas (design
 				    polish item 23). The answers keep their 48rem measure either way. */}
-				<div className="mx-auto max-w-3xl px-4 py-8 lg:max-w-[64rem]">
-					<h1 className="font-display text-3xl font-bold text-gray-100">Frequently Asked Questions</h1>
+				<div className="mx-auto max-w-read px-4 py-8 lg:max-w-[64rem]">
+					<h1 className="page-title">Frequently Asked Questions</h1>
 					<p className="mt-2 text-gray-400">
 						How the calculator works, where its numbers come from, and what it does with your
 						data.
@@ -121,13 +115,13 @@ export const Faq: React.FC = () => {
 							    sticky navbar), the way a docs page lists its sections. */}
 							<nav
 								aria-label="FAQ sections"
-								className="mt-6 flex flex-wrap gap-2 lg:sticky lg:top-24 lg:mt-0 lg:flex-col lg:gap-0.5 lg:self-start lg:border-l lg:border-gray-700"
+								className="mt-6 flex flex-wrap gap-1.5 lg:sticky lg:top-24 lg:mt-0 lg:flex-col lg:gap-0.5 lg:self-start lg:border-l lg:border-gray-700"
 							>
 								{categories.map((category) => (
 									<a
 										key={category.slug}
 										href={`#${category.slug}`}
-										className="rounded-lg border border-gray-700 bg-gray-800 px-3 py-1.5 text-sm text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:hover:border-brand lg:hover:bg-transparent"
+										className="chip lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:px-3 lg:py-1.5 lg:text-sm lg:font-normal lg:hover:border-brand"
 									>
 										{category.title}
 									</a>
@@ -140,7 +134,7 @@ export const Faq: React.FC = () => {
 									// the sticky navbar when a jump link or a deep link lands on it;
 									// scroll-mt is only the air above it.
 									<section key={category.slug} id={category.slug} className="mt-12 scroll-mt-6 lg:first:mt-0">
-										<h2 className={categoryHeading}>{category.title}</h2>
+										<h2 className="section-heading">{category.title}</h2>
 
 										<div className="mt-4 space-y-4">
 											{category.items.map((item) => (
@@ -156,10 +150,10 @@ export const Faq: React.FC = () => {
 													{/* The button sits beside the question, top-aligned, so a
 													    question that wraps keeps its first line level with it. */}
 													<div className="flex items-start justify-between gap-3">
-														<h3 className={question}>{item.question}</h3>
+														<h3 className="card-heading">{item.question}</h3>
 														<CopyQuestionLink slug={item.slug} question={item.question} />
 													</div>
-													<MarkdownContent markdown={item.answer} />
+													<MarkdownContent markdown={item.answer} pageHeadings />
 												</article>
 											))}
 										</div>
