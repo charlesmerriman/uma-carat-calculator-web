@@ -1,7 +1,7 @@
 /**
- * Uma names and pictures by id, from GET /umas, for a page outside /app that
- * needs a few portraits without the PvP catalogue (half a megabyte, mostly
- * skills). The account page's "Your gallery posts" is the one user.
+ * Uma names and pictures by id, from GET /umas, for a page that needs a
+ * few portraits without the PvP catalogue (half a megabyte, mostly skills).
+ * The Your posts page (/app/posts) is the one user.
  *
  * /umas lists pickable umas only (pictured, never the "(All)" placeholder),
  * so an id missing from the map draws as a grey square.
@@ -11,11 +11,14 @@ import { useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { umasFetch } from "../services/umasFetchCalls"
 import { HttpError } from "../services/queryClient"
+import type { PortraitLayers } from "../types/portraitLayers"
 
 export interface UmaPicture {
 	id: number
 	name: string
 	image: string | null
+	/** Her layered art, drawn inside the frame (FramedUma). */
+	portrait_layers?: PortraitLayers | null
 }
 
 export function useUmaPictures(enabled: boolean): Map<number, UmaPicture> {

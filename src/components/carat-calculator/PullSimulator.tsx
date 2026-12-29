@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useGachaPool } from "../../services/gachaPoolQueries"
@@ -11,13 +11,23 @@ import { MAX_COPIES } from "../../utils/probabilityCalculations"
 import { rollPulls } from "../../utils/pullSimulator"
 import type { CardFinish, PullResult } from "../../utils/pullSimulator"
 import { endRun, rowRun } from "../../utils/simulateRow"
-import type { RowRunInput } from "../../utils/simulateRow"
+import type { RowRun, RowRunInput } from "../../utils/simulateRow"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { SsrGlow } from "../SsrGlow"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
+import { Ceremony } from "./sim-show/Ceremony"
+import { PullStage, type StageCard } from "./sim-show/PullStage"
+import { ShowCanvas } from "./sim-show/ShowCanvas"
+import { SimpleSwitch } from "./sim-show/SimpleSwitch"
+import { ceremonyBursts, type Burst } from "./sim-show/particles"
+import { isHeld, pullTier, type PullTier } from "./sim-show/pullTiers"
+import { WALL_MS, revealTimes, type Reveal } from "./sim-show/revealTimes"
+import { useSimple, wantsLessMotion } from "./sim-show/simulatorView"
+import { useShow } from "./sim-show/useShow"
+import "./sim-show/simShow.css"
 
 /**
  * One made-up run of a row's planned pulls, against the row's own odds strip
@@ -38,10 +48,40 @@ import { MLBChanceDisplay } from "./MLBChanceDisplay"
  *
  * Every rule and rate is utils/simulateRow.ts's, from the strip's own numbers, and it rolls
  * only inside a click, never while drawing. Loaded on demand through loadPullSimulator.
+ *
+ * TWO WAYS TO WATCH ONE RUN (sim-show/). The press rolls the same pulls in both.
+ * Simple draws them at once. The show turns them over on a stage first, and the
+ * figures wait for the cards, so a tally never gives away a card that is still
+ * face down. `seen` is how many pulls have been shown; whatever ends a show, the
+ * clock or a press, only sets that to all of them.
  */
 
 /** A ten-pull, and the boxes that show the newest results. */
 const TEN = 10
+
+/** An SSR or ★3 of a "Pull all", and the pulls that gave it, counted from 0 in the run. */
+interface HaulCard {
+	result: PullResult
+	pulls: number[]
+}
+
+/** The pulls one press made, as the stage shows them. */
+interface Batch {
+	/** Pulls made before it. */
+	from: number
+	/** What a "Pull all" gave, in the order it came. Null after ten pulls or fewer, or when it gave none. */
+	haul: HaulCard[] | null
+	/** Every pull of a "Pull all". */
+	wall: PullTier[] | null
+	reveal: Reveal
+	/** What is thrown over the whole window. It outlives the show, so the last of it falls over the tally; a skip clears it. */
+	confetti: Burst[]
+	/** Still being turned over. */
+	playing: boolean
+}
+
+/** More unnamed SSRs than this share one place on a haul. */
+const UNNAMED_APART = 24
 
 /** Up to this many featured cards keep a line from the start, so the first copy moves nothing. */
 const LISTED_FROM_START = 3
@@ -65,13 +105,60 @@ const mark = (isUma: boolean, rarity: number) => (isUma ? `★${rarity}` : ["R",
 /** The results without a name, by the rarity they are. */
 const UNNAMED = { 2: "sr", 1: "r" } as const
 
+/** Which card a pull gave, so copies of one share a place. A result without a name is only itself. */
+const keyOf = (result: PullResult, index: number) =>
+	typeof result === "number" ? `card-${result}` : typeof result === "object" ? `pool-${result.game_id}` : `${result}-${index}`
+
+/** What the stage shows for the pulls from `from` on, and when. */
+function staged(all: PullResult[], from: number, run: RowRun): Omit<Batch, "playing" | "confetti"> {
+	const fresh = all.slice(from)
+	const tiers = fresh.map((result) => pullTier(result, run))
+	const isAll = fresh.length > TEN
+	const wall = isAll ? tiers : null
+	const start = isAll ? WALL_MS : 0
+
+	const top = isAll ? fresh.flatMap((result, index) => (isHeld(tiers[index]) ? [{ result, index: from + index }] : [])) : []
+	if (top.length > 0) {
+		const places = new Map<string, HaulCard>()
+		const apart = top.filter(({ result }) => result === "other").length <= UNNAMED_APART
+		for (const { result, index } of top) {
+			const key = apart ? keyOf(result, index) : keyOf(result, 0)
+			const place = places.get(key) ?? { result, pulls: [] }
+			place.pulls.push(index)
+			places.set(key, place)
+		}
+		const haul = [...places.values()]
+		return { from, haul, wall, reveal: revealTimes(haul.map(({ result }) => pullTier(result, run)), [...places.keys()], start) }
+	}
+
+	// The ten boxes: the newest ten, of which a short last press fills only the end.
+	const firstBox = Math.max(all.length - TEN, 0)
+	const boxes = all.slice(firstBox)
+	const reveal = revealTimes(
+		boxes.map((result, box) => (firstBox + box < from ? null : pullTier(result, run))),
+		boxes.map((result, box) => keyOf(result, firstBox + box)),
+		start
+	)
+	return { from, haul: null, wall, reveal }
+}
+
 /** "Pull 34" or "Pulls 24, 35". */
 const pullNumbers = (numbers: number[]) =>
 	numbers.length === 0 ? null : `${numbers.length === 1 ? "Pull" : "Pulls"} ${numbers.join(", ")}`
 
 export function PullSimulator({ bannerName, row, odds, caption, pairedWith, certain, onClose }: PullSimulatorProps) {
 	const oshiIds = useOshiIds()
-	const [results, setResults] = useState<PullResult[]>([])
+	const simple = useSimple()
+	const [rolled, setRolled] = useState<PullResult[]>([])
+	const [batch, setBatch] = useState<Batch | null>(null)
+	const topRef = useRef<HTMLDivElement>(null)
+	const playing = batch !== null && batch.playing && !simple
+	const settle = (skipped: boolean) => setBatch((last) => last && { ...last, playing: false, confetti: skipped ? [] : last.confetti })
+	// Turned to Simple in the middle of a show: it is over, so turning back never plays it again.
+	if (simple && batch?.playing) settle(true)
+	useShow(playing ? batch.reveal.end : null, batch?.from ?? 0, settle)
+	/** The pulls that have been shown. Every figure in the window is about these. */
+	const results = playing ? rolled.slice(0, batch.from) : rolled
 
 	const { plannedBanner } = row
 	const target = plannedBannerTarget(plannedBanner)
@@ -92,8 +179,30 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 	const left = Math.max(planned - made, 0)
 	const next = Math.min(left, TEN)
 
-	const roll = (count: number) =>
-		setResults([...results, ...rollPulls(run.pulls.slice(made, made + count), Math.random)])
+	const roll = (count: number) => {
+		// The window's own scroller: the buttons stay in reach under a long tally, where the stage can't be seen.
+		const scroller = topRef.current?.parentElement
+		if (scroller) scroller.scrollTop = 0
+		if (playing) {
+			settle(true)
+			// A press while an SSR still lies face down turns it over. Nobody should have
+			// pulled past the card they came for because a finger was quick. The next one pulls.
+			if (rolled.slice(batch.from).some((result) => isHeld(pullTier(result, run)))) return
+		}
+		const from = rolled.length
+		const fresh = rollPulls(run.pulls.slice(from, from + count), Math.random)
+		if (fresh.length === 0) return
+		const all = [...rolled, ...fresh]
+		setRolled(all)
+		const show = staged(all, from, run)
+		const plays = !simple && !wantsLessMotion()
+		setBatch({ ...show, confetti: plays ? show.reveal.ceremonies.flatMap(({ at }) => ceremonyBursts(at)) : [], playing: plays })
+	}
+
+	const startOver = () => {
+		setRolled([])
+		setBatch(null)
+	}
 
 	/** The pulls that gave this, counted from 1. */
 	const pullsOf = (wanted: PullResult) =>
@@ -166,6 +275,20 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 		</span>
 	)
 
+	/** What a pull shows: the card's own art, or its rarity where it has none. */
+	const faceOf = (result: PullResult): ReactNode =>
+		typeof result === "object" ? poolArt(result, "w-full") : typeof result === "number" ? art(result, "w-full") : null
+	const stageFace = (result: PullResult): ReactNode =>
+		faceOf(result) || (
+			<span className="sim-plate font-display" data-tier={pullTier(result, run)}>
+				<span>{markOf(result)}</span>
+			</span>
+		)
+	const markOf = (result: PullResult) => {
+		const card = cardOf(result)
+		return card && mark(isUma, card.rarity)
+	}
+
 	/** Where the row's own card stands: what is owned and pulled, then the free copies at the end. */
 	const rowCardLine = (id: number, name: string, owned: number, pulls: number[], ended: CardFinish | null | undefined) => (
 		<TallyLine
@@ -195,11 +318,77 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 			: typeof result === "number" ? named.find((card) => card.id === result)
 				: result === "other" ? { name: otherName, rarity: 3 }
 					: result === "sr" || result === "r" ? { name: "", rarity: result === "sr" ? 2 : 1 } : undefined
-	const newestFrom = Math.max(made - TEN, 0)
+	const newestFrom = Math.max(rolled.length - TEN, 0)
+	const boxes = Array.from({ length: Math.min(TEN, planned) }, (_, box) => newestFrom + box)
 
+	const numberLine = (index: number, card: ReturnType<typeof cardOf>) => (
+		<span>
+			{index + 1}
+			{pool && card && <span className="ml-1.5 font-semibold text-gray-100">{mark(isUma, card.rarity)}</span>}
+		</span>
+	)
+	const ten = (): StageCard[] =>
+		boxes.map((index) => {
+			const result = rolled[index]
+			const card = cardOf(result)
+			return {
+				key: String(index),
+				tier: result === undefined ? null : pullTier(result, run),
+				face: result === undefined ? null : stageFace(result),
+				glows: card?.rarity === 3,
+				label: (
+					<span className="flex flex-col items-center gap-0.5 text-[11px] tabular-nums text-gray-400">
+						{numberLine(index, card)}
+						{pool && <CardName>{card?.name}</CardName>}
+					</span>
+				),
+			}
+		})
+	const haulCards = (haul: HaulCard[], from: number): StageCard[] =>
+		haul.map(({ result, pulls }) => ({
+			key: keyOf(result, pulls[0]),
+			tier: pullTier(result, run),
+			face: stageFace(result),
+			glows: cardOf(result)?.rarity === 3,
+			label: <span className="block text-xs font-semibold tabular-nums whitespace-nowrap text-gray-100">{pulls.length > 1 ? `x${pulls.length}` : `Pull ${pulls[0] + 1}`}</span>,
+			tile: pulls[0] - from,
+		}))
+	const stage = batch && {
+		haul: batch.haul && haulCards(batch.haul, batch.from),
+		// Which place on the stage holds what a ceremony is about.
+		resultAt: (slot: number) => batch.haul?.[slot].result ?? rolled[newestFrom + slot],
+	}
+	const ceremonies = playing ? batch.reveal.ceremonies : []
+
+	/** Said once the cards are up: what a screen reader would otherwise have to go looking for. */
+	const cameNow = batch && !playing
+		? [...new Set(rolled.slice(batch.from).filter((result) => isHeld(pullTier(result, run))).map((result) => cardOf(result)?.name))].join(", ")
+		: ""
+
+	const overlay = batch && batch.confetti.length > 0 && (
+		<>
+			{ceremonies.map(({ slot, at }) => {
+				const result = stage!.resultAt(slot)
+				const own = result === second?.id ? rules.ownedSecond : rules.ownedFirst
+				const pulls = rolled.flatMap((one, index) => (one === result ? [index + 1] : []))
+				return (
+					<Ceremony
+						key={slot}
+						at={at}
+						uma={isUma}
+						face={stageFace(result)}
+						name={cardOf(result)?.name ?? ""}
+						note={[word(own + pulls.length), pulls.length <= 4 && pullNumbers(pulls)].filter(Boolean).join(" · ")}
+						from={() => topRef.current?.querySelector(`${batch!.haul ? ".sim-haul " : ""}[data-slot="${slot}"]`) ?? null}
+					/>
+				)
+			})}
+			<ShowCanvas key={batch.from} bursts={batch.confetti} className="z-[11]" />
+		</>
+	)
 	return (
-		<GalleryModal title={`Simulated: ${bannerName}`} onClose={onClose}>
-			<div className="flex flex-col gap-4">
+		<GalleryModal wide anchored title={`Simulated: ${bannerName}`} onClose={onClose} action={<SimpleSwitch />} overlay={overlay}>
+			<div ref={topRef} className="flex flex-col gap-4">
 				{/* A container of its own, so the strip never takes the table's box
 				    from the sheet this window opened over. */}
 				<div className="@container overflow-hidden rounded-lg border border-gray-600">
@@ -216,50 +405,41 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 					)}
 				</div>
 
-				{/* Disabled at the end, never removed: the buttons stay put under the
-				    finger, and a quick second press can't start the run over. */}
-				<div className="flex items-center gap-2">
-					<button type="button" className={`${PRIMARY_BUTTON} h-11 min-w-20`} disabled={left === 0 || waiting} onClick={() => roll(next)}>
-						Pull {next || TEN}
-					</button>
-					<button type="button" className={`${SECONDARY_BUTTON} h-11`} disabled={left === 0 || waiting} onClick={() => roll(left)}>
-						Pull all
-					</button>
-					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11`} disabled={made === 0} onClick={() => setResults([])}>
-						Start over
-					</button>
-				</div>
-
 				<div>
-					<p role="status" className={`${headingGap} text-sm font-semibold tabular-nums text-gray-100`}>
+					<p role="status" className={`${simple ? headingGap : "mb-2"} text-sm font-semibold tabular-nums text-gray-100`}>
 						{made} of {planned}
+						{cameNow && <span className="sr-only">. {cameNow}</span>}
 					</p>
-					{/* Five across at every width once the boxes carry names, which need the room. */}
-					<ol className={`isolate grid grid-cols-5 gap-x-2 gap-y-3 ${pool ? "" : "sm:grid-cols-10 sm:gap-x-1.5"}`}>
-						{Array.from({ length: Math.min(TEN, planned) }, (_, slot) => {
-							const index = newestFrom + slot
-							const result = results[index]
-							const card = cardOf(result)
-							const face =
-								typeof result === "object" ? poolArt(result, "w-full")
-									: typeof result === "number" ? art(result, "w-full") : null
-							return (
-								// Keyed by its pull, not its place: a box used again would show the last
-								// card's face under the new name until the new picture loads.
-								<li key={index} className="flex flex-col items-center gap-1 text-[11px] tabular-nums text-gray-400">
-									<span className={`relative w-full ${pool ? "max-w-16" : ""}`}>
-										{card?.rarity === 3 && <SsrGlow uma={isUma} />}
-										{face || blankBox(card && mark(isUma, card.rarity))}
-									</span>
-									<span>
-										{index + 1}
-										{pool && card && <span className="ml-1.5 font-semibold text-gray-100">{mark(isUma, card.rarity)}</span>}
-									</span>
-									{pool && <CardName>{card?.name}</CardName>}
-								</li>
-							)
-						})}
-					</ol>
+					{simple ? (
+						// Five across at every width once the boxes carry names, which need the room.
+						<ol className={`isolate grid grid-cols-5 gap-x-2 gap-y-3 ${pool ? "" : "sm:grid-cols-10 sm:gap-x-1.5"}`}>
+							{boxes.map((index) => {
+								const result = rolled[index]
+								const card = cardOf(result)
+								return (
+									// Keyed by its pull, not its place: a box used again would show the last
+									// card's face under the new name until the new picture loads.
+									<li key={index} className="flex flex-col items-center gap-1 text-[11px] tabular-nums text-gray-400">
+										<span className={`relative w-full ${pool ? "max-w-16" : ""}`}>
+											{card?.rarity === 3 && <SsrGlow uma={isUma} />}
+											{(result !== undefined && faceOf(result)) || blankBox(card && mark(isUma, card.rarity))}
+										</span>
+										{numberLine(index, card)}
+										{pool && <CardName>{card?.name}</CardName>}
+									</li>
+								)
+							})}
+						</ol>
+					) : (
+						<PullStage
+							uma={isUma}
+							ten={ten()}
+							haul={stage?.haul ?? null}
+							wall={batch?.wall ?? null}
+							reveal={playing ? batch.reveal : null}
+							dealt={batch !== null && batch.from > 0}
+						/>
+					)}
 				</div>
 
 				<ul className="flex flex-col divide-y divide-gray-700 border-t border-gray-700">
@@ -315,6 +495,19 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 						</section>
 					)
 				})}
+			</div>
+			{/* Disabled at the end, never removed: the buttons stay put under the
+			    finger, and a quick second press can't start the run over. */}
+			<div className="sticky -bottom-4 z-[1] -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
+				<button type="button" className={`${PRIMARY_BUTTON} h-11 min-w-20`} disabled={left === 0 || waiting} onClick={() => roll(TEN)}>
+					Pull {next || TEN}
+				</button>
+				<button type="button" className={`${SECONDARY_BUTTON} h-11`} disabled={left === 0 || waiting} onClick={() => roll(planned)}>
+					Pull all
+				</button>
+				<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11`} disabled={rolled.length === 0} onClick={startOver}>
+					Start over
+				</button>
 			</div>
 		</GalleryModal>
 	)

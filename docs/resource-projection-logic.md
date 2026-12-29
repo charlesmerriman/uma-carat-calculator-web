@@ -797,7 +797,7 @@ exchanges from the pulls made.
   because the strip has none for it.
 - **Nothing is stored or sent.** The run is component state, gone when the window closes. It
   never enters the plan or the pull history, and the title says "Simulated".
-- The window is a file of its own (`loadPullSimulator`), fetched on the press.
+- The window is a file of its own (`loadPullSimulator`), fetched on the press. How it plays is "The simulators' show", below.
 
 **On a paid banner** the run is of the steps or scouts the row is charged for (`chargeableSteps`), and nothing is
 fetched: `GET /gacha-pools` has ordinary banners only. All nine step-ups and all 194 scouts in JP's own file give an
@@ -843,6 +843,39 @@ projection charges them (`projectionWalkOrder`, `isCharged`), each through `rowR
 - **A Stamp Banner is left out of the run**, like any paid kind without rules in `simulateRow.ts`, and so out of every count the window
   shows: the banners, the pulls and the "planned" under them are the run's own rows, never the plan's totals. "Carats left" stays the
   whole plan's on both lines, and is no different for it: a Stamp Banner takes paid carats alone. A plan of nothing else has no button.
+
+### The simulators' show
+
+Both windows play their run on a stage (`components/carat-calculator/sim-show/`, since 2026-12-29), or, with **Simple** on, have
+the result there at once. One choice for the two, remembered on the device (`simulatorView.ts`, a `choiceStore`).
+
+**The run is made at the press and the show only decides when each part is seen.** Simple, a skip, a hidden tab and
+`prefers-reduced-motion` are all the same thing: everything in its final place now. `simulatorShow.test.tsx` holds a watched, a
+skipped and a Simple run to the same figures.
+
+| Press | On the stage | Over in about |
+|---|---|---|
+| Pull 10 | ten cards turn in one wave | 0.9 s |
+| with an SSR or ★3 | she stays face down, lit, and the lights go down; then she turns | 1.7 s |
+| with the row's own card | the same, then a moment of her own (`Ceremony`): the rosette, her name, confetti | 3.4 s |
+| Pull all | every pull as a small tile, and the SSRs rise out of theirs (the haul) | 2.4 s, 4.2 s with the row's own card |
+| the whole plan | its cards go by and turn, the line draws, then the result with weather of its own | 6.4 s, however long the plan |
+
+- **The figures wait for the cards** in the show, so a tally never gives away a card that is still face down.
+- **A click or a key anywhere ends it** (`useShow`), but for Tab, Escape and a press on a control. Pull while plain cards are still
+  turning pulls on. Pull while an SSR is still face down turns her over first, and the next press pulls: a quick finger must
+  not take the player past the card they came for.
+- **`revealTimes.ts` and `turnTimes.ts` hold every length**, as pure functions with tests on the totals. CSS gets them as delays
+  (`--at`, `--tell`), so React draws once at the press and once at the end. Keep `--sim-turn` coming from there.
+- **What moves is `transform`, `opacity` and `scale`**, but for the plan's line, which a `clip-path` uncovers, and the labels'
+  colour as the lights go down. Confetti and sparks are one canvas (`ShowCanvas`), which stops with its last
+  piece, a hidden tab or the window. One flash a reveal and one a ceremony, more than a second apart.
+- **Nothing in the show may call `Math.random`**: that is what rolls the pulls, and tests seed it. Particles use their own `scatter`.
+- **A face waits at opacity 0.004, not hidden.** A browser doesn't decode a picture it can't see, and the card turned over blank.
+- **Look at a change to a turning card in WebKit too.** It paints a card at 90 degrees as a thin line and doesn't keep to
+  `backface-visibility` here, so each side is made clear while it is edge-on.
+- **A resting card has no transform**: `SsrGlow` stands behind the whole row only while nothing between them has a layer of its own.
+- The card back, the rosette and the tiles are drawn here, in the theme's colour. None of it is the game's art, and there is no sound.
 
 ## Step-up banners
 
@@ -1055,10 +1088,20 @@ The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,5
 -500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
 date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
 
-**The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
-each listing that pool's step-ups and scouts by date. A new row holds no banner to say which
-button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
-never saved: an unpicked row isn't either.
+**The calculator has one button for all of them**, "New Paid Banner", and the row it stages asks
+what it is for (`StagedBannerRow`, with `PaidBannerChoice`):
+
+1. **Uma or support.** No list is offered until one is pressed. The answer is `initialPaidPool`,
+   read through `plannedPaidPool`, where a picked banner's own `card_type` wins, so a row that
+   arrives with its banner (Community plans' "Add to my plan") has answered. It is never saved: a
+   row with no banner isn't either.
+2. **Which type**, if they want: All, Step-up, Paid scouts, Stamp Banner. Only types the list holds
+   (`paidKindsIn`), and nothing at all when it holds one. It narrows the list and changes nothing
+   on the row. Under All, and in a planned row's list, each option names its type.
+
+Changing the first answer goes through `choosePaidPool`: the banner goes, and the count with it,
+since it was steps, scouts or pulls of that banner. The count can't be typed before there is a
+banner, for the same reason. A planned row has neither control: its list is its banner's pool.
 
 ### Stamp Banners
 

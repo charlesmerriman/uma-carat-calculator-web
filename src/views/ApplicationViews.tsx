@@ -15,6 +15,7 @@ import { CardPage } from "../components/encyclopedia/CardPage"
 import { RankingsPage } from "../components/rankings/RankingsPage"
 import { RankingsDock } from "../components/rankings/RankingsDock"
 import { CollectionPage } from "../components/collection/CollectionPage"
+import { PostsPage } from "../components/posts/PostsPage"
 import { PvpGuidePage } from "../components/pvp/PvpGuidePage"
 import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
@@ -336,6 +337,8 @@ export const ApplicationViews = () => (
 			/>
 			{/* Account only, and off the navbar: the profile menu links it. */}
 			<Route path="collection" element={<CollectionPage />}/>
+			{/* The same: what the person posted, saved and upvoted. */}
+			<Route path="posts" element={<PostsPage />}/>
 			{/* Staff only, noindex, never prerendered (notes/admin-mode-plan.md).
 			    Static, so it outranks ":publicId". */}
 			<Route

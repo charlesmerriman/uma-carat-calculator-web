@@ -353,7 +353,8 @@ export interface BannerCatalogue {
  * to sniff.
  *
  * `paidPool` is a paid row's half (plannedPaidPool): uma and support are two
- * lists, as the two buttons that make the rows say. Without one, both.
+ * lists. Without one, both, so a row that hasn't been told which yet must not
+ * offer its list (StagedBannerRow asks first).
  */
 export function bannersForRowType(
 	type: BannerRowType,
@@ -367,13 +368,33 @@ export function bannersForRowType(
 		: catalogue.stepUpBannerData
 }
 
-/** Which cards a paid row is for: its banner's, else what it was staged for. Undefined on any other row. */
+/**
+ * Which cards a paid row is for: its banner's, else what the staging area was
+ * told. Undefined on a paid row nobody has answered for, and on any other row.
+ */
 export function plannedPaidPool(
 	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "initialPaidPool">
 ): PaidPool | undefined {
 	const target = plannedBannerTarget(plannedBanner)
 	if (target.type === "Empty") return plannedBanner.initialPaidPool
 	return target.type === "StepUp" ? target.banner.card_type : undefined
+}
+
+/**
+ * A staged paid row, now for `pool`. A banner from the other pool can't stay,
+ * and the counts go with it: they were steps, scouts or pulls of THAT banner,
+ * and 10 steps read as 10 scouts would be 15,000 carats nobody planned.
+ *
+ * `initialBannerType` is written too. A row that arrived with its banner
+ * (Community plans' "Add to my plan") may never have needed it, and without
+ * either one an emptied row would read as an uma row.
+ */
+export function choosePaidPool(row: UserPlannedBanner, pool: PaidPool): UserPlannedBanner {
+	if (plannedPaidPool(row) === pool) return row
+	const chosen: UserPlannedBanner = { ...row, initialBannerType: "StepUp", initialPaidPool: pool }
+	return plannedBannerTarget(row).type === "Empty"
+		? chosen
+		: { ...chosen, banner_step_up: undefined, number_of_pulls: 0, reserved_copies: 0 }
 }
 
 /**

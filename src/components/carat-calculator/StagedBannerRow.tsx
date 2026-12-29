@@ -4,6 +4,7 @@ import type {
 	BannerSupport,
 	BannerStepUp
 } from "../../types"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
@@ -11,7 +12,8 @@ import { MobileBannerCard } from "./MobileBannerCard"
 import { RecommendedMark } from "./RecommendedMark"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
+import { BannerSheetOption, PaidOptionLabel, bannerSelectWords } from "./BannerSheetOption"
+import { PaidPoolChoice, PaidTypeFilter } from "./PaidBannerChoice"
 import { CountStepper } from "./CountStepper"
 import { buildCopyChips, buildCountChips, buildScoutChips, buildStampChips, coarsePullDelta } from "../../utils/countChips"
 import {
@@ -26,6 +28,7 @@ import {
 	bannerKey,
 	bannerTargetFields,
 	bannersForRowType,
+	choosePaidPool,
 	getPullCountStatus,
 	getPaidCountStatus,
 	paidCountHint,
@@ -44,7 +47,8 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND } from "../../utils/stepUpLadder"
-import { hasLadder, paidKind, paidUnit, poolLabel } from "../../utils/paidBanner"
+import { hasLadder, paidKind, paidKindsIn, paidUnit, poolLabel } from "../../utils/paidBanner"
+import type { PaidKind, PaidPool } from "../../utils/paidBanner"
 import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
@@ -106,6 +110,12 @@ export const StagedBannerRow = ({
 	const takesCopies = hasLadder(stagedBanner.banner_step_up)
 	const unit = paidUnit(stagedBanner.banner_step_up)
 	const paidPool = plannedPaidPool(stagedBanner)
+	// A paid row asks this before it offers a list. Never on a row that came with
+	// its banner, which has answered.
+	const asksPool = isStepUp && !paidPool
+	// Which kind of paid banner the list is narrowed to; null is all of them. It
+	// narrows what is offered and nothing else, so a banner already picked stays.
+	const [paidFilter, setPaidFilter] = useState<PaidKind | null>(null)
 	// The person's favorite umas, drawn in the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
 
@@ -117,6 +127,14 @@ export const StagedBannerRow = ({
 
 	// What can be picked goes by when the balances are from, as on a confirmed row.
 	const countedFrom = projectionAnchor(calculator?.userStatsData ?? null).now
+
+	const pickableBanners = targetBannerData.filter((banner) => isSelectableBanner(banner, countedFrom))
+	// From the list itself, so the filter never offers a kind that opens an empty one.
+	const paidKinds = isStepUp ? paidKindsIn(pickableBanners as BannerStepUp[]) : []
+	const offeredBanners =
+		isStepUp && paidFilter
+			? pickableBanners.filter((banner) => paidKind(banner as BannerStepUp) === paidFilter)
+			: pickableBanners
 
 	// Match within the type namespace only. targetBannerData is already scoped to
 	// bannerType, and uma/support ids are independent — comparing against the
@@ -170,6 +188,13 @@ export const StagedBannerRow = ({
 		})
 	}
 
+	const handlePoolChoose = (pool: PaidPool): void => {
+		if (pool === paidPool) return
+		// The other pool may not sell the kind this was narrowed to.
+		setPaidFilter(null)
+		setStagedBanner(choosePaidPool(stagedBanner, pool))
+	}
+
 	const handlePullCountChange = (count: number): void => {
 		setStagedBanner({ ...stagedBanner, number_of_pulls: count })
 	}
@@ -195,7 +220,10 @@ export const StagedBannerRow = ({
 		: countStatus === "ok"
 		? `On a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
 		: `Not on a pity threshold (a multiple of ${PULLS_PER_PITY_COPY} pulls)`
-	const countLabel = `Number of ${isStepUp ? unit.many : "pulls"}`
+	// A paid row counts steps, scouts or pulls, and only its banner says which, so
+	// there is nothing to type until it has one.
+	const countWaits = isStepUp && !hasBanner
+	const countLabel = `Number of ${isStepUp && !countWaits ? unit.many : "pulls"}`
 
 	const images =
 		target.type === "Uma"
@@ -252,6 +280,7 @@ export const StagedBannerRow = ({
 		isRecommendedBanner(option.value, bannerType) &&
 		!unavailableBanners.has(optionKey(option))
 
+	const tagsKinds = paidKinds.length > 1 && !paidFilter
 	const selectWords = bannerSelectWords(bannerType, paidPool)
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
 		<PickerSelect<BannerOption>
@@ -283,9 +312,9 @@ export const StagedBannerRow = ({
 			filterOption={(option, input) =>
 				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType, nicknames))
 			}
-			formatOptionLabel={(option) => {
+			formatOptionLabel={(option, { context }) => {
 				const conflict = unavailableBanners.get(optionKey(option))
-				return (
+				const name = (
 					<span className={conflict ? "text-gray-500" : ""}>
 						{/* The same mark in the open menu and on the chosen value. */}
 						{isRecommendedBanner(option.value, bannerType) && (
@@ -299,14 +328,15 @@ export const StagedBannerRow = ({
 						)}
 					</span>
 				)
+				// See BannerRow: the badge says it for the chosen one.
+				if (!tagsKinds || context === "value") return name
+				return <PaidOptionLabel banner={option.value}>{name}</PaidOptionLabel>
 			}}
-			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, countedFrom))
-				.map((banner) => ({
-					value: banner,
-					label: banner.name,
-					key: banner.id
-				}))}
+			options={offeredBanners.map((banner) => ({
+				value: banner,
+				label: banner.name,
+				key: banner.id
+			}))}
 		/>
 	)
 
@@ -382,6 +412,7 @@ export const StagedBannerRow = ({
 				className={`pull-input pull-input--${countStatus} w-14`}
 				title={countStatusHint}
 				ariaLabel={countLabel}
+				disabled={countWaits}
 				// The keyboard mirror of the pad's delta row, matching BannerRow
 				// so a value typed while staged behaves as it will on the sheet.
 				step={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
@@ -423,6 +454,15 @@ export const StagedBannerRow = ({
 			imagesSlot={isStepUp ? imagesCell : undefined}
 			imagesHref={timelineHref}
 			bannerSelect={mobileBannerSelect}
+			paidChoice={
+				isStepUp
+					? {
+							pool: <PaidPoolChoice pool={paidPool} onChoose={handlePoolChoose} size="card" />,
+							filter: <PaidTypeFilter kinds={paidKinds} chosen={paidFilter} onChoose={setPaidFilter} size="card" />,
+							asking: asksPool,
+						}
+					: undefined
+			}
 			dates={dateDisplay}
 			summary={confirmButton}
 			pullsInput={pullsInput}
@@ -431,6 +471,7 @@ export const StagedBannerRow = ({
 			removeLabel="Discard staged banner"
 			staged
 			paid={paid}
+			paidPool={paidPool}
 			unpicked={!hasBanner}
 		/>
 
@@ -441,9 +482,9 @@ export const StagedBannerRow = ({
 		    nine. Pulls, copies, confirm and discard sit in the same tracks as the
 		    sheet's pulls, copies, MLB odds and delete, so they line up with the
 		    rows below. */}
-		<div className="banner-grid banner-grid--staged staged-surface hidden w-full items-stretch h-16 @banner-table:grid">
+		<div className={`banner-grid banner-grid--staged staged-surface hidden w-full items-stretch @banner-table:grid ${isStepUp ? "min-h-16" : "h-16"}`}>
 			{/* === Type badge === */}
-			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} paidPool={paidPool} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
@@ -463,9 +504,21 @@ export const StagedBannerRow = ({
 			</div>
 
 			{/* === Banner select === */}
-			<div className="flex items-center justify-center py-2 px-2">
-				{bannerSelect}
-			</div>
+			{/* A paid row's has a line above the select: uma or support, and which
+			    kind. That line is the whole cell until the first is answered. */}
+			{isStepUp ? (
+				<div className="flex min-w-0 flex-col justify-center gap-1.5 p-2">
+					<div className="flex items-center justify-between gap-2">
+						<PaidPoolChoice pool={paidPool} onChoose={handlePoolChoose} size="row" />
+						{!asksPool && <PaidTypeFilter kinds={paidKinds} chosen={paidFilter} onChoose={setPaidFilter} size="row" />}
+					</div>
+					{!asksPool && bannerSelect}
+				</div>
+			) : (
+				<div className="flex items-center justify-center py-2 px-2">
+					{bannerSelect}
+				</div>
+			)}
 
 			{/* === Start / End Date === */}
 			<div className="flex min-w-0 flex-col items-start justify-center gap-0.5 py-2 px-1 text-xs text-gray-400 relative">

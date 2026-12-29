@@ -37,7 +37,7 @@ import type { PullSimulator } from "./PullSimulator"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
+import { BannerSheetOption, PaidOptionLabel, bannerSelectWords } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
@@ -67,7 +67,7 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
-import { guaranteedCardsText, hasLadder, paidKind, paidUnit, simulatedKind } from "../../utils/paidBanner"
+import { guaranteedCardsText, hasLadder, paidKind, paidKindsIn, paidUnit, simulatedKind } from "../../utils/paidBanner"
 import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
 import {
 	calculateCopyDistribution,
@@ -730,6 +730,9 @@ export const BannerRow = ({
 		isRecommendedBanner(option.value, bannerType) &&
 		!alreadyPlannedBannerKeys.has(optionKey(option))
 
+	const pickableBanners = targetBannerData.filter((banner) => isSelectableBanner(banner, countedFrom))
+	// A paid row's list is one pool's, all its kinds together, so each option says which it is.
+	const tagsKinds = isStepUp && paidKindsIn(pickableBanners as BannerStepUp[]).length > 1
 	const selectWords = bannerSelectWords(bannerType, paidPool)
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
 		<PickerSelect<BannerOption>
@@ -761,9 +764,9 @@ export const BannerRow = ({
 			filterOption={(option, input) =>
 				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType, nicknames))
 			}
-			formatOptionLabel={(option) => {
+			formatOptionLabel={(option, { context }) => {
 				const planned = alreadyPlannedBannerKeys.has(optionKey(option))
-				return (
+				const name = (
 					<span className={planned ? "text-gray-500" : ""}>
 						{/* The same mark in the open menu and on the chosen value. */}
 						{isRecommendedBanner(option.value, bannerType) && (
@@ -773,14 +776,15 @@ export const BannerRow = ({
 						{planned && <span className="ml-1 text-xs">(in calculator)</span>}
 					</span>
 				)
+				// Not on the chosen value: the row's badge says it.
+				if (!tagsKinds || context === "value") return name
+				return <PaidOptionLabel banner={option.value}>{name}</PaidOptionLabel>
 			}}
-			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, countedFrom))
-				.map((banner) => ({
-					value: banner,
-					label: banner.name,
-					key: banner.id
-				}))}
+			options={pickableBanners.map((banner) => ({
+				value: banner,
+				label: banner.name,
+				key: banner.id
+			}))}
 		/>
 	)
 

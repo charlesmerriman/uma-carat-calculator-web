@@ -8,6 +8,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { BannerRow } from "./BannerRow"
 import { IncomeForm } from "./IncomeForm"
 import { StagedBannerRow } from "./StagedBannerRow"
+import { BannerTypeIcon } from "./BannerTypeBadge"
 import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcons"
 import { PlannerSectionBand } from "./PlannerSectionBand"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
@@ -32,24 +33,19 @@ import {
 	comparePlannedBanners,
 } from "../../utils/bannerHelpers"
 import type { BannerRowType } from "../../utils/bannerHelpers"
-import type { PaidPool } from "../../utils/paidBanner"
 import type { UserPlannedBanner } from "../../types"
 
 /**
- * The four "add a row" buttons, in one place rather than four near-identical
- * blocks — the same reason `TYPE_STYLES` exists in MobileBannerCard. Another
- * banner kind is one entry here.
+ * The "add a row" buttons, in one place rather than three near-identical blocks.
+ * Another banner kind is one entry here.
  *
  * `short` is what a phone shows; `full` is the accessible name at every width.
- * The paid two are outlined in the step-up purple rather than the brand colour
- * their neighbours share: they plan a different kind of thing (paid carats only,
- * and steps or scouts rather than pulls), and the row they create carries that
- * purple on its type badge. Both make a "StepUp" row; `pool` says which half of
- * the paid banners it lists.
+ * The first two are the larger ones: most rows are ordinary banners. The paid
+ * one is in the step-up purple, since it plans a different kind of thing (paid
+ * carats only), and the row it stages asks whether it is for uma or support.
  */
 const ADD_BANNER_BUTTONS: {
 	type: BannerRowType
-	pool?: PaidPool
 	short: string
 	full: string
 	className: string
@@ -60,30 +56,22 @@ const ADD_BANNER_BUTTONS: {
 		type: "Uma",
 		short: "Uma",
 		full: "New Uma Banner",
-		className: "bg-brand text-black hover:bg-brand/90",
+		className: "py-2.5 bg-brand text-black hover:bg-brand/90",
 		hook: "add-banner-button--uma",
 	},
 	{
 		type: "Support",
 		short: "Support",
 		full: "New Support Banner",
-		className: "border border-brand bg-transparent text-brand hover:bg-brand/10",
+		className: "py-2.5 border border-brand bg-transparent text-brand hover:bg-brand/10",
 		hook: "add-banner-button--support",
 	},
 	{
 		type: "StepUp",
-		pool: "uma",
-		short: "Paid Uma",
-		full: "New Paid Uma Banner",
-		className: "step-up-add-button border bg-transparent",
-		hook: "add-banner-button--step-up",
-	},
-	{
-		type: "StepUp",
-		pool: "support",
-		short: "Paid Support",
-		full: "New Paid Support Banner",
-		className: "step-up-add-button border bg-transparent",
+		short: "Paid Banner",
+		full: "New Paid Banner",
+		// A line of its own under the other two until all three fit side by side.
+		className: "step-up-add-button col-span-2 border bg-transparent py-1.5 lg:col-span-1 lg:py-2.5",
 		hook: "add-banner-button--step-up",
 	},
 ]
@@ -189,7 +177,7 @@ export const CaratCalculator: React.FC = () => {
 	// Every click stages another row. The staging area is a queue, not a single
 	// slot: a user planning several banners can line them all up, fill each one
 	// in, and confirm them independently.
-	const handleAddBanner = (bannerType: BannerRowType, paidPool?: PaidPool): void => {
+	const handleAddBanner = (bannerType: BannerRowType): void => {
 		setStagedBanners((prev) => [
 			...prev,
 			{
@@ -198,7 +186,6 @@ export const CaratCalculator: React.FC = () => {
 				number_of_pulls: 0,
 				reserved_copies: 0,
 				initialBannerType: bannerType,
-				...(paidPool && { initialPaidPool: paidPool }),
 			} satisfies UserPlannedBanner,
 		])
 	}
@@ -386,20 +373,19 @@ export const CaratCalculator: React.FC = () => {
 									)
 								}
 							/>
-							{/* Add banner buttons: two by two, uma on the left and support on
-							    the right, until four fit side by side. A grid of equal tracks,
-							    so all four are one size at every width (the team, 2026-12-28).
-							    Stacked one under another they would cost a phone ~200px before
-							    a single planner row appeared. */}
+							{/* Add banner buttons: uma and support side by side with the paid
+							    one under them, until all three fit on a line. There it is the
+							    narrower one, two thirds of either where that holds its words. */}
 							<div className="flex w-full gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
-								<div className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+								<div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:gap-x-4 lg:grid-cols-[3fr_3fr_minmax(max-content,2fr)]">
 								{ADD_BANNER_BUTTONS.map((button) => (
 										<button
 											key={button.full}
-											className={`add-banner-button ${button.hook} rounded-md py-2.5 font-medium transition ${button.className}`}
-											onClick={() => handleAddBanner(button.type, button.pool)}
+											className={`add-banner-button ${button.hook} flex items-center justify-center gap-2 rounded-md px-2 font-medium transition ${button.className}`}
+											onClick={() => handleAddBanner(button.type)}
 										>
-											⊕{" "}
+											{/* The row's own type icon; the paid one's is the neutral coin. */}
+											<BannerTypeIcon type={button.type} unpicked className="h-5 w-5 shrink-0" />
 											{/* Short visible label on a phone, full one from `sm:` — but
 											    the full text is in the DOM at both widths, so the
 											    button's ACCESSIBLE NAME never changes with the viewport.

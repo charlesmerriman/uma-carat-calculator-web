@@ -47,7 +47,7 @@ import { COMMENT_PARAM } from "../../utils/commentLink"
 import { planPostHref } from "../../utils/galleryPost"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
-import { SavedLink } from "../pvp/gallery/GalleryBits"
+import { SavedLink, YourPostsLink } from "../pvp/gallery/GalleryBits"
 import { PostPlanDialog } from "./PostPlanDialog"
 import { PlanFeedHeading, PlanFeedRow } from "./PlanFeedRow"
 import { PlanFilters } from "./PlanFilters"
@@ -152,6 +152,7 @@ function Library() {
 				{/* No "My plans" link: the Calculator screen's bar above is the
 				    way back (owner, 2026-11-24). Always "Post a plan": a posted
 				    plan may be posted again, and the dialog asks which. */}
+				<YourPostsLink className={SECONDARY_BUTTON} />
 				<SavedLink className={SECONDARY_BUTTON} />
 				{activePlan && activePlan.post_public_id !== undefined && (
 					<button type="button" onClick={() => setPosting(true)} className={PRIMARY_BUTTON}>

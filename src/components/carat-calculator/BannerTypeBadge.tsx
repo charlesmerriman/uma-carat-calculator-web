@@ -1,6 +1,34 @@
 import type { BannerRowType } from "../../utils/bannerHelpers"
 import { paidBadge } from "../../utils/paidBanner"
-import type { PaidKind } from "../../utils/paidBanner"
+import type { PaidKind, PaidPool } from "../../utils/paidBanner"
+
+/** The uma shape: a horseshoe, on an uma row and on a paid row that will be one. */
+const HORSESHOE = (
+	// A heel at each top corner, both curving down to meet at the toe. Two
+	// mirrored paths rather than one, so they meet flush at (12,21): both arrive
+	// horizontally, which puts their butt caps on the same vertical.
+	<>
+		<path d="M 3 3 L 7 4 C 6 9 0 21 12 21" />
+		<path d="M 21 3 L 17 4 C 18 9 24 21 12 21" />
+	</>
+)
+
+/** The support shape: a support card, with a second card tucked behind it. */
+const CARD = (
+	<>
+		<path d="M6 2H3a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h3" />
+		<rect x="8" y="1" width="15" height="22" rx="2" />
+	</>
+)
+
+/**
+ * The mark of a paid row that has no banner yet: a solid diamond in the middle of
+ * its shape. A shape and not only the purple, because colorblind mode draws
+ * Support and paid rows in the same red.
+ */
+const PaidMark = ({ x, y }: { x: number; y: number }) => (
+	<path d={`M${x} ${y - 5}l3.4 5-3.4 5-3.4-5z`} fill="currentColor" stroke="none" />
+)
 
 /**
  * The glyph on a row's type badge. Exported separately from the badge because
@@ -19,6 +47,7 @@ export const BannerTypeIcon = ({
 	type,
 	paid = "step_up",
 	unpicked = false,
+	paidPool,
 	className,
 }: {
 	type: BannerRowType
@@ -26,26 +55,49 @@ export const BannerTypeIcon = ({
 	paid?: PaidKind
 	/** A StepUp row with no banner yet, so none of the three. */
 	unpicked?: boolean
+	/** Which cards an unpicked row is for, once the staging area has been told. */
+	paidPool?: PaidPool
 	className?: string
 }) => {
 	if (type === "Uma") {
-		// A horseshoe — a heel at each top corner, both curving down to meet at the
-		// toe. Two mirrored paths rather than one, so they meet flush at (12,21):
-		// both arrive horizontally, which puts their butt caps on the same vertical.
 		return (
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="butt" strokeLinejoin="miter" className={className}>
-				<path d="M 3 3 L 7 4 C 6 9 0 21 12 21" />
-				<path d="M 21 3 L 17 4 C 18 9 24 21 12 21" />
+				{HORSESHOE}
 			</svg>
 		)
 	}
 
 	if (type === "Support") {
-		// A support card, with a second card tucked behind it.
 		return (
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="butt" strokeLinejoin="round" className={className}>
-				<path d="M6 2H3a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h3" />
-				<rect x="8" y="1" width="15" height="22" rx="2" />
+				{CARD}
+			</svg>
+		)
+	}
+
+	if (unpicked) {
+		// None of the three yet, so not their glyphs. A coin until it is said which
+		// cards the row is for, then the uma or support shape, marked as paid.
+		if (paidPool === "uma") {
+			return (
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="butt" strokeLinejoin="miter" className={className}>
+					{HORSESHOE}
+					<PaidMark x={12} y={10.5} />
+				</svg>
+			)
+		}
+		if (paidPool === "support") {
+			return (
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="butt" strokeLinejoin="round" className={className}>
+					{CARD}
+					<PaidMark x={15.5} y={12} />
+				</svg>
+			)
+		}
+		return (
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
+				<circle cx="12" cy="12" r="10" />
+				<PaidMark x={12} y={12} />
 			</svg>
 		)
 	}
@@ -67,16 +119,6 @@ export const BannerTypeIcon = ({
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
 				<path d="M2 9a3 3 0 0 0 0 6v3h20v-3a3 3 0 0 1 0-6V6H2z" />
 				<path d="M14 6v12" strokeDasharray="2 3" />
-			</svg>
-		)
-	}
-
-	if (unpicked) {
-		// A coin, for a paid row that could still be any of them.
-		return (
-			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-				<circle cx="12" cy="12" r="9" />
-				<path d="M12 8l3 4-3 4-3-4z" />
 			</svg>
 		)
 	}
@@ -132,10 +174,15 @@ export const rowLabel = (type: BannerRowType, paid: PaidKind, unpicked = false):
  * Width comes from .banner-grid's first track; this is a table cell, not a
  * free-standing element.
  */
-export const BannerTypeBadge = ({ type, paid = "step_up", unpicked = false }: { type: BannerRowType; paid?: PaidKind; unpicked?: boolean }) => (
+export const BannerTypeBadge = ({ type, paid = "step_up", unpicked = false, paidPool }: {
+	type: BannerRowType
+	paid?: PaidKind
+	unpicked?: boolean
+	paidPool?: PaidPool
+}) => (
 	<div className={`banner-type-tab ${TAB_CLASS[type]}`}>
 		<span className="text-xs font-bold tracking-wide">{rowLabel(type, paid, unpicked)}</span>
-		<BannerTypeIcon type={type} paid={paid} unpicked={unpicked} className="w-5 h-5 opacity-90" />
+		<BannerTypeIcon type={type} paid={paid} unpicked={unpicked} paidPool={paidPool} className="w-5 h-5 opacity-90" />
 	</div>
 )
 

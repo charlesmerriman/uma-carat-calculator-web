@@ -39,7 +39,7 @@ interface RouteMeta {
 }
 
 type AppPath =
-	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection"
+	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection" | "/app/posts"
 	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/compare" | "/app/admin" | "/app/team-trials"
 
 const META: Record<AppPath, RouteMeta> = {
@@ -76,6 +76,11 @@ const META: Record<AppPath, RouteMeta> = {
 	"/app/collection": {
 		title: "Collection",
 		description: "Your Uma Musume veterans, with their stats, aptitudes and skills, to link to your PvP teams and CM runs.",
+	},
+	// One person's own lists: noindex and not prerendered, like the Collection.
+	"/app/posts": {
+		title: "Your Posts",
+		description: "The Uma Musume teams, pull plans and guides you posted, saved and upvoted.",
 	},
 	// Open to everyone, prerendered and indexed (notes/team-trials-plan.md, PR 6).
 	"/app/team-trials": {
@@ -227,7 +232,7 @@ export const AppRouteMeta = () => {
 					: META[path]
 
 	// noindex: an Encyclopedia address with no page behind it, a shared plan,
-	// a Library plan's own page, the Collection (one player's account) and the Admin panel. The Pull Plan
+	// a Library plan's own page, the Collection and Your posts (one player's account) and the Admin panel. The Pull Plan
 	// Library and Rankings are indexed since they opened to everyone.
 	// Every real Encyclopedia page is indexed: the build writes each one as a
 	// document with its own title and lists it in sitemap-encyclopedia.xml
@@ -241,6 +246,7 @@ export const AppRouteMeta = () => {
 			path === "shared" ||
 			path === "plan-post" ||
 			path === "/app/collection" ||
+			path === "/app/posts" ||
 			path === "/app/admin"
 	)
 	return null

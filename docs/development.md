@@ -88,6 +88,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/rankings` | Rankings: pull plans, PvP builds, players and guide picks; everyone sees each list's top, supporters the rest (prerendered) |
 | `/app/<public_id>` | A shared plan's landing page (not prerendered) |
 | `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards, CM history and pull history (account only, `noindex`, not prerendered) |
+| `/app/posts` | Your posts: the teams, plans and guides you posted, saved and upvoted (`?tab=saved`, `?tab=upvoted`; account only, `noindex`, not prerendered) |
 | `/app/team-trials` | The Team Trials planner, the PvP place's second page: fifteen runners by race, from your veterans or umas you plan to train, with the Team Rank they add up to (open to everyone and prerendered; a guest's lineup is kept on their device) |
 | `/faq` | Every income source, explained |
 | `/changelog` | Patch notes |
@@ -95,7 +96,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/about` | Who makes the site and where its numbers come from |
 | `/privacy-policy`, `/terms` | Legal |
 | `/login` | Sign in with Google, Discord or Patreon (`noindex`) |
-| `/account` | Display name, favorite umas, gallery posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, delete account (`noindex`) |
+| `/account` | Display name, favorite umas, a link to Your posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, delete account (`noindex`) |
 | `/auth/callback` | OAuth return (`noindex`) |
 
 The prerendered routes are listed in `src/prerenderRoutes.ts`, plus every Encyclopedia page. Any

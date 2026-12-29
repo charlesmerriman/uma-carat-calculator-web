@@ -311,7 +311,7 @@ export function useMyTeamPost(ref: PvpEventRef, enabled: boolean): { post: Galle
 }
 
 /**
- * Your saved posts or the posts you upvoted (the account page's two tabs), a
+ * Your saved posts or the posts you upvoted (the Your posts page's two tabs), a
  * page at a time.
  *
  * Read fresh on each visit and never again during it. A list can hold 500 posts,
@@ -449,7 +449,7 @@ export function useGalleryVote() {
 /**
  * Save a post or take the save back. Optimistic, like a vote: every place
  * the post is drawn flips at once and steps back on a refusal (past the cap,
- * the server's sentence shows). The account page's list needs no telling: it
+ * the server's sentence shows). The Your posts page's list needs no telling: it
  * is read afresh on each visit (useOwnPostList).
  */
 export function useGallerySave() {
