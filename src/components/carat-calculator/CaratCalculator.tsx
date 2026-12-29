@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { EmptyBox } from "../EmptyBox"
 import { BannerRow } from "./BannerRow"
 import { IncomeForm } from "./IncomeForm"
 import { StagedBannerRow } from "./StagedBannerRow"
@@ -324,7 +325,7 @@ export const CaratCalculator: React.FC = () => {
 			{/* The calculator gets a wider desktop canvas without changing Timeline's
 			    shared .page-container. Income & Resources and the banner sheet share
 			    this same width so their edges stay aligned. */}
-			<div className="mx-auto w-full max-w-[96rem]">
+			<div className="mx-auto w-full max-w-page-wide">
 				<div className="flex mx-2 flex-col items-center sm:mx-4">
 					{/* Income inputs first, then the banner sheet they feed. IncomeForm
 				    owns its own collapse state — it is a zero-prop panel like every
@@ -425,9 +426,9 @@ export const CaratCalculator: React.FC = () => {
 							    banner staged there lands in the staging area below). Gone
 							    as soon as a row exists, staged or planned. */}
 							{userPlannedBannerData.length === 0 && stagedBanners.length === 0 && (
-								<div className="mx-3 rounded-lg border border-dashed border-gray-600 bg-gray-800/40 px-4 py-6 text-center sm:mx-4">
+								<EmptyBox className="mx-3 sm:mx-4">
 									<p className="text-sm font-semibold text-gray-200">Your plan is empty</p>
-									<p className="mx-auto mt-1 max-w-xl text-sm text-pretty text-gray-400">
+									<p className="mx-auto mt-1 max-w-xl text-pretty">
 										Add a banner with the buttons above, then set how many pulls you
 										want. The Timeline lists every upcoming banner, and you can stage
 										one from there too.
@@ -439,7 +440,7 @@ export const CaratCalculator: React.FC = () => {
 										Open the Timeline
 										<ArrowRight className="h-4 w-4" aria-hidden="true" />
 									</Link>
-								</div>
+								</EmptyBox>
 							)}
 
 							{/* Staging area — slides in/out as stagedBanners are added or cleared */}
@@ -478,7 +479,7 @@ export const CaratCalculator: React.FC = () => {
 											    derived-stats column and widens the select with it, and puts
 											    Confirm in the MLB track. Keep this row and StagedBannerRow on
 											    the same modifier or they drift apart. */}
-											<div className="banner-grid banner-grid--staged staged-surface-header hidden w-full items-center text-xs text-gray-400 font-medium border-b border-gray-700 rounded-t-lg py-1.5 @banner-table:grid">
+											<div className="banner-grid banner-grid--staged staged-surface-header hidden w-full col-name items-center leading-4 border-b border-gray-700 rounded-t-lg py-1.5 @banner-table:grid">
 												<div className="text-center">Type</div>
 												<div className="text-center">Images</div>
 												<div className="text-center">Banner</div>
@@ -535,7 +536,7 @@ export const CaratCalculator: React.FC = () => {
 									{forecastPosition.position === "top" && renderForecast("mb-3")}
 									{/* Own @container, as in the staging area above. */}
 									<div className="@container">
-										<div className="banner-grid hidden w-full items-center text-xs text-gray-400 font-medium bg-gray-800 border-b border-edge rounded-t-lg py-1.5 @banner-table:grid">
+										<div className="banner-grid hidden w-full col-name items-center leading-4 bg-gray-800 border-b border-edge rounded-t-lg py-1.5 @banner-table:grid">
 											<div className="text-center">Type</div>
 											<div className="text-center">Images</div>
 											<div className="text-center">Banner</div>
@@ -552,14 +553,14 @@ export const CaratCalculator: React.FC = () => {
 										    calculator" is unlearnable when the calculator isn't on screen
 										    to be compared against. It names the button that bridges them. */}
 										{userPlannedBannerData.length === 0 && (
-											<div className="rounded-lg border border-gray-700 bg-gray-800/40 px-4 py-6 text-center @banner-table:rounded-t-none @banner-table:border-t-0">
-												<p className="text-sm text-gray-400">Nothing in your calculator yet.</p>
-												<p className="mt-1 text-xs text-gray-500">
+											<EmptyBox className="@banner-table:rounded-t-none @banner-table:border-t-0">
+												<p>Nothing in your calculator yet.</p>
+												<p className="mt-1 text-xs">
 													Pick a banner above, then press{" "}
 													<span className="add-to-calculator-label font-semibold text-green-400">Add to calculator</span>{" "}
 													to start counting it.
 												</p>
-											</div>
+											</EmptyBox>
 										)}
 										<div className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
 											<AnimatePresence initial={false}>

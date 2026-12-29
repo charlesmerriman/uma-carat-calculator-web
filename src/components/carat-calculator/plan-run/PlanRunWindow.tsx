@@ -10,7 +10,6 @@ import { formatDate } from "../../../utils/dateFormat"
 import { cardsOf, percentText, planOdds, readRun, type PlanOdds } from "../../../utils/planLuck"
 import { copiesCame, freeCaratsAtEnd, isScoutRow, planRows, plannedAsPlayed, playRow, type PlanRow } from "../../../utils/planRun"
 import { GalleryModal } from "../../pvp/gallery/GalleryModal"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pvp/gallery/galleryStyles"
 import { Ceremony } from "../sim-show/Ceremony"
 import { CountUp } from "../sim-show/CountUp"
 import { Rosette } from "../sim-show/Rosette"
@@ -213,14 +212,14 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 			<div className="sticky -bottom-4 -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
 				{finished && odds && extremes ? (
 					<>
-						<button type="button" className={`${PRIMARY_BUTTON} h-11`} onClick={() => runAgain(odds)}>
-							<Dices className="h-4 w-4" aria-hidden="true" />
+						<button type="button" className="btn btn-main min-h-11" onClick={() => runAgain(odds)}>
+							<Dices aria-hidden="true" />
 							Run again
 						</button>
 						<SharePlanRunButton run={finished} odds={odds} extremes={extremes} planName={planName} />
 					</>
 				) : (
-					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11 min-w-24`} disabled={!run} onClick={toEnd}>
+					<button type="button" className="btn ml-auto min-h-11 min-w-24" disabled={!run} onClick={toEnd}>
 						Skip
 					</button>
 				)}
@@ -263,9 +262,9 @@ function CardArt({ row, id }: { row: PlanRow; id: number | undefined }) {
 
 function Fact({ label, value, note, short = false }: { label: string; value: number | string; note: string; short?: boolean }) {
 	return (
-		<div className="min-w-0 rounded-lg border border-edge bg-(--card-fill) px-2.5 py-2 tabular-nums sm:px-3">
-			<p className="text-xs font-semibold text-gray-300">{label}</p>
-			<p className={`font-display mt-0.5 text-lg font-bold sm:text-xl ${short ? "text-pull-over" : "text-gray-50"}`}>{value.toLocaleString()}</p>
+		<div className="num-tile px-2.5 tabular-nums sm:px-3">
+			<p className="num-label">{label}</p>
+			<p className={`num-value ${short ? "text-pull-over" : ""}`}>{value.toLocaleString()}</p>
 			<p className="text-xs text-gray-300">{note}</p>
 		</div>
 	)

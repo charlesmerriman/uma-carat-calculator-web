@@ -74,13 +74,13 @@ const ForecastRange: React.FC<ForecastRangeProps> = ({ start, days, from, to, on
 		const first = Math.min(Math.max(0, day), Math.max(0, days - long))
 		onChange(first, Math.min(days, first + long))
 	}
-	const button = (label: string, pressed: boolean, onClick: () => void) => (
+	const button = (label: string, pressed: boolean, onClick: () => void, className?: string) => (
 		<button
 			key={label}
 			type="button"
 			aria-pressed={pressed}
 			onClick={onClick}
-			className={`rounded px-2.5 py-1 font-medium transition ${pressed ? "bg-gray-700 text-gray-100" : "text-gray-400 hover:text-gray-200"}`}
+			className={className}
 		>
 			{label}
 		</button>
@@ -110,10 +110,8 @@ const ForecastRange: React.FC<ForecastRangeProps> = ({ start, days, from, to, on
 			</div>
 			<span className="w-17 text-right sm:text-left">{date(to - 1)}</span>
 			<div className="flex w-full justify-center sm:w-auto">
-				<div className="inline-flex rounded-md border border-edge p-0.5">
-					<span className="contents sm:hidden">
-						{LENGTHS.map((item) => button(item.label, !whole && length === item.days, () => moveTo(from, item.days)))}
-					</span>
+				<div className="switch-tray">
+					{LENGTHS.map((item) => button(item.label, !whole && length === item.days, () => moveTo(from, item.days), "sm:hidden"))}
 					{button("All", whole, () => onChange(0, days))}
 				</div>
 			</div>

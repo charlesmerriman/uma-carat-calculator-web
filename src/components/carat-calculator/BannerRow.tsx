@@ -650,9 +650,9 @@ export const BannerRow = ({
 				type="button"
 				aria-haspopup="dialog"
 				onClick={openSimulator}
-				className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25 ${className}`}
+				className={`btn ${className}`}
 			>
-				<Dices className="h-4 w-4 text-brand" aria-hidden="true" />
+				<Dices aria-hidden="true" />
 				Simulate
 			</button>
 		) : undefined
@@ -862,12 +862,12 @@ export const BannerRow = ({
 	// Edge to edge, with no inset card or border of its own, so it reads as part
 	// of the card's bands instead of a panel floating inside one.
 	//
-	// Dimmed as a band on a row left out of the projection, like the odds below.
+	// Flat gray as a band on a row left out of the projection, like the odds below.
 	// Not on a wide card: there it shares a line with the dates and Max Pulls,
-	// which never dim, and the row's "Not counted" line says it already.
+	// which keep their colours, and the row's "Not counted" line says it already.
 	const cardStats = (
 		<div
-			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
+			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " @max-card-wide:[&_*]:text-gray-400!" : ""}`}
 			{...breakdownOpener}
 		>
 			{derivedStats.slice(0, 3).map(mobileStatCell)}
@@ -875,7 +875,7 @@ export const BannerRow = ({
 	)
 
 	const cardOdds = (
-		<div className={`border-t border-gray-700${excluded ? " opacity-50" : ""}`}>
+		<div className={`border-t border-gray-700${excluded ? " [&_*]:text-gray-400!" : ""}`}>
 			{odds ? (
 				<>
 					{/* The fold switch. Its own thin bar rather than a button on the
@@ -1086,7 +1086,7 @@ export const BannerRow = ({
 				// A paid row has no odds picker, so its button is here.
 				simulateButton={
 					isStepUp
-						? renderSimulateButton(desktop ? "h-8" : "h-11 basis-full @card-wide:basis-auto")
+						? renderSimulateButton(desktop ? "btn-sm" : "min-h-11 basis-full @card-wide:basis-auto")
 						: undefined
 				}
 				pullShortcuts={pullShortcuts}
@@ -1315,7 +1315,7 @@ export const BannerRow = ({
 			{/* === Derived Stats section === */}
 			{/* px-1 and compact stat padding keep the four boxes within this tighter
 			    track without clipping their labels. */}
-			<div className={`flex min-w-0 items-center justify-center px-1 py-2 ${excluded ? "opacity-50" : ""}`}>
+			<div className={`flex min-w-0 items-center justify-center px-1 py-2 ${excluded ? "[&_*]:text-gray-400!" : ""}`}>
 				{/* Same `derivedStats` list as the mobile card above — one strip
 				    instead of 2x2, with rule dividers between the boxes. */}
 				<div
@@ -1357,7 +1357,7 @@ export const BannerRow = ({
 			{/* py-1 when the strip carries its caption line: strip (41px) plus
 			    caption (13px) is 54px, and py-2 leaves only 48px inside this h-16
 			    row. Same trade as the reserved cell's py-0.5 above. */}
-			<div className={`flex items-center justify-center px-2 min-w-0 ${hasOddsCaption ? "py-1" : "py-2"} ${excluded ? "opacity-50" : ""}`}>
+			<div className={`flex items-center justify-center px-2 min-w-0 ${hasOddsCaption ? "py-1" : "py-2"} ${excluded ? "[&_*]:text-gray-400!" : ""}`}>
 				{odds ? (
 					<MLBChanceDisplay
 						plannedBanner={plannedBanner}
@@ -1402,7 +1402,7 @@ export const BannerRow = ({
 			"hidden @banner-table:block border-t border-gray-700 bg-gray-800 px-3 py-1.5"
 		)}
 		{renderNoteEditor(
-			`hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
+			`fields-on-card hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
 			true
 		)}
 

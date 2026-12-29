@@ -134,25 +134,25 @@ const OwnedStepper = ({ card, copies, label, tall, disabled = false, onChange }:
 	onChange: (copies: number) => void
 }) => {
 	const button =
-		"flex w-7 shrink-0 items-center justify-center text-gray-300 transition enabled:hover:bg-gray-700 disabled:cursor-default"
+		"flex w-7 shrink-0 items-center justify-center text-gray-300 transition enabled:hover:bg-gray-700 disabled:cursor-default disabled:text-gray-500"
 	return (
 		<div
 			role="group"
 			aria-label={`Copies of ${card.name} you own`}
 			title={`Copies of ${card.name} you already own. Changes here aren't saved.`}
-			className={`flex w-max shrink-0 overflow-hidden rounded-md border border-gray-600 bg-gray-900 text-gray-100 ${
-				tall ? "h-9 text-sm" : "h-[26px] text-xs"
-			} ${disabled ? "opacity-50" : ""}`}
+			className={`flex h-9 w-max shrink-0 overflow-hidden rounded-md border border-gray-600 font-semibold ${tall ? "text-sm" : "text-xs"} ${
+				disabled ? "bg-gray-700 text-gray-400" : "bg-(--field-fill) text-gray-100"
+			}`}
 		>
 			<button type="button" className={button} aria-label={`One fewer copy of ${card.name}`} disabled={disabled || copies <= 0} onClick={() => onChange(copies - 1)}>
-				<Minus aria-hidden="true" className={`h-3 w-3 ${copies <= 0 ? "opacity-40" : ""}`} />
+				<Minus aria-hidden="true" className="h-3 w-3" />
 			</button>
 			{/* One width for every value, so the buttons stay under the finger. */}
 			<span aria-live="polite" className={`flex items-center justify-center whitespace-nowrap ${tall ? "w-[4.75rem]" : "w-16"}`}>
 				Own {copies === 0 ? "none" : label}
 			</span>
 			<button type="button" className={button} aria-label={`One more copy of ${card.name}`} disabled={disabled || copies >= MAX_COPIES} onClick={() => onChange(copies + 1)}>
-				<Plus aria-hidden="true" className={`h-3 w-3 ${copies >= MAX_COPIES ? "opacity-40" : ""}`} />
+				<Plus aria-hidden="true" className="h-3 w-3" />
 			</button>
 		</div>
 	)
@@ -228,10 +228,8 @@ export const OddsCardsPanel = ({
 		))
 	}
 
-	const LABEL = tall ? "text-[11px] font-semibold uppercase tracking-wide text-gray-400" : ""
-	const selectClass = `rounded-md border border-gray-600 bg-gray-900 px-2 text-gray-100 focus:border-gray-400 focus:outline-none disabled:opacity-50 ${
-		tall ? "h-9 w-full min-w-0 text-sm" : "min-w-20 flex-1 py-1 text-xs @card-wide:flex-none"
-	}`
+	const LABEL = tall ? "field-label" : ""
+	const selectClass = `field ${tall ? "w-full" : "min-w-20 flex-1 pr-7 pl-2 text-xs @card-wide:flex-none"}`
 	// The words are a <label htmlFor>, not a wrapping <label>: useId because the
 	// panel renders twice (table row and phone card), and each copy needs its own.
 	const primaryLabel = (
@@ -281,7 +279,7 @@ export const OddsCardsPanel = ({
 			role="radiogroup"
 			aria-label="First card target"
 			aria-disabled={second === null}
-			className={`flex w-max shrink-0 overflow-hidden rounded-md border border-gray-600 ${second === null ? "opacity-50" : ""}`}
+			className="switch-tray shrink-0"
 		>
 			{targetChoices.map((choice) => {
 				const chosen = choice.copies === target.copies
@@ -294,9 +292,8 @@ export const OddsCardsPanel = ({
 						disabled={second === null}
 						title={second ? `Take ${primary.name} to ${choice.label} first` : undefined}
 						onClick={() => onTargetChange(choice.copies)}
-						className={`${tall ? "h-9 px-2.5 text-sm" : "px-2 py-1 text-xs"} transition ${
-							chosen ? "bg-brand/20 font-semibold text-brand" : "bg-gray-900 text-gray-300 enabled:hover:bg-gray-700"
-						}`}
+						// The tray lights aria-pressed; these are radios, so it is said here.
+						className="enabled:aria-checked:bg-(--card-fill) enabled:aria-checked:text-brand enabled:aria-checked:shadow-[0_0_0_1px_var(--color-gray-600)]"
 					>
 						{choice.label}
 					</button>
