@@ -312,7 +312,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 					onChange={(change) =>
 						update((doc) => updateSlot(doc, deckIndex, slot, 0, { limit_break: change.target.value === "" ? null : Number(change.target.value) }))
 					}
-					className={`field w-full px-1 py-0.5 text-[11px] ${main.limit_break == null ? "text-gray-400" : ""}`}
+					className={`field h-7 w-full bg-size-[0.75rem] bg-position-[right_0.25rem_center] pl-1.5 pr-5 text-[11px] ${main.limit_break == null ? "text-gray-400" : ""}`}
 				>
 					{LIMIT_BREAK_CHOICES.map(([value, label]) => (
 						<option key={label} value={value}>
@@ -361,7 +361,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 								maxLength={MAX_LENGTH.slot_note}
 								placeholder="any speed"
 								onChange={(change) => update((doc) => updateSlot(doc, deckIndex, slot, row.order, { note: change.target.value }))}
-								className="field min-w-0 flex-1 px-1 py-0.5 text-[11px]"
+								className="field h-7 flex-1 px-1.5 text-[11px]"
 							/>
 						)}
 						<button type="button" className={ICON_BUTTON} aria-label={`Remove alternative for slot ${slot}`} onClick={() => update((doc) => clearSlot(doc, deckIndex, slot, row.order))}>

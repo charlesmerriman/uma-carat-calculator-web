@@ -78,7 +78,7 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 									</div>
 								</SortableGroup>
 							))}
-							<button type="button" className="btn w-fit px-2 py-1" onClick={() => setPicking(category)}>
+							<button type="button" className="btn btn-sm w-fit" onClick={() => setPicking(category)}>
 								<Plus />
 								Add skill
 							</button>
@@ -194,7 +194,7 @@ function SkillDialog({ index: i, onClose }: { index: number; onClose: () => void
 					</button>
 					<button
 						type="button"
-						className="btn btn-danger ml-auto flex items-center gap-1.5"
+						className="btn btn-danger ml-auto"
 						onClick={() => {
 							update((doc) => removeSkill(doc, i))
 							onClose()
