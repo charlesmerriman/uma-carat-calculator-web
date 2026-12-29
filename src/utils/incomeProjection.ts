@@ -39,7 +39,7 @@ import { endedBefore, projectionAnchor } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { startOfUtcDay } from "./utcDates"
 import { plannedBannerTimeline, plannedCount } from "./bannerHelpers"
-import { purchaseCarats } from "./campaignPurchases"
+import { purchaseCarats, purchaseCreditAt, purchaseStillPays } from "./campaignPurchases"
 import type {
 	UserStats,
 	ClubRank,
@@ -234,10 +234,8 @@ export function createIncomeProjection({
 	const purchaseCredits: PurchaseCredit[] = userStatsData.include_purchases_in_projection
 		? userPlannedPurchaseData.flatMap((purchase) => {
 				const entry = productsById.get(purchase.product)
-				// The part it goes on sale with (an anniversary's 1500 pack: Part 3),
-				// else the main part, else the opening for an old payload.
-				const startDate = entry?.product.opens_at ?? entry?.event.main_start_date ?? entry?.event.start_date
-				if (!entry || !startDate) return []
+				const creditAt = entry ? purchaseCreditAt(entry.product, entry.event) : null
+				if (!entry || !creditAt) return []
 				const quantity = Math.max(0, purchase.quantity)
 				if (quantity === 0) return []
 				const { product } = entry
@@ -249,7 +247,7 @@ export function createIncomeProjection({
 					product, quantity, userStatsData.webstore_bonus
 				)
 				return [{
-					creditAt: new Date(startDate),
+					creditAt,
 					name: `${entry.event.name}: ${quantity > 1 ? `${quantity}x ` : ""}${product.name}`,
 					productType: product.product_type,
 					jpCutoff: product.jp_cutoff_date,
@@ -395,7 +393,7 @@ export function createIncomeProjection({
 		return { totals, parts }
 	}
 
-	const creditInWindow = (credit: PurchaseCredit, end: Date) => credit.creditAt >= now && credit.creditAt <= end
+	const creditInWindow = (credit: PurchaseCredit, end: Date) => purchaseStillPays(credit.creditAt, now) && credit.creditAt <= end
 
 	const incomeTo = (end: Date): IncomeTotals => partsTo(end).totals
 

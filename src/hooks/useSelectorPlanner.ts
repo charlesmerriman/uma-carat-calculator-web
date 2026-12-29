@@ -9,7 +9,7 @@
 
 import { useMemo } from "react"
 import { parseApiDate } from "../utils/dateFormat"
-import { purchaseCarats } from "../utils/campaignPurchases"
+import { purchaseCarats, purchaseCreditAt, purchaseStillPays } from "../utils/campaignPurchases"
 import { projectionAnchor } from "../utils/projectionAnchor"
 import type {
 	AnniversaryEvent,
@@ -28,6 +28,8 @@ export interface PlannedProduct {
 	/** The webstore bonus on top, which the game grants as FREE carats. */
 	freeCarats: number
 	usd: number
+	/** Planned, but its carats are already out, so the projection adds none of them. */
+	isPaidOut: boolean
 }
 
 export interface PlannedCampaign {
@@ -37,6 +39,8 @@ export interface PlannedCampaign {
 	paidCarats: number
 	freeCarats: number
 	usd: number
+	/** The part of `paidCarats` that is already out (`isPaidOut`). */
+	paidOutCarats: number
 	/** Running totals through this campaign, in date order — the sheet's "Cumulative". */
 	cumulativePaidCarats: number
 	cumulativeFreeCarats: number
@@ -65,8 +69,8 @@ export function useSelectorPlanner(
 		const byProduct = new Map(
 			userPlannedPurchaseData.map((purchase) => [purchase.product, purchase])
 		)
-		// The projection's own instant, so the campaigns listed here are the ones
-		// whose purchases it can still credit.
+		// The projection's own instant, so "is it over" and "are its carats out"
+		// have one answer here and in the calculator.
 		const { now } = projectionAnchor(userStatsData)
 
 		// Undated campaigns sort last. They can't be projected (see the projection
@@ -105,6 +109,7 @@ export function useSelectorPlanner(
 				const { paidCarats, freeCarats } = purchaseCarats(
 					product, quantity, webstoreBonus
 				)
+				const creditAt = purchaseCreditAt(product, event)
 				return {
 					product,
 					purchase,
@@ -112,16 +117,20 @@ export function useSelectorPlanner(
 					paidCarats,
 					freeCarats,
 					usd: product.usd_cost * quantity,
+					// A free ticket has no carats to stop counting.
+					isPaidOut: paidCarats > 0 && creditAt !== null && !purchaseStillPays(creditAt, now),
 				}
 			})
 
 			let paidCarats = 0
 			let freeCarats = 0
 			let usd = 0
+			let paidOutCarats = 0
 			for (const line of lines) {
 				paidCarats += line.paidCarats
 				freeCarats += line.freeCarats
 				usd += line.usd
+				if (line.isPaidOut) paidOutCarats += line.paidCarats
 				if (line.quantity <= 0) continue
 				if (line.product.product_type === "uma_selector") {
 					umaSelectors += line.quantity
@@ -140,6 +149,7 @@ export function useSelectorPlanner(
 				paidCarats,
 				freeCarats,
 				usd,
+				paidOutCarats,
 				cumulativePaidCarats,
 				cumulativeFreeCarats,
 				cumulativeUsd,
