@@ -27,7 +27,7 @@ import {
 import { planCreate, planDelete } from '../services/planFetchCalls'
 import { clearAuthToken, setAuthToken } from '../services/authToken'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
-import { readGuestNotePass, readGuestPlan, writeGuestNotePass, writeGuestPlan } from '../services/guestPlanStore'
+import { blockGuestPlanImport, readGuestNotePass, readGuestPlan, writeGuestNotePass, writeGuestPlan } from '../services/guestPlanStore'
 import { IMPORTED_PLAN_NAME } from '../services/guestPlanImport'
 import { reloadPage } from '../services/reloadPage'
 import type {
@@ -530,5 +530,97 @@ describe('signing in with campaign notes on the device', () => {
 		await renderLoaded()
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(readGuestPlan()?.campaignNotes).toEqual([note(2, 'guest')])
+	})
+})
+
+describe("a guest's marked umas", () => {
+	const mark = (ids: number[]) => act(async () => ctx().setUserLegendRaceMarkData?.(ids))
+
+	it('are kept on the device, come back after a reload, and outlive "Clear plan and start over"', async () => {
+		storeGuestPlan()
+		await renderLoaded()
+		await mark([20, 21])
+		cleanup()
+
+		await renderLoaded()
+		expect(ctx().userLegendRaceMarkData).toEqual([20, 21])
+		await act(async () => ctx().resetGuestPlan())
+		expect(ctx().userLegendRaceMarkData).toEqual([20, 21])
+		expect(readGuestPlan()).toMatchObject({ banners: [], legendRaceMarks: [20, 21] })
+
+		// The last mark off leaves nothing behind.
+		await mark([])
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+		expect(mockedPatch).not.toHaveBeenCalled()
+	})
+})
+
+describe('signing in with marked umas on the device', () => {
+	const account = (marks?: number[], rows: UserPlannedBanner[] = []): CalculatorData =>
+		({ ...accountPayload(rows), user_legend_race_mark_data: marks }) as CalculatorData
+	// The save that carries marks and nothing else.
+	const marksSave = (marks: number[]) => [MAIN.id, null, null, null, null, null, null, marks]
+
+	beforeEach(() => setAuthToken('token'))
+
+	it("adds them to the account's, with no plan to bring along", async () => {
+		writeGuestPlan(null, [], [], [], [], [20, 21])
+		mockedInitialFetch.mockResolvedValue(json(account([21, 30], [ACCOUNT_ROW])))
+		await renderLoaded()
+
+		expect(mockedPatch.mock.calls).toEqual([marksSave([21, 30, 20])])
+		expect(ctx().userLegendRaceMarkData).toEqual([21, 30, 20])
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+		expect(toast.success).not.toHaveBeenCalled()
+	})
+
+	it('asks for nothing when the account has them all', async () => {
+		writeGuestPlan(null, [], [], [], [], [21])
+		mockedInitialFetch.mockResolvedValue(json(account([21, 30])))
+		await renderLoaded()
+
+		expect(mockedPatch).not.toHaveBeenCalled()
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+	})
+
+	it('moves them first, and the plan as it always did', async () => {
+		writeGuestPlan(GUEST_STATS, [GUEST_ROW], [], [], [], [20])
+		mockedInitialFetch.mockResolvedValue(json(account([])))
+		await renderLoaded()
+
+		expect(mockedPatch.mock.calls[0]).toEqual(marksSave([20]))
+		expect(mockedPatch.mock.calls[1].slice(0, 3)).toEqual([MAIN.id, GUEST_STATS, [GUEST_ROW]])
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+	})
+
+	it('moves them out of a plan the server refused, which stays refused', async () => {
+		writeGuestPlan(GUEST_STATS, [GUEST_ROW], [], [], [], [20])
+		blockGuestPlanImport()
+		mockedInitialFetch.mockResolvedValue(json(account([])))
+		await renderLoaded()
+
+		expect(mockedPatch.mock.calls).toEqual([marksSave([20])])
+		expect(readGuestPlan()).toMatchObject({ banners: [GUEST_ROW], legendRaceMarks: [], importBlocked: true })
+	})
+
+	it('a failure neither holds the plan back nor loses the marks', async () => {
+		writeGuestPlan(GUEST_STATS, [GUEST_ROW], [], [], [], [20])
+		mockedInitialFetch.mockResolvedValue(json(account([])))
+		mockedPatch.mockRejectedValueOnce(new Error('offline'))
+		await renderLoaded()
+
+		expect(mockedPatch).toHaveBeenCalledTimes(2)
+		expect(readGuestPlan()).toMatchObject({ stats: null, banners: [], legendRaceMarks: [20] })
+		expect(toast.error).not.toHaveBeenCalled()
+	})
+
+	it("keeps them on the device while the API can't take them", async () => {
+		writeGuestPlan(null, [GUEST_ROW], [], [], [], [20])
+		mockedInitialFetch.mockResolvedValue(json(account(undefined)))
+		await renderLoaded()
+
+		expect(mockedPatch).toHaveBeenCalledTimes(1)
+		expect(readGuestPlan()).toMatchObject({ banners: [], legendRaceMarks: [20] })
+		expect(ctx().userLegendRaceMarkData).toBeNull()
 	})
 })

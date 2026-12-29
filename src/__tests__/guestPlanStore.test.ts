@@ -91,6 +91,18 @@ describe('writeGuestPlan / readGuestPlan', () => {
 		expect(readGuestPlan()?.campaignNotes).toEqual([campaignNote])
 	})
 
+	it('keeps marked umas with nothing else beside them, each once, and drops a damaged id', () => {
+		expect(writeGuestPlan(null, [], [], [], [], [20, 21])).toBe(true)
+		expect(readGuestPlan()?.legendRaceMarks).toEqual([20, 21])
+
+		const stored = { version: 1, savedAt: 1, stats: null, banners: [], purchases: [], stepUpSelections: [] }
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored, legendRaceMarks: [20, 'x', null, 20, -1, 21] }))
+		expect(readGuestPlan()?.legendRaceMarks).toEqual([20, 21])
+		// Stored before marks existed.
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
+		expect(readGuestPlan()?.legendRaceMarks).toEqual([])
+	})
+
 	it.each([50, 0])('keeps %i free pulls left and daily pulls through a reload, 0 included', (count) => {
 		const row = { ...umaRow, free_pulls_left: count, daily_pulls_to_use: count }
 		writeGuestPlan(dirtyStats, [row, umaRow], [], [])
@@ -274,6 +286,7 @@ describe('guestPlanToState', () => {
 			purchases: [],
 			stepUpSelections: [],
 			campaignNotes: [],
+			legendRaceMarks: [],
 		})
 	})
 

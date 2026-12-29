@@ -1,6 +1,7 @@
 import { useState, type RefObject } from "react"
+import { flushSync } from "react-dom"
 import { Link } from "react-router-dom"
-import { ChevronDown, CircleDashed } from "lucide-react"
+import { ChevronDown, CircleDashed, Flag } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { TIMELINE_FOCUS_HIGHLIGHT } from "../timeline/timelineShared"
@@ -11,8 +12,30 @@ import { splitOutfit } from "../../utils/umaName"
 import type { DailyLegendRaceRelease, DailyLegendRaceUma } from "../../types"
 import { FramedUma } from "../FramedUma"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
-
+import type { LegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { hoverCardProps } from "../../utils/hoverCards"
+
+/**
+ * Mark her and keep her tile where it is on the screen. The "Marked" list above
+ * the batches grows or shrinks with a mark, which would slide the next uma out
+ * from under the finger. `flushSync` draws the new list at once, so how far the
+ * button moved can be measured and scrolled back. The page turns the browser's
+ * own version of this off (`overflow-anchor`, DailyLegendRaces): Safari may not
+ * have it, no browser does it at the top of a page, and both would move twice.
+ */
+function markInPlace(button: HTMLElement, mark: () => void): void {
+	const before = button.getBoundingClientRect().top
+	flushSync(mark)
+	const moved = button.getBoundingClientRect().top - before
+	if (moved === 0) return
+	// The shell's inner box scrolls on desktop and the window on a phone (hooks/useBackToTop.ts).
+	let scroller = button.parentElement
+	while (scroller && !(/auto|scroll/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) {
+		scroller = scroller.parentElement
+	}
+	;(scroller ?? window).scrollBy({ top: moved, behavior: "instant" })
+}
+
 const STARS: Record<1 | 2 | 3, string> = { 1: "★", 2: "★★", 3: "★★★" }
 
 /**
@@ -25,30 +48,71 @@ const STARS: Record<1 | 2 | 3, string> = { 1: "★", 2: "★★", 3: "★★★"
  * two lines cut off exactly that part. Each half is clamped separately now,
  * which still stops a long name stretching its row. The full name is the
  * tile's tooltip in case either half does get cut.
+ *
+ * HER PICTURE MARKS HER, HER NAME IS THE LINK. `onMark` is a button over the
+ * whole picture, with a flag in its corner that is always drawn, so a phone
+ * shows it can be tapped. It is the link's sibling and never inside it: a
+ * button in a link is two things under one finger. Her name leads to her
+ * Encyclopedia page, and a mouse click on it opens her card. With no `onMark`
+ * (an API without marks) the picture is part of the link, as it always was.
  */
-const UmaTile = ({ uma, isOshi, href }: { uma: DailyLegendRaceUma; isOshi: boolean; href: string | null }) => {
+const UmaTile = ({ uma, isOshi, href, isMarked, onMark }: {
+	uma: DailyLegendRaceUma
+	isOshi: boolean
+	href: string | null
+	isMarked: boolean
+	onMark: ((umaId: number) => void) | null
+}) => {
 	const { base, outfit } = splitOutfit(uma.name)
-	const face = (
-		<>
-			{/* The borderless art in the site's frame; a favorite gets the
-			    rainbow one. */}
-			<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={isOshi} className="w-full" hover={href ? undefined : hoverCardProps("uma", uma.id)} />
-			<span className={`text-center text-xs leading-tight text-gray-300 ${href ? "transition-colors group-hover:text-brand" : ""}`}>
-				<span className="line-clamp-2">{base}</span>
-				{outfit && <span className="line-clamp-2 text-[0.6875rem] text-gray-400">{outfit}</span>}
-				{isOshi && <span className="sr-only"> (your favorite)</span>}
-			</span>
-		</>
+	const card = hoverCardProps("uma", uma.id)
+	const picture = (
+		// The borderless art in the site's frame; a favorite gets the rainbow one.
+		<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={isOshi} className="w-full" hover={href || onMark ? undefined : card} />
 	)
-	// A fixed width from `sm` up, where the tiles are a wrapping flex row
-	// (see the list below). On a phone the list is a grid and sizes them.
-	const tileClass = "flex min-w-0 flex-col items-center gap-1"
+	const name = (
+		<span
+			className={`text-center text-xs leading-tight text-gray-300 ${href ? "transition-colors group-hover:text-brand" : ""}`}
+			{...(!href && onMark ? card : {})}
+		>
+			<span className="line-clamp-2">{base}</span>
+			{outfit && <span className="line-clamp-2 text-[0.6875rem] text-gray-400">{outfit}</span>}
+			{isOshi && <span className="sr-only"> (your favorite)</span>}
+		</span>
+	)
+	const face = <>{!onMark && picture}{name}</>
+	const column = "flex min-w-0 flex-col items-center gap-1"
 	return (
-		<li title={uma.name} className={`min-w-0 sm:w-22 ${href ? "" : tileClass}`}>
-			{/* For early access (useEncyclopediaHrefs) the tile links to her
-			    Encyclopedia page, and a mouse click on it opens her card. */}
+		// A fixed width from `sm` up, where the tiles are a wrapping flex row
+		// (see the list below). On a phone the list is a grid and sizes them.
+		<li title={uma.name} className={`relative isolate min-w-0 sm:w-22 ${column}`}>
+			{/* Behind the tile and past its edges, into the gap, so marking her moves nothing. */}
+			{isMarked && (
+				<span aria-hidden="true" className="absolute -inset-[3px] -z-10 rounded-lg border border-legend-race/60 bg-legend-race/15" />
+			)}
+			{onMark && (
+				<span className="relative block w-full">
+					{picture}
+					<button
+						type="button"
+						aria-pressed={isMarked}
+						aria-label={`Mark ${uma.name}`}
+						onClick={(event) => markInPlace(event.currentTarget, () => onMark(uma.id))}
+						className="group/mark absolute inset-0 cursor-pointer rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+					>
+						<span
+							className={`absolute right-0.5 top-0.5 grid h-5 w-5 place-items-center rounded-md border bg-gray-900 ${
+								isMarked
+									? "border-legend-race/60 text-legend-race"
+									: "border-gray-600 text-gray-400 transition-colors group-hover/mark:text-legend-race"
+							}`}
+						>
+							<Flag className={`h-3 w-3 ${isMarked ? "fill-current" : ""}`} aria-hidden="true" />
+						</span>
+					</button>
+				</span>
+			)}
 			{href ? (
-				<Link to={href} {...hoverCardProps("uma", uma.id)} className={`group ${tileClass} rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}>
+				<Link to={href} {...card} className={`group w-full ${column} rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}>
 					{face}
 				</Link>
 			) : (
@@ -98,6 +162,7 @@ export const LegendRaceReleaseCard = ({
 	now,
 	isAvailable,
 	oshiIds,
+	marks,
 	focusRef,
 	isFocused = false,
 	defaultOpen = true,
@@ -107,6 +172,7 @@ export const LegendRaceReleaseCard = ({
 	now: Date
 	isAvailable: boolean
 	oshiIds: ReadonlySet<number>
+	marks: LegendRaceMarks
 	focusRef?: RefObject<HTMLElement | null>
 	isFocused?: boolean
 	defaultOpen?: boolean
@@ -119,6 +185,8 @@ export const LegendRaceReleaseCard = ({
 	const expanded = forceOpen || open
 	const umaCount = release.umas.length
 	const hrefs = useEncyclopediaHrefs()
+	// Said on the heading line because most batches are folded.
+	const markedCount = release.umas.filter((uma) => marks.marked.has(uma.id)).length
 
 	return (
 		<section
@@ -147,6 +215,13 @@ export const LegendRaceReleaseCard = ({
 							</span>
 						)}
 					</>
+				)}
+				{markedCount > 0 && (
+					<span className="inline-flex items-center gap-1 text-sm font-semibold text-legend-race">
+						<Flag className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+						{markedCount}
+						<span className="sr-only"> marked</span>
+					</span>
 				)}
 				<div className="ml-auto flex items-center gap-3">
 					{release.banner_timeline != null && (
@@ -196,7 +271,14 @@ export const LegendRaceReleaseCard = ({
 							    from one could not size itself to its tiles. */}
 							<ul className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-x-2 gap-y-3 sm:flex sm:flex-wrap">
 								{group.umas.map((uma) => (
-									<UmaTile key={uma.id} uma={uma} isOshi={oshiIds.has(uma.id)} href={hrefs.uma(uma.id)} />
+									<UmaTile
+										key={uma.id}
+										uma={uma}
+										isOshi={oshiIds.has(uma.id)}
+										href={hrefs.uma(uma.id)}
+										isMarked={marks.marked.has(uma.id)}
+										onMark={marks.toggle}
+									/>
 								))}
 							</ul>
 						</div>

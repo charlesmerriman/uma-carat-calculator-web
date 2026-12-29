@@ -146,6 +146,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// doesn't know about notes. A save then leaves them out. `[]` would mean
 	// "this player has none" and delete every note on the server.
 	const [userCampaignNoteData, setUserCampaignNoteData] = useState<UserCampaignNote[] | null>(null)
+	// null means the same here: an API that doesn't know about marks.
+	const [userLegendRaceMarkData, setUserLegendRaceMarkData] = useState<number[] | null>(null)
 	const [userStepUpSelectionData, setUserStepUpSelectionData] = useState<UserStepUpSelection[]>([])
 	const [organizedTimelineData, setOrganizedTimelineData] = useState<OrganizedTimelineData>([])
 	const [incomeLedger, setIncomeLedger] = useState<IncomeLedgerRow[]>([])
@@ -243,20 +245,22 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			banners: prepareBannerData(),
 			purchases: preparePurchaseData(),
 			selections: prepareStepUpSelectionData(),
-			notes: userCampaignNoteData
+			notes: userCampaignNoteData,
+			marks: userLegendRaceMarkData
 		}
 		const sent: Record<string, string> = {
 			banners: JSON.stringify(collections.banners),
 			purchases: JSON.stringify(collections.purchases),
 			selections: JSON.stringify(collections.selections),
-			notes: JSON.stringify(collections.notes)
+			notes: JSON.stringify(collections.notes),
+			marks: JSON.stringify(collections.marks)
 		}
 		const alone = savesInFlightRef.current === 0
 		if (!alone) overlapsRef.current += 1
 		const overlapsAtStart = overlapsRef.current
 		const before = alone && lastSentRef.current.planId === activePlanId ? lastSentRef.current.payloads : {}
 		// null = leave the collection out of this save (userCalculatorDataPatch).
-		// `notes` may be null already, which means the same.
+		// `notes` and `marks` may be null already, which means the same.
 		const changed = <T,>(key: keyof typeof collections, payload: T): T | null =>
 			before[key] === sent[key] ? null : payload
 		savesInFlightRef.current += 1
@@ -271,7 +275,9 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					changed("banners", collections.banners),
 					changed("purchases", collections.purchases),
 					changed("selections", collections.selections),
-					changed("notes", collections.notes)
+					changed("notes", collections.notes),
+					null,
+					changed("marks", collections.marks)
 				)
 			landed = response.ok
 			const refused = response.ok ? await refusedNotes(response) : null
@@ -302,7 +308,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					: { planId: null, payloads: {} }
 		}
 	}, [activePlanId, userStatsData, prepareBannerData, preparePurchaseData,
-		prepareStepUpSelectionData, userCampaignNoteData, refreshAccount])
+		prepareStepUpSelectionData, userCampaignNoteData, userLegendRaceMarkData, refreshAccount])
 
 	const { timerIsGoing, startTimer, saveNow, cancelTimer, waitForSave } = useAutoSave({
 		saveFn: performSave,
@@ -438,6 +444,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			setUserStepUpSelectionData(data.user_step_up_selection_data ?? [])
 			// NOT defaulted to [], unlike the rest: see the state's declaration.
 			setUserCampaignNoteData(data.user_campaign_note_data ?? null)
+			setUserLegendRaceMarkData(data.user_legend_race_mark_data ?? null)
 			setIsLoading(false)
 		}
 
@@ -488,7 +495,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					user_planned_banner_data: guestPlan.banners,
 					user_planned_purchase_data: guestPlan.purchases,
 					user_step_up_selection_data: guestPlan.stepUpSelections,
-					user_campaign_note_data: guestPlan.campaignNotes
+					user_campaign_note_data: guestPlan.campaignNotes,
+					user_legend_race_mark_data: guestPlan.legendRaceMarks
 				}
 			}
 
@@ -577,7 +585,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toBannerPayload(userPlannedBannerData),
 				toPurchasePayload(userPlannedPurchaseData),
 				toStepUpSelectionPayload(userStepUpSelectionData),
-				userCampaignNoteData ?? []
+				userCampaignNoteData ?? [],
+				userLegendRaceMarkData ?? []
 			)
 			// Said once, on the write that first fails: the calculator still
 			// works, it just will not be here after a reload.
@@ -595,7 +604,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// applyPlan and clear suppressAutoSaveRef. Every applyPlan changes the id;
 		// without it, a flag left set would swallow the user's next real edit.
 	}, [startTimer, userStatsData, userPlannedBannerData, userPlannedPurchaseData,
-		userStepUpSelectionData, userCampaignNoteData, activePlanId])
+		userStepUpSelectionData, userCampaignNoteData, userLegendRaceMarkData, activePlanId])
 
 	// The token changed under this tab: a sign-in or sign-out here or in
 	// another tab. If the mode this tab loaded in no longer matches, what is
@@ -633,6 +642,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				setUserPlannedPurchaseData(guestPlan.purchases)
 				setUserStepUpSelectionData(guestPlan.stepUpSelections)
 				setUserCampaignNoteData(guestPlan.campaignNotes)
+				setUserLegendRaceMarkData(guestPlan.legendRaceMarks)
 			}),
 		[]
 	)
@@ -642,6 +652,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	 * Reloading used to be how a guest started over; now that a reload keeps
 	 * the plan, this is. The auto-save effect sees the empty plan and removes
 	 * it from the device, so there is no second code path that clears storage.
+	 * The umas marked on Legend Races stay: they are not part of a plan.
 	 */
 	const resetGuestPlan = useCallback((): void => {
 		if (loadedAsRef.current !== "guest") return
@@ -1182,6 +1193,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		userPlannedPurchaseData,
 		userCampaignNoteData,
 		userStepUpSelectionData,
+		userLegendRaceMarkData,
 		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
@@ -1218,6 +1230,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setUserPlannedPurchaseData,
 		setUserCampaignNoteData,
 		setUserStepUpSelectionData,
+		setUserLegendRaceMarkData,
 		setUserStatsData
 	}
 

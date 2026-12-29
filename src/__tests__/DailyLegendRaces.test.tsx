@@ -67,13 +67,23 @@ const TENTATIVE = {
 let releases: DailyLegendRaceRelease[] = []
 let legendEvents: LegendRaceEvent[] = []
 let account: Account | null = null
+// undefined is an API without marks, which is what every test but the marks' own sees.
+let startMarks: number[] | undefined
 
-vi.mock('../services/CalculatorContext', () => ({
-  useCalculatorData: () => ({
-    dailyLegendRaceData: releases,
-    legendRaceEventData: legendEvents,
-  }),
-}))
+vi.mock('../services/CalculatorContext', async () => {
+  const { useState } = await import('react')
+  return {
+    useCalculatorData: () => {
+      const [marks, setMarks] = useState<number[] | null>(startMarks ?? null)
+      return {
+        dailyLegendRaceData: releases,
+        legendRaceEventData: legendEvents,
+        userLegendRaceMarkData: marks,
+        setUserLegendRaceMarkData: setMarks,
+      }
+    },
+  }
+})
 
 // The page reads the account through useAccount, and its tiles' rainbow frame
 // through useOshiIds, which reads the context itself. A getter as the
@@ -135,6 +145,7 @@ beforeEach(() => {
   releases = [OUT, NEXT, LATER]
   legendEvents = []
   account = null
+  startMarks = undefined
   scrollIntoView = vi.fn<ScrollIntoViewFn>()
   Element.prototype.scrollIntoView = scrollIntoView
 })
@@ -317,6 +328,55 @@ describe('DailyLegendRaces', () => {
 
     expect(screen.getByText(/No batches are scheduled yet/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Already in the daily races/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('marked umas', () => {
+  // The page reads the marks once and hands them down; the tile's button is the only writer.
+  const strip = () => screen.queryByRole('region', { name: 'Marked' })
+  const markButton = (name: string) => screen.getByRole('button', { name: `Mark ${name}` })
+
+  it('offers no flag on an API without marks', () => {
+    renderPage()
+    expect(screen.queryByRole('button', { name: /^Mark / })).not.toBeInTheDocument()
+  })
+
+  it('a tap marks her, says so on her batch and at the top, and a second tap takes it off', () => {
+    startMarks = []
+    renderPage()
+    expect(strip()).not.toBeInTheDocument()
+    expect(markButton('Hishi Amazon')).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(markButton('Hishi Amazon'))
+    expect(markButton('Hishi Amazon')).toHaveAttribute('aria-pressed', 'true')
+    expect(markButton('Mejiro Dober')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('region', { name: '2nd Anniversary' })).toHaveTextContent('1 marked')
+    expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
+
+    fireEvent.click(markButton('Hishi Amazon'))
+    expect(strip()).not.toBeInTheDocument()
+  })
+
+  it('lists them a line per batch: out now, then soonest, then no date', () => {
+    releases = [OUT, NEXT, LATER, TENTATIVE]
+    startMarks = [60, 30, 10, 20, 21, 999]
+    renderPage()
+
+    const lines = within(strip()!).getAllByRole('listitem')
+    expect(lines.map((line) => line.textContent)).toEqual([
+      '1st Anniversary: in the daily races now',
+      expect.stringMatching(/^2nd Anniversary: .+, in about \d+ years$/),
+      expect.stringMatching(/^2\.5th Anniversary: /),
+      '6th Anniversary: no date yet',
+    ])
+    expect(within(lines[1]).getAllByTitle(/./)).toHaveLength(2)
+  })
+
+  it('a search narrows the tiles, never the list at the top', () => {
+    startMarks = [20]
+    renderPage()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: 'king' } })
+    expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
   })
 })
 
