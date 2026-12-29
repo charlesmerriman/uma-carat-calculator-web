@@ -40,6 +40,14 @@ export const MLBChanceDisplay = ({
 	title,
 	landed = null,
 }: MLBChanceDisplayProps) => {
+	/** The ring's corners where a box sits in one of the strip's own: the theme's, less the 1px border. */
+	const ringCorners = (i: number) =>
+		i === 0
+			? `@banner-table:rounded-bl-[calc(var(--radius-lg)-1px)] ${header ? "" : "@banner-table:rounded-tl-[calc(var(--radius-lg)-1px)]"}`
+			: i === values.length - 1
+			? `@banner-table:rounded-br-[calc(var(--radius-lg)-1px)] ${header ? "" : "@banner-table:rounded-tr-[calc(var(--radius-lg)-1px)]"}`
+			: ""
+
 	const labels = oddsLabels(plannedBanner).map((label) =>
 		pairedWith ? `${pairedWith} & ${label}` : label
 	)
@@ -72,7 +80,7 @@ export const MLBChanceDisplay = ({
 					// raw source text, and a token welded to an interpolation isn't
 					// recognised as one — the old `text-center${…}` meant `sm:px-1` was
 					// never actually generated. Keep interpolations space-separated.
-					className={`flex flex-col items-center justify-center px-0.5 ${header ? "py-1" : "py-1.5"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}${landed === i ? " bg-brand/15 ring-2 ring-inset ring-brand" : ""}`}
+					className={`flex flex-col items-center justify-center px-0.5 ${header ? "py-1" : "py-1.5"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}${landed === i ? ` bg-brand/15 ring-2 ring-inset ring-brand ${ringCorners(i)}` : ""}`}
 				>
 					{landed === i && <span className="sr-only">Simulated result</span>}
 					<div className="mlb-label">{label}</div>
