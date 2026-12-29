@@ -10,10 +10,10 @@
 
 import { useState, type ReactNode } from "react"
 import { Loader2, Minus, Plus, Search } from "lucide-react"
+import { EmptyBox } from "../../EmptyBox"
 import { NumberField } from "../../NumberField"
 import { ToggleSwitch } from "../../ToggleSwitch"
 import { CountStepper } from "../../carat-calculator/CountStepper"
-import { DANGER_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pvp/gallery/galleryStyles"
 import { useCharacterNicknames } from "../../../hooks/useCharacterNicknames"
 import { nicknamesOf } from "../../../utils/characterNicknames"
 import { nameMatches } from "../../../utils/searchText"
@@ -32,7 +32,6 @@ import {
 import type { PullCounts, PulledCard, PullRecordContent } from "../../../types/pullRecord"
 import { PullCardArt } from "./PullCardArt"
 
-const LABEL = "text-xs font-semibold text-gray-300"
 /** A search lists this many: past it, another letter is quicker than scrolling. */
 const RESULTS_MAX = 12
 
@@ -55,7 +54,7 @@ function CountField({ label, value, coarse, onChange }: { label: string; value: 
 	const set = (next: number) => onChange(Math.min(next, PULL_COUNT_MAX))
 	return (
 		<div className="flex flex-col gap-1">
-			<span className={LABEL}>{label}</span>
+			<span className="field-label">{label}</span>
 			<CountStepper value={value} onChange={set} chips={steps.chips} label={label} roomy>
 				<NumberField value={value} onChange={set} {...steps.arrows} className="pull-input pull-input--neutral w-full sm:w-20" ariaLabel={label} />
 			</CountStepper>
@@ -169,16 +168,16 @@ function CardPicker({ row, cards, cardsById, planned, offered, onChange }: {
 					))}
 				</div>
 			)}
-			<label className="relative w-full sm:max-w-xs">
+			<label className="field-search w-full sm:max-w-xs">
 				<span className="sr-only">Add a card by name</span>
-				<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
+				<Search aria-hidden="true" />
 				<input
 					type="search"
 					value={query}
 					disabled={full}
 					onChange={(change) => setQuery(change.target.value)}
 					placeholder={row.cardType === "uma" ? "Add an uma" : "Add a support card"}
-					className="min-h-11 w-full rounded-lg border border-gray-600 bg-gray-800 pl-9 pr-2.5 text-sm text-gray-100 focus:border-brand focus:outline-none sm:min-h-9"
+					className="field max-sm:h-11"
 				/>
 			</label>
 			{found.length > 0 && (
@@ -196,7 +195,7 @@ function CardPicker({ row, cards, cardsById, planned, offered, onChange }: {
 					))}
 				</div>
 			)}
-			{query.trim() && found.length === 0 && <p className="text-sm text-gray-300">Nothing matches.</p>}
+			{query.trim() && found.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</div>
 	)
 }
@@ -250,7 +249,7 @@ export function PullEditor({ row, draft, charged, cardsById, planned, offered, r
 	return (
 		<div className="flex flex-col gap-4 p-3 sm:p-4">
 			{/* From sm several tiles share a line, so the form says whose it is. On a phone it hangs right under its own. */}
-			<h3 className="font-display hidden text-lg font-bold leading-tight text-gray-100 sm:block">{row.name}</h3>
+			<h3 className="card-heading max-sm:hidden">{row.name}</h3>
 			<div className={counts ? "grid gap-4 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-8" : ""}>
 				{counts && (
 					<div className="flex flex-col gap-2">
@@ -266,12 +265,12 @@ export function PullEditor({ row, draft, charged, cardsById, planned, offered, r
 				)}
 				<CardPicker row={row} cards={draft.cards} cardsById={cardsById} planned={planned} offered={offered} onChange={(cards) => onChange({ ...draft, cards })} />
 			</div>
-			<div className="flex flex-wrap items-center gap-2">
-				<button type="button" className={PRIMARY_BUTTON} disabled={busy || !changed} onClick={onSave}>
-					{busy && <Loader2 className="h-4 w-4 animate-spin" />}
+			<div className="btn-row">
+				<button type="button" className="btn btn-main" disabled={busy || !changed} onClick={onSave}>
+					{busy && <Loader2 className="animate-spin" />}
 					Save
 				</button>
-				<button type="button" className={SECONDARY_BUTTON} onClick={onCancel}>
+				<button type="button" className="btn" onClick={onCancel}>
 					Cancel
 				</button>
 				{recorded && (
@@ -279,10 +278,10 @@ export function PullEditor({ row, draft, charged, cardsById, planned, offered, r
 						{removing ? (
 							<>
 								<span className="text-sm text-gray-200">Remove this record?</span>
-								<button type="button" className={DANGER_BUTTON} disabled={busy} onClick={onRemove}>
+								<button type="button" className="btn btn-danger" disabled={busy} onClick={onRemove}>
 									Remove
 								</button>
-								<button type="button" className={SECONDARY_BUTTON} onClick={() => setRemoving(false)}>
+								<button type="button" className="btn" onClick={() => setRemoving(false)}>
 									Keep
 								</button>
 							</>

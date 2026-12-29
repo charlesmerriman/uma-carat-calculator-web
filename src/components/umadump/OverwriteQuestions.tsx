@@ -11,7 +11,6 @@
 
 import { useState } from "react"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 
 const TITLES = {
 	different: "Are you playing on a different account?",
@@ -43,7 +42,7 @@ export function OverwriteQuestions({ onDifferent, onBack, onOverwrite }: {
 			{step === "sure" && (
 				<>
 					<p className="mb-4 text-sm text-gray-300">This can&apos;t be undone.</p>
-					<Answers no="Cancel" yes="Yes, overwrite" onNo={onBack} onYes={onOverwrite} />
+					<Answers no="Cancel" yes="Yes, overwrite" onNo={onBack} onYes={onOverwrite} last />
 				</>
 			)}
 		</GalleryModal>
@@ -51,15 +50,22 @@ export function OverwriteQuestions({ onDifferent, onBack, onOverwrite }: {
 }
 
 /** A question's two buttons, the plain one first. */
-function Answers({ no, yes, onNo, onYes }: { no: string; yes: string; onNo: () => void; onYes: () => void }) {
+function Answers({ no, yes, onNo, onYes, last = false }: {
+	no: string
+	yes: string
+	onNo: () => void
+	onYes: () => void
+	/** Yes does it, and it can't be undone. */
+	last?: boolean
+}) {
 	return (
-		<div className="flex justify-end gap-2">
-			<button type="button" className={SECONDARY_BUTTON} onClick={onNo}>
+		<div className="btn-row justify-end">
+			<button type="button" className="btn" onClick={onNo}>
 				{no}
 			</button>
 			<button
 				type="button"
-				className={PRIMARY_BUTTON}
+				className={`btn ${last ? "btn-danger" : "btn-main"}`}
 				// The second click of a double click lands on the next question's button, in the same place.
 				onClick={(click) => {
 					if (click.detail < 2) onYes()

@@ -51,6 +51,7 @@ import {
 import { fileStamp } from "../../../utils/shareFileName"
 import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
+import { EmptyBox } from "../../EmptyBox"
 import { MoreMenu } from "../RosterGrids"
 import { PullEditor } from "./PullEditor"
 import { PullsViewList, PullsViewSwitch } from "./PullsViews"
@@ -73,9 +74,9 @@ const whole = (value: number) => value.toLocaleString("en-US")
 /** One total: the number over its mark and word, all four on the same two lines. */
 function Figure({ value, children }: { value: number; children: ReactNode }) {
 	return (
-		<span className="flex min-w-0 flex-col gap-1.5">
-			<span className="font-display text-lg font-bold leading-none tabular-nums text-gray-100 sm:text-2xl">{whole(value)}</span>
-			<span className="flex h-6 items-center gap-1.5 text-xs text-gray-300">{children}</span>
+		<span className="flex min-w-0 flex-col gap-0.5">
+			<span className="num-label flex h-6 items-center gap-1.5">{children}</span>
+			<span className="num-value">{whole(value)}</span>
 		</span>
 	)
 }
@@ -230,9 +231,7 @@ function PullsList({ umas, cards, gachas, records }: {
 							type="button"
 							aria-pressed={filter === id}
 							onClick={() => setFilter(id)}
-							className={`min-h-9 rounded-full border px-3 text-xs font-semibold transition sm:min-h-8 ${
-								filter === id ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-200 hover:border-gray-500"
-							}`}
+							className="chip max-sm:min-h-9"
 						>
 							{label}
 						</button>
@@ -255,7 +254,7 @@ function PullsList({ umas, cards, gachas, records }: {
 			<PullsViewList list={list}>
 				{byMonth(shown).map((group) => (
 					<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
-						<h2 className="text-sm font-bold text-gray-200" data-stretch-item="" data-stretch="slide">{group.month}</h2>
+						<h2 className="section-heading" data-stretch-item="" data-stretch="slide">{group.month}</h2>
 						{GRIDS.map((large) => {
 							const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
 							if (tiles.length === 0) return null
@@ -314,7 +313,7 @@ function PullsList({ umas, cards, gachas, records }: {
 					</section>
 				))}
 			</PullsViewList>
-			{shown.length === 0 && <p className="text-sm text-gray-300">Nothing recorded yet.</p>}
+			{shown.length === 0 && <EmptyBox>Nothing recorded yet.</EmptyBox>}
 		</section>
 	)
 }

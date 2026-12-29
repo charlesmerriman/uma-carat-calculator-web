@@ -15,9 +15,9 @@ export function GradeBadge({ grade, className }: { grade: string; className: str
 }
 
 const FLAG_TONES: Record<FlagTone, string> = {
-	plain: "border-gray-600 text-gray-300",
-	borrowed: "border-[color:var(--color-spark-stat)] text-gray-200",
-	missing: "border-highlight/60 text-highlight",
+	plain: "tag",
+	borrowed: "tag bg-(--color-spark-stat)/20",
+	missing: "tag tag-tint text-highlight",
 }
 
 export function FlagChip({ tone, title, children, className = "" }: {
@@ -27,7 +27,7 @@ export function FlagChip({ tone, title, children, className = "" }: {
 	className?: string
 }) {
 	return (
-		<span className={`rounded-full border px-2 py-px text-[11px] font-medium ${FLAG_TONES[tone]} ${className}`} title={title}>
+		<span className={`${FLAG_TONES[tone]} whitespace-normal ${className}`} title={title}>
 			{children}
 		</span>
 	)

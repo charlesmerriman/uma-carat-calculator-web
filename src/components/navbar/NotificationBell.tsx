@@ -9,7 +9,8 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
 import { posterName } from "../../utils/galleryText"
 import { whereText } from "../../utils/notificationText"
-import { NAV_ICON_BUTTON, NAV_POPOVER } from "./navStyles"
+import { EmptyBox } from "../EmptyBox"
+import { NAV_ICON_BUTTON } from "./navStyles"
 import type { BannerNotification, CommentNotification, NotificationItem } from "../../types/notifications"
 
 /**
@@ -96,10 +97,10 @@ export const NotificationBell = () => {
 					aria-label="Notifications"
 					// Fixed to the window's right edge on a phone, where the bell sits
 					// mid-row and a panel anchored to it would run off the left side.
-					className={`${NAV_POPOVER} fixed inset-x-2 top-14 z-50 flex max-h-[min(32rem,calc(100dvh-5rem))] flex-col overflow-hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96`}
+					className="popup fixed inset-x-2 top-14 z-50 flex max-h-[min(32rem,calc(100dvh-5rem))] flex-col sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
 				>
-					<div className="flex items-center justify-between border-b border-gray-700 px-4 py-2.5">
-						<h2 className="text-sm font-semibold text-gray-100">Notifications</h2>
+					<div className="popup__head justify-between">
+						<h2 className="popup__title">Notifications</h2>
 						<Link to="/account#notifications" onClick={() => setOpen(false)} className="text-xs text-gray-400 hover:text-gray-100 hover:underline">
 							Settings
 						</Link>
@@ -110,7 +111,7 @@ export const NotificationBell = () => {
 						) : list.isError ? (
 							<p className="px-4 py-6 text-sm text-gray-400">{list.error.message}</p>
 						) : list.data.items.length === 0 ? (
-							<p className="px-4 py-6 text-sm text-gray-400">Nothing yet.</p>
+							<EmptyBox className="m-3">Nothing yet.</EmptyBox>
 						) : (
 							<ul className="divide-y divide-gray-700/70">
 								{list.data.items.map((item) => (
@@ -251,7 +252,7 @@ function BannerRow({ item }: { item: BannerNotification }) {
 			: banner.ends_at && `Ends ${formatDate(banner.ends_at)}`
 	return (
 		<span className="min-w-0 flex-1">
-			<span className="block text-xs font-semibold uppercase tracking-wide text-brand">{BANNER_HEADLINES[item.kind]}</span>
+			<span className="block text-xs font-semibold text-brand">{BANNER_HEADLINES[item.kind]}</span>
 			<span className="mt-1 flex gap-3">
 				{banner.image ? (
 					<img src={banner.image} alt="" loading="lazy" className="h-14 w-24 shrink-0 rounded-md object-cover" />

@@ -96,7 +96,6 @@ const tileCaptionClass = "hidden truncate text-xs text-gray-500 sm:block"
 
 // The below-the-fold sections all open the same way: a divider, then a heading.
 const sectionClass = "mt-10 border-t border-gray-800 pt-8"
-const sectionHeadingClass = "font-display text-xl font-bold tracking-tight text-gray-100"
 
 export const HomePage = () => {
 	useDocumentMeta(null, "A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives.")
@@ -237,10 +236,10 @@ export const HomePage = () => {
 						<section className={`${HOME_CARD} flex h-full flex-col p-4`}>
 							<div className="flex items-baseline justify-between gap-3">
 								<div>
-									<h2 className="font-display text-lg font-bold tracking-tight text-gray-100">How it works</h2>
+									<h2 className="section-heading">How it works</h2>
 									<p className="mt-0.5 text-sm text-gray-400">From your stash to a clear pull plan.</p>
 								</div>
-								<span className="shrink-0 rounded-full border border-gray-700 bg-gray-900/60 px-2.5 py-0.5 text-xs font-medium text-gray-400">5 steps</span>
+								<span className="tag">5 steps</span>
 							</div>
 							{/* Rows sit directly on the card, divided by rules, rather than in
 							    a second bordered box inside it. `flex-1` on the list and on
@@ -276,7 +275,7 @@ export const HomePage = () => {
 						    canvas the most visible thing about it. As the intro to the grid
 						    below it reads the way every other section here does: heading,
 						    short left-aligned lead, then content that fills the width. */}
-						<h2 className={sectionHeadingClass}>What this is</h2>
+						<h2 className="section-heading">What this is</h2>
 						<div className="mt-3 max-w-3xl space-y-3 leading-relaxed text-pretty text-gray-400">
 							<p>
 								Uma Musume Pretty Derby is a gacha game. You spend a currency called{" "}
@@ -294,7 +293,7 @@ export const HomePage = () => {
 							</p>
 						</div>
 
-						<h3 className="mt-8 text-base font-semibold text-gray-100">What the forecast accounts for</h3>
+						<h3 className="card-heading mt-8">What the forecast accounts for</h3>
 						<p className="mt-1 max-w-3xl text-sm text-pretty text-gray-400">
 							Income is added on the day the game pays it rather than averaged across the
 							month, so the projection lines up with real banner end dates.
@@ -304,7 +303,7 @@ export const HomePage = () => {
 						<div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 							{COVERAGE.map((item) => (
 								<div key={item.title} className={`${HOME_CARD} p-4`}>
-									<h4 className="text-sm font-semibold text-brand">{item.title}</h4>
+									<h4 className="card-heading">{item.title}</h4>
 									<p className="mt-1.5 text-sm leading-relaxed text-gray-400">{item.body}</p>
 								</div>
 							))}
@@ -314,7 +313,7 @@ export const HomePage = () => {
 					{teaserItems.length > 0 && (
 					<section className={sectionClass}>
 						<div className="flex flex-wrap items-baseline justify-between gap-3">
-							<h2 className={sectionHeadingClass}>Common questions</h2>
+							<h2 className="section-heading">Common questions</h2>
 							<Link to="/faq" className="text-sm font-semibold text-brand transition hover:text-brand/75">
 								See all questions →
 							</Link>
@@ -325,7 +324,7 @@ export const HomePage = () => {
 							    appear is the admin's "Show on homepage" tick, in FAQ order. */}
 							{teaserItems.map((item) => (
 								<div key={item.slug} className={`${HOME_CARD} p-4`}>
-									<h3 className="text-sm font-semibold text-gray-100">
+									<h3 className="card-heading">
 										<Link to={`/faq#${item.slug}`} className="transition hover:text-brand">
 											{item.question}
 										</Link>

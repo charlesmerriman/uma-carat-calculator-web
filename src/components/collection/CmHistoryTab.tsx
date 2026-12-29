@@ -12,12 +12,13 @@
 
 import { useMemo, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { History, Loader2 } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { formatDate } from "../../utils/dateFormat"
 import { raceEventsInOrder } from "../../utils/pvpGuide"
@@ -32,16 +33,12 @@ import {
 	ticketCounts,
 	veteranRecords,
 	type EventHistory,
-	type Tally,
 	type VeteranRecord,
 } from "../../utils/pvpRuns"
 import { statsTitle, veteranText } from "../../utils/veteranGrade"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
 import { hoverCardProps } from "../../utils/hoverCards"
-
-const EYEBROW = "text-[10px] font-bold uppercase tracking-[0.08em] text-gray-300 sm:text-[11px]"
-const INSET = "rounded-[10px] border border-edge bg-gray-900/60"
 
 export function CmHistoryTab() {
 	const history = usePvpRunHistory(true)
@@ -69,20 +66,20 @@ export function CmHistoryTab() {
 	}
 	if (rows.length === 0) {
 		return (
-			<Notice>
+			<EmptyBox>
 				Nothing logged yet. Log your races in the PvP page's{" "}
 				<Link to="/app/pvp?view=runs" className="font-semibold text-brand hover:text-brand/75">
 					CM Runs
 				</Link>{" "}
 				tab and every event adds up here.
-			</Notice>
+			</EmptyBox>
 		)
 	}
 	const { umasById } = catalogue
 	return (
 		<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 			<section aria-labelledby="history-events" className="flex min-w-0 flex-col gap-3">
-				<h2 id="history-events" className={EYEBROW}>
+				<h2 id="history-events" className="section-heading">
 					By event
 				</h2>
 				<ol className="flex flex-col gap-3">
@@ -92,7 +89,7 @@ export function CmHistoryTab() {
 				</ol>
 			</section>
 			<section aria-labelledby="history-veterans" className="card-panel flex min-w-0 flex-col gap-3.5 p-4">
-				<h2 id="history-veterans" className={EYEBROW}>
+				<h2 id="history-veterans" className="section-heading">
 					By veteran, every event
 				</h2>
 				{records.length === 0 ? (
@@ -133,7 +130,7 @@ function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
 				<div className="min-w-0">
 					{kicker && <p className="text-xs font-semibold text-gray-400">{kicker}</p>}
-					<h3 className="font-display text-lg font-bold text-gray-50">{title}</h3>
+					<h3 className="card-heading">{title}</h3>
 					<p className="text-xs text-gray-400">
 						{formatDate(event.start_date)} to {formatDate(event.end_date)}
 					</p>
@@ -152,15 +149,15 @@ function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map
 					</span>
 				</div>
 				{!isCm && (
-					// Its own line on a phone: beside the win rate a LoH placement
-					// (up to "1,000,000th") ran out of its box.
+					// Its own line on a phone, like the CM's below: beside the win rate
+					// a LoH placement (up to "1,000,000th") ran out of its box.
 					<dl className="grid min-w-0 flex-1 basis-full grid-cols-2 gap-2 sm:max-w-xs sm:basis-auto">
 						<Stat label="Best ticket" value={bestText(runs)} />
 						<Stat label="Placement" value={final?.placement ? ordinal(final.placement) : "–"} detail={final?.placement ? undefined : "Not logged"} />
 					</dl>
 				)}
 				{isCm && (
-					<dl className="grid min-w-0 flex-1 grid-cols-3 gap-2 sm:max-w-md">
+					<dl className="grid min-w-0 flex-1 basis-full grid-cols-3 gap-2 sm:max-w-md sm:basis-auto">
 						<Stat label="Round 1 best" value={bestText(runs, 1)} />
 						<Stat label="Round 2 best" value={bestText(runs, 2)} />
 						<Stat
@@ -193,7 +190,7 @@ function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map
 	)
 }
 
-/** A veteran's record: her portrait, her name linked to her card, the rate with a bar. */
+/** A veteran's record: her portrait, her name linked to her card, the rate. */
 function VeteranRow({ record, veteran, uma, oshi }: { record: VeteranRecord; veteran: TrainedUma | undefined; uma: CatalogueUma | undefined; oshi: boolean }) {
 	return (
 		<li className="flex items-center gap-3">
@@ -218,21 +215,11 @@ function VeteranRow({ record, veteran, uma, oshi }: { record: VeteranRecord; vet
 					</span>
 					<span className="font-display text-base font-bold text-gray-50">{formatRate(record)}</span>
 				</div>
-				<RateBar tally={record} />
 				<span className="text-[11px] text-gray-400">
 					{`${record.wins} of ${record.raced} races in ${record.events} ${record.events === 1 ? "event" : "events"}`}
 				</span>
 			</div>
 		</li>
-	)
-}
-
-function RateBar({ tally }: { tally: Tally }) {
-	const width = tally.raced ? (tally.wins / tally.raced) * 100 : 0
-	return (
-		<div className="h-1.5 overflow-hidden rounded-full bg-gray-700" aria-hidden="true">
-			<div className="h-full rounded-full bg-brand" style={{ width: `${width}%` }} />
-		</div>
 	)
 }
 
@@ -244,19 +231,16 @@ function bestText(runs: EventHistory["runs"], round?: number): string {
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: string }) {
 	return (
-		<div className={`${INSET} min-w-0 p-2.5`}>
-			<dt className="text-[11px] font-semibold text-gray-400">{label}</dt>
-			<dd className="mt-1 font-display text-[19px] font-bold text-gray-50">{value}</dd>
-			{detail && <dd className="text-[11px] text-gray-400">{detail}</dd>}
+		<div className="num-tile px-2.5">
+			<dt className="num-label">{label}</dt>
+			<dd className="num-value">{value}</dd>
+			{detail && <dd className="text-xs text-gray-400">{detail}</dd>}
 		</div>
 	)
 }
 
 function Notice({ children }: { children: ReactNode }) {
 	return (
-		<p className="flex items-start gap-2 rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">
-			<History className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
-			<span>{children}</span>
-		</p>
+		<p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
 	)
 }

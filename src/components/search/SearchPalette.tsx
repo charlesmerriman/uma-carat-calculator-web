@@ -48,7 +48,7 @@ function SkillPanel({ entry, catalogue, onBack }: { entry: SearchEntry; catalogu
 				Back to results
 			</button>
 			<div>
-				<h2 className="font-semibold text-gray-50">{entry.title}</h2>
+				<h2 className="popup__title">{entry.title}</h2>
 				<p className="mt-1 text-sm text-gray-300">{entry.detail}</p>
 			</div>
 			{teachers.umas.length > 0 && (
@@ -130,8 +130,8 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 			}}
 			label="Search the site"
 			shouldFilter={false}
-			overlayClassName="fixed inset-0 z-[60] bg-black/60"
-			contentClassName="fixed left-1/2 top-[10vh] z-[60] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+			overlayClassName="popup-backdrop fixed inset-0 z-[60]"
+			contentClassName="popup fixed left-1/2 top-[10vh] z-[60] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2"
 		>
 			{openSkill ? (
 				<SkillPanel entry={openSkill} catalogue={catalogue} onBack={() => setOpenSkill(null)} />
@@ -148,7 +148,7 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 						{loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gray-400" aria-label="Loading" />}
 					</div>
 					<Command.List className="max-h-[min(60vh,26rem)] overflow-y-auto p-1.5">
-						{!loading && <Command.Empty className="px-3 py-6 text-center text-sm text-gray-400">Nothing found.</Command.Empty>}
+						{!loading && <Command.Empty className="empty-box m-1.5">Nothing found.</Command.Empty>}
 						{results.map((entry) => (
 							<Command.Item key={entry.id} value={entry.id} onSelect={() => pick(entry)} className={ITEM}>
 								<EntryArt entry={entry} oshiIds={oshiIds} />
