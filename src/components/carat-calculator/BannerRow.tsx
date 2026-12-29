@@ -719,7 +719,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
-				action={layout === "inline" ? renderOddsActions("h-11") : undefined}
+				action={layout === "inline" ? renderOddsActions("min-h-11") : undefined}
 				className={className}
 			/>
 		) : null
@@ -1063,7 +1063,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
-				asideAction={desktop ? renderOddsActions("h-8") : undefined}
+				asideAction={desktop ? renderOddsActions("btn-sm") : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}

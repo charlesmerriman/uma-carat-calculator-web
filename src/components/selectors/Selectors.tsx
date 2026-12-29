@@ -184,7 +184,7 @@ export const Selectors = () => {
 				{/* The screen's own bar names the page, so the name is for a screen
 				    reader and the sentence shares its line with the button. */}
 				<h1 className="sr-only">Selectors &amp; Purchases</h1>
-				<div className="flex flex-wrap items-start justify-between gap-3">
+				<div className="flex flex-wrap items-center justify-between gap-3">
 					<div className="min-w-0 flex-1 basis-60">
 						<p className="text-sm text-gray-400">
 							Plan what you'd spend at each anniversary. Prices are for reference

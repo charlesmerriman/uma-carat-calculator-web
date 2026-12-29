@@ -139,7 +139,7 @@ export const SelectorTargetPicker = ({
 					{/* Which ticket this tile belongs to. Overlaid rather than given
 					    its own line: the tiles sit in the same order as the checkbox
 					    column beside them, so this is a confirmation, not the label. */}
-					<span className="pointer-events-none absolute left-0 top-0 z-10 rounded-tl-[4px] rounded-br-md bg-gray-950/85 px-1.5 py-0.5 text-[0.6rem] font-semibold uppercase tracking-wide text-gray-200">
+					<span className="pointer-events-none absolute left-0 top-0 z-10 rounded-tl-[4px] rounded-br-md bg-gray-950/85 px-1.5 py-0.5 text-xs font-semibold text-gray-200">
 						{formatTicketPrice(product.usd_cost)}
 					</span>
 

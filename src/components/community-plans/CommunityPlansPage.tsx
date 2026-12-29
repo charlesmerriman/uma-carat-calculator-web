@@ -141,7 +141,7 @@ function Library() {
 
 	return (
 		<div className={CONTAINER}>
-			<header className="flex flex-wrap items-start gap-x-4 gap-y-2">
+			<header className="flex flex-wrap items-center gap-x-4 gap-y-2">
 				{/* The page is named in the screen's bar above, on its open tab; this one is for a screen reader. */}
 				<h1 className="sr-only">Pull Plan Library</h1>
 				<div className="mr-auto min-w-0 basis-80 grow">

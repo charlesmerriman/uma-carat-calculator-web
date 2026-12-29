@@ -195,7 +195,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 
 	return (
 		<div className="mx-auto max-w-read px-4 py-10">
-			<h1 className="page-title">Someone shared a pull plan with you</h1>
+			<h1 className="page-title text-balance">Someone shared a pull plan with you</h1>
 			<p className="mt-2 text-sm text-gray-400">
 				Looking for more?{" "}
 				<Link to="/app/plans" className="font-medium text-brand underline-offset-2 hover:underline">
