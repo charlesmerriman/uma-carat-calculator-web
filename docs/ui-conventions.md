@@ -1198,8 +1198,8 @@ shape as the Selectors page's card pickers, fed by `GET /umas`
 (`services/umasFetchCalls.ts`) and fetched on first open, not on mount — most
 visits never open it. It is opened for **one slot**: `currentId` marks the uma
 already there, `takenIds` disables the umas in the other slots ("Already
-picked") rather than hiding them. Tiles wear the site's frame, rainbow on the
-ones already picked, so the person sees what they will get. The catalogue is what `GET /umas` lists
+picked") rather than hiding them. Tiles wear the site's frame, so the person sees what they
+will get; one they can't pick has its picture in gray. The catalogue is what `GET /umas` lists
 (pictured umas minus the `(All)` placeholder), the same for everyone; costume
 variants (`is_variant`) are shown locked ("Supporters only") while
 `account.oshi_variants` is false, so a free account sees what a pledge

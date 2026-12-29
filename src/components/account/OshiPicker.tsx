@@ -199,19 +199,20 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							onClick={() => void choose(option)}
 							className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 								isTaken || isLocked
-									? "cursor-not-allowed border-gray-700 bg-gray-800 grayscale"
+									? "cursor-not-allowed border-gray-700 bg-gray-800"
 									: isCurrent
 										? "border-brand bg-brand/10 disabled:cursor-wait"
 										: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700 disabled:cursor-wait"
 							}`}
 						>
 							{/* In the frame the avatar wears, so the person sees what they will
-							    get; the ones already picked wear the favorite's rainbow. */}
+							    get. The favorite in this slot wears the rainbow; one that can't be
+							    picked has its picture in gray, its words at full strength. */}
 							<FramedUma
 								src={option.image}
 								layers={option.portrait_layers}
 								oshi={oshiIds.has(option.id)}
-								className={`w-20 ${isSaving ? "opacity-50" : ""}`}
+								className={`w-20 ${isTaken || isLocked ? "grayscale" : isSaving ? "opacity-50" : ""}`}
 							/>
 							<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
 								{option.name}

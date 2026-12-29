@@ -575,10 +575,12 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 							<li
 								key={oshi.id}
 								className={`flex flex-col items-center rounded-lg border p-3 text-center ${
-									covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800 grayscale"
+									covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800"
 								}`}
 							>
-								<Avatar src={oshi.image || null} layers={oshi.layers} size="lg" oshi={covered} />
+								<span className={covered ? "" : "grayscale"}>
+									<Avatar src={oshi.image || null} layers={oshi.layers} size="lg" oshi={covered} />
+								</span>
 								<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
 									{oshi.name}
 								</span>
@@ -888,7 +890,9 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					}}
 				>
 					<label className="field-label flex min-w-0 flex-1 flex-col gap-1">
-						Type <span className="font-mono text-gray-200">{DELETE_PHRASE}</span> to confirm
+						<span>
+							Type <span className="font-mono text-gray-200">{DELETE_PHRASE}</span> to confirm
+						</span>
 						<input
 							type="text"
 							value={deletePhrase}

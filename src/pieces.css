@@ -38,6 +38,8 @@
 		--tab-h: 2.75rem; /* 44px */
 		--label-size: 0.8125rem; /* 13px: buttons, chips, labels, column names */
 		--tag-size: 0.75rem; /* 12px */
+		--card-name-size: 1rem; /* 16px */
+		--number-size: 1.25rem; /* 20px */
 
 		/* A control's face. The default family's keys (--key-*, index.css "THE
 		   DEFAULT FAMILY'S ROLES") are the navbar's, so a button on the page and
@@ -79,8 +81,12 @@
 		--page-dim: rgb(15 23 42 / 55%);
 	}
 
-	/* Winning Live: the same raised key in its violet, and its yellow button. */
+	/* Winning Live: the same raised key in its violet, and its yellow button.
+	   Its display font is about 40% wider than the others, so a number and a
+	   card's name are set smaller to keep their room. */
 	[data-theme="winning-live"] {
+		--card-name-size: 0.9rem;
+		--number-size: 1rem;
 		--btn-face: var(--color-gray-700);
 		--btn-face-hover: var(--color-gray-600);
 		--btn-line: var(--color-gray-600);
@@ -421,7 +427,7 @@
 	/* A name inside a card or under a section's name: the words alone. */
 	.card-heading {
 		font-family: var(--font-display);
-		font-size: 1rem;
+		font-size: var(--card-name-size);
 		font-weight: 700;
 		line-height: 1.4;
 		color: var(--color-gray-50);
@@ -649,7 +655,7 @@
 	.num-value {
 		overflow: hidden;
 		font-family: var(--font-display);
-		font-size: 1.25rem;
+		font-size: var(--number-size);
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.625rem;
