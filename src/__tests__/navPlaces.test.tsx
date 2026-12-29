@@ -22,8 +22,8 @@ describe("navPlaces", () => {
 	})
 
 	it("keeps a place lit on every page inside it", () => {
-		// The Calculator screen's three pages, and the Timeline screen's two.
-		for (const path of ["/app", "/app/selectors", "/app/plans"]) expect(placeFor(path), path).toBe("calculator")
+		// The Calculator screen's three pages and a Library plan's own, and the Timeline screen's two.
+		for (const path of ["/app", "/app/selectors", "/app/plans", "/app/plans/Ab3dE6gH"]) expect(placeFor(path), path).toBe("calculator")
 		for (const path of ["/app/timeline", "/app/legend-races"]) expect(placeFor(path), path).toBe("timeline")
 		for (const path of ["/app/pvp", "/app/pvp/", "/app/team-trials"]) expect(placeFor(path), path).toBe("pvp")
 		for (const path of ["/app/umas", "/app/cards/30001", "/app/skills"]) expect(placeFor(path), path).toBe("encyclopedia")

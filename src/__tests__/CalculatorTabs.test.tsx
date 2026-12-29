@@ -51,7 +51,7 @@ describe("isCalculatorScreen", () => {
 		for (const path of ["/app", "/app/", "/app/selectors", "/app/selectors/", "/app/plans"]) {
 			expect(isCalculatorScreen(path), path).toBe(true)
 		}
-		for (const path of ["/app/timeline", "/app/pvp", "/app/Ab3dE6gH", "/", "/app/umas"]) {
+		for (const path of ["/app/timeline", "/app/pvp", "/app/Ab3dE6gH", "/app/plans/Ab3dE6gH", "/", "/app/umas"]) {
 			expect(isCalculatorScreen(path), path).toBe(false)
 		}
 	})

@@ -43,8 +43,9 @@ import { TeamDrawer } from "../components/pvp/TeamDrawer"
 import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
 
-// Its own chunk, fetched the first time the page renders.
+// The Library and a plan's own page, one chunk, fetched the first time either renders.
 const CommunityPlansPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.CommunityPlansPage })))
+const PlanPostPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.PlanPostPage })))
 // Staff only (notes/admin-mode-plan.md): a player's browser never fetches it.
 const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
 // The Team Trials planner brings its own stylesheet (the game's look), so it
@@ -300,14 +301,26 @@ export const ApplicationViews = () => (
 			{/* Early access only, and noindex. Static like "timeline", so it
 			    outranks ":publicId" (it is eight letters too). */}
 			<Route path="rankings" element={<RankingsPage />}/>
-			{/* Community plans (notes/pull-plan-database-plan.md). Early access
-			    only, and noindex, like Rankings: not prerendered or in the
-			    sitemap until PR 5 opens it. Static, so it outranks ":publicId". */}
+			{/* Community plans, the Pull Plan Library (notes/pull-plan-database-plan.md),
+			    open to everyone and prerendered. Static, so it outranks ":publicId". */}
 			<Route
 				path="plans"
 				element={
 					<Suspense fallback={<PageLoading />}>
 						<CommunityPlansPage />
+					</Suspense>
+				}
+			/>
+			{/* One plan of the Library (notes/library-pages-plan.md). Two segments,
+			    so it never meets ":publicId". Per post like a shared plan's link:
+			    noindex, not prerendered, not in the sitemap. A child of this route
+			    and not a sibling, so the shell stays up between the list and a plan;
+			    an id nothing has is the page's own "isn't up any more". */}
+			<Route
+				path="plans/:publicId"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<PlanPostPage />
 					</Suspense>
 				}
 			/>

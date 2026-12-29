@@ -1,6 +1,5 @@
 /**
- * An opened Community plans post, drawn inside its row (PlanFeedRow), never
- * in a side panel or a dialog (decision 8). Top to bottom: About this plan,
+ * A Community plans post, under its heading on its own page (PlanPostPage). Top to bottom: About this plan,
  * what the author held and their income when they posted those, every banner row (the share card's
  * PlanRows, with "Add to my plan" on each, and their selectors and packs under
  * each campaign's line when they shared them), Copy to my plans / Copy link /
@@ -8,8 +7,9 @@
  * and Take down),
  * then the comments.
  *
- * The full post (GET /gallery/posts/<id>) is fetched when the row opens, and
- * a view is counted once it has loaded: never for a row scrolling by.
+ * A view is counted when this draws, which is once the full post (GET
+ * /gallery/posts/<id>) has loaded: never for a row scrolling by, and never
+ * for a post that is gone.
  *
  * "ADD TO MY PLAN" IS STAGING (decision 14). It puts that one banner, with the
  * author's pulls (or steps), in the Calculator's staging area through the
@@ -25,13 +25,12 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react"
 import { useNavigate } from "react-router-dom"
-import { Copy, Flag, Link2, Loader2, Pencil, Trash2 } from "lucide-react"
+import { Copy, Flag, Link2, Pencil, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { galleryShareUrl, galleryView } from "../../services/galleryFetchCalls"
-import { failureText, postThread, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
-import { HttpError } from "../../services/queryClient"
+import { failureText, postThread, useTakeDownPost } from "../../services/galleryQueries"
 import { useLimit } from "../../hooks/useLimit"
 import { useLinkedComment } from "../../hooks/useCommentArrival"
 import { useStageBanner } from "../../hooks/useStageBanner"
@@ -58,43 +57,14 @@ type Target = Exclude<PlannedBannerTarget, { type: "Empty" }>
 
 const SECTION = "rounded-xl border border-gray-700 bg-gray-800/50 p-3 sm:p-4"
 
-export function PlanPostBody({ publicId, onTakenDown }: { publicId: string; onTakenDown: () => void }) {
-	const post = usePlanPost(publicId)
-
-	// One view per opening, once it has loaded (the server ignores your own
-	// and counts each viewer once a day).
-	const ready = post.data !== undefined
-	useEffect(() => {
-		if (ready) galleryView(publicId)
-	}, [ready, publicId])
-
-	if (post.isPending) {
-		return (
-			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				Loading the plan…
-			</p>
-		)
-	}
-	if (post.isError) {
-		const gone = post.error instanceof HttpError && post.error.status === 404
-		return (
-			<div className="flex flex-col items-start gap-2 text-sm text-gray-300" role="alert">
-				{gone ? "This plan isn't up any more." : failureText(post.error, "The plan didn't load.")}
-				{!gone && (
-					<button type="button" onClick={() => void post.refetch()} className={SECONDARY_BUTTON}>
-						Try again
-					</button>
-				)}
-			</div>
-		)
-	}
-	return <Body post={post.data} onTakenDown={onTakenDown} />
-}
-
-function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
+export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }) {
 	const aboutId = useId()
 	const linked = useLinkedComment()
+
+	// One view per opening (the server ignores your own and counts each viewer once a day).
+	const publicId = post.public_id
+	useEffect(() => galleryView(publicId), [publicId])
+
 	const { pull_count: pulls, step_count: steps, scout_count: scouts, row_count: rowCount } = post.plan
 	return (
 		<div className="flex min-w-0 flex-col gap-4">
@@ -108,9 +78,9 @@ function Body({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => void }
 			    in it becomes a link. */}
 			{post.strategy && (
 				<section aria-labelledby={aboutId} className={SECTION}>
-					<h3 id={aboutId} className="text-sm font-semibold text-gray-100">
+					<h2 id={aboutId} className="text-sm font-semibold text-gray-100">
 						About this plan
-					</h3>
+					</h2>
 					<p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
 				</section>
 			)}

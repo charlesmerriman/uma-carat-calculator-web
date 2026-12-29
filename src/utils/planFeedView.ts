@@ -23,7 +23,7 @@ const SWEAT: readonly PlanSweat[] = ["casual", "semi_comp", "comp", "no_life"]
 const STICKERS: readonly PlanSticker[] = ["advice", "plan_guide", "oshi"]
 
 /**
- * The view's parameters; `post` is not one (it is a place, not a view).
+ * The view's parameters.
  * `spending` held one of the five labels the amounts replaced: never read, but
  * still listed, so an old link opens unfiltered and the parameter goes with
  * the next change.
@@ -74,6 +74,41 @@ export function writeView(params: URLSearchParams, view: PlanView): URLSearchPar
 	if (view.filters.sweat) next.set("sweat", view.filters.sweat)
 	if (view.filters.sticker) next.set("sticker", view.filters.sticker)
 	return next
+}
+
+// ── What the history remembers ───────────────────────────────────────────
+
+/**
+ * How many rows the list has loaded, kept on the list's own history entry (the
+ * router's `state`) beside the view its address holds. So Back finds the
+ * whole view on the entry it returns to, even after the plan was reloaded, and
+ * two visits to the list never share a count.
+ *
+ * Its being there at all means the list has settled on that entry: what the
+ * address says IS the view, and the last one from the device stays out of it.
+ */
+const ROWS_STATE = "libraryRows"
+
+export const listState = (rows: number) => ({ [ROWS_STATE]: rows })
+
+/** The rows this history entry had loaded, or null for one the list hasn't settled on. */
+export function rowsIn(state: unknown): number | null {
+	const rows = (state as Record<string, unknown> | null)?.[ROWS_STATE]
+	return typeof rows === "number" && Number.isInteger(rows) && rows > 0 ? rows : null
+}
+
+/**
+ * What a row's link hands to the plan's page: the query of the list it was
+ * pressed on, so the way back can be that list. Only a press in the list has
+ * it: a shared link or a new tab arrives without, and goes back to the plain Library.
+ */
+const FROM_STATE = "fromLibrary"
+
+export const fromLibraryState = (search: string) => ({ [FROM_STATE]: search })
+
+export function fromLibrary(state: unknown): string | null {
+	const search = (state as Record<string, unknown> | null)?.[FROM_STATE]
+	return typeof search === "string" ? search : null
 }
 
 /** How many are set: the "Filters (2)" button's number. */

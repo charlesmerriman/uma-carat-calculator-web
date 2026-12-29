@@ -48,6 +48,7 @@ import { HttpError } from "./queryClient"
 import { sameEvent, type PvpEventRef } from "../utils/pvpEvent"
 import { isTeamPost } from "../utils/galleryPost"
 import type { PostPlanResult } from "../types/calculator"
+import { NO_PLAN_FILTERS } from "../types/gallery"
 import type {
 	AnyGalleryPost,
 	GalleryComment,
@@ -114,6 +115,8 @@ export const galleryKeys = {
 			"gallery", "feed", "plans", sort, sort === "top" ? window : null,
 			filters.range, filters.strategies.join(","), filters.spendMin, filters.spendMax, filters.sweat, filters.sticker, limit,
 		] as const,
+	/** Outside "feed": it holds no rows, so nothing that patches a feed may reach it. */
+	planChoices: () => ["gallery", "plan-choices"] as const,
 	/**
 	 * One event's community guides, under the same "feed" prefix so a vote,
 	 * a take-down or a new post reaches it through the same calls. "guides" in
@@ -161,10 +164,16 @@ export function useGalleryPost(publicId: string | null) {
  * Community plans' feed. While another sort, window or filter loads, the
  * rows already on screen stay (marked `isPlaceholderData`): every plan feed
  * is the same pool of posts, so the old rows are only old, never wrong.
+ *
+ * `returning`: the reader is coming back to this list from a plan. They get
+ * the rows they left, in the order they left them, with their own votes and
+ * comments already in (patchPost). Asking again would reorder the list under
+ * the place they are put back at. A change that marked the feeds for a refetch
+ * (their own post edited or taken down) still gets one.
  */
 export function usePlanFeed(
 	{ sort, window, filters, limit }: { sort: PlanSort; window: PlanWindow; filters: PlanFilters; limit: number },
-	enabled = true
+	{ returning = false } = {}
 ) {
 	return useQuery({
 		queryKey: galleryKeys.planFeed(sort, window, filters, limit),
@@ -172,12 +181,35 @@ export function usePlanFeed(
 			readJson<PlanFeed>(await planFeedFetch({ sort, window, filters, limit }), "The Pull Plan Library didn't load."),
 		placeholderData: (previous, previousQuery) =>
 			previousQuery && previousQuery.queryKey[2] === "plans" ? previous : undefined,
-		enabled,
+		refetchOnMount: returning ? (query) => query.state.isInvalidated : true,
+		// An hour, against the usual five minutes: a long plan and its comments
+		// take longer than that to read, and the list has to be there on the way back.
+		gcTime: 60 * 60_000,
 	})
 }
 
 /**
- * One plan post in full, opened from its row. The same cache entry as a
+ * The filters' choices alone, for a plan's own page: its tags take their words
+ * from them. The list the reader came from has them already; anyone else asks
+ * for the shortest list there is.
+ */
+export function usePlanChoices() {
+	const client = useQueryClient()
+	return useQuery({
+		queryKey: galleryKeys.planChoices(),
+		queryFn: async () =>
+			(await readJson<PlanFeed>(await planFeedFetch({ sort: "top", window: "week", filters: NO_PLAN_FILTERS, limit: 1 }), "")).filters,
+		initialData: () =>
+			client
+				.getQueriesData<PlanFeed>({ queryKey: ["gallery", "feed", "plans"] })
+				.map(([, feed]) => feed?.filters)
+				.find((filters) => filters !== undefined),
+		staleTime: 10 * 60_000,
+	})
+}
+
+/**
+ * One plan post in full, for its own page. The same cache entry as a
  * team's (galleryKeys.post), so patchPost reaches it with no second path.
  * `fresh`: ask again on mount even when a recent copy is cached.
  */

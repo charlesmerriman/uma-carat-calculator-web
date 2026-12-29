@@ -290,7 +290,7 @@ sends stats only then, and the provider ignores stats it did not ask for.
 
 ### Copying a posted plan (Community plans)
 
-A Community plans post (`/app/plans`, `notes/pull-plan-database-plan.md`) is copied the same
+A Community plans post (`/app/plans/<public_id>`, `notes/pull-plan-database-plan.md`) is copied the same
 way: `copyPostedPlan(publicId, name?)`, beside `copySharedPlan`, and both run ONE body,
 `copyPlanFrom(send, goneText, includeStats)`, so the two can never drift. Only the request
 differs (`POST /plan-gallery/posts/<id>/copy`), and two rows of the table above:

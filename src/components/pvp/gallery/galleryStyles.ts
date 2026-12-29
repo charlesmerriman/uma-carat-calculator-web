@@ -4,6 +4,8 @@
  * strings.
  */
 
+import type { GalleryPoster } from "../../../types/gallery"
+
 const PRIMARY =
 	"flex items-center justify-center gap-1.5 rounded-md bg-brand font-semibold text-black transition hover:bg-brand/85 disabled:cursor-not-allowed disabled:opacity-50"
 const SECONDARY =
@@ -47,4 +49,9 @@ export function choiceClass(current: boolean): string {
 	return `min-w-0 rounded-lg border transition ${
 		current ? "border-brand bg-brand/10" : "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
 	}`
+}
+
+/** A post's panel, in a list and opened: a supporter's quiet foil, or the plain card. Its other looks are the `data-gallery-style` edge beside it. */
+export function postPanel(look: GalleryPoster["gallery_style"]): string {
+	return look === "ssr" ? "ssr-panel ssr-panel--quiet rounded-xl border" : "card-panel"
 }

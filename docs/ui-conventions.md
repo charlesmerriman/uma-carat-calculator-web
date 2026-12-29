@@ -4166,7 +4166,8 @@ plans" as the internal name. Site search still finds it by "community plans". Op
 everyone, prerendered and indexed since 2026-11-30 (PR 5 of the plan).
 Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Navbar`).
 
-- **A list whose posts open in place**, never a side panel or a dialog (decision 8). The
+- **A list, and a page per plan** (`/app/plans/<public_id>`, `PlanPostPage`; owner,
+  2026-12-29, `notes/library-pages-plan.md`, replacing posts that opened inside the list). The
   heading with "Post a plan" and the way to saved posts; the sort bar (Top for Today / This
   week / This month / All time, and New) with the count; the filter sidebar (`PlanFilters`, a
   17rem column from `lg`, a sheet on `GalleryModal` below) beside the list.
@@ -4181,15 +4182,28 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   width (`@container/plans`), never the window's: wide adds the four lead banners' pictures,
   medium drops them, narrow folds the numbers into one line under the poster. The heading
   line (`PlanFeedHeading`) sits on the same grid.
-- **The row's title is a real `<button>` stretched over the row**, with `aria-expanded`; the
-  vote control and the poster's name sit above it (`z-[2]`) and keep their own clicks. The
-  opened post (`PlanPostBody`) renders inside the same `<li>`. One open at a time. While its
-  own chevron is scrolled away a "Collapse" button is pinned under the bars (`CollapsePin`, a
-  zero-height sticky box, so it never moves the post).
+- **The row's title is a real `<Link>` stretched over the row**, so a middle click or "open in
+  new tab" works; the vote control and the poster's name sit above it (`z-[2]`) and keep their
+  own clicks.
+- **Back returns to the same list, rows and place.** The sort and filters are in the address.
+  How many rows were loaded is on the history entry (`location.state`, `listState` / `rowsIn` in
+  `utils/planFeedView.ts`), so it lasts through a reload and dies with the tab. `usePlanFeed`'s
+  `returning` draws the cached list without asking again (a new answer could reorder it under the
+  reader), and `useScrollReset` puts the scroll back; focus goes to the row that was opened. A row's
+  link carries `fromLibrary`, so "Back to the Library" is the browser's own Back when the list
+  is behind the page, and a plain link to `/app/plans` when the plan was opened by its link.
+- **A plan's page** is the way back, the heading (vote, title, poster, tags) and `PlanPostBody`.
+  The feed's copy of the post never stands in for it. "This plan isn't up any more." for a 404, a
+  "Try again" for any other failure. Not prerendered, and `noindex` (the id is per post, and a
+  link-only plan opens here too); the tab's title is the plan's. The Calculator place stays lit
+  (`isCalculatorPlace`) without the Calculator's screen bar, like an Encyclopedia page.
+  `/app/plans?post=<id>` is the older address and moves on to the page, a `comment` with it.
+- **Web and API can be a release apart.** `dist/version.json` says `plan_pages`, and the API's
+  `/post/<id>` page reads it to pick the new address or the older one.
 - **The address holds the view**: `sort`, `window`, `range`, `strategy`, `spend_min`,
-  `spend_max`, `sweat`, `sticker` and `post` (`utils/planFeedView.ts`, defaults left out). The view is
+  `spend_max`, `sweat` and `sticker` (`utils/planFeedView.ts`, defaults left out). The view is
   remembered per device in an EFFECT (render never reads `localStorage`: the page is
-  prerendered). `?post=` opens that post; one the list leaves out is drawn on its own above it.
+  prerendered).
 - **The rows are the share card's** (`shared-plan/PlanRows.tsx`, lifted from
   `SharedPlanLanding`), with an optional per-row `action`: "Add to my plan", through
   `hooks/useStageBanner.ts` (the Timeline's staging path). "Already staged" and "Already
