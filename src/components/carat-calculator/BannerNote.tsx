@@ -63,7 +63,7 @@ export const BannerNoteButton = ({
 			title={hasNote ? plainPlayerNote(note) : disabled ? "Pick a banner first" : label}
 			className={`${className} ${
 				inked ? "text-gray-100" : "text-gray-500"
-			} disabled:cursor-not-allowed disabled:opacity-40`}
+			} disabled:cursor-not-allowed disabled:text-gray-500`}
 		>
 			<SlidersHorizontal
 				className="h-4 w-4"

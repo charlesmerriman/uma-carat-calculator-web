@@ -3871,7 +3871,7 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   The player's note on the campaign is its last line above the footer, always in full, with
   the button that edits it in the footer. The field is the planner's `BannerNoteEditor`. A
   folded card shows only a mark. → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
-- **`share/`** — "Share picture", at the right end of the title row, hidden while nothing is
+- **`share/`** — "Share picture", at the right end of the first line, hidden while nothing is
   planned. See "Share picture" below.
 - **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
   filtered by that ticket's JP cutoff. **The tile is the whole control**; see below.

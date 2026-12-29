@@ -369,7 +369,7 @@ export const BannerRow = ({
 	// deliberately (see the plan's decision record).
 	const plannedCount = plannedBanner.number_of_pulls
 	// Left out of the projection: the row shows what it would cost but spends
-	// nothing (useBannerResources skips its banking), so its numbers are dimmed
+	// nothing (useBannerResources skips its banking), so its numbers are gray
 	// and a notice says why.
 	const excluded = isExcludedFromProjection(plannedBanner)
 
