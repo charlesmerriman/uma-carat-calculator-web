@@ -360,7 +360,6 @@ export interface PlanPostRow extends GalleryRowBase {
 	/**
 	 * What the author says they spend in a year, in whole US dollars. 0 is an
 	 * answer, null is "didn't say". Absent from an API older than the amounts.
-	 * (Such an API's `spending` label is still sent and no longer read.)
 	 */
 	yearly_spend?: number | null
 	sweat: PlanSweat | null
