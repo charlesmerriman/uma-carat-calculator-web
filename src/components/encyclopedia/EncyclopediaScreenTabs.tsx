@@ -26,6 +26,7 @@ import { useLocation } from "react-router-dom"
 import { ScreenHeader } from "../ScreenHeader"
 import { useListAddress } from "../../hooks/useListAddress"
 import { COMPARE_ADDRESS } from "../../utils/compareCards"
+import { LIST_WIDTH } from "../../utils/encyclopedia"
 import { LIST_ADDRESSES } from "../../utils/encyclopediaFilters"
 import type { AddressFilter } from "../../utils/listAddress"
 import {
@@ -50,15 +51,14 @@ export function EncyclopediaScreenTabs() {
 				title="Encyclopedia"
 				icon={BookOpen}
 				label="Encyclopedia lists"
-				// The lists' column (utils/encyclopedia.ts, PAGE_CONTAINER).
-				column="max-w-6xl"
+				column={LIST_WIDTH}
 				tabs={ENCYCLOPEDIA_TABS.map((tab) => ({ ...tab, icon: ICONS[tab.to] }))}
 			/>
 			{list && (
 				<>
 					{/* Keyed: each list's search box starts its own typing pause. */}
 					<ListAddress key={list} filters={LIST_ADDRESSES[list]} />
-					<div className="enc-shared mx-auto w-[calc(100%-1rem)] max-w-6xl sm:w-[calc(100%-2rem)]">
+					<div className={`enc-shared mx-auto w-[calc(100%-1rem)] ${LIST_WIDTH} sm:w-[calc(100%-2rem)]`}>
 						<SharedFilters list={list} />
 					</div>
 				</>

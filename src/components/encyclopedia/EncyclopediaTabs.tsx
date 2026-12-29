@@ -22,13 +22,17 @@ import { useBackToTop } from "../../hooks/useBackToTop"
  * page; useBackToTop measures it and scrolls it into view, whichever element
  * is the live scroller.
  */
-export function EncyclopediaFrame({ children }: { children: ReactNode }) {
+export function EncyclopediaFrame({ column = "72rem", children }: {
+	/** How wide the page is: a detail page's 72rem, or a list's 80. */
+	column?: "72rem" | "80rem"
+	children: ReactNode
+}) {
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 	return (
 		<>
 			<div ref={topRef} aria-hidden="true" />
 			{children}
-			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="72rem" />
+			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column={column} />
 		</>
 	)
 }

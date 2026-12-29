@@ -518,8 +518,8 @@ describe("RankingsPage", () => {
 		expect(within(screen.getByRole("region", { name: "Most run" })).getByText("63%")).toBeInTheDocument()
 
 		const strategies = screen.getByRole("region", { name: "Strategies in each race" })
-		expect(within(strategies).getAllByRole("img", { name: "Front 44, Pace 31, Late 19, End 6" })).toHaveLength(4)
-		// Dirt is four lineups short of the floor: its count to go, and no bar.
+		for (const share of ["Front 44%", "Pace 31%", "Late 19%", "End 6%"]) expect(within(strategies).getAllByText(share)).toHaveLength(4)
+		// Dirt is four lineups short of the floor: its count to go, and no shares.
 		expect(within(strategies).getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "The Ace of each race" })).getByText("38%")).toBeInTheDocument()
 

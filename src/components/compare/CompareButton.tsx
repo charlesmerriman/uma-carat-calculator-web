@@ -30,8 +30,8 @@ export function CompareButton({ gameId, limitBreak }: {
 		void navigate(COMPARE_PATH)
 	}
 	return (
-		<button type="button" className="enc-chip" onClick={open}>
-			<Columns3 size={14} aria-hidden="true" />
+		<button type="button" className="btn" onClick={open}>
+			<Columns3 aria-hidden="true" />
 			Compare
 		</button>
 	)

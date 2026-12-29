@@ -130,10 +130,11 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 					buttonRef.current?.focus()
 				}}
 			>
-				<div className="enc-finder__bar">
+				<div className="field-row enc-finder__bar">
 					{search}
 					<FiltersButton
 						ref={buttonRef}
+						className="btn"
 						expanded={expanded}
 						controls={away ? dropId : cardId}
 						count={tokens.length + (away ? sharedOn : 0)}
@@ -183,10 +184,11 @@ export function SearchBox({ label, placeholder, value, onChange }: {
 	onChange: (value: string) => void
 }) {
 	return (
-		<div className="enc-search">
+		<div className="field-search enc-search">
 			<Search aria-hidden="true" />
 			<input
 				type="search"
+				className="field"
 				aria-label={label}
 				placeholder={placeholder ?? `${label}...`}
 				value={value}

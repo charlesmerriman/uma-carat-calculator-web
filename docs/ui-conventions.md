@@ -3133,22 +3133,20 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   (`.enc-section__title`) and the silk. `src/rankings.css` holds only Rankings' own: the colour
   variables (`rk-vars` on the page and the window; `rk-paint` beside any `colourStyle`, so
   `--c1-ink` re-derives), the panel surface (`rk-panel`, not `card-panel`), the hero's size,
-  the silk fills, the event tabs and the window's surface. A change to those Encyclopedia
+  the silk, the event tabs and the window's surface. A change to those Encyclopedia
   rules shows on both pages. **No hero has a description line** (owner, 2026-11-25), and no privacy
   aside: the eyebrow names what is ranked, the line under the name says the figure. **The hero
   follows the screen, not the container**, like the Encyclopedia's: the window has its own body, so
   a tab is only ever as wide as the page. Everything inside the tabs stays on container queries.
 - **The kit** (`components/rankings/kit/`, redesign step 1): every list is `RankRow`s in a
-  `RankedList` (top ten, then "Show all"). A row's `Bar` is **scaled to the list's leader**
-  (`fill = count / first count`), never to 100%; the share stays as text. Under 40rem of
-  CONTAINER the bar column goes and a 4 px hairline under the name carries the fill. **Bars
-  are solid in a colour that means something**: a card's type hue (`barColor`, the chip's
-  dot, `CARD_TYPE_COLORS`), the running green for a win rate, the loss red, else the accent;
-  never a tint. A row under a floor (`muted`) dims nothing, only its text is muted. Also
+  `RankedList` (top ten, then "Show all"). **A row is its number, with no bar beside or under it**
+  (owner, 2026-12-29); the names have the room. What stays drawn is a chart in its own right: the
+  pulls due by month, a banner's spread of pulls, the ranks (`DistBar`) and `Sparkline`. A row
+  under a floor (`muted`) dims nothing, only its text is muted. Also
   `RankHero` (the tab's first place on her colours, with its figures), `Podium` (second and
   third, by each entry's `place`), `Panel` / `PANEL` (the panel surface and head), `Lens` (the
-  Encyclopedia's switch), `FilterToolbar` / `FilterPill` / `TickItems` / `Tokens` (pills that
-  state their filter, a token per changed one), `Wall` (Encyclopedia tiles with her silk),
+  shared `switch-tray`; the Guides tab's nine lists are `PageTabs`), `FilterToolbar` / `FilterPill` /
+  `TickItems` / `Tokens` (buttons that state their filter, a token per changed one), `Wall` (Encyclopedia tiles with her silk),
   `Movement`, `Sparkline` (inline SVG), `CardArt`, `CardTypeChip` (a dot of the type's hue,
   never coloured text). The `--color-status-*` tokens (running, upcoming, ended, predicted)
   are `@theme`, redrawn for the light themes.
@@ -3179,8 +3177,7 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
 - **PvP** (`PvpTab.tsx`), one event, picked on a sideways strip of event cards
   (`EventStrip.tsx`; `?event=` on the page, else the remembered event, else the one running or
   next; the pinned window uses the remembered one alone). "Umas players build" counts **every
-  finished saved team**, posted or not, with
-  a bar split by running style; an opened uma reads her strategies, her share of the event's
+  finished saved team**, posted or not; an opened uma reads her strategies, her share of the event's
   gallery posts (`GET /rankings/gallery`) and her CM Runs win rate together. "Cards in their
   decks" the same way. "What wins" is CM Runs' win rate per uma and strategy
   (`utils/runResults.ts`): **shown from `min_races` (20), ranked from `RANKED_RACES` (100)**;
@@ -3188,21 +3185,21 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   much to trust a rate (20, 100, 300 races). A row's second small line (`RankRow`'s `note`)
   is its average place and top-3 rate when the server sends them (20 placed races; places
   are optional). "What beats players", at the top of the column beside it, is each uma's
-  share of the event's named losses (`beaten_by`, from 20 named losses, a row from 5), drawn
-  in the loss red (`Bar`'s `loss` tone); a payload without it reads as empty. "Your team" reads the reader's own saved team
+  share of the event's named losses (`beaten_by`, from 20 named losses, a row from 5);
+  a payload without it reads as empty. "Your team" reads the reader's own saved team
   (`usePvpTeams`) and gives each uma's place. "Trios players build most" is the server's exact
   three-uma teams (`count_teams` `trios`).
 - **Players** (`PlayersTab.tsx`): Team Trials class and club rank as stacked bars, highest
   first (`DistBar`, a ramp from the brand down to the grays), favourite umas as a wall of
   portraits (`Wall`) with how many players picked each (the one count of people the page sends),
-  income options as labelled bars by share (`OptionRows`, "starts off" from `default_on`), the
+  income options by share (`OptionRows`, "starts off" from `default_on`), the
   typical budget by class (the server's medians; a class of one is never sent), and the selectors on
   sale (`status`; with none, every one of the next campaign) with their top picks, the rest behind
   "Later campaigns" and "Past campaigns". All from the admin analytics, staff out.
 - **Team Trials** (`TeamTrialsTab.tsx`, helpers in `utils/teamTrialsRankings.ts`): who players
   run in their saved Current lineups, linked veterans only (`GET /rankings/team-trials`). A
   `Lens` picks every race or one. Every race: the most run as a `Wall`, each race's
-  strategies as a split bar in the running-style colours, and each race's most common Ace.
+  strategies as shares beside the running-style colours, and each race's most common Ace.
   One race: its most run and its Aces as `RankedList`s, its strategies, and how many full
   teams there run three different strategies. Under the lineup lists, on either view, are the
   figures across every player (`TeamTrialsSitewide.tsx`): each uma's average score, how often skills
@@ -3381,7 +3378,7 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   filled in the page's colour (`isTopAptitude`), the letter a white badge ringed in the game's
   colour (an override inside a cell; `.apt-letter` itself is the PvP guides'). Stats are boxes
   with the game's stat icons (`utils/statIcons.ts`). On a phone (under 40rem) the five sit in
-  one row, each only the icon, the number and its growth: the bar goes, and the stat's name
+  one row, each only the icon, the number and its growth, and the stat's name
   stays for a screen reader (`.enc-stat__name`, the sr-only pattern; the team, 2026-11-17). The
   star switch opens at the stars the player has her at in their Collection (`useOwned`), else
   her starting stars.

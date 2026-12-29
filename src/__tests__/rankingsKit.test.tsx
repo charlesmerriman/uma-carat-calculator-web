@@ -7,49 +7,29 @@ import { tickSummary } from "../components/rankings/kit/tickSummary"
 
 /**
  * The Rankings kit (components/rankings/kit/, notes/rankings-redesign-plan.md
- * step 1): bars scale to the list's leader, movement chips, filter pills
+ * step 1): the ranked row, movement chips, filter pills
  * that say when they differ from "everything on", and the token line.
  */
 
-/** The width of a row's plain bar fill: the bar column's inner span (not the phone's hairline). */
-function barWidths(container: HTMLElement): string[] {
-	return [...container.querySelectorAll<HTMLElement>('[data-bar-fill="bar"]')].map((fill) => fill.style.width)
-}
-
 describe("RankRow", () => {
-	it("draws the bar as count over the leader, the first row full", () => {
-		const { container } = render(
-			<ol>
-				{[176, 88].map((decks, index) => (
-					<li key={decks}>
-						<RankRow place={index + 1} art={null} name={`Card ${index}`} fill={decks / 176} count={`${decks} decks`} share="29%" />
-					</li>
-				))}
-			</ol>
-		)
-		expect(barWidths(container)).toEqual(["100%", "50%"])
-	})
-
-	it("paints a card's bar in its type's colour, solid, and a win rate green", () => {
-		const { container, rerender } = render(<RankRow place={1} art={null} name="Agnes Tachyon" fill={1} count="176 decks" barColor="var(--color-stat-speed)" />)
-		const fill = container.querySelector<HTMLElement>('[data-bar-fill="bar"]')!
-		expect(fill.style.background).toBe("var(--color-stat-speed)")
-		expect(fill.className).not.toMatch(/\//)
-		rerender(<RankRow place={1} art={null} name="Tamamo Cross" fill={1} count="29%" tone="win" />)
-		expect(container.querySelector('[data-bar-fill="bar"]')).toHaveClass("bg-status-running")
+	it("says the count in words alone, with no bar beside it", () => {
+		const { container } = render(<RankRow place={1} art={null} name="Agnes Tachyon" count="176 decks" share="29%" />)
+		expect(screen.getByText("176 decks")).toBeInTheDocument()
+		expect(screen.getByText("29%")).toBeInTheDocument()
+		expect(container.querySelector("[style]")).toBeNull()
 	})
 
 	it("draws the top three on a plate, and a row under the floor at full strength", () => {
-		const { container, rerender } = render(<RankRow place={2} art={null} name="El Condor Pasa" fill={1} count="126 decks" />)
+		const { container, rerender } = render(<RankRow place={2} art={null} name="El Condor Pasa" count="126 decks" />)
 		expect(screen.getByLabelText("Place 2")).toHaveClass("bg-(--c1-ink)")
-		rerender(<RankRow place={null} muted art={null} name="Inari One" fill={0.5} count="19%" />)
+		rerender(<RankRow place={null} muted art={null} name="Inari One" count="19%" />)
 		expect(container.querySelector('[class*="opacity"]')).toBeNull()
 	})
 
 	it("opens to its detail only when it has one", () => {
-		const { rerender } = render(<RankRow place={1} art={null} name="Agnes Tachyon" fill={1} count="176 decks" />)
+		const { rerender } = render(<RankRow place={1} art={null} name="Agnes Tachyon" count="176 decks" />)
 		expect(screen.queryByRole("button")).not.toBeInTheDocument()
-		rerender(<RankRow place={1} art={null} name="Agnes Tachyon" fill={1} count="176 decks" detail={<p>By event</p>} />)
+		rerender(<RankRow place={1} art={null} name="Agnes Tachyon" count="176 decks" detail={<p>By event</p>} />)
 		fireEvent.click(screen.getByRole("button", { expanded: false }))
 		expect(screen.getByText("By event")).toBeInTheDocument()
 		expect(screen.getByRole("button", { expanded: true })).toBeInTheDocument()

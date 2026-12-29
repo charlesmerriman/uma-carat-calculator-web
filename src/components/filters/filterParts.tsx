@@ -21,8 +21,10 @@ import { effectChoices } from "../../utils/encyclopediaFilters"
 import { MATCH_OPTIONS, togglePick, type FilterToken, type Match } from "../../utils/listFilters"
 
 /** "Filters", with how many are on and which way it is folded. */
-export function FiltersButton({ ref, expanded, controls, count, onClick }: {
+export function FiltersButton({ ref, className = "enc-finder__toggle", expanded, controls, count, onClick }: {
 	ref?: Ref<HTMLButtonElement>
+	/** A list passes `btn` (pieces.css); a picker keeps its own look. */
+	className?: string
 	expanded: boolean
 	/** The id of what it opens. */
 	controls: string
@@ -33,7 +35,7 @@ export function FiltersButton({ ref, expanded, controls, count, onClick }: {
 		<button
 			ref={ref}
 			type="button"
-			className="enc-finder__toggle"
+			className={className}
 			aria-expanded={expanded}
 			aria-controls={controls}
 			aria-label={count > 0 ? `Filters, ${count} on` : undefined}
@@ -210,20 +212,21 @@ export function MatchChips({ label, value, onChange }: { label: string; value: M
  * menu, which a phone shows as its own picker, that ADDS the one chosen and
  * goes back to `prompt`. What is on is in the tokens under the filters.
  */
-export function AddFilter<T extends string>({ label, prompt, options, picks, onChange, after }: {
+export function AddFilter<T extends string>({ label, prompt, options, picks, onChange, after, selectClass }: {
 	label: string
 	prompt: string
 	options: readonly { value: T; label: string }[]
 	picks: readonly T[]
 	onChange: (picks: T[]) => void
 	after?: ReactNode
+	selectClass?: string
 }) {
 	return (
 		<div role="group" aria-label={label} className="enc-filter">
 			<FilterLabel label={label} />
 			<div className="enc-filter__chips">
 				<label className="enc-grade">
-					<select aria-label={prompt} value="" onChange={(event) => onChange([...picks, event.target.value as T])}>
+					<select className={selectClass} aria-label={prompt} value="" onChange={(event) => onChange([...picks, event.target.value as T])}>
 						<option value="">{prompt}</option>
 						{options.filter((option) => !picks.includes(option.value)).map((option) => (
 							<option key={option.value} value={option.value}>{option.label}</option>
@@ -247,13 +250,15 @@ export function AddFilter<T extends string>({ label, prompt, options, picks, onC
  * after the other two and moves neither; and a phone gets the button as its
  * arrow alone, up or down, with the words kept for a screen reader.
  */
-export function SortControl<T extends string>({ options, value, onChange, reversed, onReverse, bare = false, children }: {
+export function SortControl<T extends string>({ options, value, onChange, reversed, onReverse, bare = false, selectClass, children }: {
 	options: { value: T; label: string; group?: string }[]
 	value: T
 	onChange: (value: T) => void
 	reversed: boolean
 	onReverse: () => void
 	bare?: boolean
+	/** A list passes `field` (pieces.css); a picker keeps its small menus. */
+	selectClass?: string
 	children?: ReactNode
 }) {
 	const loose = options.filter((option) => !option.group)
@@ -264,7 +269,7 @@ export function SortControl<T extends string>({ options, value, onChange, revers
 			{!bare && <FilterLabel label="Sort" />}
 			<div className="enc-filter__chips">
 				<label className="enc-grade">
-					<select aria-label="Sort by" value={value} onChange={(event) => onChange(event.target.value as T)}>
+					<select className={selectClass} aria-label="Sort by" value={value} onChange={(event) => onChange(event.target.value as T)}>
 						{loose.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
 						{groups.map((group) => (
 							<optgroup key={group} label={group}>
@@ -303,11 +308,12 @@ function GradeSelect({ column, value, onChange }: NonNullable<FilterToken["grade
 }
 
 /** The Effect filter for cards. Its own component, so the effects are fetched when it is drawn and not before. */
-export function EffectFilter({ picks, onChange, match, onMatch }: {
+export function EffectFilter({ picks, onChange, match, onMatch, selectClass }: {
 	picks: readonly string[]
 	onChange: (picks: string[]) => void
 	match: Match
 	onMatch: (match: Match) => void
+	selectClass?: string
 }) {
 	const { data } = useCardEffects(true)
 	return (
@@ -317,20 +323,22 @@ export function EffectFilter({ picks, onChange, match, onMatch }: {
 			options={effectChoices(data ?? null)}
 			picks={picks}
 			onChange={onChange}
+			selectClass={selectClass}
 			after={picks.length > 1 && <MatchChips label="Match effects" value={match} onChange={onMatch} />}
 		/>
 	)
 }
 
 /** Which effect "By effect" reads: SortControl's child. */
-export function EffectSortSelect({ options, value, onChange }: {
+export function EffectSortSelect({ options, value, onChange, selectClass }: {
 	options: readonly { value: string; label: string }[]
 	value: string
 	onChange: (value: string) => void
+	selectClass?: string
 }) {
 	return (
 		<label className="enc-grade">
-			<select aria-label="Effect to sort by" value={value} onChange={(event) => onChange(event.target.value)}>
+			<select className={selectClass} aria-label="Effect to sort by" value={value} onChange={(event) => onChange(event.target.value)}>
 				{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
 			</select>
 		</label>

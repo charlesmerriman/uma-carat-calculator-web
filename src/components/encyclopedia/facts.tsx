@@ -10,7 +10,7 @@
  * through formatDate.
  */
 
-import { useState, type CSSProperties } from "react"
+import { useState } from "react"
 import { Link } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
 import { FramedCard } from "../FramedCard"
@@ -63,8 +63,7 @@ export function AptitudeGrid({ apt }: { apt: Record<AptitudeKey, number | null> 
 /**
  * Base stats at the chosen star level, and the growth bonuses, as a section
  * whose heading carries the star switch. Opens at the outfit's own starting
- * stars when the game lists them, else its lowest. A bar is measured against
- * the tallest stat at ANY star, so stepping up a star visibly fills them.
+ * stars when the game lists them, else its lowest.
  */
 export function StatsSection({ id, stars, growth, initialStar }: {
 	id?: string
@@ -75,7 +74,6 @@ export function StatsSection({ id, stars, growth, initialStar }: {
 	const [picked, setPicked] = useState<number | null>(null)
 	const star = picked ?? (stars.some((row) => row.star === initialStar) ? initialStar : stars[0]?.star) ?? null
 	const row = stars.find((entry) => entry.star === star)
-	const top = Math.max(1, ...stars.flatMap((entry) => STAT_KEYS.map((key) => entry[key])))
 	return (
 		<Section
 			id={id}
@@ -98,11 +96,6 @@ export function StatsSection({ id, stars, growth, initialStar }: {
 							<span className="enc-stat__name">{STAT_LABELS[key]}</span>
 						</span>
 						{row && <b className="enc-stat__value">{row[key]}</b>}
-						{row && (
-							<span className="enc-stat__bar" aria-hidden="true">
-								<span style={{ width: `${Math.round((row[key] / top) * 100)}%` } as CSSProperties} />
-							</span>
-						)}
 						<span className="enc-stat__growth" data-bonus={Boolean(growth[key])}>
 							<i>Growth</i> <b>+{growth[key] ?? 0}%</b>
 						</span>

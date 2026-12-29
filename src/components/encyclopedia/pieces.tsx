@@ -42,7 +42,7 @@ export interface JumpItem {
 }
 
 /**
- * One chip per section the page has, stuck to the top of the scroller so a
+ * One word per section the page has, stuck to the top of the scroller so a
  * long page is one tap from any part of it. A button, not a #hash link: a
  * hash would add a history entry per jump, and Back should leave the page.
  */
@@ -56,10 +56,11 @@ export function JumpBar({ items }: { items: JumpItem[] }) {
 				<button
 					key={item.id}
 					type="button"
+					className="page-tab"
 					onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })}
 				>
 					{item.label}
-					{item.count !== undefined && <span className="enc-jump__count">{item.count}</span>}
+					{item.count !== undefined && <span className="page-tab__count">{item.count}</span>}
 				</button>
 			))}
 		</nav>
@@ -303,7 +304,7 @@ export function Switch<T extends string | number>({ label, options, value, onCha
 		;(event.currentTarget.children[next] as HTMLElement).focus()
 	}
 	return (
-		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="enc-switch" onKeyDown={oneStop ? arrows : undefined}>
+		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="switch-tray enc-switch" onKeyDown={oneStop ? arrows : undefined}>
 			{options.map((option) => {
 				const on = option.value === value
 				return (

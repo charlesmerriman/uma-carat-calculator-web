@@ -8,7 +8,7 @@
    header (components/ScreenHeader.tsx, .enc-head--mast in encyclopedia.css). Those rules live in
    encyclopedia.css and are USED here, never copied, so the two pages can't
    drift apart. This file holds only Rankings' own: the colour variables, the
-   hero's smaller size, the panel surface, the silk fills and the event tabs.
+   hero's smaller size, the panel surface, the silk and the event tabs.
    Sizes and spacing inside a row stay Tailwind utilities in the kit, where
    the row is written.
 
@@ -34,9 +34,9 @@
 		--c1: var(--color-brand);
 		--c2: var(--color-gray-400);
 		--enc-inset: color-mix(in oklab, var(--color-gray-900) 70%, var(--color-gray-700));
-		/* A RankRow's count column, FIXED so every bar in a list ends on one edge (owner,
-		   2026-11-25). Sized to "176 decks" at 17px in the display face: 78 to 81px in
-		   Outfit and Nunito (measured 2026-11-25). */
+		/* A RankRow's count column, fixed so every name in a list has the same room. Sized to
+		   "176 decks" at 17px in the display face: 78 to 81px in Outfit and Nunito (measured
+		   2026-11-25). */
 		--rk-count: 5.5rem;
 	}
 	/* Unbounded is about 40% wider (index.css): "176 decks" measured 109px. */
@@ -50,9 +50,10 @@
 	}
 
 	/* ---- A panel: the Encyclopedia section's surface --------------------------
-	   One soft surface, no border. Not .card-panel: a theme may restyle that
+	   One soft surface with a thin line. Not .card-panel: a theme may restyle that
 	   one, and the Encyclopedia's sections opt out of it too. */
 	.rk-panel {
+		border: 1px solid var(--color-edge);
 		border-radius: 1.125rem;
 		background: var(--card-fill);
 		box-shadow: var(--card-shadow);
@@ -173,17 +174,8 @@
 	}
 
 	/* ---- Her silk -------------------------------------------------------------
-	   Second and third place's bottom fill: her main colour as far as the fill
-	   reaches, a notch, then her second. A favorite's tile: the Encyclopedia
-	   tile's bar, sized for the wall. */
-	.rk-silk-fill {
-		background: linear-gradient(
-			90deg,
-			var(--c1) 0 calc(100% - 2.4rem),
-			transparent 0 calc(100% - 2.1rem),
-			var(--c2) 0
-		);
-	}
+	   Under a favorite's tile: the Encyclopedia tile's stripe of her two
+	   colours, sized for the wall. */
 	.rk-silk {
 		display: block;
 		width: calc(100% - 0.7rem);
@@ -223,6 +215,7 @@
 
 	/* ---- The PvP tab's events, as soft tabs ------------------------------------ */
 	.rk-event {
+		border: 1px solid var(--color-edge);
 		background: var(--card-fill);
 		box-shadow: var(--card-shadow);
 	}

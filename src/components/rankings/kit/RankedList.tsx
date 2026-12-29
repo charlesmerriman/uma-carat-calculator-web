@@ -9,6 +9,7 @@
  */
 
 import { useState, type ReactNode } from "react"
+import { EmptyBox } from "../../EmptyBox"
 import { PANEL, PanelHead } from "./Panel"
 import { useRankingsLimited } from "./limited"
 import { SupporterLink } from "./SupporterLink"
@@ -49,7 +50,7 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 		<section className={`${PANEL} gap-2`} aria-label={label}>
 			{title && <PanelHead title={label} hint={hint} />}
 			{total === 0 ? (
-				<p className="px-1 py-2 text-sm text-gray-400">{empty}</p>
+				<EmptyBox>{empty}</EmptyBox>
 			) : (
 				<ol className="flex flex-col divide-y divide-edge">
 					{shown.map((item, index) => (
