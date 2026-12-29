@@ -65,7 +65,7 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
-import { guaranteedCardsText, isScout, paidUnit } from "../../utils/paidBanner"
+import { guaranteedCardsText, isScout, paidUnit, simulatedKind } from "../../utils/paidBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -622,7 +622,12 @@ export const BannerRow = ({
 	// must leave the page standing. Held here, beside both layouts, so a phone
 	// turned on its side doesn't hide the open window's own card.
 	const [simulator, setSimulator] = useState<{ Window: typeof PullSimulator } | null>(null)
-	const canSimulate = chosenCards?.primary != null && plannedCount > 0
+	// A paid row by the steps or scouts it is charged for, and only a kind the simulator
+	// knows (simulatedKind). The rules of every kind are utils/simulateRow.ts's.
+	const canSimulate =
+		target.type === "StepUp"
+			? chargedSteps > 0 && simulatedKind(target.banner) !== null
+			: chosenCards?.primary != null && plannedCount > 0
 	const openSimulator = () => {
 		loadPullSimulator().then(
 			(module) => setSimulator({ Window: module.PullSimulator }),
@@ -1074,6 +1079,12 @@ export const BannerRow = ({
 						: undefined
 				}
 				recordHref={recordHref}
+				// A paid row has no odds picker, so its button is here.
+				simulateButton={
+					isStepUp
+						? renderSimulateButton(desktop ? "h-8" : "h-11 basis-full @card-wide:basis-auto")
+						: undefined
+				}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
@@ -1390,25 +1401,27 @@ export const BannerRow = ({
 		)}
 
 		{/* The same numbers the strip was worked out from, so the two can't differ. */}
-		{simulator && canSimulate && odds && chosenCards?.primary && (target.type === "Uma" || target.type === "Support") && (
+		{simulator && canSimulate && (
 			<simulator.Window
-				bannerName={target.banner.name}
-				plannedBanner={plannedBanner}
-				target={target}
-				chosen={chosenCards}
-				rules={{
-					planned: plannedCount,
-					tenPulls: resources.tenPulls,
-					alreadyMade,
-					reservedCopies: fundedReservedCopies,
-					ownedFirst: ownedPrimary,
-					ownedSecond: chosenCards.second ? ownedOf(chosenCards.second.id) : 0,
-					twoCardTarget: chosenCards.second ? oddsGoal.copies : null,
+				bannerName={bannerName}
+				row={{
+					plannedBanner,
+					resources,
+					fundedReservedCopies,
+					ownedCopies,
+					constants,
+					userStepUpSelectionData,
+					umaBannerData,
+					supportBannerData,
 				}}
-				constants={constants}
 				odds={odds}
-				caption={canChooseCards ? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label) : undefined}
+				caption={
+					canChooseCards && chosenCards.primary
+						? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label)
+						: undefined
+				}
 				pairedWith={pairedTopLabel}
+				certain={noOddsText}
 				onClose={() => setSimulator(null)}
 			/>
 		)}

@@ -28,6 +28,26 @@ type HasKind = { kind?: BannerStepUp["kind"] }
  */
 export const isScout = (banner: HasKind | null | undefined): boolean => banner?.kind === "scout"
 
+/**
+ * Which of the pull simulator's rules a paid banner runs on (simulateRow.ts), or
+ * null for a kind it has none for: that row then gets no Simulate button. The
+ * check is by name, so a new kind is never simulated as a step-up by accident.
+ */
+export function simulatedKind(banner: HasKind): "step_up" | "scout" | null {
+	switch (banner.kind) {
+		case undefined:
+		case "step_up":
+			return "step_up"
+		case "scout":
+			return "scout"
+		default:
+			return null
+	}
+}
+
+/** A scout is one ten-pull, and its last pull is the guaranteed ★3 or SSR. */
+export const PULLS_PER_SCOUT = 10
+
 /** The word for one, and for many, of what a paid banner's planned number counts. */
 export interface PaidUnit {
 	one: "step" | "scout"

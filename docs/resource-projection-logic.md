@@ -72,7 +72,8 @@ running spend total — it just stops carrying income.
 | `utils/paidBanner.ts` | What differs between a step-up and a guaranteed scout, and the scout's cost |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
-| `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
+| `utils/simulateRow.ts` | One made-up run of any planned row (`rowRun`, `simulateRow`), on the strip's own rates (see "The pull simulator") |
+| `utils/pullSimulator.ts` | What one pull can give on an ordinary banner, the rolls, and how a run ends |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
@@ -756,7 +757,16 @@ chased to MLB.
 
 **Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
 opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
-row has pulls planned and a rate-up card, never on a step-up.
+row has pulls planned and a rate-up card. A paid banner has the button too: at the right of the
+drawer's "This banner" title, and in the phone card's row options ("On a paid banner", below).
+
+**One entry point for every kind of row, `utils/simulateRow.ts`.** `rowRun(input)` turns a planned row
+into plain data: `pulls`, its pulls in order, each as its list of outcomes; `first`, `second` and
+`cards`, the cards it can name; and `rules`, what the free copies come from. It is null for a row with
+nothing to roll. `simulateRow(run, random)` then gives `{ pulls, finish }`: one result a pull, in order, and
+the copies and the strip's box. It has no kind in it, so a whole plan can be run through it row by row.
+To stop early, roll part of `run.pulls` with `rollPulls` and end it with `endRun`, which counts the
+exchanges from the pulls made.
 
 - **It rolls the banner's full pool**, from the game's own files: `GET /gacha-pools/<uma|support>/<banner id>`
   (`services/gachaPoolQueries.ts`, about 10 KB), asked for when the window opens and never on page load. Every
@@ -765,7 +775,7 @@ row has pulls planned and a rate-up card, never on a step-up.
 - **It has no odds of its own for a featured card** (`utils/pullSimulator.ts`). A named card's chance is its
   `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
   first), the exchanges are `pityExchanges`, and the strip in the window is the
-  row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
+  row's own six numbers. `pullSimulator.test.ts` (and `simulateRow.test.ts` for a step-up) pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.
 - **Everything else is the pool's** (`poolOutcomes`, `gachaPool.test.ts`): each rarity has the pool's own chance,
@@ -785,6 +795,26 @@ row has pulls planned and a rate-up card, never on a step-up.
 - **Nothing is stored or sent.** The run is component state, gone when the window closes. It
   never enters the plan or the pull history, and the title says "Simulated".
 - The window is a file of its own (`loadPullSimulator`), fetched on the press.
+
+**On a paid banner** the run is of the steps or scouts the row is charged for (`chargeableSteps`), and nothing is
+fetched: `GET /gacha-pools` has ordinary banners only. All nine step-ups and all 194 scouts in JP's own file give an
+SSR or ★3 on 3% of pulls and an SR or ★2 on 18% (2026-12-28), which are the constants `rate_up_pool_3` and `total_rate_2`.
+
+| Pull of a step | Steps 1, 2 | Steps 3, 4 | Step 5 | A scout |
+|---|---|---|---|---|
+| 1 to 9 | the pool | the pool | the pool | the pool |
+| 10 | the pool, SR or better | one of the ten, 1 in 10 each | that climb's pick | a ★3 or SSR |
+
+- **A step-up's SSRs are the player's ten and no others**, `step_up_target_rate` each: the game's file lists only those ten
+  places. A place not filled yet is "Other pick", at the rate it would have. An untouched step-up runs with the ten newest
+  (`effectiveSelections`), like the picture on its row.
+- **The run is about the strip's card**: the picture chosen, else the first climb's pick. With no step 5 pick at all
+  the strip counts every step 5 as the chased card, so the run gives the first of the ten there. Reserved copies count
+  only while that card is the first pick, copies owned don't count, and there is no 200-pull exchange.
+- **A scout has no strip and no card's name.** Its window shows "3 guaranteed SSR" there, and each result by its rarity.
+  Each scout in the game has a pool of its own, but a row says how many of a batch are bought and never which.
+- **A kind the simulator has no rules for gets no button** (`simulatedKind` in `utils/paidBanner.ts`, by name): a new paid
+  kind adds its name there and its own function in `rowRun`.
 
 ## Step-up banners
 

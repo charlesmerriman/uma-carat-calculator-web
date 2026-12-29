@@ -2,8 +2,9 @@
 // The simulator has no odds of its own. Two tests hold it to the odds strip:
 // "the list matches" compares every chance with the strip's rate, no luck in
 // it, and "the runs match" sorts 50,000 seeded runs into the strip's six boxes.
+// The paid banners' runs are simulateRow.test.ts.
 import { describe, it, expect } from 'vitest'
-import type { BannerSupport, BannerUma, OtherRateUp, SupportCard, Uma } from '../types'
+import type { BannerSupport, BannerUma, OtherRateUp, SupportCard, Uma, UserPlannedBanner } from '../types'
 import { DEFAULT_CONSTANTS as C } from '../constants/gameConstants'
 import { oddsCards, rateUpCards, type RateUpCard, type RateUpTarget } from '../utils/rateUpRates'
 import {
@@ -11,10 +12,14 @@ import {
   shiftDistribution,
   twoCardDistribution,
 } from '../utils/probabilityCalculations'
+import { rowRun, simulateRow, type RowRun } from '../utils/simulateRow'
+import { ownedCopiesOf } from '../test/ownedCopies'
+import { seeded, tally, expectToMatch } from '../test/seededRuns'
 import {
   finishRun,
   namedCards,
   pullOutcomes,
+  pullSchedule,
   rollPulls,
   type PullOutcome,
   type RunRules,
@@ -41,14 +46,6 @@ const outcomesFor = (target: RateUpTarget, choice: Choice = {}) => {
   const chosen = oddsCards(target, choice, C)
   const named = namedCards(chosen, target.banner.rate_up_picks)
   return { ...chosen, named, outcomes: pullOutcomes(named, C), last: pullOutcomes(named, C, 'last') }
-}
-
-/** The same "random" numbers every time (mulberry32), so no run fails by chance. */
-const seeded = (seed: number) => () => {
-  seed = (seed + 0x6d2b79f5) | 0
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
 const chanceOf = (outcomes: PullOutcome[], result: PullOutcome['result']) =>
@@ -100,21 +97,22 @@ describe('pullOutcomes', () => {
 describe('rollPulls', () => {
   it('gives each outcome its own slice of the number', () => {
     const { outcomes } = outcomesFor(umaTarget(many(1)))
-    const at = (value: number) => rollPulls(outcomes, 1, () => value)[0]
+    const at = (value: number) => rollPulls([outcomes], () => value)[0]
     expect(at(0)).toBe(1)
     expect(at(0.00749)).toBe(1)
     expect(at(0.0075)).toBe('other')
     expect(at(0.0299)).toBe('other')
     expect(at(0.0301)).toBe('nothing')
     expect(at(1 - Number.EPSILON)).toBe('nothing')
-    expect(rollPulls(outcomes, 0, Math.random)).toEqual([])
+    expect(rollPulls([], Math.random)).toEqual([])
   })
 
   it("uses the last pull's list at the end of each ten-pull, across presses", () => {
     const { outcomes, last } = outcomesFor(supportTarget(many(1), [card(11, 2)]), { primary_card: 11 })
     // 0.1 is a miss on an ordinary pull and the SR on a last one.
+    const pulls = pullSchedule(35, 2, outcomes, last)
     const roll = (count: number, made: number) =>
-      rollPulls(outcomes, count, () => 0.1, { outcomes: last, tenPulls: 2, made })
+      rollPulls(pulls.slice(made, made + count), () => 0.1)
         .flatMap((result, index) => (result === 11 ? [made + index + 1] : []))
     expect(roll(35, 0)).toEqual([10, 20])
     expect(roll(10, 15)).toEqual([20])
@@ -124,69 +122,62 @@ describe('rollPulls', () => {
 // ── The runs match ────────────────────────────────────────────────────────────
 
 describe('50,000 runs land in the strip\'s boxes', () => {
-  const RUNS = 50_000
-  const none = { tenPulls: 0, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0 }
+  /** What a row holds beside its cards. */
+  interface Row { planned: number; tenPulls?: number; made?: number; reserved?: number; owned?: Record<number, number>; target?: number }
 
-  /** The strip's six numbers for these rules, put together as BannerRow does. */
-  const strip = (rules: RunRules, first: RateUpCard, second: RateUpCard | null) =>
-    second && rules.twoCardTarget !== null
+  /** The row as the planner has it, through the one entry point every kind of row takes. */
+  const runOf = (target: RateUpTarget, choice: Choice, row: Row): RowRun =>
+    rowRun({
+      plannedBanner: {
+        tempId: 1, number_of_pulls: row.planned, pulls_already_made: row.made ?? 0, primary_target: row.target,
+        ...(target.type === 'Uma' ? { banner_uma: target.banner } : { banner_support: target.banner }), ...choice,
+      } as UserPlannedBanner,
+      resources: { tenPulls: row.tenPulls ?? 0 },
+      fundedReservedCopies: row.reserved ?? 0,
+      ownedCopies: ownedCopiesOf(Object.fromEntries(Object.entries(row.owned ?? {}).map(([id, copies]) => [`${target.type}:${id}`, copies]))),
+      constants: C,
+      userStepUpSelectionData: [], umaBannerData: [], supportBannerData: [],
+    })!
+
+  /** The strip's six numbers for the row, put together as BannerRow does. */
+  const strip = (row: Row, first: RateUpCard, second: RateUpCard | null) =>
+    second
       ? twoCardDistribution({
-          pulls: rules.planned,
+          pulls: row.planned,
           rateA: first.rate,
           rateB: second.rate,
-          reservedCopies: rules.reservedCopies,
-          targetA: rules.twoCardTarget,
-          priorPulls: rules.alreadyMade,
-          ownedA: rules.ownedFirst,
-          ownedB: rules.ownedSecond,
-          lastPulls: { count: rules.tenPulls, rateA: first.lastPullRate, rateB: second.lastPullRate },
+          reservedCopies: row.reserved ?? 0,
+          targetA: row.target!,
+          priorPulls: row.made,
+          ownedA: row.owned?.[first.id],
+          ownedB: row.owned?.[second.id],
+          lastPulls: { count: row.tenPulls ?? 0, rateA: first.lastPullRate, rateB: second.lastPullRate },
         })
       : shiftDistribution(
-          calculateCopyDistribution(rules.planned, first.rate, rules.alreadyMade, {
-            trials: rules.tenPulls, rate: first.lastPullRate,
-          }),
-          rules.reservedCopies + rules.ownedFirst,
+          calculateCopyDistribution(row.planned, first.rate, row.made, { trials: row.tenPulls ?? 0, rate: first.lastPullRate }),
+          (row.reserved ?? 0) + (row.owned?.[first.id] ?? 0),
         )
 
   const pair = supportTarget(many(2))
-  const cases: [string, RateUpTarget, Choice, RunRules][] = [
-    ['uma, 100 pulls', umaTarget(many(1)), {}, { ...none, planned: 100, twoCardTarget: null }],
-    ['uma, 200 pulls as ten-pulls', umaTarget(many(1)), {}, { ...none, planned: 200, tenPulls: 20, twoCardTarget: null }],
-    ['support, 350 made and 250 planned', pair, {}, { ...none, planned: 250, alreadyMade: 350, twoCardTarget: null }],
-    ['one owned and one reserved', pair, {}, { ...none, planned: 150, ownedFirst: 1, reservedCopies: 1, twoCardTarget: null }],
-    ['an SR, at whatever rate the strip gives it', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { ...none, planned: 100, twoCardTarget: null }],
-    ['an SR, 97 pulls with 8 ten-pulls', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { ...none, planned: 97, tenPulls: 8, twoCardTarget: null }],
-    ['an R, 100 pulls as ten-pulls', supportTarget(many(1), [card(21, 1)]), { primary_card: 21 }, { ...none, planned: 100, tenPulls: 10, twoCardTarget: null }],
-    ['an SR and then the SSR', supportTarget(many(1), [card(11, 2)]), { primary_card: 11, second_card: 1 }, { ...none, planned: 200, tenPulls: 15, twoCardTarget: 4 }],
-    ['a 0.15% card', supportTarget(many(20)), {}, { ...none, planned: 300, twoCardTarget: null }],
-    ['two cards, 200 pulls, first to one copy', pair, { second_card: 2 }, { ...none, planned: 200, twoCardTarget: 1 }],
-    ['two cards, everything at once', pair, { second_card: 2 }, { planned: 250, tenPulls: 25, alreadyMade: 350, reservedCopies: 1, ownedFirst: 1, ownedSecond: 2, twoCardTarget: 5 }],
+  const cases: [string, RateUpTarget, Choice, Row][] = [
+    ['uma, 100 pulls', umaTarget(many(1)), {}, { planned: 100 }],
+    ['uma, 200 pulls as ten-pulls', umaTarget(many(1)), {}, { planned: 200, tenPulls: 20 }],
+    ['support, 350 made and 250 planned', pair, {}, { planned: 250, made: 350 }],
+    ['one owned and one reserved', pair, {}, { planned: 150, owned: { 1: 1 }, reserved: 1 }],
+    ['an SR, at whatever rate the strip gives it', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { planned: 100 }],
+    ['an SR, 97 pulls with 8 ten-pulls', supportTarget(many(1), [card(11, 2)]), { primary_card: 11 }, { planned: 97, tenPulls: 8 }],
+    ['an R, 100 pulls as ten-pulls', supportTarget(many(1), [card(21, 1)]), { primary_card: 21 }, { planned: 100, tenPulls: 10 }],
+    ['an SR and then the SSR', supportTarget(many(1), [card(11, 2)]), { primary_card: 11, second_card: 1 }, { planned: 200, tenPulls: 15, target: 4 }],
+    ['a 0.15% card', supportTarget(many(20)), {}, { planned: 300 }],
+    ['two cards, 200 pulls, first to one copy', pair, { second_card: 2 }, { planned: 200, target: 1 }],
+    ['two cards, everything at once', pair, { second_card: 2 }, { planned: 250, tenPulls: 25, made: 350, reserved: 1, owned: { 1: 1, 2: 2 }, target: 5 }],
   ]
 
-  it.each(cases)('%s', (_, target, choice, rules) => {
-    const { primary, second, outcomes, last } = outcomesFor(target, choice)
+  it.each(cases)('%s', (_, target, choice, row) => {
+    const { primary, second } = outcomesFor(target, choice)
+    const run = runOf(target, choice, row)
     const random = seeded(20261227)
-    const landed = [0, 0, 0, 0, 0, 0]
-    for (let run = 0; run < RUNS; run++) {
-      let first = 0
-      let other = 0
-      for (const result of rollPulls(outcomes, rules.planned, random, { outcomes: last, tenPulls: rules.tenPulls, made: 0 })) {
-        if (result === primary!.id) first++
-        else if (result === second?.id) other++
-      }
-      const { box } = finishRun(first, other, rules)
-      if (box !== null) landed[box]++
-    }
-
-    strip(rules, primary!, second).forEach((percent, box) => {
-      const got = (landed[box] / RUNS) * 100
-      if (percent === 0) return expect(got).toBe(0)
-      const share = percent / 100
-      // Four standard errors, at most 0.9 of a point. A box expected fewer
-      // than ten times is too rare for that and gets a flat 0.05.
-      const slack = share * RUNS < 10 ? 0.05 : 400 * Math.sqrt((share * (1 - share)) / RUNS)
-      expect(Math.abs(got - percent)).toBeLessThanOrEqual(slack)
-    })
+    expectToMatch(tally(() => simulateRow(run, random).finish!.box), strip(row, primary!, second))
   }, 30_000)
 })
 
@@ -194,7 +185,7 @@ describe('50,000 runs land in the strip\'s boxes', () => {
 
 describe('finishRun', () => {
   const rules = (change: Partial<RunRules>): RunRules => ({
-    planned: 100, tenPulls: 0, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0, twoCardTarget: null, ...change,
+    planned: 100, alreadyMade: 0, reservedCopies: 0, ownedFirst: 0, ownedSecond: 0, twoCardTarget: null, ...change,
   })
 
   it('has nothing to give on 0 pulls', () => {

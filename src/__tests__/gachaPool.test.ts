@@ -7,7 +7,7 @@ import type { BannerSupport, BannerUma, OtherRateUp, SupportCard, Uma } from '..
 import type { GachaPool, PoolCard } from '../types/gachaPool'
 import { DEFAULT_CONSTANTS as C } from '../constants/gameConstants'
 import { oddsCards, rateUpCards, type RateUpTarget } from '../utils/rateUpRates'
-import { poolOutcomes, pullOutcomes, namedCards, rollPulls, type PullOutcome } from '../utils/pullSimulator'
+import { poolOutcomes, pullOutcomes, namedCards, pullSchedule, rollPulls, type PullOutcome } from '../utils/pullSimulator'
 
 const card = (id: number, rarity = 3) => ({ id, name: `Card ${id}`, image: '', rarity })
 const umaTarget = (ids: number[]): RateUpTarget => {
@@ -144,7 +144,7 @@ describe('rolling a full pool', () => {
   const last = poolOutcomes(chosen, null, RICH, 'last')
 
   it('gives each card its own slice, top rarity first', () => {
-    const at = (value: number) => rollPulls(outcomes, 1, () => value)[0]
+    const at = (value: number) => rollPulls([outcomes], () => value)[0]
     expect(at(0)).toBe(1)
     expect(at(0.0075)).toMatchObject({ rarity: 3, rate: null })
     expect(at(0.0449)).toMatchObject({ rarity: 3 })
@@ -154,7 +154,7 @@ describe('rolling a full pool', () => {
   })
 
   it("never ends on nothing, nor on a ★1 on a ten-pull's last pull", () => {
-    const run = rollPulls(outcomes, 20, () => 1 - Number.EPSILON, { outcomes: last, tenPulls: 1, made: 0 })
+    const run = rollPulls(pullSchedule(20, 1, outcomes, last), () => 1 - Number.EPSILON)
     expect(run.map((result) => (typeof result === 'object' ? result.rarity : result)))
       .toEqual([...Array(9).fill(1), 2, ...Array(10).fill(1)])
   })

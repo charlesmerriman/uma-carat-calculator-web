@@ -21,6 +21,18 @@ export const STEPS_PER_ROUND = 5
 const SELECTION_SLOT_STEPS = [3, 4]
 
 /**
+ * What the last pull of step `step` (1-based, any climb) is: "pool" on steps 1
+ * and 2, an ordinary pull that is SR (★2) or better; "slot" on 3 and 4, a random
+ * one of the ten; "pick" on 5, the player's choice. `stepUpPulls` counts the
+ * same three over a whole plan.
+ */
+export function lastPullOfStep(step: number): "pool" | "slot" | "pick" {
+	const inRound = ((step - 1) % STEPS_PER_ROUND) + 1
+	if (inRound === STEPS_PER_ROUND) return "pick"
+	return SELECTION_SLOT_STEPS.includes(inRound) ? "slot" : "pool"
+}
+
+/**
  * The cost of each step within one round, in paid carats — [500, 700, 1000,
  * 1300, 1500] at time of writing, but read from the API constants so it stays
  * editable in admin.

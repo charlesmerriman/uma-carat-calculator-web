@@ -3,7 +3,7 @@
  * The step-ups' own numbers are pinned in their own files, which this change
  * left as they were.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BannerArt } from '../components/carat-calculator/BannerArt'
@@ -18,6 +18,7 @@ import { guestPlanToState } from '../services/guestPlanStore'
 import type { GuestPlan, GuestPlanCatalogue } from '../services/guestPlanStore'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { ownedCopiesOf } from '../test/ownedCopies'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import type { BannerStepUp, BannerTimeline, UserPlannedBanner, UserStats } from '../types'
 import {
   bannerSearchTerms,
@@ -274,7 +275,7 @@ describe('a banner an editor hid', () => {
     expect(guestPlanToState(plan, { ...catalogue, banner_step_up_hidden_data: undefined }).banners).toEqual([])
   })
 
-  it('is named on its row, counted, and offered to nobody', () => {
+  it('is named on its row, counted, and offered to nobody', async () => {
     const planned = row(3, hidden)
     const [resources] = project([planned], { current_paid_carat: 6000 })
     render(
@@ -295,7 +296,7 @@ describe('a banner an editor hid', () => {
         ownedCopies={ownedCopiesOf()}
         resources={resources}
       />,
-      { wrapper: MemoryRouter }
+      { wrapper: ({ children }) => <TestQueryProvider><MemoryRouter>{children}</MemoryRouter></TestQueryProvider> }
     )
     expect(screen.getAllByTestId('chosen')[0]).toHaveTextContent('Hidden Scouts')
     expect(screen.getAllByTestId('offered')[0].textContent).toBe('On Sale')
@@ -304,5 +305,17 @@ describe('a banner an editor hid', () => {
     expect(screen.queryByText('Hide odds')).toBeNull()
     expect(screen.getAllByLabelText('Number of scouts')).toHaveLength(2)
     for (const field of screen.getAllByLabelText('Copies obtained without pulling')) expect(field).toBeDisabled()
+
+    // Its simulator has no strip to end in and no card to name: the guaranteed ones, and what else came.
+    fireEvent.click(document.querySelector('.lucide-sliders-horizontal')!.closest('button')!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' })[0])
+    const dialog = within(await screen.findByRole('dialog', { name: 'Simulated: Hidden Scouts' }))
+    expect(dialog.getByText('3 guaranteed SSR')).toBeInTheDocument()
+    vi.spyOn(Math, 'random').mockReturnValue(0.1)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('Pulls 10, 20, 30').parentElement).toHaveTextContent('SSR')
+    expect(dialog.getByRole('heading', { name: 'SR 27' })).toBeInTheDocument()
+    expect(dialog.queryByText('Simulated result')).toBeNull()
+    vi.restoreAllMocks()
   })
 })

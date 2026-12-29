@@ -91,6 +91,8 @@ interface RowOptionsPanelProps {
 	onBalancesFromNow?: () => void
 	/** The banner's record in the Collection: only on a banner that has ended, signed in. */
 	recordHref?: string
+	/** The pull simulator's button on a paid banner's row, which has no Odds title to hold it. */
+	simulateButton?: ReactNode
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -155,6 +157,7 @@ export const RowOptionsPanel = ({
 	balancesAt = null,
 	onBalancesFromNow,
 	recordHref,
+	simulateButton,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
@@ -430,7 +433,7 @@ export const RowOptionsPanel = ({
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton || recordLink}>
+					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton || recordLink || simulateButton}>
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many
@@ -483,6 +486,7 @@ export const RowOptionsPanel = ({
 				{ticketsField}
 				{shortcutsField}
 				{recordLink}
+				{simulateButton}
 			</div>
 			{children}
 		</div>

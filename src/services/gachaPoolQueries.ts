@@ -21,10 +21,12 @@ async function fetchGachaPool(kind: "uma" | "support", bannerId: number): Promis
 	return ((await response.json()) as { pool: GachaPool | null }).pool
 }
 
-export function useGachaPool(kind: "uma" | "support", bannerId: number) {
+/** `enabled` is off for a paid banner, whose pool isn't served. */
+export function useGachaPool(kind: "uma" | "support", bannerId: number, enabled: boolean) {
 	return useQuery({
 		queryKey: ["gacha-pool", kind, bannerId] as const,
 		queryFn: () => fetchGachaPool(kind, bannerId),
+		enabled,
 		staleTime: Infinity,
 		retry: false,
 		refetchOnWindowFocus: false,
