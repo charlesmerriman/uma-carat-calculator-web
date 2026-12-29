@@ -57,7 +57,7 @@ export function SimulatePlanButton({ userPlannedBannerData, constants, resources
 					resources={resources}
 					now={now}
 					ownedCopies={ownedCopies}
-					planName={planName ?? "Your plan"}
+					planName={planName}
 					onClose={() => setOpen(null)}
 				/>
 			)}

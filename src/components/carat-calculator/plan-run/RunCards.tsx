@@ -6,7 +6,7 @@ import type { CardFinish } from "../../../utils/pullSimulator"
 import { copiesCame, isScoutRow, scoutCards, type RowPlay } from "../../../utils/planRun"
 import { breakableName } from "../../../utils/teamPicture"
 import { RunArt } from "./RunArt"
-import { isUmaRow } from "./planRunView"
+import { faceOf, isUmaRow, type FinishedRun } from "./planRunView"
 
 /** Where a card that never came would be, in its own shape. */
 export function NoneBox({ uma, className }: { uma: boolean; className: string }) {
@@ -15,6 +15,21 @@ export function NoneBox({ uma, className }: { uma: boolean; className: string })
 			None
 		</span>
 	)
+}
+
+/** The luckiest card that came, or the box of one that didn't when nothing did. `sizes`: her width by the shape of her card. */
+export function ResultArt({ run, best, sizes, className }: {
+	run: FinishedRun
+	best: number | null
+	sizes: { uma: string; support: string }
+	/** The "None" box's own text size. */
+	className: string
+}) {
+	const led = best === null ? null : run.plays[best]
+	const card = led && faceOf(led)
+	if (card) return <RunArt row={led.row} id={card.id} className={isUmaRow(led.row) ? sizes.uma : sizes.support} />
+	const uma = isUmaRow(run.plays.find(({ row }) => row.worth > 0)!.row)
+	return <NoneBox uma={uma} className={`${className} ${uma ? sizes.uma : sizes.support}`} />
 }
 
 /** A batch of scouts names no card, so its own picture stands for it, or what it gives until one is uploaded. */
@@ -37,24 +52,48 @@ function howItCame(play: RowPlay, id: number, card: CardFinish): string {
 	return `${pulls.length} pulls`
 }
 
-function Tile({ art, count, how, name, played }: { art: ReactNode; count: string | null; how: string; name: string; played: boolean }) {
+const IN_WINDOW = {
+	list: "grid-cols-4 gap-x-2 gap-y-5 border-t border-gray-700 pt-6 sm:grid-cols-7",
+	tile: "text-[11px]", art: "h-16", uma: "w-16", support: "w-12", none: "text-xs", scout: "w-16 max-h-16 text-lg", name: "line-clamp-2 min-h-7",
+}
+// No `sm:` here: a picture made on a phone is the desktop's. No clamp either: nobody can hover a picture for the rest of a name.
+const IN_PICTURE: typeof IN_WINDOW = {
+	list: "grid-cols-7 gap-x-3 gap-y-6",
+	tile: "text-[15px]", art: "h-23", uma: "w-23", support: "w-[69px]", none: "text-[15px]", scout: "w-23 max-h-23 text-[26px]", name: "min-h-[38px]",
+}
+
+function Tile({ art, count, how, name, played, sizes }: {
+	art: ReactNode
+	count: string | null
+	how: string
+	name: string
+	played: boolean
+	sizes: typeof IN_WINDOW
+}) {
 	return (
 		// Held its place from the start, so nothing moves as the cards come in.
-		<li className={`flex min-w-0 flex-col items-center gap-1 text-center text-[11px] ${played ? "" : "invisible"}`}>
-			<span className="flex h-16 w-full items-center justify-center">{art}</span>
+		<li className={`flex min-w-0 flex-col items-center gap-1 text-center ${sizes.tile} ${played ? "" : "invisible"}`}>
+			<span className={`flex w-full items-center justify-center ${sizes.art}`}>{art}</span>
 			<span className="whitespace-nowrap tabular-nums text-gray-300">
 				{count && <span className="font-semibold text-gray-100">{count} </span>}
 				{how}
 			</span>
-			<span title={name} className="line-clamp-2 min-h-7 w-full leading-tight wrap-break-word text-gray-300">{breakableName(name)}</span>
+			<span title={name} className={`w-full leading-tight wrap-break-word text-gray-300 ${sizes.name}`}>{breakableName(name)}</span>
 		</li>
 	)
 }
 
 /** A tile for every card the plan was after, and one for each batch of scouts. */
-export function RunCards({ plays, shown = plays.length }: { plays: RowPlay[]; shown?: number }) {
+export function RunCards({ plays, shown = plays.length, big = false }: {
+	plays: RowPlay[]
+	/** Rows played so far. */
+	shown?: number
+	/** Drawn for the share picture. */
+	big?: boolean
+}) {
+	const sizes = big ? IN_PICTURE : IN_WINDOW
 	return (
-		<ul className="isolate grid grid-cols-4 gap-x-2 gap-y-5 border-t border-gray-700 pt-6 sm:grid-cols-7">
+		<ul className={`isolate grid ${sizes.list}`}>
 			{plays.flatMap((play, index) => {
 				const { row, finish } = play
 				const uma = isUmaRow(row)
@@ -63,27 +102,29 @@ export function RunCards({ plays, shown = plays.length }: { plays: RowPlay[]; sh
 					return [
 						<Tile
 							key={row.index}
-							art={<ScoutArt row={row} className="w-16 max-h-16 text-lg" />}
+							art={<ScoutArt row={row} className={sizes.scout} />}
 							count={`${scoutCards(play)} ${poolLabel(uma ? "uma" : "support")}`}
 							how={`· ${paidCountText(play.pulls.length / 10, row.banner.banner_step_up)}`}
 							name={row.banner.banner_step_up?.name ?? ""}
 							played={played}
+							sizes={sizes}
 						/>,
 					]
 				}
 				const { first, second } = row.run
 				return ([[first, finish?.first], [second, finish?.second]] as const).flatMap(([card, ended]) => {
 					if (!card || !ended) return []
-					const size = uma ? "w-16" : "w-12"
+					const size = uma ? sizes.uma : sizes.support
 					const came = copiesCame(ended) > 0
 					return [
 						<Tile
 							key={`${row.index}-${card.id}`}
-							art={came ? <RunArt row={row} id={card.id} className={size} /> : <NoneBox uma={uma} className={`${size} text-xs`} />}
+							art={came ? <RunArt row={row} id={card.id} className={size} /> : <NoneBox uma={uma} className={`${size} ${sizes.none}`} />}
 							count={came ? oddsLabels(row.banner)[Math.min(ended.total, MAX_COPIES)] : null}
 							how={howItCame(play, card.id, ended)}
 							name={card.name}
 							played={played}
+							sizes={sizes}
 						/>,
 					]
 				})

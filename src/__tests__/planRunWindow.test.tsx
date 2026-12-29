@@ -1,7 +1,7 @@
 // The Simulate button and its window, driven by hand: the run plays, can be
 // skipped and run again, and never touches the plan. What a run gives and how
 // lucky it was are planRun.test.ts and planLuck.test.ts.
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SimulatePlanButton } from '../components/carat-calculator/plan-run/SimulatePlanButton'
 import { PLAN_RESULTS } from '../components/carat-calculator/plan-run/planResults'
@@ -12,7 +12,18 @@ import { CalculatorContext } from '../services/CalculatorContext'
 import { ownedCopiesOf } from '../test/ownedCopies'
 import { inputOf, scoutRow, stampRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
 import { seeded } from '../test/seededRuns'
+import { copyImage, downloadImage, renderNodeToPng, shareSupport } from '../utils/shareImage'
 import type { CalculatorContextType, UserPlannedBanner, UserStats } from '../types'
+
+// Drawing needs a real browser; what is drawn is read out of the page instead.
+vi.mock('../utils/shareImage', () => ({
+  renderNodeToPng: vi.fn(() => Promise.resolve({ blob: new Blob(['png'], { type: 'image/png' }), missingArt: 0 })),
+  shareSupport: vi.fn(() => ({ copy: true, share: false, preferShare: false })),
+  newDrawCache: () => ({ fonts: new Map(), images: new Map() }),
+  copyImage: vi.fn(() => Promise.resolve()),
+  shareImageFile: vi.fn(),
+  downloadImage: vi.fn(),
+}))
 
 const stats: UserStats = { ...DEFAULT_GUEST_STATS, current_carat: 60_000, spend_tickets_on_banners: false }
 
@@ -52,9 +63,9 @@ const open = async () => {
 const turns = async (count: number, ms = 450) => {
   for (let i = 0; i < count; i++) await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 }
-/** A figure box: its number, and the plan's own under it. */
+/** A figure box of the window: its number, and the plan's own under it. The picture has boxes of the same name after it. */
 const figures = (label: string) =>
-  [...screen.getByText(label).parentElement!.children].slice(1).map((line) => Number(line.textContent!.replace(/[^\d.-]/g, '')))
+  [...screen.getAllByText(label)[0].parentElement!.children].slice(1).map((line) => Number(line.textContent!.replace(/[^\d.-]/g, '')))
 const resultName = () => screen.getByRole('heading', { level: 3 }).textContent!
 const NAMES = Object.values(PLAN_RESULTS).map(({ name }) => name)
 
@@ -94,7 +105,11 @@ describe('the Simulate window', () => {
     await open()
     press('Skip')
     expect(NAMES).toContain(resultName())
+    // A long plan is read to its end, where the button is; the new run starts at the top.
+    const scroller = document.querySelector('dialog .overflow-y-auto')!
+    scroller.scrollTop = 500
     press('Run again')
+    expect(scroller.scrollTop).toBe(0)
     expect(resultName()).toBe('Uma 1001')
     await turns(2)
     expect(NAMES).toContain(resultName())
@@ -152,6 +167,75 @@ describe('the Simulate window', () => {
     // The stamps' paid carats are gone from both lines, so the pulls not made are the whole difference.
     expect(left - plannedLeft).toBe((300 - pulls) * 150)
     untouched()
+  })
+
+  describe('its picture', () => {
+    /** The picture as drawn: the panel's off-screen copy. */
+    const picture = () => document.querySelector<HTMLElement>('.share-picture')!
+    const figure = (label: string) => within(picture()).getByText(label).nextElementSibling!.textContent
+    const share = async () => {
+      press('Skip')
+      press('Share picture')
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+    }
+    const lastFile = () => vi.mocked(downloadImage).mock.lastCall![1]
+
+    it('says it was simulated, and never a carat or a ticket, over budget too', async () => {
+      const banners = [umaRow(1, 100), stampRow(2, 130), umaRow(3, 400), umaRow(4, 400), umaRow(5, 400)]
+      show(banners)
+      await open()
+      await share()
+      expect(figures('Carats left')[1]).toBeLessThan(0)
+      expect(within(picture()).getByRole('heading', { hidden: true })).toHaveTextContent(`Simulated: ${resultName()}`)
+      expect(picture().textContent).not.toMatch(/carats?\b(?!calculator)|tickets?\b/i)
+      expect(picture()).toHaveTextContent('Main plan. Try yours at')
+      // The Stamp Banner is no part of the run, so it is in neither figure.
+      expect(figure('Banners')).toBe('4')
+      expect(figure('Pulls')).toBe(figures('Pulls')[0].toLocaleString())
+      expect(within(picture()).queryByText('Paid 2')).not.toBeInTheDocument()
+      // The drawer copies an svg's insides without their classes: a colour set by one is lost.
+      expect(picture().querySelectorAll('svg [class]')).toHaveLength(0)
+      expect(renderNodeToPng).toHaveBeenLastCalledWith(picture(), expect.anything())
+    })
+
+    it('leaves the plan name out of the picture and the file when asked', async () => {
+      show([umaRow(1, 100), umaRow(2, 100)])
+      await open()
+      await share()
+      press('Download')
+      expect(lastFile()).toMatch(/^simulated-[a-z-]+-main-plan-2098-12-29-\d{4}\.png$/)
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Plan name' }))
+      expect(picture()).not.toHaveTextContent('Main plan')
+      await act(async () => { await vi.advanceTimersByTimeAsync(400) })
+      press('Download')
+      expect(lastFile()).not.toContain('main-plan')
+    })
+
+    it('has no name to offer on a guest\'s plan', async () => {
+      show([umaRow(1, 100), umaRow(2, 100)], null)
+      await open()
+      await share()
+      expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+      expect(picture()).not.toHaveTextContent('Your plan')
+      expect(picture()).toHaveTextContent('Try yours at')
+    })
+
+    it('opens its panel inside the window, answers there, and takes Escape for itself', async () => {
+      show([umaRow(1, 100), umaRow(2, 100)])
+      await open()
+      await share()
+      const dialog = screen.getByRole('dialog')
+      expect(shareSupport).toHaveBeenCalled()
+      await act(async () => { fireEvent.click(within(dialog).getByRole('button', { name: 'Copy' })) })
+      expect(copyImage).toHaveBeenCalled()
+      expect(within(dialog).getByText('Picture copied. Paste it wherever you like.')).toBeInTheDocument()
+
+      // Handled, so the browser doesn't go on to close the window.
+      expect(fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Copy' }), { key: 'Escape' })).toBe(false)
+      expect(screen.queryByRole('button', { name: 'Copy' })).not.toBeInTheDocument()
+      expect(dialog).toBeInTheDocument()
+      expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(true)
+    })
   })
 
   it('has a face, or the box of a card that never came, for every card', async () => {

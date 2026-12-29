@@ -6,10 +6,9 @@ import { RunArt } from "./RunArt"
 import { faceOf, isUmaRow, type RunExtremes } from "./planRunView"
 
 const WIDTH = 640
-const HEIGHT = 160
-/** Room above and below for the line's own thickness and the dot. */
-const PAD = 16
-const FACE = 36
+/** `pad` is the room above and below for the line's own thickness and the dot. */
+const IN_WINDOW = { height: 160, pad: 16, face: 36, stroke: 2.5, dot: "h-2.5 w-2.5", text: "text-xs", score: "text-sm" }
+const IN_PICTURE: typeof IN_WINDOW = { height: 230, pad: 22, face: 58, stroke: 4, dot: "h-4 w-4", text: "text-[16px]", score: "text-[20px]" }
 
 /**
  * The run from the first banner to the last: pulls ahead of the average or
@@ -19,13 +18,16 @@ const FACE = 36
  * The scale is the whole run's from the start, so the line grows without the
  * picture moving under it. Stretched to its box, hence the non-scaling strokes.
  */
-export function RunLine({ plays, odds, extremes, shown = plays.length }: {
+export function RunLine({ plays, odds, extremes, shown = plays.length, big = false }: {
 	plays: RowPlay[]
 	odds: PlanOdds
 	extremes: RunExtremes
 	/** Rows played so far. */
 	shown?: number
+	/** Drawn for the share picture. */
+	big?: boolean
 }) {
+	const { height, pad, face: faceSize, stroke, dot, text, score: scoreText } = big ? IN_PICTURE : IN_WINDOW
 	const line = [0]
 	for (const { score } of plays) line.push(line[line.length - 1] + score)
 	const lows = [0, ...odds.band.map(({ low }) => low)]
@@ -35,7 +37,7 @@ export function RunLine({ plays, odds, extremes, shown = plays.length }: {
 	const span = Math.max(top - bottom, 1)
 
 	const x = (step: number) => (step / plays.length) * WIDTH
-	const y = (score: number) => PAD + ((top - score) / span) * (HEIGHT - PAD * 2)
+	const y = (score: number) => pad + ((top - score) / span) * (height - pad * 2)
 	const points = (scores: number[]) => scores.map((score, step) => `${x(step).toFixed(1)} ${y(score).toFixed(1)}`)
 	const band = `M${points(highs).join("L")}L${points(lows).reverse().join("L")}Z`
 	const now = line[shown]
@@ -46,15 +48,15 @@ export function RunLine({ plays, odds, extremes, shown = plays.length }: {
 		const card = faceOf(play)
 		if (!card) return null
 		const middle = y((line[index] + line[index + 1]) / 2)
-		const top = above ? middle - FACE - 14 : middle + 12
+		const top = above ? middle - faceSize - 14 : middle + 12
 		return (
 			<span
 				key={index}
 				className="absolute -translate-x-1/2"
 				style={{
-					left: `clamp(${FACE / 2}px, ${((index + 0.5) / plays.length) * 100}%, calc(100% - ${FACE / 2}px))`,
-					top: Math.min(HEIGHT - FACE, Math.max(0, top)),
-					width: isUmaRow(play.row) ? FACE : FACE * 0.75,
+					left: `clamp(${faceSize / 2}px, ${((index + 0.5) / plays.length) * 100}%, calc(100% - ${faceSize / 2}px))`,
+					top: Math.min(height - faceSize, Math.max(0, top)),
+					width: isUmaRow(play.row) ? faceSize : faceSize * 0.75,
 				}}
 			>
 				<RunArt row={play.row} id={card.id} />
@@ -66,27 +68,28 @@ export function RunLine({ plays, odds, extremes, shown = plays.length }: {
 	const to = startOf(plays.at(-1))
 
 	return (
-		<div className="text-xs">
-			<div className="relative" style={{ height: HEIGHT }}>
-				<svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
-					<path d={band} className="fill-brand/16" />
-					<path d={`M0 ${y(0)}H${WIDTH}`} strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" className="stroke-gray-400" />
+		<div className={text}>
+			<div className="relative" style={{ height }}>
+				<span className="absolute inset-x-0 border-t border-dashed border-gray-400" style={{ top: y(0) }} />
+				{/* The colour is the svg's own: the share picture's drawer copies the
+				    paths without their classes, and they came out solid black. */}
+				<svg viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-brand" aria-hidden="true">
+					<path d={band} fill="currentColor" fillOpacity="0.16" />
 					<path
 						d={`M${points(line.slice(0, shown + 1)).join("L")}`}
-						fill="none" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
-						className="stroke-brand"
+						fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
 					/>
 				</svg>
 				{face(extremes.best, true)}
 				{face(extremes.worst, false)}
 				<span
-					className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand"
+					className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ${dot}`}
 					style={{ left: `${(shown / plays.length) * 100}%`, top: y(now) }}
 				/>
 			</div>
 			<div className="mt-1 flex items-baseline justify-between gap-2 tabular-nums text-gray-300">
 				<span>{from && formatDate(from)}</span>
-				<span className="text-center text-sm font-semibold text-gray-100">
+				<span className={`text-center font-semibold text-gray-100 ${scoreText}`}>
 					{now === 0 ? "On the average" : `${Math.abs(now).toLocaleString()} pulls ${now > 0 ? "ahead of" : "behind"} average`}
 				</span>
 				<span>{to && formatDate(to)}</span>
