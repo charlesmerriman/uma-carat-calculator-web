@@ -1,17 +1,17 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
-import type { UserPlannedBanner } from "../../types"
-import type { CalculationConstants } from "../../types/constants"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useGachaPool } from "../../services/gachaPoolQueries"
 import type { PoolCard } from "../../types/gachaPool"
-import { allRateUps } from "../../utils/bannerHelpers"
+import { allRateUps, plannedBannerTarget } from "../../utils/bannerHelpers"
 import { cardFrameArt } from "../../utils/cardFrame"
-import { oddsLabels } from "../../utils/oddsDisplay"
+import { oddsCaptionText, oddsLabels } from "../../utils/oddsDisplay"
+import { isScout } from "../../utils/paidBanner"
 import { MAX_COPIES } from "../../utils/probabilityCalculations"
-import { finishRun, namedCards, poolOutcomes, pullOutcomes, rollPulls } from "../../utils/pullSimulator"
-import type { CardFinish, PullResult, RunRules } from "../../utils/pullSimulator"
-import type { OddsCards, RateUpTarget } from "../../utils/rateUpRates"
+import { rollPulls } from "../../utils/pullSimulator"
+import type { CardFinish, PullResult } from "../../utils/pullSimulator"
+import { endRun, rowRun } from "../../utils/simulateRow"
+import type { RowRunInput } from "../../utils/simulateRow"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { SsrGlow } from "../SsrGlow"
@@ -32,7 +32,11 @@ import { MLBChanceDisplay } from "./MLBChanceDisplay"
  * rolls the featured cards alone: any other SSR has no name, and nothing is said
  * about an SR or R. The buttons wait for the answer, so a run is never half of each.
  *
- * The featured cards' odds are the strip's (utils/pullSimulator.ts), and it rolls
+ * A PAID BANNER runs in the same window. A step-up names the player's ten, a
+ * scout no card at all, and an SR or R has no name on either: their pools aren't
+ * served. A scout has no strip, so what it is certain to give stands there.
+ *
+ * Every rule and rate is utils/simulateRow.ts's, from the strip's own numbers, and it rolls
  * only inside a click, never while drawing. Loaded on demand through loadPullSimulator.
  */
 
@@ -44,66 +48,73 @@ const LISTED_FROM_START = 3
 
 interface PullSimulatorProps {
 	bannerName: string
-	/** For the strip's own words (oddsLabels). */
-	plannedBanner: UserPlannedBanner
-	target: RateUpTarget
-	/** The row's cards and rates, as its strip uses them. */
-	chosen: OddsCards
-	rules: RunRules
-	constants: CalculationConstants
-	/** The strip's six numbers, and what it says about them. */
-	odds: number[]
+	/** The row, as its strip was worked out from it. */
+	row: Omit<RowRunInput, "pool">
+	/** The strip's six numbers, and what it says about them. Null on a scout, which has none. */
+	odds: number[] | null
 	caption?: string
 	pairedWith?: string
+	/** What a scout gives for certain, in the strip's place. */
+	certain?: string | null
 	onClose: () => void
 }
 
 /** A rarity in the game's own words. */
 const mark = (isUma: boolean, rarity: number) => (isUma ? `★${rarity}` : ["R", "SR", "SSR"][rarity - 1])
 
+/** The results without a name, by the rarity they are. */
+const UNNAMED = { 2: "sr", 1: "r" } as const
+
 /** "Pull 34" or "Pulls 24, 35". */
 const pullNumbers = (numbers: number[]) =>
 	numbers.length === 0 ? null : `${numbers.length === 1 ? "Pull" : "Pulls"} ${numbers.join(", ")}`
 
-export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules, constants, odds, caption, pairedWith, onClose }: PullSimulatorProps) {
+export function PullSimulator({ bannerName, row, odds, caption, pairedWith, certain, onClose }: PullSimulatorProps) {
 	const oshiIds = useOshiIds()
 	const [results, setResults] = useState<PullResult[]>([])
 
-	const isUma = target.type === "Uma"
-	const picks = target.banner.rate_up_picks
-	const { data: pool, isPending } = useGachaPool(isUma ? "uma" : "support", target.banner.id)
-	const named = namedCards(chosen, picks)
-	const outcomesOf = (pull: "usual" | "last") =>
-		pool ? poolOutcomes(chosen, picks, pool, pull) : pullOutcomes(named, constants, pull)
+	const { plannedBanner } = row
+	const target = plannedBannerTarget(plannedBanner)
+	const paid = target.type === "StepUp"
+	const scout = isScout(plannedBanner.banner_step_up)
+	const isUma = paid ? target.banner.card_type === "uma" : target.type === "Uma"
+	const query = useGachaPool(isUma ? "uma" : "support", target.type === "Empty" ? 0 : target.banner.id, !paid)
+	const pool = query.data
+	const waiting = !paid && query.isPending
+	const run = rowRun({ ...row, pool })
+	if (!run) return null
+
+	const { first: primary, second, cards: named, rules } = run
+	// A step-up names ten cards, so its strip says which one it is about.
+	const stripCaption = paid && primary ? oddsCaptionText(primary, null, "") : caption
+	const planned = run.pulls.length
 	const made = results.length
-	const left = Math.max(rules.planned - made, 0)
+	const left = Math.max(planned - made, 0)
 	const next = Math.min(left, TEN)
 
 	const roll = (count: number) =>
-		setResults([
-			...results,
-			...rollPulls(outcomesOf("usual"), count, Math.random, { outcomes: outcomesOf("last"), tenPulls: rules.tenPulls, made }),
-		])
+		setResults([...results, ...rollPulls(run.pulls.slice(made, made + count), Math.random)])
 
 	/** The pulls that gave this, counted from 1. */
 	const pullsOf = (wanted: PullResult) =>
 		results.flatMap((result, index) => (result === wanted ? [index + 1] : []))
 
-	const { primary, second } = chosen
 	const firstPulls = primary ? pullsOf(primary.id) : []
 	const secondPulls = second ? pullsOf(second.id) : []
 	// The free copies are spent once the pulling is done, as in the game.
-	const finish = left === 0 ? finishRun(firstPulls.length, secondPulls.length, rules) : null
+	const finish = left === 0 ? endRun(run, results) : null
 
 	const words = oddsLabels(plannedBanner)
 	const word = (copies: number) => words[Math.min(copies, MAX_COPIES)]
 	const otherMark = mark(isUma, 3)
 	// With a pool every SSR has a name but one: a select banner's second pick, when the row names only the first.
-	const otherName = pool ? "Other pick" : `Other ${otherMark}`
+	// So has a step-up's, but for a slot of the ten that is still empty.
+	const otherName = scout ? otherMark : pool || paid ? "Other pick" : `Other ${otherMark}`
 
 	const art = (id: number, className: string): ReactNode => {
-		if (target.type === "Uma") {
-			const uma = target.banner.umas.find((one) => one.id === id)
+		if (isUma) {
+			const umas = target.type === "Uma" ? target.banner.umas : row.umaBannerData.flatMap((banner) => banner.umas)
+			const uma = umas.find((one) => one.id === id)
 			return (
 				uma && (
 					<FramedUma
@@ -116,7 +127,8 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 				)
 			)
 		}
-		const card = allRateUps(target.banner).find((one) => one.id === id)
+		const cards = target.type === "Support" ? allRateUps(target.banner) : row.supportBannerData.flatMap((banner) => banner.support_cards)
+		const card = cards.find((one) => one.id === id)
 		return card && <FramedCard card={cardFrameArt(card)} alt={card.name} className={className} />
 	}
 
@@ -181,7 +193,8 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 	const cardOf = (result: PullResult | undefined): { name: string; rarity: number } | undefined =>
 		typeof result === "object" ? result
 			: typeof result === "number" ? named.find((card) => card.id === result)
-				: result === "other" ? { name: otherName, rarity: 3 } : undefined
+				: result === "other" ? { name: otherName, rarity: 3 }
+					: result === "sr" || result === "r" ? { name: "", rarity: result === "sr" ? 2 : 1 } : undefined
 	const newestFrom = Math.max(made - TEN, 0)
 
 	return (
@@ -190,22 +203,26 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 				{/* A container of its own, so the strip never takes the table's box
 				    from the sheet this window opened over. */}
 				<div className="@container overflow-hidden rounded-lg border border-gray-600">
-					<MLBChanceDisplay
-						plannedBanner={plannedBanner}
-						values={odds}
-						pairedWith={pairedWith}
-						landed={finish?.box}
-						header={caption && <div className="truncate bg-gray-600 px-1 text-center text-[11px] leading-4 text-gray-100">{caption}</div>}
-					/>
+					{odds ? (
+						<MLBChanceDisplay
+							plannedBanner={plannedBanner}
+							values={odds}
+							pairedWith={pairedWith}
+							landed={finish?.box}
+							header={stripCaption && <div className="truncate bg-gray-600 px-1 text-center text-[11px] leading-4 text-gray-100">{stripCaption}</div>}
+						/>
+					) : (
+						<p className="bg-gray-700 py-2.5 text-center text-sm font-semibold text-gray-100">{certain}</p>
+					)}
 				</div>
 
 				{/* Disabled at the end, never removed: the buttons stay put under the
 				    finger, and a quick second press can't start the run over. */}
 				<div className="flex items-center gap-2">
-					<button type="button" className={`${PRIMARY_BUTTON} h-11 min-w-20`} disabled={left === 0 || isPending} onClick={() => roll(next)}>
+					<button type="button" className={`${PRIMARY_BUTTON} h-11 min-w-20`} disabled={left === 0 || waiting} onClick={() => roll(next)}>
 						Pull {next || TEN}
 					</button>
-					<button type="button" className={`${SECONDARY_BUTTON} h-11`} disabled={left === 0 || isPending} onClick={() => roll(left)}>
+					<button type="button" className={`${SECONDARY_BUTTON} h-11`} disabled={left === 0 || waiting} onClick={() => roll(left)}>
 						Pull all
 					</button>
 					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11`} disabled={made === 0} onClick={() => setResults([])}>
@@ -215,11 +232,11 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 
 				<div>
 					<p role="status" className={`${headingGap} text-sm font-semibold tabular-nums text-gray-100`}>
-						{made} of {rules.planned}
+						{made} of {planned}
 					</p>
 					{/* Five across at every width once the boxes carry names, which need the room. */}
 					<ol className={`isolate grid grid-cols-5 gap-x-2 gap-y-3 ${pool ? "" : "sm:grid-cols-10 sm:gap-x-1.5"}`}>
-						{Array.from({ length: Math.min(TEN, rules.planned) }, (_, slot) => {
+						{Array.from({ length: Math.min(TEN, planned) }, (_, slot) => {
 							const index = newestFrom + slot
 							const result = results[index]
 							const card = cardOf(result)
@@ -231,7 +248,7 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 								// card's face under the new name until the new picture loads.
 								<li key={index} className="flex flex-col items-center gap-1 text-[11px] tabular-nums text-gray-400">
 									<span className={`relative w-full ${pool ? "max-w-16" : ""}`}>
-										{face && card?.rarity === 3 && <SsrGlow uma={isUma} />}
+										{card?.rarity === 3 && <SsrGlow uma={isUma} />}
 										{face || blankBox(card && mark(isUma, card.rarity))}
 									</span>
 									<span>
@@ -270,22 +287,23 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 							details={[pullNumbers(pulls)]}
 						/>
 					))}
-					{(!pool || otherPulls.length > 0) && (
-						<TallyLine name={otherName} count={otherPulls.length} details={[pullNumbers(otherPulls)]} />
+					{((!pool && !paid) || scout || otherPulls.length > 0) && (
+						<TallyLine art={scout ? undefined : null} name={otherName} count={otherPulls.length} details={[pullNumbers(otherPulls)]} />
 					)}
 				</ul>
 
-				{[2, 1].map((rarity) => {
+				{([2, 1] as const).map((rarity) => {
 					const cards = drawnOf(rarity)
-					if (cards.length === 0) return null
+					const total = cards.reduce((sum, [, pulls]) => sum + pulls.length, 0) + pullsOf(UNNAMED[rarity]).length
+					if (total === 0) return null
 					return (
 						<section key={rarity} className="border-t border-gray-700 pt-3">
-							<h3 className={`${headingGap} flex justify-between text-sm font-semibold text-gray-100`}>
+							<h3 className={`${cards.length > 0 ? headingGap : ""} flex justify-between text-sm font-semibold text-gray-100`}>
 								{/* The row's own card has its line above. */}
 								<span>{named.some((card) => card.rarity === rarity) ? "Other " : ""}{mark(isUma, rarity)}</span>{" "}
-								<span className="tabular-nums">{cards.reduce((sum, [, pulls]) => sum + pulls.length, 0)}</span>
+								<span className="tabular-nums">{total}</span>
 							</h3>
-							<ul className="grid grid-cols-5 gap-x-2 gap-y-3 sm:grid-cols-7">
+							{cards.length > 0 && <ul className="grid grid-cols-5 gap-x-2 gap-y-3 sm:grid-cols-7">
 								{cards.map(([card, pulls]) => (
 									<li key={card.game_id} title={pullNumbers(pulls) ?? undefined} className="flex flex-col items-center gap-1 text-[11px] text-gray-400">
 										<span className="w-full max-w-14">{poolArt(card, "w-full") || blankBox(mark(isUma, rarity))}</span>
@@ -293,7 +311,7 @@ export function PullSimulator({ bannerName, plannedBanner, target, chosen, rules
 										<CardName>{card.name}</CardName>
 									</li>
 								))}
-							</ul>
+							</ul>}
 						</section>
 					)
 				})}
@@ -311,7 +329,7 @@ function CardName({ children }: { children?: ReactNode }) {
 	)
 }
 
-/** One card's result: its face, its name, how many, and where they came from. */
+/** One card's result: its face, its name, how many, and where they came from. No room is kept for a face when `art` is absent. */
 function TallyLine({ art, name, count, details }: {
 	art?: ReactNode
 	name: string
@@ -320,7 +338,7 @@ function TallyLine({ art, name, count, details }: {
 }) {
 	return (
 		<li className="flex min-h-15 items-center gap-3 py-1.5">
-			<span className="flex w-10 shrink-0 justify-center">{art}</span>
+			{art !== undefined && <span className="flex w-10 shrink-0 justify-center">{art}</span>}
 			<span className="min-w-0 flex-1 text-sm">
 				<span className="block font-medium text-gray-100">{name}</span>
 				<span className="block text-xs tabular-nums text-gray-400">{details.filter(Boolean).join(" · ")}</span>

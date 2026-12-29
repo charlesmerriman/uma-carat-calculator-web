@@ -1,12 +1,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import { ownedCopiesOf } from '../test/ownedCopies'
 import type { BannerStepUp, BannerUma, Uma, UserPlannedBanner, UserStats, UserStepUpSelection } from '../types'
 import { copyDistribution, shiftDistribution } from '../utils/probabilityCalculations'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 
 /**
  * A step-up row whose climbs guarantee different cards: the pictures, which one
@@ -34,7 +35,7 @@ const pick = (uma: number, is_target: boolean, later_pick: number | null = null)
 const ONE = [pick(1, true), pick(2, false)]
 const TWO = [pick(1, true), pick(2, false, 2)]
 
-function renderRow(selections: UserStepUpSelection[], row: Partial<UserPlannedBanner> = {}, funded = 0) {
+function renderRow(selections: UserStepUpSelection[], row: Partial<UserPlannedBanner> = {}, funded = 0, steps = 10) {
   const planned = {
     tempId: 1, number_of_pulls: 10, reserved_copies: funded, banner_step_up: stepUp, initialBannerType: 'StepUp', ...row,
   } as UserPlannedBanner
@@ -46,12 +47,12 @@ function renderRow(selections: UserStepUpSelection[], row: Partial<UserPlannedBa
       userStepUpSelectionData={selections} stepUpBannerData={[stepUp]} constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={save} pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
       resources={{
-        ...EMPTY_BANNER_RESOURCES, maxPossibleSteps: 10, chargeableSteps: 10, stepLabel: '5x2',
+        ...EMPTY_BANNER_RESOURCES, maxPossibleSteps: 10, chargeableSteps: steps, stepLabel: '5x2',
         reservedFunding: { selectors: funded, crystals: 0, unfunded: 0 },
       }}
       initialBannerType="StepUp"
     />,
-    { wrapper: MemoryRouter }
+    { wrapper: ({ children }) => <TestQueryProvider><MemoryRouter>{children}</MemoryRouter></TestQueryProvider> }
   )
   return save
 }
@@ -131,5 +132,65 @@ describe('a step-up row', () => {
     cleanup()
     renderRow(ONE, {}, 1)
     expect(strip()).toEqual(tenSteps(2, 1))
+  })
+})
+
+describe("a step-up row's simulator", () => {
+  afterEach(() => { vi.restoreAllMocks() })
+  /** Both layouts are drawn, and either note button opens both of the row's option panels. */
+  const options = () => fireEvent.click(document.querySelector('.lucide-sliders-horizontal')!.closest('button')!)
+  const open = async () => {
+    options()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' })[0])
+    return within(await screen.findByRole('dialog', { name: 'Simulated: Select Step-Up' }))
+  }
+  /** What each of a pull's outcomes is reached by: 0 the first of the ten, 0.004 the second, 0.9 an R. */
+  const roll = (value: number) => vi.spyOn(Math, 'random').mockReturnValue(value)
+
+  it('is in the row options of both layouts, and only with steps planned', () => {
+    renderRow(ONE)
+    options()
+    expect(screen.getAllByRole('button', { name: 'Simulate' })).toHaveLength(2)
+    cleanup()
+    renderRow(ONE, { number_of_pulls: 0 }, 0, 0)
+    options()
+    expect(screen.queryByRole('button', { name: 'Simulate' })).toBeNull()
+  })
+
+  it('is not offered on a paid kind it has no rules for', () => {
+    renderRow(ONE, { banner_step_up: { ...stepUp, kind: 'something new' as 'scout' } })
+    options()
+    expect(screen.queryByRole('button', { name: 'Simulate' })).toBeNull()
+  })
+
+  it("climbs the row's steps, gives each climb's pick, and rings the box of the strip's card", async () => {
+    const save = renderRow(TWO)
+    const dialog = await open()
+    expect(dialog.getByText('0 of 100')).toBeInTheDocument()
+    expect(dialog.getByText('Odds for Kitasan Black')).toBeInTheDocument()
+    // The strip in the window is the row's own.
+    expect([...document.querySelectorAll('dialog .mlb-value')].map((cell) => cell.textContent)).toEqual(tenSteps(1))
+
+    // Nothing but Rs, so only step 5's guarantees land, and steps 3 and 4 give the last of the ten: a slot nobody filled.
+    roll(0.9)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull 10' }))
+    expect(dialog.getByRole('heading', { name: '★2 1' })).toBeInTheDocument()
+    expect(dialog.getByRole('heading', { name: '★1 9' })).toBeInTheDocument()
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('100 of 100')).toBeInTheDocument()
+    expect(dialog.getByText('Kitasan Black').parentElement).toHaveTextContent('Pull 50')
+    expect(dialog.getByText('Satono Diamond').parentElement).toHaveTextContent('Pull 100')
+    expect(dialog.getByText('Other pick').parentElement).toHaveTextContent('Pulls 30, 40, 80, 90')
+    expect(dialog.getByText('Simulated result').parentElement).toHaveTextContent('1x')
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('hands over the reserved copies at the end', async () => {
+    renderRow(ONE, {}, 1)
+    const dialog = await open()
+    roll(0.9)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('Pulls 50, 100 · 1 from selectors')).toBeInTheDocument()
+    expect(dialog.getByText('Simulated result').parentElement).toHaveTextContent('3x')
   })
 })
