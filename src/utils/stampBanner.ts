@@ -27,6 +27,8 @@ import type { StepUpStrategyResult } from "./bannerHelpers"
 
 /** A 5-pull: one roll of stamps, and the least a plan can buy. */
 export const PULLS_PER_STAMP_ROLL = 5
+/** A row that moves here from a step-up or a scout brings its number along: up to the next whole 5-pull. */
+export const wholeStampPulls = (pulls: number): number => Math.ceil(pulls / PULLS_PER_STAMP_ROLL) * PULLS_PER_STAMP_ROLL
 const STAMPS_PER_SHEET = 10
 /** The sheets that end in a guaranteed 10-pull, so the SSRs a banner gives. */
 export const STAMP_SHEETS = 3

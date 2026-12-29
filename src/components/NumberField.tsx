@@ -42,6 +42,12 @@ type SharedProps = {
 	/** Step for a plain Arrow. 1 unless the count only ever moves in bigger lots. */
 	step?: number
 	/**
+	 * For a count that is only sold in lots of this many: a number in between
+	 * counts as the next whole lot at once, and the box shows that number when
+	 * it is left. Not while typing, or a "1" on the way to "15" would turn into 5.
+	 */
+	lot?: number
+	/**
 	 * Step for Shift+Arrow. Defaults to 10, which is what every field here used
 	 * before the planner's pull field needed its own ruler.
 	 */
@@ -119,6 +125,7 @@ const CountInput = ({
 	onChange,
 	automatic,
 	step = 1,
+	lot = 1,
 	mediumStep = 10,
 	largeStep,
 	className,
@@ -149,12 +156,14 @@ const CountInput = ({
 		setDraft(toDraft(value))
 	}
 
+	const wholeLots = (typed: string): number => Math.ceil(Number(typed) / lot) * lot
+
 	const commit = (next: string): void => {
 		setDraft(next)
 		// An empty box reads as zero to everything downstream (only the DISPLAY
 		// is allowed to be blank), except on an optional field, where empty is
 		// the answer.
-		const parsed = next === "" ? (automatic === null ? 0 : null) : Number(next)
+		const parsed = next === "" ? (automatic === null ? 0 : null) : wholeLots(next)
 		setSyncedValue(parsed)
 		// Emitted on every change, including one that resolves to the number the
 		// parent already holds. That matches what the old inline handlers did,
@@ -181,7 +190,7 @@ const CountInput = ({
 				? mediumStep
 				: step
 		const delta = magnitude * (event.key === "ArrowUp" ? 1 : -1)
-		const current = draft === "" ? whenEmpty : Number(draft)
+		const current = draft === "" ? whenEmpty : wholeLots(draft)
 		commit(String(Math.max(0, current + delta)))
 	}
 
@@ -190,7 +199,8 @@ const CountInput = ({
 	// screen, where it reads as "unanswered" when the stored value is 0. On an
 	// optional field "unanswered" is the truth, so it stays.
 	const handleBlur = (): void => {
-		if (draft === "" && automatic === null) setDraft("0")
+		if (draft !== "") setDraft(String(wholeLots(draft)))
+		else if (automatic === null) setDraft("0")
 	}
 
 	return (

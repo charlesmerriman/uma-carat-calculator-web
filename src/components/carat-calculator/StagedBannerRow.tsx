@@ -45,7 +45,7 @@ import type {
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND } from "../../utils/stepUpLadder"
 import { hasLadder, paidKind, paidUnit, poolLabel } from "../../utils/paidBanner"
-import { PULLS_PER_STAMP_ROLL, pullsToFinish } from "../../utils/stampBanner"
+import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
 import { FramedUma } from "../FramedUma"
@@ -166,6 +166,7 @@ export const StagedBannerRow = ({
 			...stagedBanner,
 			...bannerTargetFields(bannerType, option.value),
 			...(isStepUp && !hasLadder(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
+			...(isStepUp && paidKind(option.value as BannerStepUp) === "stamp" ? { number_of_pulls: wholeStampPulls(stagedBanner.number_of_pulls) } : {}),
 		})
 	}
 
@@ -384,6 +385,7 @@ export const StagedBannerRow = ({
 				// The keyboard mirror of the pad's delta row, matching BannerRow
 				// so a value typed while staged behaves as it will on the sheet.
 				step={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
+				lot={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
 				mediumStep={paid === "scout" ? 1 : isStepUp && paid === "step_up" ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}
