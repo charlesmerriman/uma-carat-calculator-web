@@ -1,11 +1,11 @@
 /**
- * SiteMenu — the last control in the navbar: the account, the theme and the
- * info pages in one menu, for a guest too (ProfileMenu until 2026-11-24).
+ * SiteMenu — the last control in the navbar: the account, the theme, the
+ * changelog and feedback in one menu, for a guest too (ProfileMenu until 2026-11-24).
  *
  * What is worth pinning: the trigger says WHO is signed in (the chosen name,
  * else the handle), the handle is still reachable from the menu when a chosen
  * name is shown, the popover idiom (aria-expanded, Escape) holds, a guest can
- * reach the theme and the info pages, and the Theme row opens the real picker.
+ * reach the theme and the links, and the Theme row opens the real picker.
  */
 import { StrictMode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -116,6 +116,8 @@ describe('SiteMenu popover, signed in', () => {
 		expect(within(menu).getByText('user_a3f9c1')).toBeInTheDocument()
 		expect(within(menu).getByText('Supporter · Junior Class')).toBeInTheDocument()
 		expect(screen.getByRole('menuitem', { name: /^account$/i })).toHaveAttribute('href', '/account')
+		expect(screen.getByRole('menuitem', { name: 'Collection' }).nextElementSibling).toBe(screen.getByRole('menuitem', { name: 'Your posts' }))
+		expect(screen.getByRole('menuitem', { name: 'Your posts' })).toHaveAttribute('href', '/app/posts')
 		expect(screen.getByRole('menuitem', { name: /sign out/i })).toBeInTheDocument()
 
 		fireEvent.keyDown(document, { key: 'Escape' })
@@ -135,15 +137,16 @@ describe('SiteMenu popover, signed in', () => {
 })
 
 describe('SiteMenu, the rows everyone gets', () => {
-	it('lists the info pages, which only the footer linked before', () => {
+	it('links the changelog and feedback, and leaves About and FAQ to the footer', () => {
 		auth.account = account()
 
 		renderMenu()
 		fireEvent.click(trigger())
 
-		for (const [name, href] of [['About', '/about'], ['FAQ', '/faq'], ['Changelog', '/changelog'], ['Feedback', '/feedback']]) {
+		for (const [name, href] of [['Changelog', '/changelog'], ['Feedback', '/feedback']]) {
 			expect(screen.getByRole('menuitem', { name })).toHaveAttribute('href', href)
 		}
+		for (const name of ['About', 'FAQ']) expect(screen.queryByRole('menuitem', { name })).toBeNull()
 	})
 
 	it('opens the theme picker under the Theme row, and keeps the menu open after a pick', () => {
@@ -175,17 +178,19 @@ describe('SiteMenu for a guest', () => {
 		auth.isLoggedIn = false
 	})
 
-	it('is a plain menu button that opens on signing in, the theme and the info pages', () => {
+	it('is a plain menu button that opens on signing in, the theme and the links', () => {
 		renderMenu()
 		expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull()
 		fireEvent.click(guestTrigger())
 
 		expect(screen.getByRole('menuitem', { name: /sign in to sync/i })).toHaveAttribute('href', '/login')
 		expect(screen.getByRole('menuitem', { name: /^theme/i })).toBeInTheDocument()
-		expect(screen.getByRole('menuitem', { name: 'FAQ' })).toHaveAttribute('href', '/faq')
+		expect(screen.getByRole('menuitem', { name: 'Changelog' })).toHaveAttribute('href', '/changelog')
+		expect(screen.queryByRole('menuitem', { name: 'FAQ' })).toBeNull()
 		// Nothing that belongs to an account.
 		expect(screen.queryByRole('menuitem', { name: /^account$/i })).toBeNull()
 		expect(screen.queryByRole('menuitem', { name: /collection/i })).toBeNull()
+		expect(screen.queryByRole('menuitem', { name: 'Your posts' })).toBeNull()
 		expect(screen.queryByRole('menuitem', { name: /sign out/i })).toBeNull()
 	})
 

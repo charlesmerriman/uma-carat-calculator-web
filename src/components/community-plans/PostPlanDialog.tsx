@@ -50,7 +50,7 @@
  * points at), or post the plan again as a new one (`as_new`), which starts
  * from the same words so only what differs needs typing. "The post" here is
  * always the plan's NEWEST (`post_public_id`); an older one is taken down
- * from the account page's list.
+ * from the Your posts page.
  *
  * EDITING A POST FROM THE LIBRARY (`edit`: the Edit button on your own open
  * post, PlanPostBody; players' ask, 2026-12-27). The same form, for that one

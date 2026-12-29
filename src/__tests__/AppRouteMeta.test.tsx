@@ -74,6 +74,12 @@ describe("AppRouteMeta", () => {
 		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
 	})
 
+	it("keeps Your posts out of search", () => {
+		renderAt("/app/posts")
+		expect(document.title).toBe("Your Posts | Uma Musume Carat Calculator")
+		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
+	})
+
 	it("never mistakes a tab for a share id", () => {
 		// "timeline" is eight letters, the shape of an id.
 		renderAt("/app/timeline")
