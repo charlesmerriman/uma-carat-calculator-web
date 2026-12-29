@@ -12,10 +12,11 @@ import { freeCaratsAtEnd, isScoutRow, planRows, plannedAsPlayed, playRow, type P
 import { GalleryModal } from "../../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pvp/gallery/galleryStyles"
 import { RunArt } from "./RunArt"
-import { NoneBox, RunCards, ScoutArt } from "./RunCards"
+import { ResultArt, RunCards, ScoutArt } from "./RunCards"
 import { RunLine } from "./RunLine"
+import { SharePlanRunButton } from "./SharePlanRunButton"
 import { PLAN_RESULTS } from "./planResults"
-import { extremesOf, faceOf, isUmaRow, type FinishedRun } from "./planRunView"
+import { extremesOf, isUmaRow, type FinishedRun } from "./planRunView"
 
 /**
  * "Simulate" on the planner: the whole plan run once, and how lucky that was
@@ -41,7 +42,8 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 	resources: BannerResources[]
 	now: Date
 	ownedCopies: OwnedCopies
-	planName: string
+	/** A guest's plan has none. */
+	planName: string | null
 	onClose: () => void
 }) {
 	const data = useCalculatorData()
@@ -69,7 +71,9 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		setRun(play(rows, withOdds))
 		setShown(wantsLessMotion() ? rows.length : 0)
 		// The button stays in reach at the end of a long plan, where the new run can't be seen.
-		topRef.current?.scrollIntoView({ block: "start" })
+		// Only the window's own scroller: scrollIntoView moves the dialog too, and its title out of sight.
+		const scroller = topRef.current?.parentElement
+		if (scroller) scroller.scrollTop = 0
 	}
 
 	useEffect(() => {
@@ -89,7 +93,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		return () => clearTimeout(turn)
 	}, [run, shown, rows.length])
 
-	const title = `Simulated: ${planName}`
+	const title = `Simulated: ${planName ?? "Your plan"}`
 	const result = finished && PLAN_RESULTS[finished.reading.result]
 	const place = finished && percentText(finished.reading.place)
 	const extremes = run && odds ? extremesOf(run.plays, odds) : null
@@ -99,7 +103,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		<GalleryModal wide title={title} onClose={onClose}>
 			<div ref={topRef} className="flex flex-col gap-5">
 				{finished && result && place ? (
-					<Header art={<ResultArt run={finished} best={extremes?.best ?? null} />}>
+					<Header art={<ResultArt run={finished} best={extremes?.best ?? null} sizes={{ uma: "w-full", support: UPRIGHT }} className="text-base sm:text-xl" />}>
 						<h3 className="font-display text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">{result.name}</h3>
 						<p className="mt-1.5 text-sm text-gray-300 sm:text-base">{result.line(finished.reading)}</p>
 						<p className="mt-3 text-base font-semibold text-gray-100 sm:text-lg">
@@ -141,11 +145,14 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 				{result && place && `${result.name}. ${place.lead} ${place.percent} of runs.`}
 			</p>
 			<div className="sticky -bottom-4 -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
-				{finished && odds ? (
-					<button type="button" className={`${PRIMARY_BUTTON} h-11`} onClick={() => runAgain(odds)}>
-						<Dices className="h-4 w-4" aria-hidden="true" />
-						Run again
-					</button>
+				{finished && odds && extremes ? (
+					<>
+						<button type="button" className={`${PRIMARY_BUTTON} h-11`} onClick={() => runAgain(odds)}>
+							<Dices className="h-4 w-4" aria-hidden="true" />
+							Run again
+						</button>
+						<SharePlanRunButton run={finished} odds={odds} extremes={extremes} planName={planName} />
+					</>
 				) : (
 					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11 min-w-24`} disabled={!run} onClick={() => setShown(rows.length)}>
 						Skip
@@ -177,13 +184,6 @@ const UPRIGHT = "w-20 sm:w-28"
 
 function CardArt({ row, id }: { row: PlanRow; id: number | undefined }) {
 	return id === undefined ? null : <RunArt row={row} id={id} className={isUmaRow(row) ? "w-full" : UPRIGHT} />
-}
-
-/** The luckiest card that came, or the box of one that didn't when nothing did. */
-function ResultArt({ run, best }: { run: FinishedRun; best: number | null }) {
-	if (best !== null) return <CardArt row={run.plays[best].row} id={faceOf(run.plays[best])?.id} />
-	const uma = isUmaRow(run.plays.find(({ row }) => row.worth > 0)!.row)
-	return <NoneBox uma={uma} className={`text-base sm:text-xl ${uma ? "w-full" : UPRIGHT}`} />
 }
 
 function Fact({ label, value, note, short = false }: { label: string; value: number | string; note: string; short?: boolean }) {

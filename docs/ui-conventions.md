@@ -4880,10 +4880,10 @@ and a skill with no game id (so no page) shows in the palette. A new page goes i
 Outside `/app` the banners come through `readCalculatorCatalogue`, the navbar's prefetch,
 so going on to the calculator costs no second request.
 
-## Share picture (`carat-calculator/share/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
+## Share picture (`carat-calculator/share/`, `carat-calculator/plan-run/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
 
 "Share picture" turns the pull plan, a PvP team on My team, a Team Trials lineup, the Selectors
-page or a CM's results into a PNG: Copy, Share
+page, a CM's results or a simulated run into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 
@@ -4969,6 +4969,17 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
     No Finals block and no crown. A race none of yours won shows the points it scored, not a cross;
     without all three places it has none, so it's the page's cross and adds nothing. "Short
     version" (LoH only, off) keeps each five's total and drops the tickets.
+
+- **The sixth is a simulated run of the whole plan** (`carat-calculator/plan-run/`,
+  `SharePlanRunButton.tsx`, `PlanRunPicture.tsx`, 2026-12-29). "Simulated" is in the headline at
+  its full size, and there are no carats and no tickets in it, so a posted run is never taken for
+  real pulls. It shares `RunLine`, `RunCards` and `ResultArt` with the window through their `big`
+  or `sizes` props, which hold no breakpoint: a phone's picture is the desktop's. "Plan name" is on
+  by default and not offered to a guest, whose plan has none.
+
+- **Inside a `<dialog>` the panel goes in the dialog**, found from the button when it opens. An
+  open dialog is above everything on `<body>` and makes it inert. The panel then says its own
+  messages instead of a toast, and Escape closes the panel and leaves the dialog open.
 
 - **A poster, `PlanPicture`, never a read-only flag on `BannerRow`** (redesigned
   2026-10-29). It is seen at half size or less in a chat feed, so it leads with what reads
