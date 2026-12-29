@@ -549,6 +549,10 @@ figure dripped as `floor(monthly / 30)`.
   (`{ jpCutoff, targetCardId, count }[]`), not a scalar: two tickets with
   different cutoffs, or different picks, are different resources. Spending takes
   picked tickets first, then the *weakest qualifying* cutoff within each group.
+- **A purchase stops counting at the instant its carats arrive** (`purchaseCreditAt`, `purchaseStillPays`, `utils/campaignPurchases.ts`): from
+  then on they are in the balance the player typed. The Selectors page reads those two functions for its "Carats not counted" on a
+  ticked line (`PlannedProduct.isPaidOut`), so the page and the rows change at one instant. An anniversary's packs stop one by one, the
+  1500 pack last. The line's selector ticket still counts. `purchasePaidOut.test.tsx` holds the two together.
 - **A purchased selector pays only for the card picked for it.** The pick is
   `UserPlannedPurchase.target_uma` / `target_support`, set on the Selectors page,
   and rides on the bucket as `targetCardId`. Such a ticket funds a reserved copy

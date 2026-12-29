@@ -1,13 +1,34 @@
 /**
- * Shared arithmetic for planned campaign purchases.
+ * What a planned campaign purchase is worth, and when it pays.
  *
- * Lives in utils rather than in either hook because BOTH read it: the Selectors
- * page totals (`useSelectorPlanner`) and the per-banner projection
- * (`useBannerResources`). A user sees the two at once, so a second copy of this
- * rounding would eventually disagree with the first.
+ * Lives in utils because two readers ask: the Selectors page
+ * (`useSelectorPlanner`) and the projection (`createIncomeProjection`). A user
+ * sees both, so a second copy of either rule would sooner or later disagree
+ * with the first.
  */
 
-import type { AnniversaryEventProduct } from "../types"
+import type { AnniversaryEvent, AnniversaryEventProduct } from "../types"
+
+/**
+ * The instant a purchase's carats arrive: the part its product goes on sale
+ * with (an anniversary's 1500 pack: Part 3), else the campaign's main part,
+ * else the opening for an old payload. Null for a campaign with no dates.
+ */
+export function purchaseCreditAt(
+	product: Pick<AnniversaryEventProduct, "opens_at">,
+	event: Pick<AnniversaryEvent, "main_start_date" | "start_date">
+): Date | null {
+	const at = product.opens_at ?? event.main_start_date ?? event.start_date
+	return at ? new Date(at) : null
+}
+
+/**
+ * Whether those carats are still to come. Once their instant is behind `now`
+ * (utils/projectionAnchor.ts) they are part of the balance the player typed, so
+ * the projection adds nothing for them. Their selector ticket still counts:
+ * useBannerResources banks it whatever the date.
+ */
+export const purchaseStillPays = (creditAt: Date, now: Date): boolean => creditAt >= now
 
 export interface PurchaseCarats {
 	/** The pack's own carats — bought, so they fund discounted pulls and step-ups. */

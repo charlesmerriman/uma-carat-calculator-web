@@ -23,6 +23,9 @@ import type {
 	UserStepUpSelection
 } from "../../types"
 
+/** On a ticked line whose carats are already out (PlannedProduct.isPaidOut). */
+const PaidOut = () => <span className="block text-xs text-gray-400">Carats not counted</span>
+
 interface CampaignCardProps {
 	campaign: PlannedCampaign
 	umaBannerData: BannerUma[]
@@ -146,7 +149,13 @@ export const CampaignCard = ({
 					<span className="ml-auto flex items-center gap-2 text-sm">
 						{campaign.usd > 0 ? (
 							<span className="text-gray-200">
-								{campaign.paidCarats.toLocaleString()} paid carats · {formatUsd(campaign.usd)}
+								{campaign.paidCarats.toLocaleString()} paid carats
+								{/* Folded, its lines can't say it. */}
+								{campaign.paidOutCarats > 0 &&
+									(campaign.paidOutCarats === campaign.paidCarats
+										? ", not counted"
+										: `, ${campaign.paidOutCarats.toLocaleString()} not counted`)}
+								{" "}· {formatUsd(campaign.usd)}
 							</span>
 						) : (
 							<span className="text-gray-500">Nothing planned yet</span>
@@ -237,6 +246,7 @@ export const CampaignCard = ({
 										{opensLater(line.product.opens_at) && (
 											<span className="block text-xs text-gray-400">from {formatDate(line.product.opens_at)}</span>
 										)}
+										{line.isPaidOut && <PaidOut />}
 									</span>
 									<span className="text-right text-xs text-gray-400">
 										{formatUsd(line.product.usd_cost)}
@@ -306,8 +316,9 @@ export const CampaignCard = ({
 													onQuantityChange(line, e.target.checked ? 1 : 0)
 												}
 											/>
-											<span className="min-w-0 flex-1 truncate text-sm text-gray-200">
-												{line.product.name}
+											<span className="min-w-0 flex-1">
+												<span className="block truncate text-sm text-gray-200">{line.product.name}</span>
+												{line.isPaidOut && <PaidOut />}
 											</span>
 										</label>
 									</li>
