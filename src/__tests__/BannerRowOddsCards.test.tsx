@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
+import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
 import type { BannerUma, Uma, UserPlannedBanner, UserStats } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import { twoCardDistribution } from '../utils/probabilityCalculations'
@@ -316,8 +317,13 @@ describe('the pull simulator', () => {
   /** What GET /gacha-pools answers: a pool, null for a banner without one, or a status for an API without the route. */
   const answer = (pool: GachaPool | null | number) =>
     vi.stubGlobal('fetch', vi.fn(async () => (typeof pool === 'number' ? new Response('', { status: pool }) : Response.json({ pool }))))
-  beforeEach(() => { answer(null) })
+  // What a run gives, read off at once. The show over the same run is simulatorShow.test.tsx's.
+  beforeEach(() => {
+    answer(null)
+    setSimple(true)
+  })
   afterEach(() => {
+    setSimple(false)
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })

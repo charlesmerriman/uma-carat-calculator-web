@@ -1,0 +1,676 @@
+/* The simulators' show (components/carat-calculator/sim-show). Fetched with the
+   simulators' own files, never with the page.
+
+   EVERYTHING MOVES ON TRANSFORM AND OPACITY, and every time comes in as a custom
+   property from revealTimes.ts (--at a card's turn, --tell its first light,
+   --down and --up the lights). So the phone's compositor runs it alone, React
+   draws once at the press, and taking the data attributes away again is the
+   finished picture. No rule here gives a resting card a transform: SsrGlow sits
+   behind the whole row only while nothing between it and the stage has one.
+
+   THE NIGHT IS ONE COLOUR ON EVERY THEME. Light only shows against dark, and the
+   light themes have none. So the lights go down for a card worth it, and the
+   theme's own stage is back when they come up. */
+
+@layer components {
+	.sim-stage {
+		/* What the wall's canvas paints with (PullWall). */
+		--sim-tile-low: color-mix(in oklab, var(--color-gray-500) 55%, var(--color-gray-800));
+		--sim-tile-middle: #e0ae35;
+		--sim-night: radial-gradient(120% 90% at 50% 0%, #2b3763 0%, #141a35 48%, #090c1c 100%);
+		position: relative;
+		isolation: isolate;
+		padding: 1rem 0.75rem 0.5rem;
+		border: 1px solid var(--color-edge);
+		border-radius: 0.75rem;
+		background: radial-gradient(90% 70% at 50% 0%, color-mix(in oklab, var(--color-brand) 13%, transparent), transparent 75%), var(--color-gray-900);
+	}
+
+	/* ── A place and its card ───────────────────────────────────────────── */
+	.sim-place {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.25rem;
+	}
+	.sim-box {
+		position: relative;
+		display: block;
+		width: 100%;
+		max-width: 6.25rem;
+	}
+	.sim-body,
+	.sim-face,
+	.sim-back {
+		position: absolute;
+		inset: 0;
+		display: block;
+	}
+	.sim-label {
+		width: 100%;
+		text-align: center;
+	}
+
+	.sim-back-edge {
+		fill: color-mix(in oklab, var(--color-brand) 45%, #f4f1e6);
+	}
+	.sim-back-fill {
+		fill: color-mix(in oklab, var(--color-brand) 42%, #10192c);
+	}
+	.sim-back-line {
+		stroke: color-mix(in oklab, var(--color-brand) 30%, #f6f2e4);
+	}
+	.sim-back-lane {
+		stroke: color-mix(in oklab, var(--color-brand) 70%, #dfe7f5);
+		opacity: 0.45;
+	}
+
+	/* A result the game's files give no name: its rarity on a plate of its metal. */
+	.sim-plate {
+		display: grid;
+		height: 100%;
+		width: 100%;
+		place-items: center;
+		border-radius: 9%;
+		border: 2px solid var(--color-gray-500);
+		background: linear-gradient(150deg, var(--card-fill), var(--color-gray-700));
+		color: var(--color-gray-100);
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+	.sim-plate[data-tier="blank"] {
+		border: 1px solid var(--color-gray-600);
+		background: var(--color-gray-800);
+	}
+	.sim-plate[data-tier="middle"] {
+		border-color: transparent;
+		background:
+			linear-gradient(150deg, var(--card-fill), var(--color-gray-700)) padding-box,
+			linear-gradient(135deg, #fff1b8 0%, #d4a017 45%, #fff1b8 70%, #d4a017 100%) border-box;
+	}
+	.sim-plate:is([data-tier="top"], [data-tier="yours"]) {
+		border-color: transparent;
+		background:
+			linear-gradient(150deg, var(--card-fill), var(--color-gray-700)) padding-box,
+			linear-gradient(115deg, var(--ssr-rainbow)) border-box;
+	}
+
+	/* The rosette on the corner of the player's own card, for as long as she lies there. */
+	.sim-mark {
+		position: absolute;
+		right: -11%;
+		bottom: -9%;
+		width: 40%;
+		filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 45%));
+	}
+
+	/* ── Turning over ───────────────────────────────────────────────────── */
+	/* Half a turn on its back, then half on its face: two flat pieces and no 3D
+	   box, which is what WebKit gets right. */
+	[data-turning] .sim-back {
+		animation: sim-back-out calc(var(--sim-turn) * 0.45) ease-in var(--at) forwards;
+	}
+	[data-turning][data-dealt] .sim-back {
+		animation:
+			sim-deal 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) var(--deal) backwards,
+			sim-back-out calc(var(--sim-turn) * 0.45) ease-in var(--at) forwards;
+	}
+	/* Until then the face lies flat and all but clear. A browser doesn't decode a
+	   picture it can't see, so one hidden outright turns over blank for a frame or two. */
+	[data-turning] .sim-face {
+		animation:
+			sim-ready calc(var(--at) + var(--sim-turn) * 0.45) linear,
+			sim-face-in calc(var(--sim-turn) * 0.55) cubic-bezier(0.2, 0.9, 0.35, 1.25) calc(var(--at) + var(--sim-turn) * 0.45);
+	}
+	[data-turning] :is(.sim-label, .sim-glow, .sim-mark) {
+		animation: sim-appear 0.18s ease-out calc(var(--at) + var(--sim-turn) * 0.6) backwards;
+	}
+	[data-turning] .sim-mark {
+		animation-name: sim-pin;
+	}
+
+	/* The shine that crosses an SR's face as it lands, and an SSR's. */
+	.sim-sheen {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: 8%;
+	}
+	.sim-sheen::after {
+		content: "";
+		position: absolute;
+		inset: -10% 0;
+		background: linear-gradient(105deg, transparent 32%, rgb(255 236 170 / 85%) 48%, rgb(255 255 255 / 55%) 53%, transparent 68%);
+		transform: translateX(-110%);
+		animation: sim-sheen 0.42s ease-out calc(var(--at) + var(--sim-turn) * 0.5) both;
+	}
+
+	/* ── Held back ──────────────────────────────────────────────────────── */
+	/* Light leaking out round a card that hasn't turned: gold first, then the foil's colours. */
+	.sim-seam {
+		position: absolute;
+		inset: -9%;
+		border-radius: 16%;
+		opacity: 0;
+		animation:
+			sim-appear 0.16s ease-out var(--tell) forwards,
+			sim-breathe 0.34s ease-in-out var(--tell) infinite alternate,
+			sim-narrow calc(var(--sim-turn) * 0.45) ease-in var(--at) forwards,
+			sim-vanish 0.2s ease-in calc(var(--at) + var(--sim-turn) * 0.5) forwards;
+		background: #ffd257;
+		filter: blur(9px);
+	}
+	/* A card lifted out of the wall is tiny at first: its light waits until it is nearly full size. */
+	[data-lifted]:not([data-leaves]) .sim-seam {
+		animation-delay: calc(var(--tell) + 0.2s), var(--tell), var(--at), calc(var(--at) + var(--sim-turn) * 0.5);
+	}
+	[data-lifted][data-leaves] .sim-seam {
+		animation-delay: calc(var(--tell) + 0.2s), var(--tell), var(--leave);
+	}
+	.sim-seam::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background: linear-gradient(115deg, var(--ssr-rainbow));
+		opacity: 0;
+		animation: sim-appear 0.22s linear calc(var(--tell) + 0.22s) forwards;
+	}
+	[data-held] .sim-body {
+		animation: sim-tremble 0.13s linear calc(var(--tell) + 0.1s) var(--shakes);
+	}
+	[data-held][data-lifted] .sim-body {
+		animation: sim-lift 0.34s cubic-bezier(0.25, 0.85, 0.3, 1.08) var(--tell) backwards;
+	}
+	[data-lifted] .sim-body {
+		transform-origin: center;
+	}
+
+	/* An SSR turning: a ring of light running out, and one flash for the first of them. */
+	.sim-ring,
+	.sim-flash {
+		position: absolute;
+		pointer-events: none;
+		opacity: 0;
+	}
+	.sim-ring {
+		inset: -4%;
+		border-radius: 14%;
+		box-shadow: 0 0 0 2px #fff, 0 0 16px 5px #f2a3ff, inset 0 0 14px 2px #7fe9ff;
+		animation: sim-ring 0.5s ease-out calc(var(--at) + var(--sim-turn) * 0.45) backwards;
+	}
+	.sim-flash {
+		inset: -70%;
+		background: radial-gradient(circle, rgb(255 255 255 / 95%) 0%, rgb(255 233 250 / 55%) 28%, transparent 62%);
+		animation: sim-flash 0.42s ease-out calc(var(--at) + var(--sim-turn) * 0.35) backwards;
+	}
+
+	/* The player's own card leaves for its ceremony, and its place is empty until she is back. */
+	[data-leaves] .sim-back {
+		animation: sim-vanish 1ms linear var(--leave) forwards;
+	}
+	[data-leaves][data-dealt] .sim-back {
+		animation:
+			sim-deal 0.2s cubic-bezier(0.2, 0.8, 0.3, 1) var(--deal) backwards,
+			sim-vanish 1ms linear var(--leave) forwards;
+	}
+	[data-leaves] .sim-face {
+		animation: sim-appear 0.1s linear calc(var(--at) + var(--sim-turn) * 0.55) backwards;
+	}
+	[data-leaves] .sim-seam {
+		animation:
+			sim-appear 0.16s ease-out var(--tell) forwards,
+			sim-breathe 0.34s ease-in-out var(--tell) infinite alternate,
+			sim-vanish 0.15s linear var(--leave) forwards;
+	}
+
+	/* ── The lights ─────────────────────────────────────────────────────── */
+	.sim-lights,
+	.sim-night {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		border-radius: inherit;
+		background: var(--sim-night);
+	}
+	.sim-lights {
+		z-index: -20;
+		border-radius: 0.7rem;
+		opacity: 0;
+		animation:
+			sim-appear 0.24s ease-out var(--down) forwards,
+			sim-vanish 0.22s ease-in var(--up) forwards;
+	}
+	/* Two spotlights crossing on the cards. */
+	.sim-beam {
+		position: absolute;
+		top: -12%;
+		left: 4%;
+		width: 34%;
+		height: 135%;
+		background: linear-gradient(to bottom, rgb(215 228 255 / 42%), rgb(215 228 255 / 5%) 78%, transparent);
+		clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+		filter: blur(7px);
+		transform-origin: 50% 0;
+		animation: sim-sway 1.5s ease-in-out infinite alternate;
+	}
+	.sim-beam--right {
+		left: auto;
+		right: 4%;
+		animation-direction: alternate-reverse;
+	}
+	/* The labels are the theme's ink, which a light theme has dark. */
+	[data-lights] .sim-grid {
+		animation:
+			sim-ink 0.24s ease-out var(--down) forwards,
+			sim-ink 0.22s ease-in var(--up) reverse forwards;
+	}
+
+	/* ── Pull all ───────────────────────────────────────────────────────── */
+	.sim-wall {
+		animation: sim-vanish 0.3s ease-in 0.66s forwards;
+	}
+	.sim-after-wall {
+		animation: sim-appear 0.18s ease-out var(--from) backwards;
+	}
+	/* The haul fills the ten's box, each card as large as its count lets it be. */
+	.sim-haul {
+		--gap: 0.625rem;
+		--tall: calc(4 / 3);
+		--columns: var(--columns-narrow);
+		--rows: var(--rows-narrow);
+		position: absolute;
+		inset: 0;
+		container-type: size;
+		display: flex;
+		flex-wrap: wrap;
+		align-content: center;
+		justify-content: center;
+		gap: var(--gap);
+	}
+	.sim-haul--uma {
+		--tall: 1;
+	}
+	/* Sized by the stage's own width: a phone's is nearer square, so its cards stand in more rows. */
+	.sim-haul-box {
+		container-type: inline-size;
+		position: absolute;
+		inset: 0.75rem;
+	}
+	@container (width >= 28rem) {
+		.sim-haul {
+			--columns: var(--columns-wide);
+			--rows: var(--rows-wide);
+		}
+	}
+	.sim-haul > .sim-place {
+		width: min(
+			(100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns) - 0.5px,
+			((100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows) - 1.75rem) / var(--tall),
+			10rem
+		);
+	}
+	.sim-haul .sim-box {
+		max-width: none;
+	}
+
+	/* ── The ceremony ───────────────────────────────────────────────────── */
+	.sim-ceremony {
+		--sim-night: radial-gradient(90% 60% at 50% 42%, #33406f 0%, #161c38 52%, #080a18 100%);
+		position: absolute;
+		inset: 0;
+		z-index: 10;
+		container-type: size;
+		overflow: hidden;
+		pointer-events: none;
+		visibility: hidden;
+		/* No fill: before and after its time it isn't there, whatever its parts are doing. */
+		animation: sim-on var(--long) linear var(--at);
+	}
+	.sim-night {
+		opacity: 0;
+		animation: sim-night var(--long) linear var(--at) both;
+	}
+	/* --card is her size there. The rosette behind her, and the name under it, are worked out from it. */
+	.sim-podium,
+	.sim-title {
+		--card: min(34cqw, 9rem);
+		--rosette: calc(var(--card) * 2.3);
+	}
+	:is(.sim-podium, .sim-title)[data-uma] {
+		--card: min(44cqw, 11.5rem);
+		--rosette: calc(var(--card) * 1.95);
+	}
+	.sim-podium {
+		position: absolute;
+		top: 42%;
+		left: 50%;
+		width: var(--card);
+		aspect-ratio: 3 / 4;
+		transform: translate(-50%, -50%);
+	}
+	.sim-podium[data-uma] {
+		aspect-ratio: 1;
+	}
+	.sim-flight,
+	.sim-spin {
+		position: absolute;
+		inset: 0;
+		display: block;
+	}
+	.sim-flight {
+		animation: sim-flight var(--long) linear var(--at) both;
+	}
+	.sim-spin {
+		animation: sim-spin 0.4s linear calc(var(--lands) - 0.4s) both;
+	}
+	.sim-spin--back {
+		animation-name: sim-spin-back;
+	}
+	/* All of these wait for her to land. */
+	.sim-rosette {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: var(--rosette);
+		max-width: none;
+		opacity: 0;
+		animation: sim-rosette calc(var(--long) - 0.82s) cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--lands) - 0.04s) both;
+	}
+	.sim-rays {
+		position: absolute;
+		inset: -165%;
+		border-radius: 50%;
+		background: repeating-conic-gradient(rgb(255 231 160 / 34%) 0deg 7deg, transparent 7deg 20deg);
+		mask-image: radial-gradient(circle, #000 18%, transparent 66%);
+		opacity: 0;
+		animation: sim-rays calc(var(--long) - 0.82s) linear var(--lands) both;
+	}
+	.sim-burst {
+		position: absolute;
+		inset: -60%;
+		background: radial-gradient(circle, #fff 0%, rgb(255 244 214 / 70%) 30%, transparent 65%);
+		opacity: 0;
+		animation: sim-flash 0.5s ease-out calc(var(--lands) - 0.06s) backwards;
+	}
+	/* Under the rosette's tails, which end two thirds of its width below her middle. */
+	.sim-title {
+		position: absolute;
+		top: calc(42% + var(--rosette) * 0.68);
+		inset-inline: 1rem;
+		text-align: center;
+		text-shadow: 0 2px 12px rgb(5 7 20 / 85%);
+		animation: sim-name calc(var(--long) - 0.86s) cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--lands) + 0.04s) both;
+	}
+	.sim-name {
+		color: #fff;
+		font-size: clamp(1.625rem, 7cqw, 2.5rem);
+		font-weight: 700;
+		line-height: 1.1;
+		text-wrap: balance;
+	}
+	.sim-note {
+		margin-top: 0.375rem;
+		color: #ffe9a8;
+		font-size: 1rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* ── A whole plan going by ──────────────────────────────────────────── */
+	.sim-parade {
+		--size: 6.75rem;
+		--gap: 1.125rem;
+		display: flex;
+		height: 11.5rem;
+		flex-direction: column;
+		justify-content: space-between;
+		/* Out to the window's own edges, where the cards come from and go. */
+		margin-inline: -1rem;
+	}
+	.sim-string {
+		position: relative;
+		height: 8.25rem;
+		overflow: hidden;
+		mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+	}
+	/* Each card stands at its own place and is moved by the one in the middle, so
+	   the whole string is one step. Only the few in sight are there at all. */
+	.sim-walker {
+		--away: calc(var(--place) - var(--middle));
+		position: absolute;
+		top: calc(50% - var(--size) / 2);
+		left: calc(50% - var(--size) / 2);
+		height: var(--size);
+		transform: translateX(calc(var(--away) * (var(--size) + var(--gap)))) scale(0.76);
+		transition: transform calc(var(--turn) * 0.5) cubic-bezier(0.25, 0.8, 0.35, 1);
+	}
+	.sim-walker.aspect-3\/4 {
+		left: calc(50% - var(--size) * 0.375);
+	}
+	.sim-walker[data-now] {
+		transform: none;
+		z-index: 1;
+	}
+	.sim-walker .sim-face {
+		display: grid;
+		place-items: center;
+	}
+	/* Clear, not hidden: see the ten's own faces above. */
+	.sim-walker:not([data-turned]) .sim-face {
+		opacity: 0.004;
+	}
+	.sim-walker[data-turned] .sim-back {
+		animation: sim-back-out calc(var(--turned, 0.2s) * 0.45) ease-in calc(var(--turned, 0.2s) * 0.9) forwards;
+	}
+	.sim-walker[data-turned] .sim-face {
+		animation: sim-face-in calc(var(--turned, 0.2s) * 0.55) ease-out calc(var(--turned, 0.2s) * 1.35) backwards;
+	}
+	/* The light round a card that came: seen before it turns. */
+	.sim-halo {
+		position: absolute;
+		inset: -5%;
+		border-radius: 14%;
+		background: #ffd257;
+		filter: blur(9px);
+		opacity: 0;
+	}
+	.sim-halo::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	[data-came="pull"] .sim-halo::after {
+		background: linear-gradient(115deg, var(--ssr-rainbow));
+	}
+	[data-turned] .sim-halo {
+		opacity: 0.95;
+		transition: opacity 0.12s ease-out;
+		/* As thin as the card is, all the way round: a full-width glow behind a card on its edge is a slab of colour. */
+		animation: sim-narrow-and-back var(--turned, 0.2s) linear calc(var(--turned, 0.2s) * 0.9);
+	}
+
+	/* The finish: her card comes down, the name comes up, and the figure runs. */
+	.sim-result[data-lively] > :first-child {
+		animation: sim-land 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+	}
+	/* The best results wear the prize. */
+	.sim-prize {
+		position: relative;
+		display: block;
+		width: fit-content;
+	}
+	.sim-result[data-lively] .sim-mark {
+		animation: sim-pin 0.3s cubic-bezier(0.2, 0.9, 0.35, 1.3) 0.45s backwards;
+	}
+	.sim-result[data-lively] > :last-child > * {
+		animation: sim-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+	}
+	.sim-result[data-lively] > :last-child > :nth-child(2) {
+		animation-delay: 0.12s;
+	}
+	.sim-result[data-lively] > :last-child > :nth-child(3) {
+		animation-delay: 0.2s;
+	}
+	/* A small thing turning up where its turn puts it: a tile's card, a face on the line. */
+	.sim-turn-in {
+		animation: sim-face-in 0.26s cubic-bezier(0.2, 0.9, 0.35, 1.25) backwards;
+	}
+	.sim-pop {
+		animation: sim-pop 0.28s cubic-bezier(0.2, 0.9, 0.35, 1.4) backwards;
+	}
+
+	/* A device that asks for less motion never gets a reveal at all (PullSimulator
+	   and PlanRunWindow leave it out). This is for one that starts asking halfway. */
+	@media (prefers-reduced-motion: reduce) {
+		.sim-ceremony,
+		.sim-lights,
+		.sim-seam,
+		.sim-ring,
+		.sim-flash,
+		.sim-sheen,
+		.sim-wall {
+			display: none;
+		}
+		.sim-stage *,
+		.sim-stage *::after,
+		.sim-result *,
+		.sim-turn-in,
+		.sim-pop {
+			animation: none !important;
+		}
+	}
+}
+
+@keyframes sim-appear {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes sim-vanish {
+	to { opacity: 0; }
+}
+@keyframes sim-deal {
+	from { opacity: 0; transform: translate3d(45%, -55%, 0) rotate(14deg); }
+}
+/* Clear while edge-on, both of them: WebKit goes on painting a card at 90 degrees as a thin line. */
+@keyframes sim-back-out {
+	98% { opacity: 1; }
+	to { opacity: 0; transform: perspective(500px) rotateY(90deg) scale(1.06); }
+}
+@keyframes sim-face-in {
+	from { opacity: 0.004; transform: perspective(500px) rotateY(-90deg) scale(1.06); }
+	2% { opacity: 1; }
+}
+@keyframes sim-ready {
+	from, to { opacity: 0.004; }
+}
+@keyframes sim-pin {
+	from { opacity: 0; transform: scale(2.2) rotate(-40deg); }
+}
+@keyframes sim-sheen {
+	to { transform: translateX(110%); }
+}
+@keyframes sim-breathe {
+	from { transform: scale(0.96); }
+	to { transform: scale(1.07); }
+}
+@keyframes sim-narrow {
+	to { scale: 0.1 1; }
+}
+@keyframes sim-narrow-and-back {
+	45% { scale: 0.1 1; }
+}
+@keyframes sim-tremble {
+	25% { transform: translate(-0.8px, 0.5px) rotate(-0.7deg); }
+	75% { transform: translate(0.8px, -0.5px) rotate(0.7deg); }
+}
+@keyframes sim-lift {
+	from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)) scale(0.12); }
+	30% { opacity: 1; }
+}
+@keyframes sim-ring {
+	from { opacity: 0; transform: scale(0.85); }
+	12% { opacity: 1; }
+	to { opacity: 0; transform: scale(1.65); }
+}
+@keyframes sim-flash {
+	from { opacity: 0; transform: scale(0.35); }
+	30% { opacity: 1; }
+	to { opacity: 0; transform: scale(1.5); }
+}
+@keyframes sim-sway {
+	from { transform: rotate(-19deg); }
+	to { transform: rotate(-9deg); }
+}
+.sim-beam--right {
+	scale: -1 1;
+}
+@keyframes sim-land {
+	from { opacity: 0; transform: translateY(-1.5rem) scale(1.5) rotate(-5deg); }
+}
+@keyframes sim-rise {
+	from { opacity: 0; transform: translateY(0.9rem); }
+}
+@keyframes sim-pop {
+	from { opacity: 0; scale: 0.3; }
+}
+@keyframes sim-ink {
+	to { color: #f2f4fb; --color-gray-100: #ffffff; --color-gray-300: #dfe5f6; --color-gray-400: #c6cee6; }
+}
+@keyframes sim-on {
+	from, to { visibility: visible; }
+}
+@keyframes sim-night {
+	0% { opacity: 0; }
+	13% { opacity: 1; }
+	88% { opacity: 1; }
+	100% { opacity: 0; }
+}
+/* Up from her place, a breath, down onto the rosette, and home. */
+@keyframes sim-flight {
+	0% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, 0.4)); animation-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1); }
+	19% { transform: scale(0.92); animation-timing-function: ease-in-out; }
+	32% { transform: scale(0.86); animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+	46% { transform: scale(1.14); animation-timing-function: ease-out; }
+	52% { transform: scale(1); }
+	86% { transform: scale(1.02); animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1); }
+	100% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(var(--small, 0.4)); }
+}
+/* One and a half turns, as four quarter-to-quarter pieces that take over from each
+   other edge-on: back, face, back, face. Not one spin with backface-visibility,
+   which WebKit doesn't keep to here: it showed her face from the start. */
+@keyframes sim-spin {
+	0%, 27.9% { opacity: 0.004; transform: perspective(900px) rotateY(-90deg); }
+	28% { opacity: 1; transform: perspective(900px) rotateY(-90deg); }
+	50% { opacity: 1; transform: perspective(900px) rotateY(90deg); }
+	50.1%, 67.9% { opacity: 0.004; transform: perspective(900px) rotateY(-90deg); }
+	68% { opacity: 1; transform: perspective(900px) rotateY(-90deg); animation-timing-function: ease-out; }
+	100% { opacity: 1; transform: perspective(900px) rotateY(0deg); }
+}
+@keyframes sim-spin-back {
+	0% { opacity: 1; transform: perspective(900px) rotateY(0deg); animation-timing-function: ease-in; }
+	28% { opacity: 1; transform: perspective(900px) rotateY(90deg); }
+	28.1%, 49.9% { opacity: 0; transform: perspective(900px) rotateY(-90deg); }
+	50% { opacity: 1; transform: perspective(900px) rotateY(-90deg); }
+	68% { opacity: 1; transform: perspective(900px) rotateY(90deg); }
+	68.1%, 100% { opacity: 0; transform: perspective(900px) rotateY(90deg); }
+}
+@keyframes sim-rosette {
+	0% { opacity: 0; transform: translate(-50%, -44%) scale(0.3) rotate(-50deg); }
+	16% { opacity: 1; transform: translate(-50%, -44%) scale(1.06) rotate(4deg); }
+	26%, 74% { opacity: 1; transform: translate(-50%, -44%) scale(1) rotate(0deg); }
+	88%, 100% { opacity: 0; transform: translate(-50%, -44%) scale(0.8) rotate(0deg); }
+}
+@keyframes sim-rays {
+	0% { opacity: 0; transform: scale(0.5) rotate(0deg); }
+	18% { opacity: 1; transform: scale(1) rotate(6deg); }
+	80% { opacity: 1; }
+	100% { opacity: 0; transform: scale(1.08) rotate(26deg); }
+}
+@keyframes sim-name {
+	0% { opacity: 0; transform: translateY(1.1rem) scale(0.94); }
+	18%, 72% { opacity: 1; transform: none; }
+	84%, 100% { opacity: 0; }
+}
