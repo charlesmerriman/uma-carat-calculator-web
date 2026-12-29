@@ -64,15 +64,15 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}
-				className="flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+				className="popup flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-3xl flex-col"
 			>
-				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 px-4 py-3">
+				<header className="popup__head flex-wrap gap-3">
 					<div className="min-w-0 flex-1">
-						<h2 className="truncate text-base font-semibold text-gray-100">{title}</h2>
+						<h2 className="popup__title truncate">{title}</h2>
 						<p className="text-xs text-gray-400">Skills on global only. Pick the version the guide means.</p>
 					</div>
-					<label className="relative w-full sm:w-64">
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+					<label className="field-search w-full sm:w-64">
+						<Search aria-hidden="true" />
 						<input
 							autoFocus
 							type="search"
@@ -80,17 +80,17 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 							value={search}
 							onChange={(change) => setSearch(change.target.value)}
 							placeholder="Name or description…"
-							className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							className="field"
 						/>
 					</label>
-					<button type="button" aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100" onClick={onClose}>
+					<button type="button" aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100" onClick={onClose}>
 						<X className="h-5 w-5" />
 					</button>
 				</header>
 				<div className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-900/35 px-4 py-2 text-sm">
 					<label className="flex items-center gap-2 text-gray-300">
 						Category
-						<select aria-label="Category" value={category} onChange={(change) => setCategory(change.target.value as PvpSkillCategory)} className="pvp-field field">
+						<select aria-label="Category" value={category} onChange={(change) => setCategory(change.target.value as PvpSkillCategory)} className="field">
 							{CATEGORY_CHOICES.map((choice) => (
 								<option key={choice} value={choice}>
 									{SKILL_CATEGORY_LABELS[choice]}
@@ -100,7 +100,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 					</label>
 					<label className="flex items-center gap-2 text-gray-300">
 						Tier
-						<select aria-label="Tier" value={tier === null ? "" : String(tier)} onChange={(change) => setTier(change.target.value === "" ? null : Number(change.target.value))} className="pvp-field field">
+						<select aria-label="Tier" value={tier === null ? "" : String(tier)} onChange={(change) => setTier(change.target.value === "" ? null : Number(change.target.value))} className="field">
 							{TIER_CHOICES.map((choice) => (
 								<option key={choice.label} value={choice.value === null ? "" : String(choice.value)}>
 									{choice.label}
@@ -123,7 +123,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 											disabled={reason !== null}
 											title={reason ?? skill.name}
 											onClick={() => onPick(skill.id, category, tier)}
-											className="flex w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-40"
+											className="flex w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left transition enabled:hover:bg-gray-700 disabled:cursor-not-allowed"
 										>
 											{skill.image ? (
 												<img src={skill.image} alt="" className="mt-0.5 h-7 w-7 shrink-0" loading="lazy" decoding="async" />
@@ -132,7 +132,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 											)}
 											<span className="min-w-0 flex-1">
 												<span className="flex flex-wrap items-center gap-x-2">
-													<span className="text-sm font-medium text-gray-100" lang={nameLang(skill.name)}>{skill.name}</span>
+													<span className={`text-sm font-medium ${reason ? "text-gray-400" : "text-gray-100"}`} lang={nameLang(skill.name)}>{skill.name}</span>
 													{skill.version && <span className="rounded border border-gray-600 px-1 text-[10px] text-gray-300">{skill.version}</span>}
 													{reason && <span className="text-[11px] text-gray-400">{reason}</span>}
 												</span>

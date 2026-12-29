@@ -45,7 +45,7 @@ export function GalleryFilterField({ label, applied, face, icon: Icon, empty, cl
 		<>
 			{/* The border is on the wrapper so the X can sit inside the field as
 			    a sibling of the trigger: a button inside a button is invalid. */}
-			<div className="flex min-w-0 items-center rounded-md border border-gray-600 bg-gray-900 transition focus-within:border-brand hover:border-gray-500">
+			<div className="field flex items-center px-0 focus-within:border-brand">
 				<button
 					ref={triggerRef}
 					type="button"
@@ -53,7 +53,7 @@ export function GalleryFilterField({ label, applied, face, icon: Icon, empty, cl
 					aria-label={`${label}: ${applied ?? empty.toLocaleLowerCase()}`}
 					title={applied ?? undefined}
 					onClick={onOpen}
-					className="flex h-9 min-w-0 flex-1 items-center gap-2 pl-1.5 pr-2 text-left text-sm text-gray-100 outline-none"
+					className="flex h-full min-w-0 flex-1 items-center gap-2 pl-1 pr-2 text-left outline-none"
 				>
 					{applied !== null ? (
 						face
@@ -109,7 +109,7 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
@@ -120,13 +120,13 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 				role="dialog"
 				aria-modal="true"
 				aria-label={label}
-				className={`flex max-h-[min(44rem,calc(100vh-2rem))] w-full flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl outline-none ${small ? "max-w-md" : "max-w-3xl"}`}
+				className={`popup flex max-h-[min(44rem,calc(100vh-2rem))] w-full flex-col outline-none ${small ? "max-w-md" : "max-w-3xl"}`}
 			>
-				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 px-4 py-3">
-					<h2 className="min-w-0 flex-1 text-base font-semibold text-gray-100">{title}</h2>
+				<header className="popup__head flex-wrap gap-3">
+					<h2 className="popup__title min-w-0 flex-1">{title}</h2>
 					{search && (
-						<label className="relative order-1 w-full sm:order-none sm:w-64">
-							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+						<label className="field-search order-1 w-full sm:order-none sm:w-64">
+							<Search aria-hidden="true" />
 							<input
 								autoFocus
 								type="search"
@@ -134,7 +134,7 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 								onChange={(change) => search.onChange(change.target.value)}
 								placeholder={search.placeholder}
 								aria-label={search.label}
-								className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+								className="field"
 							/>
 						</label>
 					)}
@@ -142,7 +142,7 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 						type="button"
 						aria-label="Close picker"
 						onClick={onClose}
-						className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+						className="flex h-9 w-9 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 					>
 						<X className="h-5 w-5" />
 					</button>

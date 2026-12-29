@@ -458,12 +458,12 @@ function ReadyBuilder({ event, teamsState, index }: {
 							<>
 								{/* Below xl: opens the drawer. From xl: only while the column is collapsed. */}
 								<button type="button" aria-expanded={picksDrawer} onClick={() => setPicksDrawer(true)} className="btn xl:hidden">
-									<PanelLeftOpen className="h-4 w-4" />
+									<PanelLeftOpen />
 									Guide picks
 								</button>
 								{!picksDocked && (
 									<button type="button" onClick={() => dockPicks(true)} className="btn hidden xl:inline-flex">
-										<PanelLeftOpen className="h-4 w-4" />
+										<PanelLeftOpen />
 										Guide picks
 									</button>
 								)}
@@ -474,12 +474,12 @@ function ReadyBuilder({ event, teamsState, index }: {
 								{/* The same pair for the skills panel, at 2xl. */}
 								<button type="button" aria-expanded={skillsDrawer} onClick={() => setSkillsDrawer(true)} className="btn 2xl:hidden">
 									Skills
-									<PanelRightOpen className="h-4 w-4" />
+									<PanelRightOpen />
 								</button>
 								{!skillsDocked && (
 									<button type="button" onClick={() => dockSkills(true)} className="btn hidden 2xl:inline-flex">
 										Skills
-										<PanelRightOpen className="h-4 w-4" />
+										<PanelRightOpen />
 									</button>
 								)}
 							</>
@@ -960,7 +960,7 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 			onClick={onPublish}
 			className="btn"
 		>
-			<Send className="h-4 w-4" aria-hidden="true" />
+			<Send aria-hidden="true" />
 			{team.post ? "Update post" : "Post to gallery"}
 		</button>
 	)
@@ -972,7 +972,7 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 						to={`${eventHref}&view=gallery&post=${team.post}`}
 						className="btn text-brand"
 					>
-						<LayoutGrid className="h-4 w-4" aria-hidden="true" />
+						<LayoutGrid aria-hidden="true" />
 						Posted
 					</Link>
 					<span className="min-w-0 flex-1 text-xs text-gray-400">

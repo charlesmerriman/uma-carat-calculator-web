@@ -61,9 +61,9 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 			<div className="grid gap-x-6 gap-y-3 @2xl:grid-cols-2 @6xl:grid-cols-4">
 				{categories.map(({ category, tiers, count }) => (
 					<div key={category} className="min-w-0">
-						<h5 className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+						<h5 className="card-heading">
 							{SKILL_CATEGORY_LABELS[category]}
-							{count > 0 && <span className="ml-1 font-normal normal-case tracking-normal text-gray-500">({count})</span>}
+							{count > 0 && <span className="ml-1 font-sans text-xs font-normal text-gray-400">({count})</span>}
 						</h5>
 						<div className="mt-1.5 flex flex-col gap-1.5">
 							{tiers.map((group, position) => (

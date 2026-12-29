@@ -28,7 +28,7 @@ export function StatsEditor() {
 				<div className="overflow-x-auto">
 					<table className="w-full min-w-[40rem] border-collapse text-left text-sm">
 						<thead>
-							<tr className="text-xs uppercase tracking-wide text-gray-400">
+							<tr className="col-name">
 								<th className="pb-1 pr-2 font-semibold">Style</th>
 								<th className="pb-1 pr-2 font-semibold">Variant</th>
 								{STATS.map((stat) => (

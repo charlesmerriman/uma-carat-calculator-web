@@ -183,7 +183,7 @@ function StepButton({ label, target, onOpenPost, children }: {
 			title={label}
 			disabled={target === null}
 			onClick={() => target && onOpenPost(target)}
-			className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-400 transition enabled:hover:bg-gray-700 enabled:hover:text-gray-100 disabled:opacity-30"
+			className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-400 transition enabled:hover:bg-gray-700 enabled:hover:text-gray-100 disabled:text-gray-600"
 		>
 			{children}
 		</button>

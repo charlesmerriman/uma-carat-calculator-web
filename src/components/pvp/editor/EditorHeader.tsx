@@ -78,13 +78,11 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 		onOpen(dialog)
 	}
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
+		<div className="card-panel flex flex-wrap items-center gap-2 px-3 py-2">
 			{/* Who may read the guide (guide-visibility-plan.md): amber while
 			    it is a staff-only draft, the brand colour once anyone else can. */}
 			<span
-				className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-					isPrivate ? "border-staging/60 bg-staging/10 text-gray-100" : "border-brand/50 bg-brand/10 text-brand"
-				}`}
+				className={`tag tag-tint ${isPrivate ? "text-staging" : "text-brand"}`}
 			>
 				<VisibilityIcon className="h-3.5 w-3.5" aria-hidden="true" />
 				{GUIDE_VISIBILITY_LABELS[visibility]}
@@ -126,7 +124,7 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 						<MoreHorizontal aria-hidden="true" />
 						Actions
 					</summary>
-					<ul className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-gray-600 bg-gray-900 py-1 text-sm shadow-lg" role="menu">
+					<ul className="popup absolute right-0 top-full z-30 mt-1 w-60 py-1 text-sm" role="menu">
 						{(
 							[
 								["copy", "Copy from another guide"],
@@ -143,7 +141,7 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 									type="button"
 									role="menuitem"
 									onClick={() => choose(dialog)}
-									className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-800 ${dialog === "delete" ? "text-highlight" : "text-gray-200"}`}
+									className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-700 ${dialog === "delete" ? "text-highlight" : "text-gray-200"}`}
 								>
 									{label}
 								</button>

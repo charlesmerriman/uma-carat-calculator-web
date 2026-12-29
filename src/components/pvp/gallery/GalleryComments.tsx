@@ -154,7 +154,7 @@ export function GalleryComments({
 						type="button"
 						disabled={thread.isFetchingNextPage}
 						onClick={() => void thread.fetchNextPage()}
-						className="flex items-center gap-1.5 text-sm text-brand hover:text-brand/75 disabled:opacity-50"
+						className="flex items-center gap-1.5 text-sm text-brand hover:text-brand/75 disabled:text-gray-400"
 					>
 						{thread.isFetchingNextPage && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
 						More comments
@@ -202,7 +202,7 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 
 	const meta = (
 		<span className="flex flex-wrap items-center gap-1.5 text-xs text-gray-500">
-			{comment.is_author && <span className="rounded bg-brand/15 px-1.5 py-0.5 font-semibold text-brand">Author</span>}
+			{comment.is_author && <span className="tag tag-tint text-brand">Author</span>}
 			{comment.is_mine && !comment.is_author && <YouChip />}
 			<time dateTime={comment.created_at} title={formatDate(comment.created_at)}>
 				{formatTimeAgo(comment.created_at)}

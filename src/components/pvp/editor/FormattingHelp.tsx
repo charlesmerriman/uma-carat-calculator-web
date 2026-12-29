@@ -70,7 +70,7 @@ function exampleDocument(document: GuideDocument, index: PvpCatalogueIndex, exam
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-1.5">
-			<h3 className="text-sm font-semibold text-brand">{title}</h3>
+			<h3 className="card-heading">{title}</h3>
 			{children}
 		</section>
 	)

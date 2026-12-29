@@ -74,7 +74,7 @@ export function CommentTitle({ title }: { title: string }) {
 
 /** "You" beside your own post or comment, so it is findable in a list. */
 export function YouChip() {
-	return <span className="rounded bg-brand/15 px-1.5 py-0.5 text-[11px] font-semibold text-brand">You</span>
+	return <span className="tag tag-tint text-brand">You</span>
 }
 
 /**

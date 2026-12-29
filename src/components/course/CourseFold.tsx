@@ -29,9 +29,6 @@ import CourseSection from "./CourseSection"
 import { courseName } from "./courseName"
 import { derivedFacts } from "../../utils/courseGeometry"
 
-const FOLD_BUTTON =
-	"flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-600 px-2.5 py-1 text-xs font-semibold text-gray-200 transition hover:bg-gray-700/60"
-
 export default function CourseFold({ course, event, guide, place }: {
 	course: RaceCourse
 	event: RaceEvent
@@ -76,9 +73,9 @@ export default function CourseFold({ course, event, guide, place }: {
 			</div>
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<FoldedHeadline course={course} />
-				<button type="button" className={FOLD_BUTTON} aria-expanded={false} onClick={() => setMapOpen(place, true)}>
+				<button type="button" className="btn btn-sm" aria-expanded={false} onClick={() => setMapOpen(place, true)}>
 					Show the map
-					<ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+					<ChevronDown aria-hidden="true" />
 				</button>
 			</div>
 		</div>

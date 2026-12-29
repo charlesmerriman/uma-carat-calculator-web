@@ -292,15 +292,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			type="button"
 			aria-pressed={accelsOpen}
 			onClick={() => setAccelsOpen(!accelsOpen)}
-			className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-				accelsOpen ? "border-brand bg-brand/15 text-gray-100" : "border-gray-600 text-gray-200 hover:bg-gray-700/60"
-			}`}
+			className="btn btn-sm"
 		>
-			<Zap className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+			<Zap className="text-brand" aria-hidden="true" />
 			{/* Skills: the column holds the speed skills too (the team, board "Accels -> Skills", 2026-11-20). */}
 			Skills
 			{accelCount !== null && !accelsOpen && (
-				<span className="rounded-full bg-brand px-1.5 text-[10px] font-extrabold text-black">{accelCount}</span>
+				<span className="tag tag-tint px-1.5 py-0 text-brand">{accelCount}</span>
 			)}
 		</button>
 	)
@@ -587,11 +585,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			aria-pressed={sticky}
 			onClick={() => setStickyMap(!sticky)}
 			title="Keep the course map at the top of the page while you scroll the guide"
-			className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
-				sticky ? "border-brand bg-brand/15 text-gray-100" : "border-gray-600 text-gray-200 hover:bg-gray-700/60"
-			}`}
+			className="btn btn-sm"
 		>
-			<Pin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+			<Pin className="text-brand" aria-hidden="true" />
 			Stick to top
 		</button>
 	)
@@ -797,10 +793,10 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						type="button"
 						onClick={onFold}
 						aria-expanded
-						className="ml-auto flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-600 px-2.5 py-1 text-xs font-semibold text-gray-200 transition hover:bg-gray-700/60 sm:ml-0"
+						className="btn btn-sm ml-auto sm:ml-0"
 					>
 						Hide the map
-						<ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+						<ChevronUp aria-hidden="true" />
 					</button>
 				)}
 			</div>
@@ -929,14 +925,14 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{narrow && phoneShape && <div ref={phoneAnchorRef} data-phone-anchor="" aria-hidden="true" />}
 				<div className="mb-2 flex items-center justify-between gap-2">
 					<span className="text-[11px] text-gray-500">{stripDown ? "" : "Scroll sideways for the whole race"}</span>
-					<div role="group" aria-label="Strip direction" className="flex rounded-lg border border-gray-600 p-0.5 text-xs font-semibold">
+					<div role="group" aria-label="Strip direction" className="switch-tray">
 						{([false, true] as const).map((down) => (
 							<button
 								key={String(down)}
 								type="button"
 								aria-pressed={stripDown === down}
 								onClick={() => setStripDown(down)}
-								className={`rounded-md px-2.5 py-0.5 transition ${stripDown === down ? "bg-brand/20 text-gray-100" : "text-gray-400"}`}
+								className="px-2.5 text-xs"
 							>
 								{down ? "Down" : "Across"}
 							</button>

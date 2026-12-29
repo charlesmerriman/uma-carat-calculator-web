@@ -325,24 +325,21 @@ export default function CourseAccelList({
 		// the map: only the floor (min-h) can, beside a short strip. After "Show
 		// all" the panel is back in flow, as tall as its rows up to the screen.
 		<aside
-			className={`relative rounded-xl border border-gray-700 bg-gray-900/40 ${all ? "lg:self-start" : "lg:min-h-80"}`}
+			className={`fields-on-card relative rounded-xl border border-gray-700 bg-gray-900/40 ${all ? "lg:self-start" : "lg:min-h-80"}`}
 			aria-label={words.title}
 		>
 		<div className={`flex flex-col p-3 ${all ? "lg:max-h-[calc(100vh-6rem)]" : "lg:absolute lg:inset-0"}`}>
 			<div className="flex items-baseline justify-between gap-2">
-				<h4 className="text-[11px] font-extrabold uppercase tracking-wider text-gray-300">{words.title}</h4>
+				<h4 className="card-heading">{words.title}</h4>
 				{loaded && <span className="shrink-0 text-[11px] text-gray-500">{found.length} {search ? "found" : "here"}</span>}
 			</div>
-			<div role="group" aria-label="Which skills" className="mt-2 inline-flex self-start rounded-full border border-gray-600 p-0.5">
+			<div role="group" aria-label="Which skills" className="switch-tray mt-2 self-start">
 				{(Object.keys(LISTS) as ListKind[]).map((kind) => (
 					<button
 						key={kind}
 						type="button"
 						aria-pressed={list === kind}
 						onClick={() => setList(kind)}
-						className={`rounded-full px-3 py-0.5 text-xs font-semibold transition ${
-							list === kind ? "bg-brand/20 text-gray-100" : "text-gray-400 hover:text-gray-200"
-						}`}
 					>
 						{LISTS[kind].label}
 					</button>
@@ -359,7 +356,7 @@ export default function CourseAccelList({
 				}}
 				placeholder="Search a skill or uma"
 				aria-label="Search skills"
-				className="mt-2 w-full rounded-lg border border-gray-600 bg-gray-800/70 px-2.5 py-1 text-xs text-gray-100 placeholder:text-gray-500 focus:border-brand focus:outline-none"
+				className="field mt-2 w-full shrink-0"
 			/>
 			<div role="group" aria-label="Running style" className="my-2 flex flex-wrap gap-1">
 				{STYLES.map((option) => (
@@ -368,9 +365,7 @@ export default function CourseAccelList({
 						type="button"
 						aria-pressed={style === option.value}
 						onClick={() => setPicked(option.value)}
-						className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold transition ${
-							style === option.value ? "border-brand bg-brand/15 text-gray-100" : "border-gray-600 text-gray-400 hover:text-gray-200"
-						}`}
+						className="chip px-2.5 py-0 text-xs"
 					>
 						{option.label}
 					</button>

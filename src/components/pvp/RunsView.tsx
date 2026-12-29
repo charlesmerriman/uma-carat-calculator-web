@@ -864,7 +864,7 @@ function CardHeader({ eyebrow, title, score, detail, carats, tickets }: {
 	return (
 		<header className="flex items-center justify-between gap-3 border-b border-edge px-3.5 py-3.5 sm:gap-4 sm:px-5 sm:py-4.5">
 			<div className="flex flex-col gap-px sm:gap-0.5">
-				<span className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand sm:text-xs">{eyebrow}</span>
+				<span className="text-xs font-semibold text-brand">{eyebrow}</span>
 				<h2 className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]">{title}</h2>
 			</div>
 			<div className="text-right">
@@ -1245,7 +1245,7 @@ function LineupPicker({ eyebrow, heading, choices, shared, onPick }: {
 		<div className="mx-2 mb-2 flex flex-col gap-2.5 rounded-xl border border-brand/40 bg-gray-800/60 p-3 sm:mx-2.5 sm:mb-2.5 sm:gap-3.5 sm:p-3.5">
 			<div className="flex items-center justify-between gap-3">
 				<span className="flex flex-col gap-0.5">
-					<span className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand sm:text-xs">{eyebrow}</span>
+					<span className="text-xs font-semibold text-brand">{eyebrow}</span>
 					<span className="text-base font-bold text-gray-50 sm:text-[17px]">{heading}</span>
 				</span>
 				<span className="hidden text-xs text-gray-300 sm:inline">Pick one, you can swap later</span>
@@ -1743,7 +1743,7 @@ function RaceName({ race, logged, status }: { race: number; logged: boolean; sta
 	return (
 		<>
 			<span className={`text-xs font-semibold sm:text-[13px] ${logged ? "text-gray-100" : "text-gray-400"}`}>Race {race}</span>
-			{status && <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-gray-400 sm:text-[11px]">{status}</span>}
+			{status && <span className="text-[11px] font-semibold text-gray-400">{status}</span>}
 		</>
 	)
 }
@@ -1845,7 +1845,7 @@ function WonBy({ label, entry, open, onOpen, shared, onPick }: {
 		<>
 			{open ? (
 				<div role="group" aria-label={`${label}: who won it`} className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-highlight/40 bg-highlight/10 px-2.5 py-2 sm:gap-2 sm:px-3">
-					<span className="mr-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-highlight sm:text-[11px]">Won by</span>
+					<span className="mr-0.5 text-xs font-semibold text-highlight">Won by</span>
 					{shared.wonByChips.map((id) => {
 						const uma = shared.umasById.get(id)
 						if (!uma) return null

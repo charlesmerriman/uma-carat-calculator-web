@@ -208,7 +208,7 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				<p>Rows are added to what this guide already has; nothing is overwritten. A row that is already here (the same uma for a style, say) is skipped. Overview text fills only blank fields.</p>
 				<label className="flex flex-col gap-1">
-					<span className="text-xs font-semibold uppercase tracking-wide text-gray-400">Copy from</span>
+					<span className="field-label">Copy from</span>
 					<select value={source ?? ""} onChange={(change) => setSource(Number(change.target.value))} className="field" disabled={choices.length === 0}>
 						{choices.map((guide) => (
 							<option key={guide.id} value={guide.id}>
@@ -219,7 +219,7 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 					</select>
 				</label>
 				<fieldset className="flex flex-col gap-1">
-					<legend className="text-xs font-semibold uppercase tracking-wide text-gray-400">Sections</legend>
+					<legend className="field-label">Sections</legend>
 					{SECTION_LABELS.map(([key, label]) => (
 						<label key={key} className="flex items-center gap-2">
 							<input
@@ -233,7 +233,7 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 				</fieldset>
 				{preview && (
 					<div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3">
-						<p className="text-xs font-semibold uppercase tracking-wide text-gray-400">{done ? "Copied" : "Would copy"}</p>
+						<p className="field-label">{done ? "Copied" : "Would copy"}</p>
 						<ul className="mt-1 grid grid-cols-2 gap-x-4 text-gray-200">
 							{SECTION_LABELS.filter(([key]) => key in preview).map(([key, label]) => (
 								<li key={key}>
@@ -331,19 +331,19 @@ export function TrackGreensDialog({ runAction, onClose }: { runAction: GuideEdit
 				)}
 				{added ? (
 					<div>
-						<p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Added</p>
+						<p className="field-label">Added</p>
 						{added.length > 0 ? list(added) : <p className={SUBTLE}>Nothing to add: the guide already has them all.</p>}
 					</div>
 				) : (
 					preview && (
 						<>
 							<div>
-								<p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Would add</p>
+								<p className="field-label">Would add</p>
 								{preview.add.length > 0 ? list(preview.add) : <p className={SUBTLE}>Nothing: the guide already has every track skill.</p>}
 							</div>
 							{preview.already.length > 0 && (
 								<div>
-									<p className="text-xs font-semibold uppercase tracking-wide text-gray-400">Already in the guide</p>
+									<p className="field-label">Already in the guide</p>
 									{list(preview.already)}
 								</div>
 							)}

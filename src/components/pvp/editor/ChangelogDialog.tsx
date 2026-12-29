@@ -38,9 +38,9 @@ const MAX_LINE = 300
 const FAILED = "That didn't go through. Try again in a moment."
 
 /** The state of a row in a word: filled and with no edge, or it reads as one more button. */
-const LABEL = "shrink-0 rounded bg-gray-700 px-1.5 py-0.5 text-xs font-semibold text-gray-200"
-/** Dimmed only while its request is out. Never `disabled`, which would drop the keyboard's focus. */
-const ROW_BUTTON = `btn btn-sm shrink-0 font-medium aria-disabled:opacity-50 max-sm:py-1`
+const LABEL = "tag"
+/** Off by aria while its request is out. Never `disabled`, which would drop the keyboard's focus. */
+const ROW_BUTTON = "btn btn-sm max-sm:py-1"
 
 /** Messages by the line they belong to ("" for the entry as a whole). */
 type Problems = Record<string, string[]>

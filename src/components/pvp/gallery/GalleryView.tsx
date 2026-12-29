@@ -42,8 +42,9 @@
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom"
 import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type MotionProps } from "framer-motion"
-import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
+import { Eye, Loader2, MessageSquare, Send } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
+import { EmptyBox } from "../../EmptyBox"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
 import { WinLine, WinRate, WinnerTrophy } from "./GalleryWin"
 import { splitOutfit } from "../../../utils/umaName"
@@ -239,13 +240,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			) : feed.data === undefined || catalogue.status === "loading" ? (
 				<FeedSkeleton />
 			) : rows.length === 0 ? (
-				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
-					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					{noTeamsText(filters, filters.uma === null ? undefined : catalogue.umasById.get(filters.uma)?.name)}
-					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="font-medium text-brand hover:text-brand/75">
+				<EmptyBox>
+					<p>{noTeamsText(filters, filters.uma === null ? undefined : catalogue.umasById.get(filters.uma)?.name)}</p>
+					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="btn mt-3">
 						Show every team
 					</button>
-				</div>
+				</EmptyBox>
 			) : (
 				<>
 					<ol
@@ -285,7 +285,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 							type="button"
 							disabled={feed.isPlaceholderData}
 							onClick={() => setLimits((current) => ({ ...current, [listKey]: limit + GALLERY_FEED_STEP }))}
-							className="self-center btn"
+							className="btn self-center"
 						>
 							{feed.isPlaceholderData && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Load more
@@ -305,13 +305,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 					postHref={(publicId) => withParams({ [POST_PARAM]: publicId })}
 					onOpenMyTeam={onOpenMyTeam}
 				/>
-				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center">
-					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					<p className="text-sm text-gray-300">Nobody has posted a team for {event.name} yet.</p>
-					<button type="button" onClick={onOpenMyTeam} className="text-sm font-medium text-brand hover:text-brand/75">
+				<EmptyBox>
+					<p>Nobody has posted a team for {event.name} yet.</p>
+					<button type="button" onClick={onOpenMyTeam} className="btn mt-3">
 						Build yours on My team
 					</button>
-				</div>
+				</EmptyBox>
 			</div>
 		)
 	}
@@ -654,7 +653,7 @@ function Bar({ children, glide }: { children: ReactNode; glide: Glide }) {
 	return (
 		<motion.div
 			{...glide}
-			className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-700 bg-gray-900/40 px-3 py-2 text-sm text-gray-300"
+			className="card-panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm text-gray-300"
 		>
 			{children}
 		</motion.div>

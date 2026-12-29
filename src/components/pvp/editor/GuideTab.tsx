@@ -47,12 +47,12 @@ export function GuideTab() {
 						<span className={SUBTLE}>Shows a banner saying this guide is still being updated.</span>
 					</label>
 				)}
-				<label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-gray-400 sm:w-72">
+				<label className="field-label flex flex-col gap-1 sm:w-72">
 					Scenario
 					<select
 						value={document.scenario ?? ""}
 						onChange={(change) => update((doc) => setScenario(doc, change.target.value === "" ? null : Number(change.target.value)))}
-						className="field normal-case tracking-normal"
+						className="field"
 					>
 						<option value="">Not set</option>
 						{scenarioData.map((scenario) => (

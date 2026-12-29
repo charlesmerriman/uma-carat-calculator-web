@@ -86,9 +86,9 @@ export function MentionField({
 		<div className={`flex flex-col gap-1 ${className}`}>
 			<div className={hideLabel ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
 				{children ? (
-					<span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</span>
+					<span className="field-label">{label}</span>
 				) : (
-					<label htmlFor={fieldId} className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+					<label htmlFor={fieldId} className="field-label">
 						{label}
 					</label>
 				)}

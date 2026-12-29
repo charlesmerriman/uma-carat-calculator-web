@@ -161,7 +161,7 @@ function UmaDialog({ index: i, onClose }: { index: number; onClose: () => void }
 						aria-label="Stars"
 						value={row.stars}
 						onChange={(change) => update((doc) => updateUma(doc, i, { stars: Number(change.target.value) }))}
-						className="rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100"
+						className="field"
 					>
 						{[5, 4, 3, 2, 1].map((stars) => (
 							<option key={stars} value={stars}>

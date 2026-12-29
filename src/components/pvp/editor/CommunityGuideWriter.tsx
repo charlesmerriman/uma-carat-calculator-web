@@ -430,8 +430,8 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 		posted ? ["take-down", "Take my post down"] : ["delete", "Delete this guide"],
 	]
 	return (
-		<div className="flex flex-col gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
-			<label className="flex flex-col gap-1 text-xs font-medium text-gray-400">
+		<div className="card-panel flex flex-col gap-2 px-3 py-2">
+			<label className="field-label flex flex-col gap-1">
 				Title
 				<input
 					type="text"
@@ -444,9 +444,7 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 			</label>
 			<div className="flex flex-wrap items-center gap-2">
 				<span
-					className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-						posted ? "border-brand/50 bg-brand/10 text-brand" : "border-staging/60 bg-staging/10 text-gray-100"
-					}`}
+					className={`tag tag-tint ${posted ? "text-brand" : "text-staging"}`}
 				>
 					{posted ? (document.changed_since_posted ? "Posted, edited since" : "Posted") : "Not posted"}
 				</span>
@@ -488,14 +486,14 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 							<MoreHorizontal aria-hidden="true" />
 							More
 						</summary>
-						<ul className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-gray-600 bg-gray-900 py-1 text-sm shadow-lg" role="menu">
+						<ul className="popup absolute right-0 top-full z-30 mt-1 w-56 py-1 text-sm" role="menu">
 							{items.map(([dialog, label]) => (
 								<li key={dialog} role="none">
 									<button
 										type="button"
 										role="menuitem"
 										onClick={() => choose(dialog)}
-										className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-800 ${dialog === "start-over" ? "text-gray-200" : "text-highlight"}`}
+										className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-700 ${dialog === "start-over" ? "text-gray-200" : "text-highlight"}`}
 									>
 										{label}
 									</button>

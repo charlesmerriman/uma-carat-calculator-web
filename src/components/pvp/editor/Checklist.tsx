@@ -24,7 +24,7 @@ export function Checklist({ missing, errors, onJump }: {
 					<button
 						type="button"
 						onClick={() => onJump(tab, "any")}
-						className="flex items-center gap-1 rounded-full border border-highlight/60 bg-highlight/10 px-2.5 py-0.5 text-xs font-medium text-highlight transition hover:bg-highlight/20"
+						className="chip border-highlight/60 bg-highlight/10 px-2.5 py-0 text-xs text-highlight"
 					>
 						<AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
 						{count} {count === 1 ? "problem" : "problems"} on {tab === "guide" ? "Guide" : STYLE_LABELS[tab]}
@@ -36,7 +36,7 @@ export function Checklist({ missing, errors, onJump }: {
 					<button
 						type="button"
 						onClick={() => onJump(item.tab, item.section)}
-						className="flex items-center gap-1 rounded-full border border-gray-600 px-2.5 py-0.5 text-xs text-gray-300 transition hover:border-brand hover:text-brand"
+						className="chip px-2.5 py-0 text-xs"
 					>
 						<CircleDashed className="h-3.5 w-3.5" aria-hidden="true" />
 						{item.text}

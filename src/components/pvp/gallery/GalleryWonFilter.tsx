@@ -23,8 +23,7 @@ export function GalleryWonFilter({ won, onFilter, className = "" }: {
 			role="switch"
 			aria-checked={won}
 			onClick={() => onFilter(!won)}
-			// h-9.5 is a field's height with its border: 2.25rem and a pixel each side.
-			className={`flex h-9.5 min-w-0 items-center gap-2 rounded-md border border-gray-600 bg-gray-900 pl-1.5 pr-2 text-left text-sm text-gray-100 outline-none transition hover:border-gray-500 focus-visible:border-brand ${className}`}
+			className={`field flex items-center gap-2 pl-1 pr-2 text-left ${className}`}
 		>
 			<span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded bg-gray-800 ${won ? "text-brand" : "text-gray-400"}`}>
 				<Trophy className="h-4 w-4" aria-hidden="true" />
