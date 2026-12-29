@@ -75,6 +75,8 @@ running spend total — it just stops carrying income.
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
 | `utils/simulateRow.ts` | One made-up run of any planned row (`rowRun`, `simulateRow`), on the strip's own rates (see "The pull simulator") |
 | `utils/pullSimulator.ts` | What one pull can give on an ordinary banner, the rolls, and how a run ends |
+| `utils/planRun.ts` | One made-up run of the whole plan, and the table of every way a row can end (see "Simulating the whole plan") |
+| `utils/planLuck.ts` | How lucky that run was: its exact place among all the plan's runs, and the named result |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
@@ -816,6 +818,29 @@ SSR or ★3 on 3% of pulls and an SR or ★2 on 18% (2026-12-28), which are the 
   Each scout in the game has a pool of its own, but a row says how many of a batch are bought and never which.
 - **A kind the simulator has no rules for gets no button** (`simulatedKind` in `utils/paidBanner.ts`, by name): a new paid
   kind adds its name there and its own function in `rowRun`.
+
+### Simulating the whole plan
+
+**Simulate** beside Share picture (`components/carat-calculator/plan-run/`) runs every counted row once, in the order the
+projection charges them (`projectionWalkOrder`, `isCharged`), each through `rowRun`. Nothing of it is saved or sent.
+
+- **An ordinary banner stops after the ten that reaches its goal**: the odds' own target (`oddsTarget`), but never less than the
+  exchanges are sure to give, and always one copy more than is in hand. A step-up and scouts make every one planned.
+- **The rows don't touch each other.** A saved carat buys nothing on a later row, so each keeps its strip's chances. "Carats left"
+  is one more `projectBannerResources` over a COPY of the rows with the pulls that were made; the run never writes to the plan.
+- **"Luckier than 61% of runs" is exact, not sampled.** `rowEndings` lists every way a row can end, with its chance, from the very
+  outcomes the run rolls. A run scores the pulls it is ahead of average: a copy is worth the pulls one takes on average (133 at
+  0.75%), less the pulls made, and a certain copy is worth nothing. `planOdds` adds the rows' tables up into the chance of every total.
+
+  | Sakura Laurel, 100 pulls | Neo Universe, 200 pulls | Total | Runs that score lower |
+  |---|---|---|---|
+  | never came: -100 | pull 34, stopped at 40: 133 - 40 = +93 | -7 | 45.95% |
+  | pull 8: 133 - 10 = +123 | pull 65: 133 - 70 = +63 | +186 | 87.28% |
+
+- `planRun.test.ts` holds each kind of row's table to its odds strip, and `planLuck.test.ts` holds the percentage to thousands of played
+  runs and to that example. Change the strip's maths, or what a row stops at, and those are where it shows.
+- It is worked out once per opening (about 0.25 s for 60 rows, 1 s on a slow phone), a row at a time so the page keeps answering.
+- A row whose paid kind has no rules in `simulateRow.ts` is left out of the run.
 
 ## Step-up banners
 

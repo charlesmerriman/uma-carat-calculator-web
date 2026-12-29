@@ -15,6 +15,7 @@ import { hasPlansBar } from "../../utils/plansBar"
 import { balanceDate } from "../../utils/projectionAnchor"
 import { PlanSwitcher } from "./PlanSwitcher"
 import { SharePlanButton } from "./share/SharePlanButton"
+import { SimulatePlanButton } from "./plan-run/SimulatePlanButton"
 import { CaratForecastChart } from "./CaratForecastChart"
 import { useForecastPosition } from "../../hooks/useForecastPosition"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
@@ -137,11 +138,11 @@ export const CaratCalculator: React.FC = () => {
 		userStepUpSelectionData,
 	})
 
+	const activePlan = plans.find((plan) => plan.id === activePlanId)
+	const activePlanName = activePlan?.name ?? null
+
 	// Copies already owned, for the rows' odds.
-	const ownedCopies = useOwnedCopies(
-		userPlannedBannerData,
-		plans.find((plan) => plan.id === activePlanId)?.income_profile_id ?? null
-	)
+	const ownedCopies = useOwnedCopies(userPlannedBannerData, activePlan?.income_profile_id ?? null)
 
 	// The sheet's render list: the same rows, with section bands interleaved for
 	// the scenarios launching between the first and last banner.
@@ -292,6 +293,19 @@ export const CaratCalculator: React.FC = () => {
 		/>
 	)
 
+	// One run of the whole plan, beside "Share picture" wherever that is.
+	const renderSimulate = (inBar: boolean) => (
+		<SimulatePlanButton
+			userPlannedBannerData={userPlannedBannerData}
+			constants={calculationConstants}
+			resources={bannerResources}
+			now={projectedFrom}
+			ownedCopies={ownedCopies}
+			planName={activePlanName}
+			inBar={inBar}
+		/>
+	)
+
 	// Icon-only header, shared by the staging and sheet header rows below so the
 	// two can't drift. Same icons the mobile card labels its Reserved cell with.
 	const reservedHeaderCell = (
@@ -348,24 +362,27 @@ export const CaratCalculator: React.FC = () => {
 
 						<div className="border-t border-gray-700 pb-4">
 							{/* The PLANS bar: a tab per plan over the sheet it switches. Renders
-							    nothing at all for a guest, bar included. The share picture's
-							    button sits at its end, beside "...": a picture of the open
-							    plan belongs with the plan's own controls (owner, 2026-10-29). */}
+							    nothing at all for a guest, bar included. Simulate and the share
+							    picture's button sit at its end, beside "...": what is done with the
+							    open plan belongs with the plan's own controls (owner, 2026-10-29). */}
 							<PlanSwitcher
 								actions={
 									userPlannedBannerData.length > 0 && (
-										<SharePlanButton
-											plannerRows={plannerRows}
-											bannerResources={bannerResources}
-											pullSources={pullSources}
-											now={projectedFrom}
-											balancesDated={balanceDate(userStatsData) !== null}
-											umaBannerData={umaBannerData}
-											supportBannerData={supportBannerData}
-											userStepUpSelectionData={userStepUpSelectionData}
-											planName={plans.find((plan) => plan.id === activePlanId)?.name ?? null}
-											inBar
-										/>
+										<>
+											{renderSimulate(true)}
+											<SharePlanButton
+												plannerRows={plannerRows}
+												bannerResources={bannerResources}
+												pullSources={pullSources}
+												now={projectedFrom}
+												balancesDated={balanceDate(userStatsData) !== null}
+												umaBannerData={umaBannerData}
+												supportBannerData={supportBannerData}
+												userStepUpSelectionData={userStepUpSelectionData}
+												planName={activePlanName}
+												inBar
+											/>
+										</>
 									)
 								}
 							/>
@@ -401,6 +418,7 @@ export const CaratCalculator: React.FC = () => {
 								{userPlannedBannerData.length > 0 && !hasPlansBar(plans, activePlanId) && (
 									<>
 										<div className="hidden w-px bg-gray-700 self-stretch sm:block" />
+										{renderSimulate(false)}
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
