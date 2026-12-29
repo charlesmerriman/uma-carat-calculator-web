@@ -79,6 +79,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/selectors` | Selector tickets, campaign packs and step-up card picks (in the Calculator screen's bar, not the navbar) |
 | `/app/legend-races` | Daily legend races (in the Timeline screen's bar, not the navbar) |
 | `/app/plans` | The Pull Plan Library: plans players have posted, to vote on, comment on and copy (in the Calculator screen's bar, not the navbar) |
+| `/app/plans/<public_id>` | One plan from the Library, with its comments (`noindex`, not prerendered) |
 | `/app/umas`, `/app/cards`, `/app/skills` | The Encyclopedia's three lists |
 | `/app/umas/<game id>`, `/app/cards/<game id>`, `/app/skills/<game id>` | An Encyclopedia page. Prerendered from the API's index, not from `src/prerenderRoutes.ts` |
 | `/app/compare` | Support cards side by side, the Encyclopedia's fourth tab |

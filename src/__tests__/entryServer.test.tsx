@@ -108,6 +108,13 @@ describe("entry-server render()", () => {
 		expect(PRERENDER_ROUTES).not.toContain("/app/AbCd1234")
 	})
 
+	it("renders a Library plan's page in the app frame, noindex, never prerendered", () => {
+		const { html, meta } = render("/app/plans/AbCd1234", CONTENT)
+		expect(meta.title).toBe(`Pull plan | ${SITE_NAME}`)
+		expect(meta.noindex).toBe(true)
+		expect(html).toContain("Loading your plan")
+	})
+
 	it("renders the 404 page for an /app path that is not a share id", () => {
 		const { html, meta } = render("/app/not-an-id", CONTENT)
 		expect(meta.title).toBe(`Page not found | ${SITE_NAME}`)

@@ -1,7 +1,8 @@
 /**
  * Community plans (/app/plans): the list, its sort and filters in the
- * address, a post opening in place, "Add to my plan", the posted income, the
- * copy's two paths, and the early access gate.
+ * address, a row as a link, a plan's own page (/app/plans/<id>) and the way back
+ * from it, "Add to my plan", the posted income, the copy's two paths, and the
+ * early access gate.
  *
  * The routes are mocked; their rules are tested in the API
  * (test_plan_gallery.py, test_gallery_plan_posts.py). The copy itself is the
@@ -9,11 +10,13 @@
  * what the page decides.
  */
 
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { REMEMBER_KEY } from "../utils/planFeedView"
 import { CommunityPlansPage } from "../components/community-plans/CommunityPlansPage"
+import { PlanPostPage } from "../components/community-plans/PlanPostPage"
+import { useScrollReset } from "../hooks/useScrollReset"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { CalculatorContext } from "../services/CalculatorContext"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
@@ -23,6 +26,7 @@ import {
 	galleryPostSave,
 	galleryPostSetLevel,
 	galleryPostSetSticker,
+	galleryPostTakeDown,
 	galleryView,
 	galleryVote,
 	planFeedFetch,
@@ -45,6 +49,7 @@ vi.mock("../services/galleryFetchCalls", async () => {
 		galleryPostSave: vi.fn(),
 		galleryPostSetLevel: vi.fn(),
 		galleryPostSetSticker: vi.fn(),
+		galleryPostTakeDown: vi.fn(),
 		galleryVote: vi.fn(),
 		galleryView: vi.fn(),
 		galleryCommentsFetch: vi.fn(),
@@ -155,10 +160,18 @@ function authValue(earlyAccess = true): AuthContextType {
 	}
 }
 
-/** Where the router is, so a test can see what the page wrote to the address. */
+/** Where the router is, so a test can see what the page wrote to the address, with the browser's Back beside it. */
 function Address() {
 	const location = useLocation()
-	return <output data-testid="address">{`${location.pathname}${location.search}`}</output>
+	const navigate = useNavigate()
+	// As App has it: the scroll comes back with the list.
+	useScrollReset()
+	return (
+		<>
+			<output data-testid="address">{`${location.pathname}${location.search}`}</output>
+			<button type="button" onClick={() => void navigate(-1)}>Browser back</button>
+		</>
+	)
 }
 
 function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
@@ -203,6 +216,7 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 					<MemoryRouter initialEntries={[url]}>
 						<Routes>
 							<Route path="/app/plans" element={<CommunityPlansPage />} />
+							<Route path="/app/plans/:publicId" element={<PlanPostPage />} />
 							<Route path="/app" element={<p>The calculator</p>} />
 						</Routes>
 						<Address />
@@ -214,7 +228,9 @@ function renderPage({ url = "/app/plans", context = {}, earlyAccess = true }: {
 	return value
 }
 
-const rowOf = (caption: string) => screen.getByRole("button", { name: caption }).closest("li") as HTMLElement
+const rowOf = (caption: string) => screen.getByRole("link", { name: caption }).closest("li") as HTMLElement
+/** The plan's own page, once the plan is on it. */
+const planPage = () => screen.findByRole("article")
 const lastFeedCall = () => vi.mocked(planFeedFetch).mock.calls.at(-1)?.[0]
 
 beforeEach(() => {
@@ -235,8 +251,11 @@ afterEach(() => {
 })
 
 describe("a link to one comment (the bell's rows)", () => {
-	it("opens the plan at the comment, through the remembered view, then drops it from the address", async () => {
-		// The page puts the last view back in the address as it opens, and must not lose the comment doing it.
+	it.each([
+		["the plan's page", "/app/plans/P2?comment=9"],
+		["the address from before it, which the bell's rows still use", "/app/plans?post=P2&comment=9"],
+	])("opens the plan at the comment from %s, then drops it from the address", async (_name, url) => {
+		// The list puts the last view back in its address, and none of that may reach the plan's.
 		window.localStorage.setItem(REMEMBER_KEY, "sort=new")
 		vi.mocked(galleryCommentsFetch).mockImplementation(() =>
 			json({
@@ -247,12 +266,12 @@ describe("a link to one comment (the bell's rows)", () => {
 				}],
 			})
 		)
-		renderPage({ url: "/app/plans?post=P2&comment=9" })
+		renderPage({ url })
 		const comment = (await screen.findByText("Linked here")).closest("[data-comment-id]")
 		await waitFor(() => expect(comment).toHaveFocus())
 		expect(comment).toHaveClass("comment-item--marked")
 		// Waited for: the address is cleaned in its own step, which can land after the focus.
-		await waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/app/plans?post=P2&sort=new"))
+		await waitFor(() => expect(screen.getByTestId("address").textContent).toBe("/app/plans/P2"))
 	})
 })
 
@@ -306,7 +325,7 @@ describe("the list", () => {
 		renderPage({ url: "/app/plans?sweat=casual" })
 		expect(await screen.findByText("No plans match these filters.")).toBeInTheDocument()
 		fireEvent.click(screen.getAllByRole("button", { name: "Clear filters" }).at(-1) as HTMLElement)
-		expect(await screen.findByRole("button", { name: "Plan P1" })).toBeInTheDocument()
+		expect(await screen.findByRole("link", { name: "Plan P1" })).toBeInTheDocument()
 		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans$/)
 	})
 })
@@ -314,7 +333,7 @@ describe("the list", () => {
 describe("the address holds the view", () => {
 	it("writes the sort, the window and each filter, and asks the server for them", async () => {
 		renderPage()
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		expect(lastFeedCall()).toMatchObject({ sort: "top", window: "week" })
 
 		fireEvent.click(screen.getByRole("button", { name: "This month" }))
@@ -337,7 +356,7 @@ describe("the address holds the view", () => {
 
 	it("reads the view from the address on arrival, ignoring what it doesn't know", async () => {
 		renderPage({ url: "/app/plans?window=month&strategy=pace,front,sideways&spend_max=bogus&range=x" })
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		expect(lastFeedCall()).toMatchObject({
 			sort: "top",
 			window: "month",
@@ -362,7 +381,7 @@ describe("the address holds the view", () => {
 
 	it("filters by yearly spend once the thumb rests, not at every step", async () => {
 		renderPage()
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		const range = within(screen.getByRole("complementary", { name: "Filters" })).getByRole("group", { name: "Yearly spend" })
 		const low = within(range).getByRole("slider", { name: "Lowest yearly spend" })
 		const high = within(range).getByRole("slider", { name: "Highest yearly spend" })
@@ -400,7 +419,7 @@ describe("the address holds the view", () => {
 
 	it("leaves the defaults out of the address", () => {
 		const plain = readView(new URLSearchParams())
-		expect(writeView(new URLSearchParams("post=P1"), plain).toString()).toBe("post=P1")
+		expect(writeView(new URLSearchParams("comment=1"), plain).toString()).toBe("comment=1")
 	})
 
 	it("puts the last view back on a plain visit", async () => {
@@ -411,121 +430,154 @@ describe("the address holds the view", () => {
 
 	it("opens the filters in a sheet below the sidebar's width", async () => {
 		renderPage({ url: "/app/plans?sweat=casual" })
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		fireEvent.click(screen.getByRole("button", { name: "Filters (1)" }))
 		const sheet = screen.getByRole("dialog", { name: "Filters" })
 		expect(within(sheet).getByLabelText("Sweat level")).toHaveValue("casual")
 	})
 })
 
-describe("a post opens in place", () => {
-	it("opens inside its row, counts the view once loaded, and closes the one that was open", async () => {
+describe("a row is a link to the plan's page", () => {
+	it("opens the plan, and counts one view once it has loaded", async () => {
 		renderPage()
-		const first = await screen.findByRole("button", { name: "Plan P1" })
+		const link = await screen.findByRole("link", { name: "Plan P1" })
+		expect(link).toHaveAttribute("href", "/app/plans/P1")
 		expect(galleryPostFetch).not.toHaveBeenCalled()
 		expect(galleryView).not.toHaveBeenCalled()
 
-		fireEvent.click(first)
-		expect(first).toHaveAttribute("aria-expanded", "true")
-		expect(await within(rowOf("Plan P1")).findByText("About this plan")).toBeInTheDocument()
-		expect(galleryPostFetch).toHaveBeenCalledWith("P1")
-		await waitFor(() => expect(galleryView).toHaveBeenCalledWith("P1"))
-		expect(screen.getByTestId("address")).toHaveTextContent("post=P1")
-
-		fireEvent.click(screen.getByRole("button", { name: "Plan P2" }))
-		expect(first).toHaveAttribute("aria-expanded", "false")
-		expect(screen.getByRole("button", { name: "Plan P2" })).toHaveAttribute("aria-expanded", "true")
-		expect(within(rowOf("Plan P1")).queryByText("About this plan")).toBeNull()
+		fireEvent.click(link)
+		expect(await within(await planPage()).findByText("About this plan")).toBeInTheDocument()
+		expect(screen.getByRole("heading", { level: 1, name: "Plan P1" })).toBeInTheDocument()
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans\/P1$/)
+		expect(screen.queryByRole("list", { name: "Plans" })).toBeNull()
+		expect(vi.mocked(galleryView).mock.calls).toEqual([["P1"]])
 	})
 
-	it("doesn't open for the vote control, and the vote patches the row", async () => {
+	it("stays on the list for a vote, which patches the row", async () => {
 		vi.mocked(galleryVote).mockImplementation(() => json({ score: 42, my_vote: "up" }))
 		renderPage()
 		const first = await waitFor(() => rowOf("Plan P1"))
 		fireEvent.click(within(first).getByRole("button", { name: "Upvote (score 41)" }))
 		await waitFor(() => expect(galleryVote).toHaveBeenCalledWith("P1", "up"))
 		expect(await within(first).findByRole("button", { name: "Take back your upvote (score 42)" })).toBeInTheDocument()
-		expect(screen.getByRole("button", { name: "Plan P1" })).toHaveAttribute("aria-expanded", "false")
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans$/)
+		expect(galleryPostFetch).not.toHaveBeenCalled()
 	})
 
-	it("doesn't open for the poster's name, which opens their card", async () => {
+	it("stays on the list for the poster's name, which opens their card", async () => {
 		renderPage()
 		const first = await waitFor(() => rowOf("Plan P1"))
 		fireEvent.click(within(first).getByRole("button", { name: "NightRacer" }))
 		expect(screen.getByRole("dialog", { name: "NightRacer" })).toBeInTheDocument()
-		expect(screen.getByRole("button", { name: "Plan P1" })).toHaveAttribute("aria-expanded", "false")
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans$/)
 	})
 
-	it("links each uma and card to its Encyclopedia page, in the row and in the open post", async () => {
+	it("links each uma and card to its Encyclopedia page, in the row and on the plan's page", async () => {
 		renderPage()
 		const first = await waitFor(() => rowOf("Plan P1"))
-		// The lead tile (its z-index over the title button is CSS, which jsdom can't hit-test).
+		// The lead tile (its z-index over the title link is CSS, which jsdom can't hit-test).
 		expect(within(first).getByRole("link", { name: "Kitasan Black" })).toHaveAttribute("href", umaHref(106801))
 
-		fireEvent.click(screen.getByRole("button", { name: "Plan P1" }))
-		await within(rowOf("Plan P1")).findByText("About this plan")
-		const row = rowOf("Plan P1")
-		// The lead tile and the opened post's banner row.
-		expect(within(row).getAllByRole("link", { name: "Kitasan Black" })).toHaveLength(2)
-		expect(within(row).getByRole("link", { name: "Satono Diamond" })).toHaveAttribute("href", cardHref(30028))
+		fireEvent.click(screen.getByRole("link", { name: "Plan P1" }))
+		const page = await planPage()
+		expect(within(page).getByRole("link", { name: "Kitasan Black" })).toHaveAttribute("href", umaHref(106801))
+		expect(within(page).getByRole("link", { name: "Satono Diamond" })).toHaveAttribute("href", cardHref(30028))
 		// No game id yet: plain art, no link.
-		expect(within(row).getByAltText("Old Uma")).toBeInTheDocument()
-		expect(within(row).queryByRole("link", { name: "Old Uma" })).toBeNull()
+		expect(within(page).getByAltText("Old Uma")).toBeInTheDocument()
+		expect(within(page).queryByRole("link", { name: "Old Uma" })).toBeNull()
+	})
+})
+
+describe("back to the Library", () => {
+	/** Forty-five plans, so the list needs "Load more", served as the API does: the first `limit`. */
+	const MANY = Array.from({ length: 45 }, (_, index) => row(`Q${index + 1}`))
+	const rowCount = () => screen.getAllByRole("listitem").filter((item) => item.hasAttribute("data-plan-row")).length
+
+	beforeEach(() => {
+		vi.mocked(planFeedFetch).mockImplementation(({ limit }) =>
+			json(feed(MANY.slice(0, limit), { count: MANY.length, limit, has_more: limit < MANY.length })))
+		Object.defineProperty(window, "scrollY", { value: 0, configurable: true })
+		vi.stubGlobal("scrollTo", (_x: number, top: number) => Object.defineProperty(window, "scrollY", { value: top, configurable: true }))
+	})
+	afterEach(() => {
+		vi.unstubAllGlobals()
 	})
 
-	it("pins a Collapse button once the row has scrolled up, which goes back to the row and closes it", async () => {
-		// jsdom has no IntersectionObserver: a stand-in that remembers what each
-		// observer watches, so the test can report the row's head as scrolled away.
-		const watchers: Array<{ target: Element | null; callback: IntersectionObserverCallback }> = []
-		class FakeObserver {
-			private watcher: { target: Element | null; callback: IntersectionObserverCallback }
-			constructor(callback: IntersectionObserverCallback) {
-				this.watcher = { target: null, callback }
-				watchers.push(this.watcher)
-			}
-			observe(target: Element) { this.watcher.target = target }
-			disconnect() {}
-			unobserve() {}
-			takeRecords() { return [] }
-		}
-		vi.stubGlobal("IntersectionObserver", FakeObserver)
-		const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => {})
-		try {
-			renderPage()
-			const title = await screen.findByRole("button", { name: "Plan P1" })
-			fireEvent.click(title)
-			await within(rowOf("Plan P1")).findByText("About this plan")
-			// The row is still in view: no pin.
-			expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull()
+	/** A filtered list with a second page loaded, scrolled to 2,400, and plan Q31 opened from it. */
+	async function openFromTheMiddle() {
+		renderPage({ url: "/app/plans?sort=new&sweat=casual" })
+		await screen.findByRole("link", { name: "Plan Q1" })
+		fireEvent.click(screen.getByRole("button", { name: "Load more" }))
+		const link = await screen.findByRole("link", { name: "Plan Q31" })
+		window.scrollTo(0, 2400)
+		window.dispatchEvent(new Event("scroll"))
+		fireEvent.click(link)
+		await planPage()
+		expect(window.scrollY).toBe(0)
+	}
 
-			const head = rowOf("Plan P1").firstElementChild
-			const watcher = watchers.find((candidate) => candidate.target === head)
-			expect(watcher).toBeDefined()
-			// Two queued entries: in view, then scrolled up under the bars. The last one counts.
-			const entry = (inView: boolean) => ({
-				isIntersecting: inView,
-				boundingClientRect: { bottom: inView ? 400 : 40 },
-				rootBounds: { top: 120 },
-			}) as unknown as IntersectionObserverEntry
-			act(() => watcher!.callback([entry(true), entry(false)], {} as IntersectionObserver))
-
-			scroll.mockClear()
-			fireEvent.click(screen.getByRole("button", { name: "Collapse" }))
-			expect(scroll).toHaveBeenCalledTimes(1)
-			expect(scroll.mock.contexts[0]).toBe(rowOf("Plan P1"))
-			expect(title).toHaveAttribute("aria-expanded", "false")
-			expect(title).toHaveFocus()
-			expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull()
-		} finally {
-			scroll.mockRestore()
-			vi.unstubAllGlobals()
-		}
+	it.each([
+		["the browser's Back", () => fireEvent.click(screen.getByRole("button", { name: "Browser back" }))],
+		["the button", () => fireEvent.click(screen.getByRole("link", { name: "Back to the Library" }))],
+	])("by %s is the same view, rows and place, with nothing asked for again", async (_name, goBack) => {
+		await openFromTheMiddle()
+		const asked = vi.mocked(planFeedFetch).mock.calls.length
+		// Another tab's view since, which must not become this one's.
+		window.localStorage.setItem(REMEMBER_KEY, "window=month")
+		goBack()
+		// At once: no spinner, or the page would be too short for the place.
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans\?sort=new&sweat=casual$/)
+		expect(rowCount()).toBe(40)
+		expect(window.scrollY).toBe(2400)
+		expect(screen.getByRole("link", { name: "Plan Q31" })).toHaveFocus()
+		expect(planFeedFetch).toHaveBeenCalledTimes(asked)
 	})
 
+	it("keeps the plain view plain when another tab has changed the remembered one", async () => {
+		renderPage()
+		fireEvent.click(await screen.findByRole("link", { name: "Plan Q1" }))
+		await planPage()
+		window.localStorage.setItem(REMEMBER_KEY, "sort=new")
+		fireEvent.click(screen.getByRole("button", { name: "Browser back" }))
+		await screen.findByRole("link", { name: "Plan Q1" })
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans$/)
+	})
+
+	it("shows a vote cast on the plan's page on its row", async () => {
+		vi.mocked(galleryVote).mockImplementation(() => json({ score: 42, my_vote: "up" }))
+		await openFromTheMiddle()
+		fireEvent.click(within(await planPage()).getByRole("button", { name: "Upvote (score 41)" }))
+		await screen.findByRole("button", { name: "Take back your upvote (score 42)" })
+		fireEvent.click(screen.getByRole("button", { name: "Browser back" }))
+		expect(within(rowOf("Plan Q31")).getByRole("button", { name: "Take back your upvote (score 42)" })).toBeInTheDocument()
+	})
+
+	it("starts a new sort on the first rows again", async () => {
+		renderPage({ url: "/app/plans?sort=new" })
+		await screen.findByRole("link", { name: "Plan Q1" })
+		fireEvent.click(screen.getByRole("button", { name: "Load more" }))
+		await screen.findByRole("link", { name: "Plan Q31" })
+		fireEvent.click(screen.getByRole("button", { name: "This month" }))
+		await waitFor(() => expect(lastFeedCall()).toMatchObject({ sort: "top", window: "month", limit: 20 }))
+	})
+
+	it("is the plain Library for a plan opened by its link", async () => {
+		renderPage({ url: "/app/plans/Q1" })
+		await planPage()
+		const back = screen.getByRole("link", { name: "Back to the Library" })
+		expect(back).toHaveAttribute("href", "/app/plans")
+		fireEvent.click(back)
+		await screen.findByRole("link", { name: "Plan Q1" })
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans$/)
+		expect(rowCount()).toBe(20)
+	})
+})
+
+describe("a plan's own page", () => {
 	it("opens the author's own post for editing, and offers it to nobody else", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public" })))
-		renderPage({ url: "/app/plans?post=P1" })
-		fireEvent.click(await within(await waitFor(() => rowOf("Plan P1"))).findByRole("button", { name: "Edit" }))
+		renderPage({ url: "/app/plans/P1" })
+		fireEvent.click(await within(await planPage()).findByRole("button", { name: "Edit" }))
 		expect(await screen.findByRole("dialog", { name: "Edit your post" })).toBeInTheDocument()
 	})
 
@@ -534,8 +586,8 @@ describe("a post opens in place", () => {
 		["an API that can't save an edit", { is_mine: true }],
 	])("has no Edit on %s", async (_name, fields) => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, fields)))
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		await within(first).findByRole("button", { name: "Copy to my plans" })
 		expect(within(first).queryByRole("button", { name: "Edit" })).toBeNull()
 	})
@@ -543,8 +595,8 @@ describe("a post opens in place", () => {
 	it("gives the author one level control on their own post, and moves it", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public" })))
 		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))
-		const value = renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		const value = renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		const level = await within(first).findByRole("combobox", { name: "Who can see it" })
 		expect(level).toHaveValue("public")
 		fireEvent.change(level, { target: { value: "link" } })
@@ -558,27 +610,27 @@ describe("a post opens in place", () => {
 	it("asks before a draft starts showing the author's name", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "private" })))
 		vi.mocked(galleryPostSetLevel).mockImplementation((id, visibility) => json(full(id, { is_mine: true, visibility })))
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		const level = await within(first).findByRole("combobox", { name: "Who can see it" })
 		fireEvent.change(level, { target: { value: "link" } })
 		expect(galleryPostSetLevel).not.toHaveBeenCalled()
-		fireEvent.click(within(rowOf("Plan P1")).getByRole("button", { name: "Show" }))
+		fireEvent.click(within(first).getByRole("button", { name: "Show" }))
 		await waitFor(() => expect(galleryPostSetLevel).toHaveBeenCalledWith("P1", "link", true))
 	})
 
 	it("leaves the yearly spend to Edit, with no button of its own", async () => {
 		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, yearly_spend: 120 })])))
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public", yearly_spend: 120 })))
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		await within(first).findByRole("button", { name: "Edit" })
 		expect(within(first).queryByRole("button", { name: /a year|yearly spend/i })).toBeNull()
 		// The row's own tag.
 		expect(within(first).getByText("$120 a year")).toBeInTheDocument()
 	})
 
-	it("lets the author change the sticker on their own post, and the row follows", async () => {
+	it("lets the author change the sticker on their own post, and its pill follows", async () => {
 		// The server's side: what it holds after each save, so a refetch agrees.
 		let saved: PlanPostRow["sticker"] = "advice"
 		vi.mocked(planFeedFetch).mockImplementation(() => json(feed([row("P1", { is_mine: true, sticker: saved })])))
@@ -587,82 +639,104 @@ describe("a post opens in place", () => {
 			saved = sticker === "" ? null : sticker
 			return json(full(id, { is_mine: true, visibility: "public", sticker: saved }))
 		})
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		const control = await within(first).findByRole("combobox", { name: "Sticker" })
 		expect(control).toHaveValue("advice")
 		fireEvent.change(control, { target: { value: "plan_guide" } })
 		await waitFor(() => expect(galleryPostSetSticker).toHaveBeenCalledWith("P1", "plan_guide"))
-		await waitFor(() => expect(rowOf("Plan P1").querySelector("[data-sticker]")).toHaveAttribute("data-sticker", "plan_guide"))
+		await waitFor(() => expect(first.querySelector("[data-sticker]")).toHaveAttribute("data-sticker", "plan_guide"))
 		fireEvent.change(control, { target: { value: "" } })
 		await waitFor(() => expect(galleryPostSetSticker).toHaveBeenLastCalledWith("P1", ""))
-		await waitFor(() => expect(rowOf("Plan P1").querySelector("[data-sticker]")).toBeNull())
+		await waitFor(() => expect(first.querySelector("[data-sticker]")).toBeNull())
 	})
 
 	it("saves the open post from its action row, and the button says so", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { my_save: false })))
 		vi.mocked(galleryPostSave).mockImplementation(() => json({ my_save: true }))
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
+		renderPage({ url: "/app/plans/P1" })
+		const first = await planPage()
 		const save = await within(first).findByRole("button", { name: "Save" })
 		expect(save).toHaveAttribute("aria-pressed", "false")
 		fireEvent.click(save)
 		await waitFor(() => expect(galleryPostSave).toHaveBeenCalledWith("P1", true))
-		expect(await within(rowOf("Plan P1")).findByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true")
+		expect(await within(first).findByRole("button", { name: "Saved" })).toHaveAttribute("aria-pressed", "true")
 	})
 
-	it("asks a guest to sign in to save, and shows no Save against an API from before saves", async () => {
-		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { my_save: id === "P1" ? null : undefined })))
-		renderPage({ url: "/app/plans?post=P1" })
-		fireEvent.click(await within(await waitFor(() => rowOf("Plan P1"))).findByRole("button", { name: "Save" }))
+	it("asks a guest to sign in to save", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { my_save: null })))
+		renderPage({ url: "/app/plans/P1" })
+		fireEvent.click(await within(await planPage()).findByRole("button", { name: "Save" }))
 		expect(toast).toHaveBeenCalledWith("Sign in to save posts.", expect.anything())
 		expect(galleryPostSave).not.toHaveBeenCalled()
-		fireEvent.click(screen.getByRole("button", { name: "Plan P2" }))
-		await within(rowOf("Plan P2")).findByText("About this plan")
-		expect(within(rowOf("Plan P2")).queryByRole("button", { name: "Save" })).toBeNull()
+	})
+
+	it("shows no Save against an API from before saves", async () => {
+		renderPage({ url: "/app/plans/P1" })
+		expect(within(await planPage()).queryByRole("button", { name: "Save" })).toBeNull()
 	})
 
 	it("has no level control on someone else's post", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { visibility: "public" })))
-		renderPage({ url: "/app/plans?post=P1" })
-		await within(await waitFor(() => rowOf("Plan P1"))).findByText("About this plan")
-		expect(within(rowOf("Plan P1")).queryByRole("combobox", { name: "Who can see it" })).toBeNull()
-		expect(within(rowOf("Plan P1")).queryByRole("combobox", { name: "Sticker" })).toBeNull()
+		renderPage({ url: "/app/plans/P1" })
+		const page = await planPage()
+		expect(within(page).queryByRole("combobox", { name: "Who can see it" })).toBeNull()
+		expect(within(page).queryByRole("combobox", { name: "Sticker" })).toBeNull()
 	})
 
-	it("scrolls to an opened row once, never again when a vote changes the list", async () => {
-		vi.mocked(galleryVote).mockImplementation(() => json({ score: 42, my_vote: "up" }))
-		const scroll = vi.spyOn(Element.prototype, "scrollIntoView")
-		renderPage({ url: "/app/plans?post=P1" })
-		const first = await waitFor(() => rowOf("Plan P1"))
-		await waitFor(() => expect(scroll).toHaveBeenCalledTimes(1))
-		fireEvent.click(within(first).getByRole("button", { name: "Upvote (score 41)" }))
-		expect(await within(first).findByRole("button", { name: "Take back your upvote (score 42)" })).toBeInTheDocument()
-		expect(scroll).toHaveBeenCalledTimes(1)
-		scroll.mockRestore()
+	it("takes over from the address a plan had before, and leaves the list's view behind", async () => {
+		renderPage({ url: "/app/plans?sort=new&post=P2" })
+		expect(within(await planPage()).getByRole("heading", { level: 1, name: "Plan P2" })).toBeInTheDocument()
+		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans\/P2$/)
+		// Straight on: the list was never drawn, or asked for beyond its tags' words.
+		expect(vi.mocked(planFeedFetch).mock.calls.map(([view]) => view.limit)).toEqual([1])
+		expect(vi.mocked(galleryView).mock.calls).toEqual([["P2"]])
 	})
 
-	it("opens the post the address names", async () => {
-		renderPage({ url: "/app/plans?post=P2" })
-		const second = await screen.findByRole("button", { name: "Plan P2" })
-		expect(second).toHaveAttribute("aria-expanded", "true")
-		expect(galleryPostFetch).toHaveBeenCalledWith("P2")
+	it("words its tags without a list behind it, and draws the look and the author's name", async () => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { poster: poster("ssr", "Senior Class"), sticker: "advice" })))
+		renderPage({ url: "/app/plans/P1" })
+		const page = await planPage()
+		expect(page).toHaveAttribute("data-gallery-style", "ssr")
+		expect(within(page).getByRole("button", { name: "MooncakeMile" })).toBeInTheDocument()
+		expect(within(page).getByText("Advice Wanted")).toBeInTheDocument()
+		expect(await within(page).findByText("Casual")).toBeInTheDocument()
+		expect(within(page).getByText("Up to Grand Masters")).toBeInTheDocument()
 	})
 
-	it("shows a linked post the list leaves out on its own above it", async () => {
-		renderPage({ url: "/app/plans?post=P9" })
-		const linked = await screen.findByRole("list", { name: "Linked plan" })
-		expect(await within(linked).findByRole("button", { name: "Plan P9" })).toHaveAttribute("aria-expanded", "true")
-	})
-
-	it("says so when a linked post is gone", async () => {
+	it("says so when the plan is gone, and counts no view", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation(() => json({ error: "Not found" }, 404))
-		renderPage({ url: "/app/plans?post=P9" })
+		renderPage({ url: "/app/plans/P9" })
 		expect(await screen.findByText("This plan isn't up any more.")).toBeInTheDocument()
+		expect(screen.queryByRole("button", { name: "Try again" })).toBeNull()
+		expect(screen.getByRole("link", { name: "Back to the Library" })).toBeInTheDocument()
+		expect(galleryView).not.toHaveBeenCalled()
+	})
+
+	it("offers to try again when it didn't load", async () => {
+		// A 4xx that isn't "gone", since anything else is tried twice before it shows.
+		vi.mocked(galleryPostFetch).mockImplementationOnce(() => json({ error: "Slow down" }, 429))
+		renderPage({ url: "/app/plans/P1" })
+		fireEvent.click(await screen.findByRole("button", { name: "Try again" }))
+		expect(await planPage()).toBeInTheDocument()
+	})
+
+	it.each([
+		["from the list", "/app/plans?sort=new", /^\/app\/plans\?sort=new$/],
+		["by its link", "/app/plans/P1", /^\/app\/plans$/],
+	])("goes back to the Library when its author, there %s, takes it down", async (_name, url, address) => {
+		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, visibility: "public" })))
+		vi.mocked(galleryPostTakeDown).mockImplementation(() => Promise.resolve(new Response(null, { status: 204 })))
+		const value = renderPage({ url, context: { forgetPlanPost: vi.fn() } })
+		if (url.includes("?")) fireEvent.click(await screen.findByRole("link", { name: "Plan P1" }))
+		fireEvent.click(within(await planPage()).getByRole("button", { name: "Take down" }))
+		fireEvent.click(screen.getByRole("button", { name: "Take down" }))
+		await waitFor(() => expect(screen.getByTestId("address")).toHaveTextContent(address))
+		expect(value.forgetPlanPost).toHaveBeenCalledWith("P1")
 	})
 
 	it("shows notes, and the income block only when the post has one", async () => {
-		renderPage({ url: "/app/plans?post=P1" })
+		renderPage({ url: "/app/plans/P1" })
 		expect(await screen.findByText("Spark her")).toBeInTheDocument()
 		expect(screen.queryByText(/income, as set when this was posted/)).toBeNull()
 	})
@@ -683,7 +757,7 @@ describe("the posted selectors and packs", () => {
 	const buy = (id: number, quantity = 1, uma: number | null = null) => ({ product: id, quantity, target_uma: uma, target_support: null })
 	const open = async (extra: Partial<PlanPost>) => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, extra)))
-		renderPage({ url: "/app/plans?post=P1", context })
+		renderPage({ url: "/app/plans/P1", context })
 		return within(await screen.findByRole("region", { name: "Banners" }))
 	}
 
@@ -722,7 +796,7 @@ describe("the posted selectors and packs", () => {
 			json(feed([row("P1", { plan: { ...row("P1").plan, has_purchases: true } }), row("P2")]))
 		)
 		renderPage()
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		expect(within(rowOf("Plan P1")).getByText("Selectors")).toBeInTheDocument()
 		expect(within(rowOf("Plan P2")).queryByText("Selectors")).toBeNull()
 	})
@@ -737,7 +811,7 @@ describe("the posted income", () => {
 
 	it("runs the engine on the author's posted fields, never the viewer's", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { income: INCOME })))
-		renderPage({ url: "/app/plans?post=P1" })
+		renderPage({ url: "/app/plans/P1" })
 		const block = await screen.findByRole("region", { name: "NightRacer's income" })
 		// The stand-in engine pays club_rank x 1000: the author's 3, not the viewer's 9.
 		expect(within(block).getByText("3,000")).toBeInTheDocument()
@@ -760,7 +834,7 @@ describe("the posted resources", () => {
 
 	it("show each thing above zero by name, and no total", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { resources: HELD })))
-		renderPage({ url: "/app/plans?post=P1" })
+		renderPage({ url: "/app/plans/P1" })
 		const block = await screen.findByRole("region", { name: "Resources when this was posted" })
 		expect(within(block).getAllByRole("listitem").map((tile) => tile.textContent)).toEqual([
 			"12,400Carats", "1,500Paid Carats", "7Support Tickets", "2SSR Crystals", "30SR Shards",
@@ -774,7 +848,7 @@ describe("the posted resources", () => {
 		["an API from before them", {}],
 	])("add nothing to %s", async (_name, extra) => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, extra)))
-		renderPage({ url: "/app/plans?post=P1" })
+		renderPage({ url: "/app/plans/P1" })
 		await screen.findByRole("region", { name: "Banners" })
 		expect(screen.queryByText("Resources when this was posted")).toBeNull()
 	})
@@ -784,7 +858,7 @@ describe("the posted resources", () => {
 			json(feed([row("P1", { plan: { ...row("P1").plan, has_resources: true } }), row("P2")]))
 		)
 		renderPage()
-		await screen.findByRole("button", { name: "Plan P1" })
+		await screen.findByRole("link", { name: "Plan P1" })
 		expect(within(rowOf("Plan P1")).getByText("Resources")).toBeInTheDocument()
 		expect(within(rowOf("Plan P2")).queryByText("Resources")).toBeNull()
 	})
@@ -793,7 +867,7 @@ describe("the posted resources", () => {
 describe("Add to my plan", () => {
 	it("stages that banner with the author's pulls, writes no plan, and has no button on an ended banner", async () => {
 		const planned = { id: 5, number_of_pulls: 0, reserved_copies: 0, banner_support: SUPPORT_BANNER } as UserPlannedBanner
-		const value = renderPage({ url: "/app/plans?post=P1", context: { userPlannedBannerData: [planned] } })
+		const value = renderPage({ url: "/app/plans/P1", context: { userPlannedBannerData: [planned] } })
 		const banners = await screen.findByRole("region", { name: "Banners" })
 		const buttons = await within(banners).findAllByRole("button", { name: "Add to my plan" })
 		// Kitasan's row only: Satono is already planned, and the old banner has ended.
@@ -813,7 +887,7 @@ describe("Add to my plan", () => {
 
 	it("says a banner is already staged", async () => {
 		const staged = { tempId: 1, number_of_pulls: 0, reserved_copies: 0, banner_uma: UMA_BANNER } as UserPlannedBanner
-		renderPage({ url: "/app/plans?post=P1", context: { stagedBanners: [staged] } })
+		renderPage({ url: "/app/plans/P1", context: { stagedBanners: [staged] } })
 		const banners = await screen.findByRole("region", { name: "Banners" })
 		expect(await within(banners).findByText("Already staged")).toBeInTheDocument()
 	})
@@ -821,7 +895,7 @@ describe("Add to my plan", () => {
 
 describe("copying", () => {
 	it("names an account's copy after the post and goes to the calculator", async () => {
-		const value = renderPage({ url: "/app/plans?post=P1" })
+		const value = renderPage({ url: "/app/plans/P1" })
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to my plans" }))
 		expect(screen.getByLabelText("Name your copy")).toHaveValue("Plan P1")
 		fireEvent.click(screen.getByRole("button", { name: "Copy as a new plan" }))
@@ -831,7 +905,7 @@ describe("copying", () => {
 
 	it("asks a guest before replacing the plan on the device", async () => {
 		const row1 = { tempId: 1, number_of_pulls: 0, reserved_copies: 0, banner_uma: UMA_BANNER } as UserPlannedBanner
-		const value = renderPage({ url: "/app/plans?post=P1", context: { plans: [], activePlanId: null, userPlannedBannerData: [row1] } })
+		const value = renderPage({ url: "/app/plans/P1", context: { plans: [], activePlanId: null, userPlannedBannerData: [row1] } })
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to my plans" }))
 		fireEvent.click(screen.getByRole("button", { name: "Copy to this device" }))
 		expect(screen.getByText("Replace the plan on this device?")).toBeInTheDocument()
@@ -842,7 +916,7 @@ describe("copying", () => {
 
 	it("offers to make room at the plan cap", async () => {
 		const plans = Array.from({ length: 5 }, (_, index) => plan(index + 1))
-		renderPage({ url: "/app/plans?post=P1", context: { plans } })
+		renderPage({ url: "/app/plans/P1", context: { plans } })
 		fireEvent.click(await screen.findByRole("button", { name: "Copy to my plans" }))
 		expect(screen.getByText(/You have 5 of 5 plans\. Supporters can keep up to 60\./)).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "Copy as a new plan" })).toBeDisabled()
