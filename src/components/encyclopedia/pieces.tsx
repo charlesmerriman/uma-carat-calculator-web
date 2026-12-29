@@ -14,6 +14,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
 import { useReducedMotion } from "framer-motion"
 import { Check, ChevronRight } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { RARITY_TAG_CLASS, RARITY_WORDS, colourStyle } from "../../utils/encyclopedia"
 import { UMA_LIST_PATH } from "../../utils/encyclopediaRoutes"
@@ -358,8 +359,9 @@ export function TranslationCredit({ what = "Some English text on this page is" }
 	)
 }
 
+/** The Encyclopedia's name for the shared empty box. */
 export function EmptyNote({ children }: { children: ReactNode }) {
-	return <p className="enc-empty">{children}</p>
+	return <EmptyBox>{children}</EmptyBox>
 }
 
 export function NotFound() {

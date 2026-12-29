@@ -18,13 +18,11 @@
  */
 
 import { useState } from "react"
-import { ChevronDown } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { failureText, useSetPostLevel } from "../../services/galleryQueries"
 import type { PlanVisibility } from "../../types/gallery"
 import { PLAN_LEVELS, showsName } from "../../utils/planPostLevel"
-import { ACTION_BUTTON, PRIMARY_BUTTON_SMALL, SECONDARY_BUTTON_SMALL } from "../pvp/gallery/galleryStyles"
 
 export function PostLevelControl({ publicId, level }: { publicId: string; level: PlanVisibility }) {
 	const setLevel = useSetPostLevel()
@@ -51,29 +49,26 @@ export function PostLevelControl({ publicId, level }: { publicId: string; level:
 
 	return (
 		<>
-			<span className="relative inline-flex">
-				<select
-					aria-label="Who can see it"
-					value={asking ?? level}
-					disabled={setLevel.isPending}
-					onChange={(change) => pick(change.target.value as PlanVisibility)}
-					className={`${ACTION_BUTTON} appearance-none pr-8`}
-				>
-					{PLAN_LEVELS.map((choice) => (
-						<option key={choice.value} value={choice.value}>
-							{choice.label}
-						</option>
-					))}
-				</select>
-				<ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-			</span>
+			<select
+				aria-label="Who can see it"
+				value={asking ?? level}
+				disabled={setLevel.isPending}
+				onChange={(change) => pick(change.target.value as PlanVisibility)}
+				className="field"
+			>
+				{PLAN_LEVELS.map((choice) => (
+					<option key={choice.value} value={choice.value}>
+						{choice.label}
+					</option>
+				))}
+			</select>
 			{asking && (
 				<span className="flex items-center gap-1.5 text-sm text-gray-300">
 					Show your name, picture and tier with it?
-					<button type="button" onClick={() => move(asking, true)} className={PRIMARY_BUTTON_SMALL}>
+					<button type="button" onClick={() => move(asking, true)} className="btn btn-main btn-sm">
 						Show
 					</button>
-					<button type="button" onClick={() => setAsking(null)} className={SECONDARY_BUTTON_SMALL}>
+					<button type="button" onClick={() => setAsking(null)} className="btn btn-sm">
 						Cancel
 					</button>
 				</span>

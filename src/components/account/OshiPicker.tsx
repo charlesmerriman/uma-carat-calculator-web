@@ -199,7 +199,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							onClick={() => void choose(option)}
 							className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 								isTaken || isLocked
-									? "cursor-not-allowed border-gray-700 bg-gray-800 opacity-50"
+									? "cursor-not-allowed border-gray-700 bg-gray-800 grayscale"
 									: isCurrent
 										? "border-brand bg-brand/10 disabled:cursor-wait"
 										: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700 disabled:cursor-wait"
@@ -232,7 +232,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget) onClose()
 			}}
@@ -241,18 +241,19 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 				role="dialog"
 				aria-modal="true"
 				aria-label="Choose a favorite uma musume"
-				className="flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+				className="popup flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-3xl flex-col"
 			>
-				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-800/80 px-4 py-3">
+				<header className="popup__head flex-wrap gap-3">
 					<div className="min-w-0 flex-1">
-						<h2 className="text-base font-semibold text-gray-100">Choose a favorite</h2>
+						<h2 className="popup__title">Choose a favorite</h2>
 						<p className="text-xs text-gray-400">
 							{description}
 							{catalogue.state === "ready" ? ` ${options.length} umas.` : ""}
 						</p>
 					</div>
-					<label className="relative w-full sm:w-64">
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+					{/* On a phone it is the second line, so Close keeps the corner. */}
+					<label className="field-search w-full max-sm:order-last sm:w-64">
+						<Search aria-hidden="true" />
 						<input
 							autoFocus
 							type="search"
@@ -260,16 +261,16 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							onChange={(event) => setSearch(event.target.value)}
 							placeholder="Search umas…"
 							aria-label="Search umas"
-							className="w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+							className="field"
 						/>
 					</label>
 					<button
 						type="button"
 						aria-label="Close picker"
 						onClick={onClose}
-						className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+						className="btn btn-icon h-9 w-9"
 					>
-						<X className="h-5 w-5" />
+						<X aria-hidden="true" />
 					</button>
 				</header>
 				<div className="min-h-0 overflow-y-auto p-4">{body}</div>

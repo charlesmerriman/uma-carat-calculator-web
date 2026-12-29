@@ -28,9 +28,9 @@ const Total = ({
 	value: string
 	note?: string
 }) => (
-	<div className="flex min-w-0 flex-col rounded-lg border border-gray-700 bg-gray-800 px-4 py-2">
-		<span className="text-xs uppercase tracking-wide text-gray-500">{label}</span>
-		<span className="truncate text-lg font-bold text-gray-100">{value}</span>
+	<div className="num-tile">
+		<span className="num-label">{label}</span>
+		<span className="num-value">{value}</span>
 		{note && <span className="truncate text-xs text-gray-400">{note}</span>}
 	</div>
 )

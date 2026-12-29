@@ -98,6 +98,65 @@ mode metadata, and the pre-paint script in `index.html` sets both attributes.
 When adding a theme, update that script's ids and light-mode list together with
 the registry; `themeScript.test.ts` checks their agreement.
 
+### The shared pieces
+
+**Every page is built from these, and nothing else draws its own.** Each piece is a class in
+`src/pieces.css` (its numbers and colours are the tokens at the top of that file), or a small
+component where there is behaviour to share. They are in `@layer components`, so a utility at
+the call site wins: `btn w-full`, `section-heading mt-8`. Never write a second copy of one with
+utilities, and never set a piece's font size, height or colours at the call site.
+
+| Piece | Use it for | Example |
+|---|---|---|
+| `btn` | Any button, and a link that looks like one. 34px. Put the icon inside: it sizes itself | `<button type="button" className="btn"><Link2 aria-hidden="true" />Copy link</button>` |
+| `btn btn-main` | The one main action of a form, a pop-up or a page | `<button type="submit" className="btn btn-main">Save</button>` |
+| `btn btn-danger` | The step that can't be undone (the confirming one, not the button that asks) | `<button type="button" className="btn btn-danger">Delete</button>` |
+| `btn-sm`, `btn-icon` | Added to any of the three. Small (28px): a row of several, under a comment or on a tile. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
+| `switch-tray` | Two to four choices with one always picked, on one line. The buttons inside need no class | `<div role="group" aria-label="Sort" className="switch-tray"><button type="button" aria-pressed={isTop}>Top</button>…</div>` |
+| `<PageTabs>`, `<PageTabPanel>` | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
+| `page-title` | The page's `<h1>`, where `ScreenHeader` doesn't draw it. An icon goes inside, before the words | `<h1 className="page-title"><Files aria-hidden="true" />Your posts</h1>` |
+| `section-heading` | A section's name, on the page or at the top of a card that is its own section. It draws two slashes, so no icon | `<h2 className="section-heading">Sign-in methods</h2>` |
+| `card-heading` | A name one step down: a card in a list, a part of a card that has a `section-heading` | `<h3 className="card-heading">Your benefits</h3>` |
+| `tag` | A word about a thing, never pressed | `<span className="tag">More plans</span>` |
+| `tag tag-tint` | A tag with a colour. Set the text colour, from a theme token: the ground is a light tint of it | `<span className="tag tag-tint text-brand">Live</span>` |
+| `chip` | A filter's choice, any number picked: a button with `aria-pressed`, a link, or a label around an `sr-only` checkbox | `<button type="button" className="chip" aria-pressed={on}>Front</button>` |
+| `field` | A line of text, a number box, a `<select>` (it draws the arrow), a `<textarea>`. 36px | `<select className="field" aria-label="Range">…</select>` |
+| `field-search` | A search box: the icon, then the field | `<label className="field-search"><Search aria-hidden="true" /><input type="search" aria-label="Search umas" className="field" /></label>` |
+| `field-label`, `field-row` | A field's name over it (also a filter group's name); fields and buttons on one line, all 36px | `<form className="field-row"><label className="field-label flex flex-1 flex-col gap-1">Name<input className="field" /></label><button className="btn btn-main">Save</button></form>` |
+| `num-tile`, `num-label`, `num-value` | A number with its name over it, to the left. Leave `num-tile` off where the numbers already stand in a box | `<div className="num-tile"><span className="num-label">Total spend</span><span className="num-value">$40</span></div>` |
+| `col-name` | A table's column name | `<th className="col-name">Pulls</th>` |
+| `<EmptyBox>` | A list with nothing in it. One that failed to load says so and offers Retry instead | `<EmptyBox>No updates yet.</EmptyBox>` |
+| `<GalleryModal>` | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>` |
+| `popup-backdrop`, `popup`, `popup__head`, `popup__title` | The same look for a window that can't be a `<dialog>` (one that shows toasts over itself, as `OshiPicker` does) | see `account/OshiPicker.tsx` |
+| `card-panel` | A card (`App.css`; "`.card-panel`" below) | `<section className="card-panel p-5">…</section>` |
+| `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth | `<div className="mx-auto max-w-read px-4 py-8">` |
+
+**A field is always a different tone from what it stands on, by itself.** `.field` paints
+`--field-fill`. On the bare page that is the card's tone; `.card-panel`, `.popup`, every
+`<dialog>` and `role="dialog"`, and the panels named in `pieces.css` section 7 turn it to the
+page's tone. A new panel that looks like a card without wearing `card-panel` joins that list, or
+its markup wears `fields-on-card`. A page-toned well inside a card wears `fields-on-page`.
+
+**States come with the piece**: hover, pressed, the focus ring, and off (`disabled` or
+`aria-disabled="true"`: a flat gray key with readable words, never `opacity-50`). A `btn` with
+`aria-pressed="true"` or `aria-expanded="true"` shows it is on.
+
+**Not these:** an on/off setting is `ToggleSwitch`; a long or pictured list is `PickerSelect`; a
+screen's own places are `ScreenHeader`; `nav-control` and `tl-control` are the navbar's and the
+Timeline bar's; Team Trials (`.tt-game`) wears the game's look; plan stickers, supporter badges,
+rarities and skill colours keep their own marks.
+
+**Moving an older page over.** `galleryStyles.ts` and the pages' own strings map straight across:
+`PRIMARY_BUTTON` is `btn btn-main`, `SECONDARY_BUTTON` and `ACTION_BUTTON` are `btn`,
+`DANGER_BUTTON` is `btn btn-danger`, a `…_SMALL` adds `btn-sm`, `FIELD` is `field`. Delete the
+constant with its last user. The Encyclopedia's `.enc-chip` is `.chip` with a 12px word, from the
+same rule, and its `EmptyNote` is `EmptyBox`. A page of admin markdown passes
+`<MarkdownContent pageHeadings>` to get the headings above; other callers keep the plain ones.
+
+**A theme restyles a piece through its tokens** (`--btn-*`, `--main-*`, `--danger-*`,
+`--page-dim`), never with a rule on the class. The default family's come from the `--key-*` and
+`--brand-*` roles below; Tracen and Winning Live set their own in `pieces.css`.
+
 ### The default family: one set of shapes for twelve themes
 
 Every theme that is not Winning Live or Tracen (Dark, Gilded, Midnight, Pace, Violet, Teal,
@@ -247,8 +306,8 @@ every utility a caller put on it. The SURFACES comment in `src/index.css` has th
 **One radius scale (2026-10-19): a control is `rounded-md`, a card is `rounded-xl`.** Both read
 the theme's `--radius-*`: 8px and 14px on the default family, 10px and 18px on Tracen, 12px and
 20px on Winning Live. Every button, input, select, textarea and button-shaped link is
-`rounded-md`, the shared class strings included (`NAV_BUTTON`, `controlButtonClass`, the
-`BUTTON_*` sets, `.input-currency`, `.pull-input`). Three things keep their own on purpose:
+`rounded-md`, the shared classes and strings included (`.btn`, `.field`, `NAV_BUTTON`,
+`controlButtonClass`, `.input-currency`, `.pull-input`). Three things keep their own on purpose:
 tiles (picker and team slots, link tiles) stay `rounded-lg`, a pill stays `rounded-full`, and
 the navbar's profile trigger is `rounded-lg` so its edge is an even width around the avatar
 inside it.

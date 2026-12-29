@@ -154,16 +154,16 @@ export const OAuthCallback: React.FC = () => {
 				<div className="px-8 py-7">
 					{showError ? (
 						<>
-							<h2 className="mb-3 text-xl font-semibold text-gray-100">
+							<h2 className="section-heading mb-4">
 								{isLinking ? "Couldn't connect" : "Sign in failed"}
 							</h2>
-							<div role="alert" className="mb-5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2.5">
-								<p className="text-sm text-red-400">{error}</p>
+							<div role="alert" className="mb-5 rounded-lg border border-highlight/40 bg-highlight/10 px-3 py-2.5">
+								<p className="text-sm text-highlight">{error}</p>
 							</div>
 							{isLinking ? (
 								<Link
 									to="/account"
-									className="block w-full rounded-lg bg-brand py-2.5 text-center text-sm font-bold text-black transition hover:bg-brand/85"
+									className="btn btn-main w-full"
 								>
 									Back to your account
 								</Link>
@@ -171,7 +171,7 @@ export const OAuthCallback: React.FC = () => {
 								<>
 									<Link
 										to="/login"
-										className="block w-full rounded-lg bg-brand py-2.5 text-center text-sm font-bold text-black transition hover:bg-brand/85"
+										className="btn btn-main w-full"
 									>
 										Back to sign in
 									</Link>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import type React from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowRight, ArrowUpRight, Bell, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ImagePlus, LogOut, Trash2, X } from "lucide-react"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { OguriSpinner } from "../OguriSpinner"
@@ -80,20 +80,6 @@ const BENEFIT_LABELS: Record<string, string> = {
 }
 
 const CARD = "card-panel p-5"
-const CARD_TITLE = "text-base font-semibold text-gray-100"
-const BUTTON_PRIMARY =
-	"rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-black transition hover:bg-brand/85 disabled:cursor-not-allowed disabled:opacity-50"
-const BUTTON_GHOST =
-	"rounded-md border border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-600 disabled:hover:bg-transparent disabled:hover:text-gray-300"
-// Red is the one status colour that means the same thing in every theme here,
-// and it is used only for this button — see the semantic-colour note in
-// frontend/docs/ui-conventions.md.
-const BUTTON_DANGER =
-	"rounded-md border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-red-500/10"
-
-const INPUT =
-	"rounded-md border border-gray-600 bg-gray-900 px-3 py-1.5 text-sm text-gray-100 outline-none transition focus:border-brand"
-
 /** What the person has to type before the delete button arms. */
 const DELETE_PHRASE = "delete"
 
@@ -130,8 +116,8 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 	<div className="flex min-h-dvh flex-col bg-gray-900">
 		<Navbar />
 		<main className="flex-1">
-			<div className="mx-auto max-w-2xl px-4 py-8">
-				<h1 className="font-display text-3xl font-bold text-gray-100">Account</h1>
+			<div className="mx-auto max-w-read px-4 py-8">
+				<h1 className="page-title">Account</h1>
 				{children}
 			</div>
 		</main>
@@ -141,16 +127,16 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const GuestCard: React.FC = () => (
 	<div className={`${CARD} mt-6`}>
-		<h2 className={CARD_TITLE}>You're not signed in</h2>
+		<h2 className="section-heading">You're not signed in</h2>
 		<p className="mt-2 text-sm leading-relaxed text-gray-400">
 			Sign in to manage the providers connected to your account and to be recognised as a
 			Patreon supporter. The calculator itself works without an account.
 		</p>
 		<div className="mt-4 flex flex-wrap gap-3">
-			<Link to="/login" className={BUTTON_PRIMARY}>
+			<Link to="/login" className="btn btn-main">
 				Sign in
 			</Link>
-			<Link to="/app" className={BUTTON_GHOST}>
+			<Link to="/app" className="btn">
 				Open the calculator
 			</Link>
 		</div>
@@ -166,9 +152,9 @@ const Loading: React.FC = () => (
 
 const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
 	<div className={`${CARD} mt-6`}>
-		<h2 className={CARD_TITLE}>Couldn't load your account</h2>
+		<h2 className="section-heading">Couldn't load your account</h2>
 		<p className="mt-2 text-sm text-gray-400">The server may be down. Please try again.</p>
-		<button type="button" onClick={onRetry} className={`${BUTTON_PRIMARY} mt-4`}>
+		<button type="button" onClick={onRetry} className="btn btn-main mt-4">
 			Retry
 		</button>
 	</div>
@@ -458,7 +444,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 
 			{/* Display name */}
 			<section className={`${CARD} mt-6`} aria-labelledby="display-name">
-				<h2 id="display-name" className={CARD_TITLE}>
+				<h2 id="display-name" className="section-heading">
 					Display name
 				</h2>
 				<p className="mt-1 text-sm text-gray-400">
@@ -473,13 +459,13 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					the supporter list if you support us on Patreon.
 				</p>
 				<form
-					className="mt-4 flex flex-wrap items-end gap-3"
+					className="field-row mt-4"
 					onSubmit={(event) => {
 						event.preventDefault()
 						void handleSaveName()
 					}}
 				>
-					<label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-gray-400">
+					<label className="field-label flex min-w-0 flex-1 flex-col gap-1">
 						Display name
 						<input
 							type="text"
@@ -488,10 +474,10 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 							maxLength={DISPLAY_NAME_MAX}
 							autoComplete="nickname"
 							spellCheck={false}
-							className={INPUT}
+							className="field"
 						/>
 					</label>
-					<button type="submit" disabled={!nameChanged || savingName} className={BUTTON_PRIMARY}>
+					<button type="submit" disabled={!nameChanged || savingName} className="btn btn-main">
 						{savingName ? "Saving…" : "Save"}
 					</button>
 				</form>
@@ -505,17 +491,17 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			    refuse an address typed without https://. */}
 			{account.content_creator && (
 				<section className={`${CARD} mt-4`} aria-labelledby="content-creator">
-					<h2 id="content-creator" className={CARD_TITLE}>
+					<h2 id="content-creator" className="section-heading">
 						Content creator
 					</h2>
 					<form
-						className="mt-4 flex flex-wrap items-end gap-3"
+						className="field-row mt-4"
 						onSubmit={(event) => {
 							event.preventDefault()
 							void handleSaveChannel()
 						}}
 					>
-						<label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-gray-400" title="Shows on your profile card">
+						<label className="field-label flex min-w-0 flex-1 flex-col gap-1" title="Shows on your profile card">
 							YouTube or Twitch channel
 							<input
 								type="text"
@@ -526,10 +512,10 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 								autoComplete="off"
 								autoCapitalize="none"
 								spellCheck={false}
-								className={INPUT}
+								className="field"
 							/>
 						</label>
-						<button type="submit" disabled={!channelChanged || savingChannel} className={BUTTON_PRIMARY}>
+						<button type="submit" disabled={!channelChanged || savingChannel} className="btn btn-main">
 							{savingChannel ? "Saving…" : "Save"}
 						</button>
 					</form>
@@ -540,8 +526,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			    plus any held picks a lapse or downgrade stopped covering (greyed).
 			    The server says how many are covered; the page does no tier maths. */}
 			<section className={`${CARD} mt-4`} aria-labelledby="oshis">
-				<h2 id="oshis" className={`${CARD_TITLE} flex items-center gap-2`}>
-					<Star className="h-4 w-4 text-brand" aria-hidden="true" />
+				<h2 id="oshis" className="section-heading">
 					Your favorite uma musume
 				</h2>
 				<p className="mt-1 text-sm leading-relaxed text-gray-400">
@@ -590,14 +575,14 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 							<li
 								key={oshi.id}
 								className={`flex flex-col items-center rounded-lg border p-3 text-center ${
-									covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800 opacity-60"
+									covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800 grayscale"
 								}`}
 							>
 								<Avatar src={oshi.image || null} layers={oshi.layers} size="lg" oshi={covered} />
 								<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
 									{oshi.name}
 								</span>
-								<span className="mt-1 min-h-4 text-[10px] uppercase tracking-wider text-gray-500">
+								<span className="mt-1 min-h-4 text-xs text-gray-400">
 									{slot === 0 && covered ? "Your picture" : !covered ? "Not covered" : ""}
 								</span>
 								<div className="mt-2 flex flex-wrap justify-center gap-1.5">
@@ -607,7 +592,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 											onClick={() => void handleMakePicture(oshi.id)}
 											disabled={savingOshis}
 											aria-label={`Make ${oshi.name} your picture`}
-											className="rounded border border-gray-600 px-1.5 py-1 text-[11px] text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:opacity-50"
+											className="btn btn-sm"
 										>
 											Make picture
 										</button>
@@ -618,7 +603,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 											onClick={() => setPickerSlot(slot)}
 											disabled={savingOshis}
 											aria-label={`Change ${oshi.name}`}
-											className="rounded border border-gray-600 px-1.5 py-1 text-[11px] text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:opacity-50"
+											className="btn btn-sm"
 										>
 											Change
 										</button>
@@ -628,9 +613,9 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 										onClick={() => void handleRemoveOshi(oshi.id)}
 										disabled={savingOshis}
 										aria-label={`Remove ${oshi.name}`}
-										className="rounded border border-gray-600 p-1 text-gray-400 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:opacity-50"
+										className="btn btn-sm btn-icon"
 									>
-										<X className="h-3.5 w-3.5" aria-hidden="true" />
+										<X aria-hidden="true" />
 									</button>
 								</div>
 							</li>
@@ -652,16 +637,16 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 
 			{/* What they posted, saved and upvoted: a page of its own since 2026-12-29. */}
 			<Link to="/app/posts" className={`${CARD} group mt-4 flex items-center justify-between gap-3`}>
-				<span className={CARD_TITLE}>Your posts</span>
+				<span className="section-heading">Your posts</span>
 				<ArrowRight className="h-4 w-4 text-brand transition group-hover:translate-x-0.5" aria-hidden="true" />
 			</Link>
 
 			{/* Their veterans, kept on the Collection page. */}
-			<CollectionSummary className={`${CARD} mt-4`} titleClassName={CARD_TITLE} />
+			<CollectionSummary className={`${CARD} mt-4`} titleClassName="section-heading" />
 
 			{/* Sign-in methods */}
 			<section className={`${CARD} mt-4`} aria-labelledby="sign-in-methods">
-				<h2 id="sign-in-methods" className={CARD_TITLE}>
+				<h2 id="sign-in-methods" className="section-heading">
 					Sign-in methods
 				</h2>
 				<p className="mt-1 text-sm text-gray-400">
@@ -701,7 +686,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 												? "This is the only way to sign in to this account. Connect another provider first."
 												: undefined
 										}
-										className={BUTTON_GHOST}
+										className="btn"
 									>
 										{busy ? "Disconnecting…" : "Disconnect"}
 									</button>
@@ -710,7 +695,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 										type="button"
 										onClick={() => void handleConnect(provider)}
 										disabled={pending !== null}
-										className={BUTTON_PRIMARY}
+										className="btn btn-main"
 									>
 										{busy ? "Redirecting…" : "Connect"}
 									</button>
@@ -723,8 +708,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 
 			{/* Patreon supporter */}
 			<section className={`${CARD} mt-4`} aria-labelledby="supporter-status">
-				<h2 id="supporter-status" className={`${CARD_TITLE} flex items-center gap-2`}>
-					<Heart className="h-4 w-4 text-brand" aria-hidden="true" />
+				<h2 id="supporter-status" className="section-heading">
 					Patreon supporter
 				</h2>
 				{supporter.is_supporter ? (
@@ -735,14 +719,14 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 						</p>
 						{benefitLabels.length > 0 && (
 							<>
-								<h3 className="mt-4 text-xs font-semibold uppercase tracking-wider text-gray-500">
+								<h3 className="card-heading mt-4">
 									Your benefits
 								</h3>
-								<ul className="mt-1.5 flex flex-wrap gap-2">
+								<ul className="mt-2 flex flex-wrap gap-1.5">
 									{benefitLabels.map((label) => (
 										<li
 											key={label}
-											className="rounded-full border border-gray-600 bg-gray-700 px-2.5 py-0.5 text-xs font-medium text-gray-200"
+											className="tag"
 										>
 											{label}
 										</li>
@@ -816,7 +800,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 								type="button"
 								onClick={() => void handleConnect("patreon")}
 								disabled={pending !== null}
-								className={BUTTON_PRIMARY}
+								className="btn btn-main"
 							>
 								{pending === "patreon" ? "Redirecting…" : "Connect Patreon"}
 							</button>
@@ -839,8 +823,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			    profile page"). Stored as the kinds switched OFF, so a kind added
 			    later starts on. The bell's Settings link lands here. */}
 			<section id="notifications" className={`${CARD} mt-4 scroll-mt-24`} aria-labelledby="notifications-title">
-				<h2 id="notifications-title" className={`${CARD_TITLE} flex items-center gap-2`}>
-					<Bell className="h-4 w-4 text-brand" aria-hidden="true" />
+				<h2 id="notifications-title" className="section-heading">
 					Notifications
 				</h2>
 				<ul className="mt-3 flex flex-col gap-3">
@@ -868,7 +851,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 
 			{/* Session */}
 			<section className={`${CARD} mt-4`} aria-labelledby="session">
-				<h2 id="session" className={CARD_TITLE}>
+				<h2 id="session" className="section-heading">
 					Session
 				</h2>
 				<p className="mt-1 text-sm text-gray-400">
@@ -878,9 +861,9 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					type="button"
 					onClick={() => void handleSignOut()}
 					disabled={signingOut}
-					className={`${BUTTON_GHOST} mt-4 inline-flex items-center gap-2`}
+					className="btn mt-4"
 				>
-					<LogOut className="h-4 w-4" aria-hidden="true" />
+					<LogOut aria-hidden="true" />
 					{signingOut ? "Signing out…" : "Sign out"}
 				</button>
 			</section>
@@ -889,7 +872,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			    phrase is typed — there is no email on file to send a recovery
 			    link to, by design, which makes the confirmation the only guard. */}
 			<section className={`${CARD} mt-4 border-red-500/30`} aria-labelledby="delete-account">
-				<h2 id="delete-account" className={CARD_TITLE}>
+				<h2 id="delete-account" className="section-heading">
 					Delete account
 				</h2>
 				<p className="mt-1 text-sm leading-relaxed text-gray-400">
@@ -898,13 +881,13 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					since it belongs to your Patreon account, not to this one.
 				</p>
 				<form
-					className="mt-4 flex flex-wrap items-end gap-3"
+					className="field-row mt-4"
 					onSubmit={(event) => {
 						event.preventDefault()
 						void handleDelete()
 					}}
 				>
-					<label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-gray-400">
+					<label className="field-label flex min-w-0 flex-1 flex-col gap-1">
 						Type <span className="font-mono text-gray-200">{DELETE_PHRASE}</span> to confirm
 						<input
 							type="text"
@@ -912,15 +895,15 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 							onChange={(event) => setDeletePhrase(event.target.value)}
 							autoComplete="off"
 							spellCheck={false}
-							className="rounded-lg border border-gray-600 bg-gray-900 px-3 py-1.5 text-sm text-gray-100 outline-none transition focus:border-red-400/70"
+							className="field"
 						/>
 					</label>
 					<button
 						type="submit"
 						disabled={!deleteArmed || deleting}
-						className={`${BUTTON_DANGER} inline-flex items-center gap-2`}
+						className="btn btn-danger"
 					>
-						<Trash2 className="h-4 w-4" aria-hidden="true" />
+						<Trash2 aria-hidden="true" />
 						{deleting ? "Deleting…" : "Delete my account"}
 					</button>
 				</form>

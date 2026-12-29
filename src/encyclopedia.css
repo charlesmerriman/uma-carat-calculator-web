@@ -579,29 +579,11 @@
 	.enc-filter__chips > * {
 		flex-shrink: 0;
 	}
+	/* The shared chip (pieces.css), which holds its border, hover and picked
+	   looks; only a smaller, lighter word is this page's own. */
 	.enc-chip {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3125rem;
 		padding: 0.1875rem 0.625rem;
-		border: 1px solid var(--color-gray-600);
-		border-radius: 999px;
 		font-size: 0.75rem;
-		line-height: 1.25rem;
-		color: var(--color-gray-300);
-		transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-	}
-	.enc-chip:hover {
-		border-color: var(--color-gray-500);
-		color: var(--color-gray-100);
-	}
-	.enc-chip[aria-pressed="true"] {
-		border-color: var(--color-brand);
-		background: color-mix(in srgb, var(--color-brand) 15%, transparent);
-		color: var(--color-gray-100);
-	}
-	.enc-chip svg {
-		flex-shrink: 0;
 	}
 
 	/* A picked rarity lights up in its metal, the tile's tag (".enc-tag--ssr"). */
@@ -3643,16 +3625,8 @@
 		}
 	}
 
-	/* ---- States: loading, nothing found, the supporters note ----------------- */
+	/* ---- States: loading, the supporters note ----------------- */
 
-	.enc-empty {
-		padding: 2rem 1rem;
-		border: 1px dashed var(--color-gray-600);
-		border-radius: 0.75rem;
-		font-size: 0.875rem;
-		color: var(--color-gray-400);
-		text-align: center;
-	}
 	.enc-skeleton {
 		border-radius: 0.75rem;
 		background: linear-gradient(

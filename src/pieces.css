@@ -1,0 +1,719 @@
+/* ==========================================================================
+   THE SHARED PIECES
+
+   One home for each small thing every page is made of. Which piece to use
+   when, with an example of each: docs/ui-conventions.md, "The shared pieces".
+
+   WHAT IS IN THIS FILE, IN ORDER
+   1. The numbers         every size and colour role below, in one place
+   2. Buttons             .btn, .btn-main, .btn-danger, .btn-sm, .btn-icon
+   3. The small switch    .switch-tray
+   4. Tabs inside a page  .page-tabs (components/PageTabs.tsx)
+   5. Names               .page-title, .section-heading, .card-heading
+   6. Tags and chips      .tag, .tag-tint, .chip
+   7. Fields              .field, .field-search, .field-row, .field-label
+   8. Numbers and columns .num-tile, .col-name
+   9. The empty box       .empty-box (components/EmptyBox.tsx)
+   10. Pop-ups            .popup (GalleryModal), .popup-backdrop
+
+   IN @layer components, like .card-panel in App.css: a Tailwind utility at
+   the call site beats a piece, so `btn w-full` or `section-heading mt-8` does
+   what it says. The page widths are the other half of the set: they are
+   `max-w-read`, `max-w-page` and `max-w-page-wide`, from --container-* in
+   index.css's @theme, since Tailwind has to generate those.
+
+   Imported right after App.css, before the pages' own stylesheets, so a page
+   that needs a small difference writes only the difference
+   (.enc-chip in encyclopedia.css is a .chip with a smaller word).
+   ========================================================================== */
+
+@layer components {
+	/* ===== 1. THE NUMBERS ===== */
+
+	:root {
+		/* Sizes. */
+		--btn-h: 2.125rem; /* 34px */
+		--btn-h-sm: 1.75rem; /* 28px */
+		--field-h: 2.25rem; /* 36px */
+		--tab-h: 2.75rem; /* 44px */
+		--label-size: 0.8125rem; /* 13px: buttons, chips, labels, column names */
+		--tag-size: 0.75rem; /* 12px */
+
+		/* A control's face. The default family's keys (--key-*, index.css "THE
+		   DEFAULT FAMILY'S ROLES") are the navbar's, so a button on the page and
+		   one in the bar are the same key. The two palette themes have no
+		   --key-*, and set these themselves below. */
+		--btn-face: var(--key-face);
+		--btn-face-hover: var(--key-face-hover);
+		--btn-line: var(--key-line);
+		--btn-line-hover: var(--key-line-hover);
+		--btn-seat: inset 0 1px 0 var(--key-lit), 0 1px 0 var(--key-seat);
+		--btn-seat-down: inset 0 1px 0 var(--key-lit);
+
+		/* The main button. */
+		--main-face: var(--color-brand);
+		--main-image: none;
+		--main-ink: var(--brand-ink);
+		--main-line: var(--color-brand);
+		--main-seat: inset 0 1px 0 var(--brand-lit), 0 1px 0 var(--key-seat);
+		--main-seat-down: inset 0 1px 0 var(--brand-lit);
+		--main-hover: var(--press-filter);
+
+		/* A danger button's edge: a softened red, and solid on Tracen, where every
+		   button's edge is. */
+		--danger-line: color-mix(in srgb, currentColor 55%, transparent);
+		--danger-seat: var(--btn-seat);
+
+		/* What a pop-up lays over the page. */
+		--page-dim: color-mix(in srgb, var(--color-gray-950) 75%, transparent);
+
+		/* A FIELD IS ALWAYS A DIFFERENT TONE FROM WHAT IT STANDS ON. Out on the
+		   bare page it wears the card's tone; everything that is a card or a
+		   pop-up turns it to the page's tone (section 7). */
+		--field-fill: var(--card-fill);
+	}
+
+	/* A light theme's gray-950 is nearly white, which washed the page out
+	   instead of darkening it. */
+	[data-theme-mode="light"] {
+		--page-dim: rgb(15 23 42 / 55%);
+	}
+
+	/* Winning Live: the same raised key in its violet, and its yellow button. */
+	[data-theme="winning-live"] {
+		--btn-face: var(--color-gray-700);
+		--btn-face-hover: var(--color-gray-600);
+		--btn-line: var(--color-gray-600);
+		--btn-line-hover: var(--color-gray-500);
+		--btn-seat: inset 0 1px 0 rgb(255 255 255 / 7%), 0 1px 0 rgb(0 0 0 / 50%);
+		--btn-seat-down: inset 0 1px 0 rgb(255 255 255 / 7%);
+		--main-ink: #1a0f2e;
+		--main-seat: inset 0 1px 0 rgb(255 255 255 / 35%), 0 1px 0 rgb(0 0 0 / 50%);
+		--main-seat-down: inset 0 1px 0 rgb(255 255 255 / 35%);
+		--main-hover: brightness(1.08);
+	}
+
+	/* Tracen: the game's buttons. A slate outline with a thick bottom edge, and
+	   the lime one with its deep green rim (personalityThemes.css, "Lime"). */
+	[data-theme="tracen"] {
+		--btn-face: var(--tracen-key-face);
+		--btn-face-hover: var(--color-gray-700);
+		--btn-line: var(--tracen-key-line);
+		--btn-line-hover: var(--tracen-key-line);
+		--btn-seat: 0 2px 0 var(--tracen-key-line);
+		--btn-seat-down: 0 1px 0 var(--tracen-key-line);
+		--main-face: #7ecf12;
+		--main-image: linear-gradient(180deg, #8fd61a, #76c80e);
+		--main-ink: #4f2504;
+		--main-line: #4f9a00;
+		--main-seat: inset 0 0 0 0.5px #4f9a00, 0 2px 0 #3f8200;
+		--main-seat-down: inset 0 0 0 0.5px #4f9a00, 0 1px 0 #3f8200;
+		--main-hover: brightness(0.97);
+		--danger-line: currentColor;
+		--danger-seat: 0 2px 0 currentColor;
+		--page-dim: rgb(44 32 72 / 55%);
+	}
+
+	/* ===== 2. BUTTONS ===== */
+
+	/* `min-height`, not `height`, so a caller that lets a long label wrap
+	   (`whitespace-normal`) gets a taller button instead of a spill. The seat is
+	   a shadow, so it takes no room. */
+	.btn {
+		display: inline-flex;
+		min-height: var(--btn-h);
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		gap: 0.375rem;
+		padding: 0.25rem 0.75rem;
+		border: 1px solid var(--btn-line);
+		border-radius: var(--radius-md);
+		background-color: var(--btn-face);
+		box-shadow: var(--btn-seat);
+		font-size: var(--label-size);
+		font-weight: 600;
+		line-height: 1.25rem;
+		white-space: nowrap;
+		color: var(--color-gray-100);
+		cursor: pointer;
+		transition: background-color 0.15s, border-color 0.15s, filter 0.15s;
+	}
+	.btn svg {
+		width: 1rem;
+		height: 1rem;
+		flex-shrink: 0;
+	}
+	.btn:hover {
+		border-color: var(--btn-line-hover);
+		background-color: var(--btn-face-hover);
+	}
+	.btn:active {
+		box-shadow: var(--btn-seat-down);
+		transform: translateY(1px);
+	}
+	.btn:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	/* A button that is ON, or has something open: the brand on its edge and its
+	   words, like the navbar's Menu while it is open. */
+	.btn[aria-pressed="true"],
+	.btn[aria-expanded="true"] {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	/* The one main action of a form, a pop-up or a page. */
+	.btn-main {
+		padding-inline: 0.875rem;
+		border-color: var(--main-line);
+		background-color: var(--main-face);
+		background-image: var(--main-image);
+		box-shadow: var(--main-seat);
+		font-weight: 700;
+		color: var(--main-ink);
+	}
+	.btn-main:hover {
+		border-color: var(--main-line);
+		background-color: var(--main-face);
+		filter: var(--main-hover);
+	}
+	.btn-main:active {
+		box-shadow: var(--main-seat-down);
+	}
+
+	/* The step that can't be undone. Red ink on an ordinary key, never a solid
+	   red block. */
+	.btn-danger {
+		border-color: var(--danger-line);
+		box-shadow: var(--danger-seat);
+		color: var(--color-highlight);
+	}
+	.btn-danger:hover {
+		border-color: currentColor;
+		background-color: color-mix(in srgb, var(--color-highlight) 10%, var(--btn-face));
+	}
+
+	/* Only where a row holds several: under a comment, on a tile, beside a
+	   question. */
+	.btn-sm {
+		min-height: var(--btn-h-sm);
+		padding: 0.125rem 0.5rem;
+		font-size: var(--tag-size);
+	}
+	.btn-sm svg {
+		width: 0.875rem;
+		height: 0.875rem;
+	}
+
+	/* A picture and no words. The caller gives it an aria-label. */
+	.btn-icon {
+		width: var(--btn-h);
+		padding-inline: 0;
+	}
+	.btn-icon.btn-sm {
+		width: var(--btn-h-sm);
+	}
+
+	/* Off: a flat, quiet key with words that still read. Never faded. Last, so
+	   it beats every kind of button above. */
+	.btn:disabled,
+	.btn[aria-disabled="true"] {
+		border-color: var(--color-gray-600);
+		background-color: var(--color-gray-700);
+		background-image: none;
+		box-shadow: none;
+		color: var(--color-gray-400);
+		cursor: not-allowed;
+		filter: none;
+		transform: none;
+	}
+
+	/* ===== 3. THE SMALL SWITCH ===== */
+
+	/* Two to four choices, one always picked: buttons with aria-pressed inside a
+	   role="group". The picked one is a light piece lying in the tray. */
+	.switch-tray {
+		display: inline-flex;
+		max-width: 100%;
+		gap: 2px;
+		padding: 3px;
+		border: 1px solid var(--color-edge);
+		border-radius: var(--radius-md);
+		background-color: var(--color-gray-700);
+	}
+	.switch-tray > button {
+		padding: 0.25rem 0.75rem;
+		border-radius: calc(var(--radius-md) - 3px);
+		font-size: var(--label-size);
+		font-weight: 700;
+		line-height: 1.25rem;
+		white-space: nowrap;
+		color: var(--color-gray-300);
+		transition: background-color 0.15s, color 0.15s;
+	}
+	.switch-tray > button:hover {
+		color: var(--color-gray-100);
+	}
+	.switch-tray > button:active {
+		background-color: var(--color-gray-600);
+	}
+	.switch-tray > button[aria-pressed="true"] {
+		background-color: var(--card-fill);
+		box-shadow: 0 0 0 1px var(--color-gray-600);
+		color: var(--color-brand);
+	}
+	.switch-tray > button:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 1px;
+	}
+	.switch-tray > button:disabled {
+		color: var(--color-gray-400);
+		cursor: not-allowed;
+	}
+	@media (max-width: 30rem) {
+		.switch-tray > button {
+			padding-inline: 0.625rem;
+		}
+	}
+
+	/* ===== 4. TABS INSIDE A PAGE ===== */
+
+	/* PageTabs draws these. The line under the open tab is the brand's, the same
+	   mark the screen's own tabs carry (.enc-tab, encyclopedia.css). */
+	.page-tabs {
+		display: flex;
+		overflow-x: auto;
+		border-bottom: 1px solid var(--color-edge);
+		scrollbar-width: none;
+	}
+	.page-tab {
+		position: relative;
+		display: flex;
+		height: var(--tab-h);
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0 0.5rem;
+		font-size: var(--label-size);
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--color-gray-300);
+		transition: color 0.15s;
+	}
+	.page-tab svg {
+		width: 1rem;
+		height: 1rem;
+		flex-shrink: 0;
+		stroke-width: 2.2;
+	}
+	.page-tab:hover {
+		color: var(--color-gray-100);
+	}
+	.page-tab:active {
+		color: var(--color-brand);
+	}
+	.page-tab:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: -2px; /* the row scrolls sideways, which clips anything outside it */
+	}
+	.page-tab[aria-selected="true"] {
+		color: var(--color-gray-50);
+	}
+	.page-tab[aria-selected="true"] svg {
+		color: var(--color-brand);
+	}
+	.page-tab[aria-selected="true"]::after {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0;
+		left: 0.5rem;
+		height: 3px;
+		border-radius: 3px 3px 0 0;
+		background: var(--color-brand);
+		content: "";
+	}
+	/* How many are behind the tab. */
+	.page-tab__count {
+		font-size: var(--tag-size);
+		font-variant-numeric: tabular-nums;
+		color: var(--color-gray-400);
+	}
+	@media (min-width: 64rem) {
+		.page-tabs {
+			gap: 0.25rem;
+			overflow: visible;
+		}
+		.page-tab {
+			padding: 0 1.125rem;
+			border-radius: 0.75rem 0.75rem 0 0;
+			font-size: 0.9375rem;
+		}
+		.page-tab[aria-selected="true"] {
+			background-color: var(--card-fill);
+		}
+		.page-tab[aria-selected="true"]::after {
+			right: 1.125rem;
+			bottom: -1px; /* on top of the row's own line */
+			left: 1.125rem;
+		}
+	}
+
+	/* ===== 5. NAMES ===== */
+
+	/* A page's name, its one <h1>. An icon goes inside, before the words. */
+	.page-title {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+		font-family: var(--font-display);
+		font-size: 1.75rem;
+		font-weight: 700;
+		line-height: 1.1;
+		color: var(--color-gray-50);
+	}
+	.page-title svg {
+		width: 1.5rem;
+		height: 1.5rem;
+		flex-shrink: 0;
+		stroke-width: 2.2;
+		color: var(--color-brand);
+	}
+	@media (min-width: 64rem) {
+		.page-title {
+			font-size: 2.75rem;
+		}
+		.page-title svg {
+			width: 2rem;
+			height: 2rem;
+		}
+	}
+
+	/* A section's name: two slashes, then the words, and no icon. The slashes
+	   are placed, not laid out in a row with the words, so a heading may hold
+	   links or wrap onto a second line like any other. */
+	.section-heading {
+		position: relative;
+		padding-left: 1.375rem;
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 650;
+		line-height: 1.3;
+		color: var(--color-gray-50);
+	}
+	.section-heading::before {
+		position: absolute;
+		top: 0.3rem;
+		left: 0.125rem;
+		width: 11px;
+		height: 1.05rem;
+		background: linear-gradient(
+			90deg,
+			var(--color-brand) 0 6px,
+			transparent 6px 8px,
+			color-mix(in srgb, var(--color-brand) 55%, var(--color-gray-50)) 8px
+		);
+		transform: skewX(-18deg);
+		content: "";
+	}
+
+	/* A name inside a card or under a section's name: the words alone. */
+	.card-heading {
+		font-family: var(--font-display);
+		font-size: 1rem;
+		font-weight: 700;
+		line-height: 1.4;
+		color: var(--color-gray-50);
+	}
+
+	/* ===== 6. TAGS AND CHIPS ===== */
+
+	/* A word about a thing ("Live", "v3.3"). Never pressed: that is a .chip. */
+	.tag {
+		display: inline-flex;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.125rem 0.5rem;
+		border-radius: 999px;
+		background-color: var(--color-gray-700);
+		font-size: var(--tag-size);
+		font-weight: 600;
+		line-height: 1rem;
+		white-space: nowrap;
+		color: var(--color-gray-200);
+	}
+	/* A tag with a colour of its own: the caller sets the text colour
+	   (`tag tag-tint text-brand`) and the ground is a light tint of it. */
+	.tag-tint {
+		background-color: color-mix(in srgb, currentColor 15%, transparent);
+	}
+
+	/* A filter's choice, any number of them picked. A <button aria-pressed>, a
+	   link, or a <label> around a hidden checkbox. The Encyclopedia's own
+	   (.enc-chip) is this one with a smaller word. */
+	.chip,
+	.enc-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3125rem;
+		padding: 0.1875rem 0.7rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 999px;
+		font-size: var(--label-size);
+		line-height: 1.25rem;
+		color: var(--color-gray-300);
+		transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+	}
+	.chip {
+		background-color: var(--card-fill);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.chip svg,
+	.enc-chip svg {
+		flex-shrink: 0;
+	}
+	.chip:hover,
+	.enc-chip:hover {
+		border-color: var(--color-gray-500);
+		color: var(--color-gray-100);
+	}
+	.chip:active {
+		background-color: var(--color-gray-700);
+	}
+	.chip[aria-pressed="true"],
+	.enc-chip[aria-pressed="true"] {
+		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 15%, transparent);
+		color: var(--color-gray-100);
+	}
+	.chip:has(input:checked) {
+		border-color: var(--color-brand);
+		background: color-mix(in srgb, var(--color-brand) 15%, transparent);
+		color: var(--color-gray-100);
+	}
+	.chip:focus-visible,
+	.chip:has(:focus-visible) {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	.chip:disabled {
+		background-color: var(--color-gray-700);
+		color: var(--color-gray-400);
+		cursor: not-allowed;
+	}
+
+	/* ===== 7. FIELDS ===== */
+
+	/* WHAT TURNS A FIELD TO THE PAGE'S TONE: standing on a card or in a pop-up.
+	   Set by the surface, so nobody has to remember it at the field. Listed by
+	   name are the panels that are painted like a card without wearing
+	   .card-panel; a new one joins the list, or its markup wears
+	   `fields-on-card`. */
+	.card-panel,
+	.ssr-panel,
+	.enc-section,
+	.enc-toolbar,
+	.enc-finder__bar,
+	.rk-panel,
+	.popup,
+	dialog,
+	[role="dialog"],
+	.fields-on-card {
+		--field-fill: var(--color-gray-900);
+	}
+	/* And back again, for a page-toned well inside a card. */
+	.fields-on-page {
+		--field-fill: var(--card-fill);
+	}
+
+	/* A search box, a select, a number box, a line of text. */
+	.field {
+		height: var(--field-h);
+		min-width: 0;
+		padding: 0 0.75rem;
+		border: 1px solid var(--color-gray-600);
+		border-radius: var(--radius-md);
+		outline: none;
+		background-color: var(--field-fill);
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--color-gray-100);
+		transition: border-color 0.15s;
+	}
+	.field::placeholder {
+		font-weight: 400;
+		color: var(--color-gray-500);
+	}
+	.field:hover {
+		border-color: var(--color-gray-500);
+	}
+	.field:focus {
+		border-color: var(--color-brand);
+		box-shadow: 0 0 0 1px var(--color-brand);
+	}
+	.field[aria-invalid="true"] {
+		border-color: var(--color-highlight);
+	}
+	.field:disabled {
+		border-color: var(--color-gray-600);
+		background-color: var(--color-gray-700);
+		color: var(--color-gray-400);
+		cursor: not-allowed;
+	}
+	/* One arrow, ours, on every select. A mid gray that reads on both ramps,
+	   since a data: picture can't read the theme's colours. */
+	select.field {
+		padding-right: 2rem;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808090' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 0.6rem center;
+		background-size: 1rem;
+		text-overflow: ellipsis;
+		appearance: none;
+		cursor: pointer;
+	}
+	textarea.field {
+		height: auto;
+		min-height: calc(var(--field-h) * 2);
+		padding-block: 0.5rem;
+		font-weight: 400;
+		line-height: 1.5;
+	}
+
+	/* A search box with its glass: the icon, then the .field. */
+	.field-search {
+		position: relative;
+		display: block;
+	}
+	.field-search > svg {
+		position: absolute;
+		top: 50%;
+		left: 0.75rem;
+		width: 1rem;
+		height: 1rem;
+		color: var(--color-gray-400);
+		pointer-events: none;
+		transform: translateY(-50%);
+	}
+	.field-search > .field {
+		width: 100%;
+		padding-left: 2.25rem;
+	}
+
+	/* A field's name over it, and a table's column name (section 8): one look. */
+	.field-label,
+	.col-name {
+		font-size: var(--label-size);
+		font-weight: 600;
+		letter-spacing: normal;
+		text-transform: none;
+		color: var(--color-gray-400);
+	}
+
+	/* Fields and buttons on one line. The buttons take the fields' height, so
+	   the row has one top edge and one bottom edge. */
+	.field-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		gap: 0.75rem;
+	}
+	.field-row .btn {
+		min-height: var(--field-h);
+	}
+
+	/* ===== 8. NUMBERS AND COLUMNS ===== */
+
+	/* A number with its name over it, both to the left. .num-tile is the box;
+	   leave it off where the numbers already stand in one. No bar beside it. */
+	.num-tile {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		padding: 0.5rem 1rem;
+		border: 1px solid var(--color-edge);
+		border-radius: var(--radius-lg);
+		background-color: var(--card-fill);
+		text-align: left;
+	}
+	.num-label {
+		font-size: var(--tag-size);
+		font-weight: 600;
+		line-height: 1.25rem;
+		white-space: nowrap;
+		color: var(--color-gray-400);
+	}
+	.num-value {
+		overflow: hidden;
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.625rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		color: var(--color-gray-50);
+	}
+
+	/* ===== 9. THE EMPTY BOX ===== */
+
+	.empty-box {
+		padding: 2rem 1rem;
+		border: 1px dashed var(--color-gray-600);
+		border-radius: 0.75rem;
+		font-size: 0.875rem;
+		color: var(--color-gray-400);
+		text-align: center;
+	}
+
+	/* ===== 10. POP-UPS ===== */
+
+	/* The box. Its size and where it stands are the caller's. GalleryModal is
+	   the whole pop-up (box, name, Close, Escape, focus): use that, and these
+	   classes only for a window that can't be one. */
+	.popup {
+		overflow: hidden;
+		border: 1px solid var(--color-edge);
+		border-radius: var(--radius-xl);
+		background-color: var(--color-gray-800);
+		box-shadow: 0 25px 50px -12px rgb(0 0 0 / 25%);
+		color: var(--color-gray-100);
+	}
+	.popup__head {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--color-gray-700);
+	}
+	.popup__title {
+		font-family: var(--font-display);
+		font-size: 1.125rem;
+		font-weight: 700;
+		line-height: 1.4;
+		color: var(--color-gray-50);
+	}
+	/* The darker page behind: the browser's own for a <dialog>, or a
+	   full-screen box of ours. The fallback is for a browser whose ::backdrop
+	   can't see the page's variables. */
+	.popup::backdrop,
+	.popup-backdrop {
+		background-color: var(--page-dim, rgb(0 0 0 / 60%));
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.btn,
+		.switch-tray > button,
+		.page-tab,
+		.chip,
+		.field {
+			transition: none;
+		}
+		.btn:active {
+			transform: none;
+		}
+	}
+}

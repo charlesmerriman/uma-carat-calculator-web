@@ -6,8 +6,8 @@ import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { DISCORD_INVITE_URL } from "../../constants/links"
 
 // Shared text styles so the sections stay visually consistent and easy to tweak.
-const heading = "mt-8 text-xl font-semibold text-gray-100"
-const subheading = "mt-5 text-base font-semibold text-gray-200"
+const heading = "section-heading mt-10"
+const subheading = "card-heading mt-6"
 const paragraph = "mt-3 leading-relaxed text-gray-300"
 const list = "mt-3 list-disc space-y-1 pl-6 leading-relaxed text-gray-300"
 const link = "text-brand transition hover:text-brand/75"
@@ -43,8 +43,8 @@ export const PrivacyPolicy: React.FC = () => {
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-3xl px-4 py-8">
-					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
+				<div className="mx-auto max-w-read px-4 py-8">
+					<h1 className="page-title">Privacy Policy</h1>
 					<p className="mt-2 text-sm text-gray-500">Last updated: December 29, 2026</p>
 
 					<p className={paragraph}>

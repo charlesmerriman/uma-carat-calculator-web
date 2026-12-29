@@ -532,16 +532,13 @@ function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 	return (
 		<div className="flex flex-col gap-2 @2xl/feed:flex-row @2xl/feed:flex-wrap @2xl/feed:items-center @2xl/feed:gap-x-3">
 			<div className="flex flex-wrap items-center gap-2 @2xl/feed:contents">
-				<div className="flex gap-1 rounded-lg bg-gray-900/70 p-1" role="group" aria-label="Sort teams">
+				<div className="switch-tray" role="group" aria-label="Sort teams">
 					{GALLERY_SORTS.map((option) => (
 						<button
 							key={option.id}
 							type="button"
 							aria-pressed={sort === option.id}
 							onClick={() => onSort(option.id)}
-							className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-								sort === option.id ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-							}`}
 						>
 							{option.label}
 						</button>

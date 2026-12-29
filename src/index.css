@@ -192,6 +192,14 @@ html:has([data-screen-tabs]) {
 	   the 2rem. */
 	--container-income-wide: 78.625rem;
 
+	/* THE PAGE WIDTHS, the whole set: `max-w-page-wide` for a page with a list
+	   beside filters or a wide table, `max-w-page` for one with a single body,
+	   `max-w-read` for a column of words. A page picks one; it doesn't bring a
+	   fourth. */
+	--container-page-wide: 96rem; /* 1536px */
+	--container-page: 80rem; /* 1280px */
+	--container-read: 48rem; /* 768px */
+
 	/* Display face for the brand wordmark and for headings: every page's h1, the
 	   home page's section headings, the sign-in card and the income panel's
 	   section titles. Body text stays on the default system stack. The font

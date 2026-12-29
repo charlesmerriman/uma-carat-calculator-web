@@ -1,6 +1,6 @@
 /**
- * The box every gallery dialog uses (posting, reporting): the browser's own
- * modal <dialog>, opened with showModal().
+ * The site's pop-up: a box with a name and a Close over a darker page (.popup,
+ * pieces.css). It is the browser's own modal <dialog>, opened with showModal().
  *
  * WHY THE NATIVE ELEMENT. showModal() puts the box in the top layer, above
  * every z-index, so nothing clips it and no portal is needed; it makes the
@@ -77,11 +77,11 @@ export function GalleryModal({ title, onClose, wide = false, anchored = false, a
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
-			className={`${anchored ? "mx-auto mt-4 mb-auto" : "m-auto"} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-lg"} overflow-hidden rounded-xl border border-edge bg-gray-800 p-0 text-gray-100 shadow-2xl backdrop:bg-gray-950/75`}
+			className={`${anchored ? "mx-auto mt-4 mb-auto" : "m-auto"} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-lg"} popup p-0`}
 		>
 			<div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-				<header className={`flex items-center gap-2 border-b border-gray-700 px-4 py-3 ${overlay ? "relative z-20 bg-gray-800" : ""}`}>
-					<h2 ref={headingRef} tabIndex={-1} className="min-w-0 flex-1 text-base font-semibold text-gray-100 outline-none">
+				<header className={`popup__head ${overlay ? "relative z-20 bg-gray-800" : ""}`}>
+					<h2 ref={headingRef} tabIndex={-1} className="popup__title min-w-0 flex-1 outline-none">
 						{title}
 					</h2>
 					{action}

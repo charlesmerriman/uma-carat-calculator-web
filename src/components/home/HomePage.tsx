@@ -176,7 +176,7 @@ export const HomePage = () => {
 				{/* 80rem, down from 104rem (2026-10-18): at the old width the prose
 				    under "What this is" filled a third of the row and the rest was
 				    empty canvas. */}
-				<div className="mx-auto w-full max-w-[80rem] px-4 py-5 sm:px-6 lg:px-8 lg:py-5">
+				<div className="mx-auto w-full max-w-page px-4 py-5 sm:px-6 lg:px-8 lg:py-5">
 					<HomeHero isLoggedIn={isLoggedIn} onPrefetch={prefetchCalculatorData} />
 
 					<div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-stretch">
