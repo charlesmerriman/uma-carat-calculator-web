@@ -365,7 +365,7 @@ export default function CourseAccelList({
 						type="button"
 						aria-pressed={style === option.value}
 						onClick={() => setPicked(option.value)}
-						className="chip px-2.5 py-0 text-xs"
+						className="chip px-2.5 py-0.5 text-xs"
 					>
 						{option.label}
 					</button>

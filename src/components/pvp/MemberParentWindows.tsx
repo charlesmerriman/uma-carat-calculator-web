@@ -40,7 +40,7 @@ const Window: ParentSkin["Window"] = ({ title, wide = false, onClose, children, 
 				}`}
 			>
 				<header className="popup__head">
-					<h2 className="popup__title min-w-0 flex-1 truncate">{title}</h2>
+					<h2 className="popup__title min-w-0 flex-1">{title}</h2>
 					<button
 						type="button"
 						aria-label="Close"

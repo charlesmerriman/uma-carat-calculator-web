@@ -378,7 +378,8 @@ export function GalleryTeam({ members, rates, index, onCopyDeck }: {
 										type="button"
 										aria-label={`Copy ${uma?.name ?? "this uma"}'s deck`}
 										onClick={() => onCopyDeck(member)}
-										className="whitespace-nowrap btn btn-sm"
+										// As wide as the portrait above it; the widest font takes a second line.
+										className="btn btn-sm w-full gap-1 px-0.5 leading-4 whitespace-normal"
 									>
 										<Copy aria-hidden="true" />
 										Copy deck

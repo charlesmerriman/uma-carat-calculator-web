@@ -1644,7 +1644,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 						</div>
 					)
 				})}
-				{shared.points && <span className="col-name pb-1.5 text-right">Points</span>}
+				{shared.points && <span className="col-name pb-1.5 text-right max-sm:text-xs">Points</span>}
 			</div>
 			{RACES.map((race) => {
 				const entry = run.races.find((candidate) => candidate.race === race)
@@ -2684,7 +2684,8 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 									</>
 								) : (
 									<>
-										<div className={`num-value ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
+										{/* A step smaller than the piece: "100%" has to fit a quarter of the panel in the widest font. */}
+										<div className={`num-value text-base ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
 										<div className="text-[11px] text-gray-400">{tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"}</div>
 										{tally.raced > 0 && earned && earned.payouts[index] !== null && (
 											<div className="text-[11px] font-semibold text-gray-200">{caratsText(earned.payouts[index])}</div>

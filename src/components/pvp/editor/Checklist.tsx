@@ -20,11 +20,11 @@ export function Checklist({ missing, errors, onJump }: {
 	return (
 		<ul className="flex flex-wrap gap-1.5" aria-label="What the guide still needs">
 			{problemTabs.map(([tab, count]) => (
-				<li key={`problem-${tab}`}>
+				<li key={`problem-${tab}`} className="flex">
 					<button
 						type="button"
 						onClick={() => onJump(tab, "any")}
-						className="chip border-highlight/60 bg-highlight/10 px-2.5 py-0 text-xs text-highlight"
+						className="chip border-highlight/60 bg-highlight/10 px-2.5 py-0.5 text-xs text-highlight"
 					>
 						<AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
 						{count} {count === 1 ? "problem" : "problems"} on {tab === "guide" ? "Guide" : STYLE_LABELS[tab]}
@@ -32,11 +32,11 @@ export function Checklist({ missing, errors, onJump }: {
 				</li>
 			))}
 			{missing.map((item) => (
-				<li key={item.text}>
+				<li key={item.text} className="flex">
 					<button
 						type="button"
 						onClick={() => onJump(item.tab, item.section)}
-						className="chip px-2.5 py-0 text-xs"
+						className="chip px-2.5 py-0.5 text-xs"
 					>
 						<CircleDashed className="h-3.5 w-3.5" aria-hidden="true" />
 						{item.text}

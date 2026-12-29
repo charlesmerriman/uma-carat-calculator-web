@@ -300,7 +300,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 			    text with its line breaks; nothing in it becomes a link. */}
 			{post.strategy && (
 				<section aria-labelledby={strategyId} className="flex flex-col gap-1.5 rounded-xl border border-gray-700 bg-gray-900/40 p-3">
-					<h3 id={strategyId} className="text-sm font-semibold text-gray-100">
+					<h3 id={strategyId} className="card-heading">
 						Strategy
 					</h3>
 					<p className="whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>

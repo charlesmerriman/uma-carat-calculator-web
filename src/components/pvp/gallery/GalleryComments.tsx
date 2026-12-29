@@ -76,7 +76,7 @@ export function GalleryComments({
 
 	return (
 		<section ref={sectionRef} tabIndex={-1} aria-label="Comments" className="comment-thread flex min-w-0 flex-col gap-3 outline-none">
-			{heading && <h3 className="text-sm font-semibold text-gray-100">Comments</h3>}
+			{heading && <h3 className="card-heading">Comments</h3>}
 			{canWrite ? (
 				<CommentBox writes={writes} placeholder={placeholder} />
 			) : isLoggedIn ? (
