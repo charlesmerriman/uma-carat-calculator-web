@@ -55,7 +55,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}

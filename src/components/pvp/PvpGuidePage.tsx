@@ -1030,7 +1030,7 @@ function NewCardsSection({ event, previous, umaBanners, supportBanners }: {
 					type="button"
 					aria-expanded={open}
 					onClick={() => setOpen(!open)}
-					className="flex items-center gap-1.5 transition hover:text-brand"
+					className="flex items-center gap-1.5 text-left transition hover:text-brand"
 				>
 					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
 					New since {previous.name} ({count})
