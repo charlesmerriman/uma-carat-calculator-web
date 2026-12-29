@@ -953,12 +953,16 @@ describe("a link to one comment (the bell's rows)", () => {
 		)
 	const item = (id: number) => screen.getByText(`Body ${id}`).closest<HTMLElement>("[data-comment-id]")!
 	const address = () => screen.getByTestId("address").textContent
-	/** The comment in view: focus on it, the mark on it alone, and the address without it. */
+	/**
+	 * The comment in view: focus on it, the mark on it alone, and the address
+	 * without it. The address is waited for: it is cleaned in an effect of its
+	 * own, which can run after the focus has moved.
+	 */
 	const arrivedAt = async (id: number) => {
 		await waitFor(() => expect(item(id)).toHaveFocus())
 		expect(item(id)).toHaveClass("comment-item--marked")
 		expect(document.querySelectorAll(".comment-item--marked")).toHaveLength(1)
-		expect(address()).toBe(POST)
+		await waitFor(() => expect(address()).toBe(POST))
 	}
 
 	it("goes to the comment and drops it from the address, keeping the post", async () => {

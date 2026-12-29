@@ -1,9 +1,10 @@
 import * as adminModeStore from "../services/adminModeStore"
 import * as adminSelection from "../components/admin/adminSelection"
+import { loadGalleryComments } from "../components/pvp/gallery/loadGallery"
 import type { ReactNode } from "react"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { SiteContentContext } from "../services/SiteContentContext"
 import { buildSiteContentValue } from "../services/siteContent"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
@@ -1385,6 +1386,11 @@ describe("PvpGuidePage comments", () => {
 			poster: { display_name: "Trainer", portrait: null, tier_name: null, gallery_style: null },
 		}],
 	}
+
+	// The thread is a chunk of its own, and on a busy machine its first load can
+	// outlast the second a findBy waits. Loaded before the tests start, so what
+	// they wait for is the thread and never the compiler.
+	beforeAll(loadGalleryComments)
 
 	beforeEach(() => {
 		// The guide, and a section's thread: told apart by the address.
