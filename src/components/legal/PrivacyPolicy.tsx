@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main className="flex-1">
 				<div className="mx-auto max-w-3xl px-4 py-8">
 					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 27, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 29, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -139,7 +139,8 @@ export const PrivacyPolicy: React.FC = () => {
 						your current in-game resources (such as carats and tickets) and the date you
 						say they are from, your selected
 						income ranks, how many careers you do, the banners you plan to pull on, the selectors and packs you plan
-						to buy, and any notes you write on your banners and campaigns.
+						to buy, the umas you mark on the Legend Races page, and any notes you write on
+						your banners and campaigns.
 						Notes are shown only to you unless you choose to show them on a plan you share or
 						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you

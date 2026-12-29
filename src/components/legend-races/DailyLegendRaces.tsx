@@ -8,6 +8,7 @@ import { MarkdownContent } from "../info/MarkdownContent"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { FloatingBackToTop } from "../BackToTop"
 import { formatDate } from "../../utils/dateFormat"
 import {
@@ -22,6 +23,7 @@ import {
 } from "../../utils/dailyLegendRaces"
 import type { DailyLegendRaceRelease } from "../../types"
 import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
+import { MarkedUmas } from "./MarkedUmas"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf, outfitCharacter } from "../../utils/characterNicknames"
 
@@ -33,7 +35,7 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * joins the daily legend races, and how long grinding one of them takes.
  *
  * Top to bottom: the admin-written text (the grind guidance), a line per oshi (signed-in
- * supporters only), a search box, the batches still to come, the tentative
+ * supporters only), the umas the reader marked, a search box, the batches still to come, the tentative
  * ones with no date yet, and the ones already out (collapsed, since the
  * reader came for what is next).
  *
@@ -82,6 +84,8 @@ export const DailyLegendRaces = () => {
 			return release ? [{ oshi, release }] : []
 		})
 	}, [coveredOshis, dated, tentative])
+
+	const marks = useLegendRaceMarks()
 
 	// A link to one batch (the pill on a Timeline banner card, or an oshi
 	// line) names it in the URL. If that batch is already out, its list opens
@@ -136,6 +140,7 @@ export const DailyLegendRaces = () => {
 			now={now}
 			isAvailable={isAvailable}
 			oshiIds={oshiIds}
+			marks={marks}
 			focusRef={release.id === focusId ? focusRef : undefined}
 			isFocused={release.id === focusId}
 			defaultOpen={defaultOpen}
@@ -144,7 +149,8 @@ export const DailyLegendRaces = () => {
 	)
 
 	return (
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-5xl flex-col gap-4 sm:w-[calc(100%-2rem)]">
+		// No scroll anchoring: marking an uma does its own (LegendRaceReleaseCard's markInPlace).
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-5xl flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
 			<header>
 				{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 				    Inside the header rather than ahead of it, because the page root is a
@@ -195,6 +201,8 @@ export const DailyLegendRaces = () => {
 					</ul>
 				</section>
 			)}
+
+			<MarkedUmas releases={[...available, ...upcoming, ...tentative]} marked={marks.marked} oshiIds={oshiIds} now={now} />
 
 			<div className="relative w-full sm:w-72">
 				<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />

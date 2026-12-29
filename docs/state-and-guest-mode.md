@@ -68,10 +68,10 @@ For logged-in users, changes to user stats or planned banners trigger a **deboun
 The PATCH carries `plan_id`, the plan the banner rows were loaded from. See "Plans" below
 for why it is never "whichever plan is active".
 
-It leaves out any collection (rows, purchases, step-up picks, campaign notes) that is exactly as the last save
+It leaves out any collection (rows, purchases, step-up picks, campaign notes, marked umas) that is exactly as the last save
 sent it. An absent key means "leave it alone" to the server; `[]` means "delete every row". That
 is trusted only after a save that landed with no other save overlapping it. After a failure or an
-overlap, the next save sends all four.
+overlap, the next save sends all five.
 
 - Save state is surfaced through Sonner toasts.
 - An `onbeforeunload` warning fires if a save is still pending.
@@ -340,7 +340,7 @@ device**; an account is what puts a plan on every device, and what the account-o
 ### The device store (`services/guestPlanStore.ts`)
 
 One `localStorage` key, `guestPlan.v1`: `{ version, savedAt, stats, banners, purchases,
-stepUpSelections, campaignNotes }` (and `guestPlanNotePass` beside it after copying a plan with
+stepUpSelections, campaignNotes, legendRaceMarks }` (and `guestPlanNotePass` beside it after copying a plan with
 long notes, "How long a note may be"). Four rules, each with a failure behind it.
 
 - **Ids, never objects.** A planned row in state carries the whole banner. Stored, that
@@ -376,7 +376,8 @@ storage after seven days without a visit. **The copy therefore says "saved in th
 this device", never just "saved".**
 
 "Clear plan and start over" in the Income & Resources panel's settings (guests only) is
-`resetGuestPlan()`. A reload used to be how a guest started over.
+`resetGuestPlan()`. A reload used to be how a guest started over. The umas marked on Legend Races
+stay: the store holds them because it is the guest's one store, but they are not part of a plan.
 
 Staged rows are still not stored anywhere, for guests or accounts.
 
@@ -417,6 +418,11 @@ On the first provider mount **with** a token, `importGuestPlan()` runs on the ra
 | is empty (no rows or purchases, one plan) | into its plan | the guest's | the guest's | merged per campaign (`mergeCampaignNotes`) |
 | has data | a NEW plan, "From this device", not opened | the account's are kept | merged per banner (`mergeStepUpSelections`) | merged per campaign |
 | has data and no room for another plan | left on the device, one notice per tab session | kept | kept | kept |
+
+The umas marked on Legend Races are in no column. They are the account's and not a plan's, so they go
+first, in a save of their own (`moveMarks`), joined to the ones the account has. A plan the server
+refused or has no room for can then stay on the device without holding them there, and a failed move
+is silent and tried again on the next load.
 
 A merge never replaces anything of the account's. For a new plan the notes merge into the ones
 the `planCreate` answer carries, since those are the block being written to; the ones in

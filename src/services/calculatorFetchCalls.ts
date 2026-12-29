@@ -202,6 +202,8 @@ export function toStepUpSelectionPayload(
  * included, or null.
  *
  * `notePass` goes with the sign-in import alone (SharedPlanCopy.note_pass).
+ *
+ * `legendRaceMarks` is the account's whole list, whichever plan is open.
  */
 export function userCalculatorDataPatch(
 	planId: number | null,
@@ -210,7 +212,8 @@ export function userCalculatorDataPatch(
 	userPlannedPurchaseData: PlannedPurchasePayload[] | null,
 	userStepUpSelectionData: StepUpSelectionPayload[] | null,
 	userCampaignNoteData: UserCampaignNote[] | null,
-	notePass: string | null = null
+	notePass: string | null = null,
+	legendRaceMarks: number[] | null = null
 ): Promise<Response> {
 	return fetch(`${API_URL}/calculator-data`, {
 		method: "PATCH",
@@ -233,7 +236,8 @@ export function userCalculatorDataPatch(
 			...(userCampaignNoteData !== null
 				? { user_campaign_note_data: userCampaignNoteData }
 				: {}),
-			...(notePass !== null ? { note_pass: notePass } : {})
+			...(notePass !== null ? { note_pass: notePass } : {}),
+			...(legendRaceMarks !== null ? { user_legend_race_mark_data: legendRaceMarks } : {})
 		})
 	})
 }

@@ -71,6 +71,12 @@ export interface GuestPlan {
 	/** One per campaign at most, never blank. */
 	campaignNotes: UserCampaignNote[]
 	/**
+	 * The umas marked on Legend Races. Kept here because this is the guest's one
+	 * store, but not part of a plan: "Clear plan and start over" leaves them, and
+	 * rows built from someone else's plan have none (hence optional).
+	 */
+	legendRaceMarks?: number[]
+	/**
 	 * Set when the server REFUSED this plan at sign-in (a 4xx). Retrying the
 	 * same body would fail on every page load, and deleting the plan would lose
 	 * work over what may be one bad row, so it stays on the device and the
@@ -168,6 +174,11 @@ function readCampaignNote(raw: unknown): UserCampaignNote | null {
 	return { anniversary_event: row.anniversary_event, note: row.note }
 }
 
+/** The marked umas, each once. */
+function readMarks(raw: unknown): number[] {
+	return [...new Set(readRows(raw, (id) => (isCount(id) && Number.isInteger(id) && id > 0 ? id : null)))]
+}
+
 /** Keep the rows that validate; one bad row costs that row, not the plan. */
 function readRows<T>(raw: unknown, readRow: (row: unknown) => T | null): T[] {
 	if (!Array.isArray(raw)) return []
@@ -236,6 +247,7 @@ export function readGuestPlan(): GuestPlan | null {
 			purchases: readRows(envelope.purchases, readPurchase),
 			stepUpSelections: readRows(envelope.stepUpSelections, readSelection),
 			campaignNotes: readRows(envelope.campaignNotes, readCampaignNote),
+			legendRaceMarks: readMarks(envelope.legendRaceMarks),
 			...(envelope.importBlocked === true ? { importBlocked: true as const } : {})
 		}
 	} catch {
@@ -259,7 +271,8 @@ export function writeGuestPlan(
 	banners: PlannedBannerPayload[],
 	purchases: PlannedPurchasePayload[],
 	stepUpSelections: StepUpSelectionPayload[],
-	campaignNotes: UserCampaignNote[] = []
+	campaignNotes: UserCampaignNote[] = [],
+	legendRaceMarks: number[] = []
 ): boolean {
 	try {
 		// It vouches for the rows' notes, so it goes when they do.
@@ -270,7 +283,8 @@ export function writeGuestPlan(
 			banners.length === 0 &&
 			purchases.length === 0 &&
 			stepUpSelections.length === 0 &&
-			campaignNotes.length === 0
+			campaignNotes.length === 0 &&
+			legendRaceMarks.length === 0
 		) {
 			localStorage.removeItem(STORAGE_KEY)
 			return true
@@ -282,7 +296,8 @@ export function writeGuestPlan(
 			banners: banners.map(({ id: _id, ...row }) => row),
 			purchases: purchases.map(({ id: _id, ...row }) => row),
 			stepUpSelections,
-			campaignNotes
+			campaignNotes,
+			legendRaceMarks
 		}
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(plan))
 		return true
@@ -315,6 +330,25 @@ export function clearGuestPlan(): void {
 		localStorage.removeItem(NOTE_PASS_KEY)
 	} catch {
 		// Nothing to clear in a browser that would not store it.
+	}
+}
+
+/**
+ * The marks are in the account now, so drop them here and leave the rest as it
+ * is: `importBlocked` too, which writeGuestPlan would lose. The key goes when
+ * they were all there was, so a plan never appears where there wasn't one.
+ */
+export function forgetGuestLegendRaceMarks(): void {
+	try {
+		const plan = readGuestPlan()
+		if (!plan) return
+		const empty =
+			!plan.stats &&
+			[plan.banners, plan.purchases, plan.stepUpSelections, plan.campaignNotes].every((rows) => rows.length === 0)
+		if (empty) localStorage.removeItem(STORAGE_KEY)
+		else localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...plan, legendRaceMarks: [] }))
+	} catch {
+		// Still here next visit, when merging them in again changes nothing.
 	}
 }
 
@@ -368,6 +402,7 @@ export interface GuestPlanState {
 	purchases: UserPlannedPurchase[]
 	stepUpSelections: UserStepUpSelection[]
 	campaignNotes: UserCampaignNote[]
+	legendRaceMarks: number[]
 }
 
 /**
@@ -388,7 +423,7 @@ export function guestPlanToState(
 	catalogue: GuestPlanCatalogue
 ): GuestPlanState {
 	const stats: UserStats = { ...DEFAULT_GUEST_STATS, ...(plan?.stats ?? {}) }
-	if (!plan) return { stats, banners: [], purchases: [], stepUpSelections: [], campaignNotes: [] }
+	if (!plan) return { stats, banners: [], purchases: [], stepUpSelections: [], campaignNotes: [], legendRaceMarks: [] }
 
 	const knownRank = (id: number | null, ranks: { id: number }[]): number | null =>
 		id !== null && ranks.some((rank) => rank.id === id) ? id : null
@@ -464,5 +499,5 @@ export function guestPlanToState(
 		...new Map(plan.campaignNotes.map((row) => [row.anniversary_event, row])).values()
 	].filter((row) => campaignIds.has(row.anniversary_event))
 
-	return { stats, banners, purchases, stepUpSelections, campaignNotes }
+	return { stats, banners, purchases, stepUpSelections, campaignNotes, legendRaceMarks: plan.legendRaceMarks ?? [] }
 }

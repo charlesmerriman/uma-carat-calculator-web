@@ -1484,6 +1484,14 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   per race"). This page listed them too until 2026-12-24, when the team asked for the second
   copy to go. An event with no banner running at its start is therefore drawn nowhere for a
   player; the admin panel's Events library is where an editor finds it.
+- **A tap on an uma's picture marks her** (`hooks/useLegendRaceMarks.ts`; why, in
+  `notes/legend-race-marks-plan.md`). The mark is the uma, not her race, and the account's, not a
+  plan's. The flag in the corner is always drawn, so a phone shows the picture can be tapped, and her
+  name is the link to her page: the button is the link's sibling, never inside it. A marked tile gets a filled
+  flag and a tint behind it that reaches into the gap, so her row stays as it was, and nobody else
+  is dimmed. The list above grows as she is marked, so `markInPlace` scrolls by as much and her tile stays under
+  the finger; the page turns off the browser's own scroll anchoring for that. `MarkedUmas` lists them at the top, a line per batch, because most batches start folded; a folded batch's heading
+  line carries a flag and a count. Against an API without marks there is no flag, and the tile is one link as before.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read
@@ -3495,8 +3503,8 @@ each place links depends on what a click already does there:
 
 | The tile is... | The link is... | Where |
 |---|---|---|
-| display only | the tile itself (`<Link>`); a click opens the card | Timeline, Legend Races, the uma wall, a ranking row that doesn't open, the podium (a stretched link), gallery teams, a guide deck's card art |
-| a button (add, edit, pick) | the name under it, or `EncyclopediaIconLink` beside it, never inside; a click opens the card | Collection names, My team's names (`PageName`), the picker's book |
+| display only | the tile itself (`<Link>`); a click opens the card | Timeline, the umas marked on Legend Races, the uma wall, a ranking row that doesn't open, the podium (a stretched link), gallery teams, a guide deck's card art |
+| a button (add, edit, pick, mark) | the name under it, or `EncyclopediaIconLink` beside it, never inside; a click opens the card | Legend Races, Collection names, My team's names (`PageName`), the picker's book |
 | the same, with no card | a plain link to the page | the Selectors pick (bottom-left book), a step-up's chosen slot |
 | a guide tile with a hover note | a click pins the note open as the full card; "Open Encyclopedia" is in both (`OpenPageLink`, `interactive`). A guide uma tile with a card has no hover, only the click | guide uma tiles, All-tab faces and mini cards, "or" alternatives |
 | a ranking row that opens | "Open Encyclopedia" at the top of the breakdown | `RankRow` with `detail` |
