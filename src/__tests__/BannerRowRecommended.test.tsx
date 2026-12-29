@@ -20,12 +20,12 @@ vi.mock('react-select', () => ({
     formatOptionLabel,
   }: {
     options: { value: BannerUma; label: string }[]
-    formatOptionLabel: (o: { value: BannerUma; label: string }) => React.ReactNode
+    formatOptionLabel: (o: { value: BannerUma; label: string }, meta: { context: 'menu' | 'value' }) => React.ReactNode
   }) => (
     <div>
       {options.map((option) => (
         <div key={option.value.id} data-testid={`option-${option.label}`}>
-          {formatOptionLabel(option)}
+          {formatOptionLabel(option, { context: 'menu' })}
         </div>
       ))}
     </div>
