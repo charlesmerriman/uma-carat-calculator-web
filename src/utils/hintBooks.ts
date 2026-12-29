@@ -23,13 +23,19 @@ import { addUtcDays, standsForUtcDay, startOfUtcDay } from "./utcDates"
 /** One figure per kind: Book, Textbook, Rare Book, Rare Textbook. */
 export type HintBookCounts = [number, number, number, number]
 
-/** The four kinds in the order every list of four uses, the ledger's included. */
+/** The four kinds in the order every list of four COUNTS uses, the ledger's included. On screen they go by HINT_BOOKS_SHOWN. */
 export const HINT_BOOKS = [
-	{ label: "Book", icon: "/item_icon_00160.png", held: "hint_books", stock: "hint_book_amount", perUma: "hint_books_per_uma" },
-	{ label: "Textbook", icon: "/item_icon_00161.png", held: "hint_textbooks", stock: "hint_textbook_amount", perUma: "hint_textbooks_per_uma" },
-	{ label: "Rare Book", icon: "/item_icon_00162.png", held: "rare_hint_books", stock: "rare_hint_book_amount", perUma: "rare_hint_books_per_uma" },
-	{ label: "Rare Textbook", icon: "/item_icon_00163.png", held: "rare_hint_textbooks", stock: "rare_hint_textbook_amount", perUma: "rare_hint_textbooks_per_uma" },
+	{ label: "Book", icon: "/item_icon_00160.png", held: "hint_books", stock: "hint_book_amount", perUma: "hint_books_per_uma", rare: false },
+	{ label: "Textbook", icon: "/item_icon_00161.png", held: "hint_textbooks", stock: "hint_textbook_amount", perUma: "hint_textbooks_per_uma", rare: false },
+	{ label: "Rare Book", icon: "/item_icon_00162.png", held: "rare_hint_books", stock: "rare_hint_book_amount", perUma: "rare_hint_books_per_uma", rare: true },
+	{ label: "Rare Textbook", icon: "/item_icon_00163.png", held: "rare_hint_textbooks", stock: "rare_hint_textbook_amount", perUma: "rare_hint_textbooks_per_uma", rare: true },
 ] as const
+
+/**
+ * The same four as a player reads them, rarest first. `index` is a kind's place
+ * in the counts: reversing HINT_BOOKS itself would swap every figure too.
+ */
+export const HINT_BOOKS_SHOWN = HINT_BOOKS.map((kind, index) => ({ ...kind, index })).reverse()
 
 /**
  * The monthly shops with hint books, by the game's own names. Cleats and Club

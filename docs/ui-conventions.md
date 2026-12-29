@@ -4807,8 +4807,9 @@ then scrolls itself into view. Its numbers are explained in
   between, with SR crystals as a small chart under it. The axis counts crystals and always in whole ones; every
   figure is written "3 crystals, 17 shards" (`formatCrystals`), a part there is none of left out. Only a banner whose
   reserved copies crystals pay for has a dot, and its readout says what they take. No wash under the line, like Pulls.
+  SSR is purple and SR gold (`--color-series-ssr` / `--color-series-sr`).
 - **Hint Books** (2026-12-27, the same request) is four small charts and no plot, one per kind with the item's own
-  picture for a key: the game swaps none for another, so there is never one line or one total. They are `ForecastStrips`
+  picture for a key, rarest at the top (`HINT_BOOKS_SHOWN`), the rare two in the SR gold and the others in the support teal: the game swaps none for another, so there is never one line or one total. They are `ForecastStrips`
   with `alone`, which gives them what a plot would carry: the months under the last one, the Events layer on each, and the
   day in the readout of the chart the pointer is on, while the other three show their number. No row spends a book, so
   there are no banners on them, and no skipped events, since a race pays none.

@@ -350,6 +350,11 @@ html:has([data-screen-tabs]) {
 	   one, so the lines also carry end labels and a legend. */
 	--color-series-uma: #4f8ef7;
 	--color-series-support: #0fa898;
+	/* The crystals' lines, by rarity: SSR purple, SR gold. The rare hint books
+	   share the gold and the ordinary ones the support teal, as on their
+	   covers. Never the brand, which is a green on two themes. */
+	--color-series-ssr: #a97bf5;
+	--color-series-sr: #dca52c;
 
 	/* Text on the New Year and Campaign variants of the Timeline's campaign
 	   strip (AnniversaryEventStrip). The dark values are the stock amber-300 /
@@ -970,6 +975,8 @@ html:has([data-screen-tabs]) {
 	   the dataviz palette script: lightness band, chroma, CVD, contrast). */
 	--color-series-uma: #2563eb;
 	--color-series-support: #0a9a8a;
+	--color-series-ssr: #7c3aed;
+	--color-series-sr: #b07d00;
 
 	/* Revival categories retain their rose accent, deepened for white cards. */
 	--color-category-revival: #a3325c;
