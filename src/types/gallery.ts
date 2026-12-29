@@ -446,13 +446,24 @@ export interface GuideFeed {
 /** Any kind of post in full: the account page's list holds all three. */
 export type AnyGalleryPost = GalleryPost | PlanPost | GuidePost
 
-/** Every choice the sidebar offers, from the API so nothing is hard-coded. */
-/** One of your own lists (GET /gallery/saved, /gallery/upvoted): newest first, any kind. */
+/**
+ * A post on one of your own lists: a feed's row, with a team's event and every
+ * kind's copies. What is inside the post is on its own page.
+ */
+export type OwnListRow =
+	| (GalleryRow & Pick<GalleryPost, "event" | "stats">)
+	| PlanPostRow
+	| (GuidePostRow & Pick<GuidePost, "stats">)
+
+/** A page of one of your own lists (GET /gallery/saved, /gallery/upvoted): newest first, any kind. */
 export interface OwnPostList {
-	results: AnyGalleryPost[]
+	results: OwnListRow[]
 	has_more: boolean
+	/** What to ask for the page after this one with; null on the last. Absent from an API older than the pages. */
+	next?: string | null
 }
 
+/** Every choice the sidebar offers, from the API so nothing is hard-coded. */
 export interface PlanFilterChoices {
 	/**
 	 * Where the yearly spend slider can stop; the last one means "or more".

@@ -2622,6 +2622,11 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens
   `/account?posts=saved`.
+- **The account page's Saved and Upvoted lists come in pages** (`useOwnPostList`), the one place
+  "Load more" adds a page instead of growing `limit`: they are in the order you saved or voted,
+  which nothing re-ranks. Each page is asked for with the last one's `next`. A list can hold 500,
+  so no save or vote refetches it: a removed row is taken off on screen, an emptied page brings the
+  next one by itself, and the list is read afresh on each visit.
 - **A guest is asked to sign in and brought back.** `useSignInPrompt` puts the current
   address on `/login` links as router state (`returnTo`); `Login` passes it to
   `startSocialLogin`, which keeps it in the pending login only if `safeReturnPath` accepts it

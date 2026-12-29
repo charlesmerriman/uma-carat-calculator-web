@@ -61,6 +61,7 @@ import type {
 	GuideFeed,
 	GuidePost,
 	GuideSort,
+	OwnListRow,
 	OwnPostList,
 	PlanFeed,
 	PlanFilters,
@@ -124,7 +125,7 @@ export const galleryKeys = {
 	mine: () => ["gallery", "mine"] as const,
 	/** Your saved and upvoted lists, under one prefix so a patch reaches both. */
 	own: () => ["gallery", "own"] as const,
-	ownList: (list: "saved" | "upvoted", limit: number) => ["gallery", "own", list, limit] as const,
+	ownList: (list: "saved" | "upvoted") => ["gallery", "own", list] as const,
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────
@@ -278,15 +279,24 @@ export function useMyTeamPost(ref: PvpEventRef, enabled: boolean): { post: Galle
 }
 
 /**
- * Your saved posts or the posts you upvoted (the account page's two tabs).
- * "Load more" grows `limit`; the rows already shown stay while it loads.
+ * Your saved posts or the posts you upvoted (the account page's two tabs), a
+ * page at a time.
+ *
+ * Read fresh on each visit and never again during it. A list can hold 500 posts,
+ * and asking for it again means every page already open, 25 requests: after each
+ * Remove, that would spend the hour's reads in one sitting. So no save or vote
+ * refetches it, and it is forgotten when its tab closes, which is how a post saved
+ * somewhere else is on it next time.
  */
-export function useOwnPostList(list: "saved" | "upvoted", limit: number) {
-	return useQuery({
-		queryKey: galleryKeys.ownList(list, limit),
-		queryFn: async () =>
-			readJson<OwnPostList>(await galleryOwnList(list, limit), list === "saved" ? "Your saved posts didn't load." : "Your upvoted posts didn't load."),
-		placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[2] === list ? previous : undefined),
+export function useOwnPostList(list: "saved" | "upvoted") {
+	return useInfiniteQuery({
+		queryKey: galleryKeys.ownList(list),
+		queryFn: async ({ pageParam }) =>
+			readJson<OwnPostList>(await galleryOwnList(list, pageParam), list === "saved" ? "Your saved posts didn't load." : "Your upvoted posts didn't load."),
+		initialPageParam: null as string | null,
+		getNextPageParam: (last) => last.next ?? undefined,
+		staleTime: Infinity,
+		gcTime: 0,
 	})
 }
 
@@ -361,8 +371,16 @@ function patchPost(client: QueryClient, publicId: string, patch: PostPatch): voi
 	client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 		posts?.map((post) => (post.public_id === publicId ? patched(post, patch) : post))
 	)
-	client.setQueriesData<OwnPostList>({ queryKey: galleryKeys.own() }, (list) =>
-		list && { ...list, results: list.results.map((post) => (post.public_id === publicId ? patched(post, patch) : post)) }
+	mapOwnLists(client, (row) => (row.public_id === publicId ? patched(row, patch) : row))
+}
+
+/** Every page of your saved and upvoted lists with each row passed through `change`; null drops the row. */
+function mapOwnLists(client: QueryClient, change: (row: OwnListRow) => OwnListRow | null): void {
+	client.setQueriesData<InfiniteData<OwnPostList>>({ queryKey: galleryKeys.own() }, (list) =>
+		list && {
+			...list,
+			pages: list.pages.map((page) => ({ ...page, results: page.results.map(change).filter((row) => row !== null) })),
+		}
 	)
 }
 
@@ -392,7 +410,6 @@ export function useGalleryVote() {
 			patchPost(client, publicId, { my_vote: previous ?? "none", scoreDelta: -voteDelta(previous, choice) }),
 		onSuccess: (votes, { publicId }) => {
 			patchPost(client, publicId, { votes })
-			void client.invalidateQueries({ queryKey: [...galleryKeys.own(), "upvoted"] })
 		},
 	})
 }
@@ -400,9 +417,8 @@ export function useGalleryVote() {
 /**
  * Save a post or take the save back. Optimistic, like a vote: every place
  * the post is drawn flips at once and steps back on a refusal (past the cap,
- * the server's sentence shows). Then the saved list refetches, so a post
- * saved on the PvP page is on the account page's tab, and one taken back
- * leaves it.
+ * the server's sentence shows). The account page's list needs no telling: it
+ * is read afresh on each visit (useOwnPostList).
  */
 export function useGallerySave() {
 	const client = useQueryClient()
@@ -413,7 +429,6 @@ export function useGallerySave() {
 		onError: (_error, { publicId, save }) => patchPost(client, publicId, { my_save: !save }),
 		onSuccess: ({ my_save }, { publicId }) => {
 			patchPost(client, publicId, { my_save })
-			void client.invalidateQueries({ queryKey: [...galleryKeys.own(), "saved"] })
 		},
 	})
 }
@@ -436,9 +451,7 @@ export function useTakeDownPost() {
 			client.setQueryData<AnyGalleryPost[]>(galleryKeys.mine(), (posts) =>
 				posts?.filter((post) => post.public_id !== publicId)
 			)
-			client.setQueriesData<OwnPostList>({ queryKey: galleryKeys.own() }, (list) =>
-				list && { ...list, results: list.results.filter((post) => post.public_id !== publicId) }
-			)
+			mapOwnLists(client, (row) => (row.public_id === publicId ? null : row))
 			client.removeQueries({ queryKey: galleryKeys.post(publicId) })
 			client.removeQueries({ queryKey: galleryKeys.comments(publicId) })
 			void client.invalidateQueries({ queryKey: galleryKeys.feeds() })
@@ -526,8 +539,6 @@ export function useShowResults() {
 				posts?.map((mine) => (mine.public_id === post.public_id ? post : mine))
 			)
 			rememberPublished(client, post)
-			// Your own post can be on your saved list too.
-			void client.invalidateQueries({ queryKey: galleryKeys.own() })
 		},
 	})
 }

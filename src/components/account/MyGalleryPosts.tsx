@@ -26,7 +26,7 @@
  * the uma pictures come from the small /umas list for the same reason.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowBigUp, Bookmark, Copy, Eye, Link2, Loader2, MessageSquare } from "lucide-react"
 import { toast } from "sonner"
@@ -45,10 +45,10 @@ import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from
 import { PostLevelControl } from "../community-plans/PostLevelControl"
 import { PlanStickerPill } from "../community-plans/PlanSticker"
 import { planTotalsLine, plural } from "../../utils/planTotals"
-import type { AnyGalleryPost } from "../../types/gallery"
+import type { AnyGalleryPost, OwnListRow } from "../../types/gallery"
 
 /** Where the post opens, and what its heading line says. */
-function postPlace(post: AnyGalleryPost): { href: string; label: string } {
+function postPlace(post: AnyGalleryPost | OwnListRow): { href: string; label: string } {
 	if (isTeamPost(post)) {
 		return {
 			href: `/app/pvp?event=${post.event.kind}-${post.event.id}&view=gallery&post=${post.public_id}`,
@@ -67,8 +67,6 @@ const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
 	{ id: "saved", label: "Saved" },
 	{ id: "upvoted", label: "Upvoted" },
 ]
-/** How many more rows each "Load more" asks for (the server's page is 20 too). */
-const PAGE = 20
 
 /** Builds the click-time copy of a post's link (galleryShareUrl reads the page's address). */
 async function share(publicId: string) {
@@ -226,7 +224,7 @@ function YourPosts() {
 type Pictures = ReturnType<typeof useUmaPictures>
 
 /** A team's or guide's umas, or a plan's banners and totals. */
-function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictures }) {
+function PostSummary({ post, pictures }: { post: AnyGalleryPost | OwnListRow; pictures: Pictures }) {
 	// A team's umas carry their running style; a guide's don't.
 	const umas = isTeamPost(post)
 		? post.umas.map((member) => ({ id: member.uma, style: STYLE_LABELS[member.style] }))
@@ -259,7 +257,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictu
 }
 
 /** Score, comments, views, copies and when it was posted. */
-function PostNumbers({ post }: { post: AnyGalleryPost }) {
+function PostNumbers({ post }: { post: AnyGalleryPost | OwnListRow }) {
 	return (
 		<p className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
 			<span className="flex items-center gap-1">
@@ -288,22 +286,37 @@ function PostNumbers({ post }: { post: AnyGalleryPost }) {
 /**
  * Saved or Upvoted: someone's posts, each with its author's name, Open, Copy
  * link and Remove. Remove takes the save back (Saved) or the upvote back
- * (Upvoted, the owner's call, 2026-12-15), and the list refetches without it.
+ * (Upvoted, the owner's call, 2026-12-15), and the post leaves the list.
  */
 function OwnList({ list }: { list: "saved" | "upvoted" }) {
-	const [limit, setLimit] = useState(PAGE)
-	const posts = useOwnPostList(list, limit)
-	const pictures = useUmaPictures((posts.data?.results.length ?? 0) > 0)
+	const posts = useOwnPostList(list)
+	const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = posts
+	const rows = posts.data?.pages.flatMap((page) => page.results) ?? []
+	const pictures = useUmaPictures(rows.length > 0)
 	const save = useGallerySave()
 	const vote = useGalleryVote()
+	// Taken off here, and not read from the cached rows: a page that was already
+	// on its way when Remove was pressed brings the older rows back with it.
+	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
+	const shown = rows.filter((post) => !removed.has(post.public_id))
 
-	const remove = (post: AnyGalleryPost) => {
-		const failed = (error: Error) => toast.error(failureText(error, "That didn't go through. Try again in a moment."))
-		if (list === "saved") save.mutate({ publicId: post.public_id, save: false }, { onError: failed })
-		else vote.mutate({ publicId: post.public_id, choice: "none", previous: post.my_vote }, { onError: failed })
+	const remove = (post: OwnListRow) => {
+		setRemoved((was) => new Set(was).add(post.public_id))
+		const onError = (error: Error) => {
+			setRemoved((was) => new Set([...was].filter((id) => id !== post.public_id)))
+			toast.error(failureText(error, "That didn't go through. Try again in a moment."))
+		}
+		if (list === "saved") save.mutate({ publicId: post.public_id, save: false }, { onError })
+		else vote.mutate({ publicId: post.public_id, choice: "none", previous: post.my_vote }, { onError })
 	}
 
-	if (posts.isError) {
+	// Everything on the pages so far was removed: the next one comes by itself.
+	const isEmptied = shown.length === 0 && hasNextPage && !isFetchNextPageError
+	useEffect(() => {
+		if (isEmptied && !isFetchingNextPage) void fetchNextPage()
+	}, [isEmptied, isFetchingNextPage, fetchNextPage])
+
+	if (posts.isError && !posts.data) {
 		return (
 			<div className="mt-3 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 				{posts.error.message}
@@ -313,7 +326,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 			</div>
 		)
 	}
-	if (posts.isPending) {
+	if (posts.isPending || isEmptied) {
 		return (
 			<p className="mt-3 flex items-center gap-2 text-sm text-gray-400" role="status">
 				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -321,10 +334,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 			</p>
 		)
 	}
-	// Removed ones leave at once (the save or the vote patched them), before
-	// the refetch.
-	const shown = posts.data.results.filter((post) => (list === "saved" ? post.my_save !== false : post.my_vote === "up"))
-	if (shown.length === 0) {
+	if (shown.length === 0 && !hasNextPage) {
 		return (
 			<p className="mt-3 text-sm leading-relaxed text-gray-300">
 				{list === "saved"
@@ -369,21 +379,19 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 					</li>
 				))}
 			</ul>
-			{posts.data.has_more && (
-				<button
-					type="button"
-					disabled={posts.isPlaceholderData}
-					onClick={() => setLimit((was) => was + PAGE)}
-					className={`${SECONDARY_BUTTON} mt-3`}
-				>
-					{posts.isPlaceholderData ? "Loading…" : "Load more"}
-				</button>
+			{hasNextPage && (
+				<div className="mt-3 flex flex-wrap items-center gap-2">
+					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className={SECONDARY_BUTTON}>
+						{isFetchingNextPage ? "Loading…" : "Load more"}
+					</button>
+					{isFetchNextPageError && <span className="text-xs text-highlight">Those didn't load. Try again.</span>}
+				</div>
 			)}
 		</>
 	)
 }
 
 /** Whose post it is: the one line the first tab doesn't need. */
-function Byline({ post }: { post: AnyGalleryPost }) {
+function Byline({ post }: { post: OwnListRow }) {
 	return <p className="text-sm text-gray-400">by {posterName(post.poster)}</p>
 }

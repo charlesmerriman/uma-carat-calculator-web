@@ -251,9 +251,13 @@ export function galleryPostSave(publicId: string, save: boolean): Promise<Respon
 	return post(`/gallery/posts/${encodeURIComponent(publicId)}/save`, undefined, save ? "PUT" : "DELETE")
 }
 
-/** Your saved posts, newest save first, or the posts you upvoted, newest vote first. */
-export function galleryOwnList(list: "saved" | "upvoted", limit: number): Promise<Response> {
-	return fetch(`${API_URL}/gallery/${list}?limit=${limit}`, { headers: jsonHeaders() })
+/**
+ * A page of your saved posts, newest save first, or of the posts you upvoted,
+ * newest vote first. `before` is the last page's `next`; null is the first page.
+ */
+export function galleryOwnList(list: "saved" | "upvoted", before: string | null): Promise<Response> {
+	const query = before === null ? "" : `?before=${encodeURIComponent(before)}`
+	return fetch(`${API_URL}/gallery/${list}${query}`, { headers: jsonHeaders() })
 }
 
 /** Vote up or down (PUT), or take the vote back ("none", a DELETE). */
