@@ -134,7 +134,7 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 								onChange={(change) => search.onChange(change.target.value)}
 								placeholder={search.placeholder}
 								aria-label={search.label}
-								className="field"
+								className="pvp-field field"
 							/>
 						</label>
 					)}

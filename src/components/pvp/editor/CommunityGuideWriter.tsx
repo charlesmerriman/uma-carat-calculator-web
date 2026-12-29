@@ -64,7 +64,7 @@ interface WriterAnswer {
 type ReadyEditor = Extract<ReturnType<typeof useGuideDocument>, { document: unknown }>
 
 function Notice({ children }: { children: string }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }
 
 function CommunityGuideWriter({ event, guideId, onClose, autosaveMs }: {
@@ -273,7 +273,7 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 		return (
 			<div className="flex flex-col gap-4">
 				{locked && back}
-				<div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
+				<div className="card-panel flex flex-wrap items-center gap-2 px-3 py-2">
 					<span className="font-semibold text-gray-100">{document.title || "Untitled guide"}</span>
 					{locked ? (
 						<>
