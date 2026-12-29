@@ -328,7 +328,7 @@ belongs in `@theme` as its own token.
 
 The `--color-pull-*` tokens (pull-count status, consumed by `.pull-input--*` in
 `App.css`) are the worked example to copy. `--color-category-revival[-border]`
-(`.category-chip--revival` in `timeline.css`, the Golden Week marker on a timeline section) follows the same
+(`CategoryChip.tsx`, the Golden Week marker on a timeline section) follows the same
 pattern: dark values in `@theme`, deepened counterparts under `[data-theme-mode="light"]`.
 So do `--color-type-*` (the banner-row kinds), `--color-step-up` (every step-up marker,
 including the Timeline strip's chip) and `--color-new-year` / `--color-campaign` (the
@@ -1508,8 +1508,9 @@ shows when each batch of umas joins the daily legend races and how long grinding
 takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspace's notes repo.
 
 - **Everything editable comes from the API.** Batches and umas from
-  `daily_legend_race_data`; the title and the text under it from the
-  `daily-legend-races` site page. That text IS the grind guidance (the source sheet's
+  `daily_legend_race_data`; the title and the text behind the "?" beside it
+  from the `daily-legend-races` site page (`PageName`: the text floats over the page and is in the
+  document while closed). That text IS the grind guidance (the source sheet's
   three lines: 1 Star Piece a day, ~80 from the original event, 70 or 140 days), so an
   editor changes the numbers in the words. The page computes no grind dates (owner's
   call, 2026-10-05: computed "150 pieces by …" lines read as noise). The provider defaults the
@@ -1522,7 +1523,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   date yet", wears a Tentative badge and a dashed border, and has no countdown and no
   Timeline link. It says so on the card as well as in the section heading because a
   search or a `?release=` link can show the card alone. The oshi strip and the search
-  cover them. **The Timeline does not**: a pill needs a banner card to sit on
+  cover them. **The Timeline does not**: its button needs a banner card to sit on
   (`legendRacesByBanner` reads `datedReleases`). A tentative batch with no umas is a
   draft: the API holds it back and `tentativeReleases` drops it too.
 - **The rules are pure functions in `utils/dailyLegendRaces.ts`** (dated and tentative
@@ -1542,17 +1543,17 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline.
   It was a `ring-*` until 2026-10-05, which the gold and gilded themes' own
   `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
-- **Short on purpose (owner's call, 2026-10-05).** The admin text, your
+- **Short on purpose (owner's call, 2026-10-05).** The page's name, your
   favorites, a search (names and nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
   nothing else. Only the next two batches start open; the rest fold to that line and "Show N
   umas", since with every one open the page ran to about 6,000px on a phone. A search or a
   `?release=` link opens the cards it lands on.
-- **On the Timeline a batch is a pill, not a card.** `LegendRaceNote` sits in the header of
+- **On the Timeline a batch is a button, not a card.** `LegendRaceNote` sits in the header of
   the card of the banner it arrives with (`banner_timeline` id, grouped by
   `legendRacesByBanner`), beside the countdown, like the staggered-release notes, so it
   cannot resize the art. It reads "join" until the batch is out and "joined" after. It
   links to `?release=<id>`; the page card links back with a `banner` focus. A full-width marker card was tried first and floated between unrelated
-  cards. The pill uses the `--color-legend-race` token.
+  cards. Its icons use the `--color-legend-race` token.
 - **Only the daily batches live here.** The limited-time Legend Race events are bars on the
   Timeline, with a "Legend Races" box in its filter (timeline.md, "A Legend Race event is a bar
   per race"). This page listed them too until 2026-12-24, when the team asked for the second

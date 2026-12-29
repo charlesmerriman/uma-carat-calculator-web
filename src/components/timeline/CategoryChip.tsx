@@ -13,29 +13,27 @@ import { CATEGORY_LABELS } from "./timelineShared"
 type CategoryChrome = {
 	label: string
 	icon: LucideIcon
-	/** Defined in timeline.css against the --color-category-* theme tokens. */
-	chipClass: string
-	/** The same colour as text alone, for a compact row's tag. */
+	/** Its colour, the --color-category-* theme token: the words, and a tint behind them on the chip. */
 	inkClass: string
+	/** Coloured on the chip too. The others are the plain gray tag, so the one hue stays a signal. */
+	tinted?: boolean
 }
 
 const CATEGORY_CHROME: Partial<Record<BannerCategory, CategoryChrome>> = {
 	golden_week_revival: {
 		label: CATEGORY_LABELS.golden_week_revival,
 		icon: Flower2,
-		chipClass: "category-chip--revival",
 		inkClass: "text-category-revival",
+		tinted: true,
 	},
 	race_prep_support: {
 		label: CATEGORY_LABELS.race_prep_support,
 		icon: Dumbbell,
-		chipClass: "category-chip--quiet",
 		inkClass: "text-gray-300",
 	},
 	rerun: {
 		label: CATEGORY_LABELS.rerun,
 		icon: Repeat,
-		chipClass: "category-chip--quiet",
 		inkClass: "text-gray-300",
 	},
 }
@@ -46,8 +44,8 @@ export function CategoryChip({ category }: { category: BannerCategory }) {
 	if (!chrome) return null
 	const Icon = chrome.icon
 	return (
-		<span className={`category-chip ${chrome.chipClass}`}>
-			<Icon className="h-3.5 w-3.5" />
+		<span className={`category-chip tag ${chrome.tinted ? `tag-tint ${chrome.inkClass}` : ""}`}>
+			<Icon className="h-3 w-3" />
 			{chrome.label}
 		</span>
 	)

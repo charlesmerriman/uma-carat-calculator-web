@@ -39,7 +39,7 @@ import type { TimelineFocusProps } from "./timelineShared"
  * It is also where a link to the event lands (?focus=legend-624,
  * utils/timelineFocus.ts), so the section takes the card's two focus props
  * itself. It wears `tl-anchor` for the scroll margin
- * that clears the pinned control bar (timeline.css, section 6).
+ * that clears the pinned control bar (timeline.css, section 5).
  */
 export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { event: LegendRaceEvent } & TimelineFocusProps) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
@@ -105,12 +105,7 @@ function RaceBar({ event, eventName, race, number, oshi, marked, admin }: {
 			)}
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					{/* `inline-flex`: an xs pill sets no display of its own, and an
-					    icon inside an inline one drops onto a line above the words. */}
-					<span
-						data-size="xs"
-						className="tl-pill inline-flex items-center gap-1 border-legend-race/50 font-semibold uppercase tracking-wide text-legend-race"
-					>
+					<span className="tag tag-tint text-legend-race">
 						<Trophy aria-hidden="true" className="h-3 w-3 shrink-0" />
 						Legend Race
 					</span>

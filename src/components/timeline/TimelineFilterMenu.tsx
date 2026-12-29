@@ -95,7 +95,7 @@ export function TimelineFilterMenu(props: FilterMenuProps) {
 					role="group"
 					aria-label="Filter events"
 					style={floatingStyles}
-					className="z-30 w-[34rem] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain rounded-lg border border-gray-600 bg-gray-800 p-3 text-left shadow-2xl"
+					className="popup z-30 w-[34rem] max-w-[calc(100vw-1rem)] overflow-y-auto overscroll-contain p-3 text-left"
 					{...getFloatingProps()}
 				>
 					<FilterBoxes {...props} />
@@ -142,11 +142,11 @@ function FilterSheet({ id, onReset, onClose, children }: {
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
-			className="mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-2xl border-t border-gray-600 bg-gray-800 p-0 text-gray-100 shadow-2xl backdrop:bg-gray-950/60"
+			className="popup mt-auto mb-0 max-h-[85dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-b-none border-x-0 border-b-0 p-0"
 		>
 			{/* One height with or without Reset, so nothing below it moves. */}
-			<div className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-gray-700 bg-gray-800 pr-2 pl-4">
-				<h2 ref={headingRef} tabIndex={-1} className="mr-auto text-base font-semibold outline-none">
+			<div className="popup__head sticky top-0 z-10 h-14 bg-gray-800 py-0 pr-2">
+				<h2 ref={headingRef} tabIndex={-1} className="popup__title mr-auto outline-none">
 					Filter
 				</h2>
 				{onReset && (
@@ -219,7 +219,7 @@ function BoxGroup({ title, onAll, children }: {
 	return (
 		<div role="group" aria-label={title}>
 			<div className="mb-1 flex h-8 items-center gap-1 border-b border-gray-700 sm:h-7">
-				<span className="mr-auto text-xs font-semibold tracking-wide text-gray-400 uppercase">{title}</span>
+				<span className="field-label mr-auto">{title}</span>
 				{onAll &&
 					([["All", true], ["None", false]] as const).map(([label, on]) => (
 						<button

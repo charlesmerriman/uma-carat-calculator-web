@@ -27,6 +27,7 @@ import { EventMarkerCard, EventMarkerPairCard } from "./EventMarkerCard"
 import { TimelineMonthHeading } from "./TimelineCard"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
+import { EmptyBox } from "../EmptyBox"
 import {
 	MARKER_ORDER,
 	bannerWindowHasFreePulls,
@@ -242,11 +243,7 @@ function storePage(page: number): void {
 // than derived from pageIndicatorClass, because every one of its utilities
 // needs an `lg:` prefix here and Tailwind only finds complete class strings.
 const countClass =
-	"order-last text-xs text-gray-400 lg:order-none lg:inline-flex lg:items-center lg:justify-center lg:rounded-md lg:border lg:border-gray-700 lg:bg-gray-950/50 lg:px-4 lg:py-1.5 lg:text-sm lg:font-semibold lg:text-gray-200 lg:shadow-inner"
-// No right padding here: the input adds it, more while "Reset filters" sits
-// inside its right end (see the search box below).
-const searchInputClass =
-	"w-full rounded-md border border-gray-600 bg-gray-800 py-2 pl-9 text-sm text-gray-100 shadow-sm placeholder:text-gray-400 transition focus:border-gray-500 focus:bg-gray-800 focus:outline-none md:py-1.5"
+	"order-last text-xs text-gray-400 lg:order-none lg:inline-flex lg:min-h-9 lg:items-center lg:justify-center lg:rounded-md lg:border lg:border-gray-700 lg:bg-gray-950/50 lg:px-4 lg:py-1.5 lg:text-sm lg:font-semibold lg:text-gray-200 lg:shadow-inner"
 
 type PaginationControlsProps = {
 	currentPage: number
@@ -1189,11 +1186,13 @@ export const Timeline = () => {
 								onReset={filtersActive ? resetFilters : null}
 							/>
 						)}
-						<div className="relative min-w-0 flex-1 lg:w-53 lg:flex-none min-[90rem]:w-64">
-							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+						<div className="field-search min-w-0 flex-1 lg:w-53 lg:flex-none min-[90rem]:w-64">
+							<Search aria-hidden="true" />
 							<input
 								type="text"
-								className={`tl-control ${searchInputClass} ${filtersActive ? "pr-9 sm:pr-28" : "pr-3"}`}
+								// As tall as the buttons beside it, and more room at its right
+								// end while "Reset filters" sits there.
+								className={`field max-md:h-10 ${filtersActive ? "pr-9 sm:pr-28" : ""}`}
 								placeholder="Search characters or events..."
 								value={searchQuery}
 								onChange={(e) => handleSearchChange(e.target.value)}
@@ -1229,7 +1228,7 @@ export const Timeline = () => {
 
 			<div ref={listRef} className="page-container flex flex-col items-center">
 				{timelineRows.length === 0 && (
-					<div className="text-gray-500 mt-8">No events found.</div>
+					<EmptyBox className="mt-8 w-[calc(100%-1rem)] max-w-read">No events found.</EmptyBox>
 				)}
 				{visibleRows.map((row, rowIndex) => {
 					const rowKey = timelineRowKey(row)

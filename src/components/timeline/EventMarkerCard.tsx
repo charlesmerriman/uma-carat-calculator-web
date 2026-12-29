@@ -32,28 +32,25 @@ import type { TimelineFocusProps, TimelineMarker } from "./timelineShared"
  */
 const MARKER_CHROME: Record<
 	TimelineMarker["kind"],
-	{ icon?: typeof Sparkles; label: string; accent: string }
+	{ icon?: typeof Sparkles; label: string; tint: string }
 > = {
 	scenario: {
 		label: "New scenario",
-		accent: "border-brand/50 bg-brand/15 text-brand",
+		tint: "tag-tint text-brand",
 	},
 	anniversary: {
 		icon: Sparkles,
 		label: "Campaign",
-		accent: "border-gray-600 bg-gray-700/70 text-gray-200",
+		tint: "",
 	},
 }
 
 /** "New scenario" or "Campaign". */
 export const MarkerChip = ({ kind }: { kind: TimelineMarker["kind"] }) => {
-	const { icon: Icon, label, accent } = MARKER_CHROME[kind]
+	const { icon: Icon, label, tint } = MARKER_CHROME[kind]
 	return (
-		<span
-			data-size="xs"
-			className={`tl-pill flex items-center gap-1.5 px-2.5 font-semibold uppercase tracking-wide ${accent}`}
-		>
-			{Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+		<span className={`tag ${tint}`}>
+			{Icon && <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />}
 			{label}
 		</span>
 	)

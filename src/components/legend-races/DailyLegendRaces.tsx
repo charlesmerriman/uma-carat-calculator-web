@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
+import { useDismiss, useFloating, useInteractions } from "@floating-ui/react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ChevronDown, Search, Trophy } from "lucide-react"
+import { ChevronDown, CircleHelp, Search, Trophy } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { useSiteContent } from "../../services/SiteContentContext"
@@ -10,6 +11,7 @@ import { useBackToTop } from "../../hooks/useBackToTop"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { FloatingBackToTop } from "../BackToTop"
+import { EmptyBox } from "../EmptyBox"
 import { formatDate } from "../../utils/dateFormat"
 import {
 	LEGEND_RACES_RELEASE_PARAM,
@@ -34,8 +36,8 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * The Legend Races tab (route: /app/legend-races): when each batch of umas
  * joins the daily legend races, and how long grinding one of them takes.
  *
- * Top to bottom: the admin-written text (the grind guidance), a line per oshi (signed-in
- * supporters only), the umas the reader marked, a search box, the batches still to come, the tentative
+ * Top to bottom: the page's name with the admin-written text (the grind guidance)
+ * behind its "?", a line per oshi (signed-in supporters only), the umas the reader marked, a search box, the batches still to come, the tentative
  * ones with no date yet, and the ones already out (collapsed, since the
  * reader came for what is next).
  *
@@ -51,6 +53,59 @@ const FALLBACK_TITLE = "Daily Legend Races"
  * Inside the /app loading gate, so it is never prerendered and can read the
  * clock and the account freely. Its head tags come from AppRouteMeta.
  */
+/**
+ * The page's name, and its admin-written text behind a "?" beside it. The text
+ * floats over the page, so opening it moves nothing, and it is in the document
+ * while closed (`hidden`), not only after a click. The "?" again, Escape or a
+ * press anywhere else closes it.
+ */
+const PageName = ({ title, body }: { title: string; body: string | undefined }) => {
+	const [open, setOpen] = useState(false)
+	const textId = useId()
+	const { refs, context } = useFloating({ open, onOpenChange: setOpen })
+	const { setReference, setFloating } = refs
+	const { getReferenceProps, getFloatingProps } = useInteractions([useDismiss(context)])
+	const label = `About ${title}`
+	return (
+		<div className="relative flex items-center gap-3">
+			{/* The phone's size at every width: from lg the screen's own name is large right above. */}
+			<h1 className="page-title min-w-0 lg:text-[1.75rem] lg:[&_svg]:size-6">
+				<Trophy aria-hidden="true" />
+				{title}
+			</h1>
+			{/* No loading state for the text: the batches below are the page, and
+			    they are already here. The "?" comes with its words. */}
+			{body && (
+				<>
+					<button
+						ref={setReference}
+						type="button"
+						aria-label={label}
+						title={label}
+						aria-expanded={open}
+						aria-controls={textId}
+						className="btn btn-icon btn-sm"
+						{...getReferenceProps({ onClick: () => setOpen((was) => !was) })}
+					>
+						<CircleHelp aria-hidden="true" />
+					</button>
+					<div
+						ref={setFloating}
+						id={textId}
+						hidden={!open}
+						role="group"
+						aria-label={label}
+						className="popup absolute top-full left-0 z-20 mt-2 w-full max-w-xl px-4 py-3 text-sm"
+						{...getFloatingProps()}
+					>
+						<MarkdownContent markdown={body} paragraphClassName="mt-1 leading-relaxed text-gray-300" />
+					</div>
+				</>
+			)}
+		</div>
+	)
+}
+
 export const DailyLegendRaces = () => {
 	const { dailyLegendRaceData, characterNicknames } = useCalculatorData()
 	const { account } = useAccount()
@@ -150,29 +205,19 @@ export const DailyLegendRaces = () => {
 
 	return (
 		// No scroll anchoring: marking an uma does its own (LegendRaceReleaseCard's markInPlace).
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-5xl flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
 			<header>
 				{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 				    Inside the header rather than ahead of it, because the page root is a
 				    flex column with gap-4: a sibling anchor would push the title down by a
 				    gap's worth. Here it marks the same spot for free. */}
 				<div ref={topRef} aria-hidden="true" />
-				<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
-					<Trophy className="h-5 w-5 shrink-0" />
-					{page?.title ?? FALLBACK_TITLE}
-				</h1>
-				{/* No loading state for the intro: the batches below are the page,
-				    and they are already here. The words fill in when they land. */}
-				{page && (
-					<div className="text-sm">
-						<MarkdownContent markdown={page.body} paragraphClassName="mt-1 leading-relaxed text-gray-300" />
-					</div>
-				)}
+				<PageName title={page?.title ?? FALLBACK_TITLE} body={page?.body} />
 			</header>
 
 			{oshiReleases.length > 0 && (
-				<section aria-labelledby="legend-races-oshis" className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3">
-					<h2 id="legend-races-oshis" className="text-sm font-semibold text-gray-100">
+				<section aria-labelledby="legend-races-oshis" className="card-panel px-4 py-3">
+					<h2 id="legend-races-oshis" className="section-heading">
 						Your favorites
 					</h2>
 					<ul className="mt-1 space-y-0.5 text-sm text-gray-300">
@@ -204,30 +249,30 @@ export const DailyLegendRaces = () => {
 
 			<MarkedUmas releases={[...available, ...upcoming, ...tentative]} marked={marks.marked} oshiIds={oshiIds} now={now} />
 
-			<div className="relative w-full sm:w-72">
-				<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+			<div className="field-search w-full sm:w-72">
+				<Search aria-hidden="true" />
 				<input
 					type="search"
 					aria-label="Search umas"
 					placeholder="Search umas..."
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
-					className="w-full rounded-lg border border-gray-600 bg-gray-800 py-2 pl-9 pr-3 text-sm text-gray-100 placeholder-gray-500 focus:border-brand focus:outline-none"
+					className="field max-md:h-10"
 				/>
 			</div>
 
 			<section aria-labelledby="legend-races-upcoming" className="flex flex-col gap-3">
-				<h2 id="legend-races-upcoming" className="text-base font-semibold text-gray-100">
+				<h2 id="legend-races-upcoming" className="section-heading">
 					Coming to the daily races
 				</h2>
 				{shownUpcoming.length > 0 ? (
 					shownUpcoming.map((release, index) => renderCard(release, false, index < OPEN_UPCOMING))
 				) : (
-					<p className="text-sm text-gray-500">
+					<EmptyBox>
 						{search !== ""
 							? "No upcoming batch has an uma by that name."
 							: "No batches are scheduled yet. Check back after the next one is announced."}
-					</p>
+					</EmptyBox>
 				)}
 			</section>
 
@@ -236,7 +281,7 @@ export const DailyLegendRaces = () => {
 			{shownTentative.length > 0 && (
 				<section aria-labelledby="legend-races-tentative" className="flex flex-col gap-3">
 					<div>
-						<h2 id="legend-races-tentative" className="text-base font-semibold text-gray-100">
+						<h2 id="legend-races-tentative" className="section-heading">
 							No date yet
 						</h2>
 						<p className="text-sm text-gray-400">
@@ -250,7 +295,7 @@ export const DailyLegendRaces = () => {
 
 			{available.length > 0 && (
 				<section aria-labelledby="legend-races-available" className="flex flex-col gap-3">
-					<h2 id="legend-races-available">
+					<h2 id="legend-races-available" className="section-heading">
 						<button
 							type="button"
 							aria-expanded={availableOpen}
@@ -258,7 +303,7 @@ export const DailyLegendRaces = () => {
 							// While a search is running the list stays open, so the
 							// toggle would do nothing visible; it waits until the box is clear.
 							disabled={search !== ""}
-							className="flex items-center gap-1.5 text-base font-semibold text-gray-100 transition hover:text-brand disabled:cursor-default disabled:hover:text-gray-100"
+							className="flex items-center gap-1.5 text-left transition hover:text-brand disabled:cursor-default disabled:hover:text-inherit"
 						>
 							<ChevronDown
 								className={`h-4 w-4 shrink-0 transition-transform ${availableOpen ? "" : "-rotate-90"}`}
@@ -273,14 +318,14 @@ export const DailyLegendRaces = () => {
 						(shownAvailable.length > 0 ? (
 							shownAvailable.map((release) => renderCard(release, true))
 						) : (
-							<p className="text-sm text-gray-500">No batch already out has an uma by that name.</p>
+							<EmptyBox>No batch already out has an uma by that name.</EmptyBox>
 						))}
 				</section>
 			)}
 
 			{focusNeedsTailroom && <div aria-hidden="true" className={FOCUS_TAILROOM} />}
 
-			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="64rem" />
+			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" />
 		</div>
 	)
 }

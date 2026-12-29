@@ -50,15 +50,15 @@ export function CompactRaceCard({ event, today, onOpen, focusRef, isFocused }: {
 				<Words name={event.name} line={availableCourseDetails(event).map((detail) => detail.value).join(", ")} />
 				<div className="tl-mini-aside">
 					{skipped && (
-						<span data-size="xs" className="tl-pill border-gray-600 font-semibold text-gray-200">Not taking part</span>
+						<span className="tag">Not taking part</span>
 					)}
 					{event.has_guide && (
 						<Link
 							to={pvpEventHref(refForRaceEvent(event))}
-							data-size="xs"
-							className="tl-pill inline-flex items-center gap-1 border-brand/50 bg-brand/10 font-semibold text-brand transition hover:bg-brand/20"
+							// Narrow, so "Champions Meeting 22 Aquarius Cup" keeps its one line on a phone.
+							className="btn btn-sm gap-1 px-1.5"
 						>
-							<BookOpen aria-hidden="true" className="h-3 w-3" />
+							<BookOpen aria-hidden="true" />
 							PvP guide
 						</Link>
 					)}
@@ -154,7 +154,7 @@ function StoryEventLine({ event, onOpen }: { event: StoryEvent; onOpen?: () => v
 			<Words
 				name={name}
 				chip={name !== label && (
-					<span data-size="xs" className="tl-pill border-brand/50 font-semibold uppercase tracking-wide text-brand">{label}</span>
+					<span className="tag tag-tint text-brand">{label}</span>
 				)}
 				line={storyEventRewards(event).join(", ")}
 			/>

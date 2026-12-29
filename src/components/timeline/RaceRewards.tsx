@@ -11,7 +11,7 @@
  * fully logged and is in their balance (notes/run-carats-plan.md, Design 6).
  */
 
-import { Check, Gift } from "lucide-react"
+import { Check } from "lucide-react"
 import { formatDate } from "../../utils/dateFormat"
 import type { RaceRewardDay, RaceRewards as RaceRewardsData } from "../../hooks/useRaceRewards"
 
@@ -54,8 +54,7 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 	return (
 		<section data-kind="rewards" className="tl-panel card-panel p-3">
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-				<div className="tl-panel-title flex items-center gap-2 text-sm font-semibold text-brand">
-					<Gift className="h-4 w-4" />
+				<div className="tl-panel-title card-heading leading-5">
 					<span>Your rewards</span>
 				</div>
 				<p className="text-sm text-gray-300" title={totalTitle(rewards)}>
@@ -77,10 +76,10 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 				{days.map((day) => (
 					<li
 						key={day.at}
-						className={`min-w-0 rounded-lg border border-gray-600/80 bg-gray-700/70 px-2 py-2 ${day.inBalance && !day.logged && day.carats !== null ? "opacity-50" : ""}`}
+						className={`min-w-0 rounded-lg border border-edge bg-gray-700/70 px-2 py-2 ${day.inBalance && !day.logged && day.carats !== null ? "opacity-50" : ""}`}
 						title={dayTitle(day)}
 					>
-						<div className="flex items-center gap-1 truncate text-xs font-semibold tracking-wide text-gray-400">
+						<div className="num-label flex leading-4 items-center gap-1">
 							{day.inBalance && day.carats !== null && <Check className="h-3 w-3 shrink-0" aria-label="Paid" />}
 							<span className="truncate">{formatDate(day.at)}</span>
 						</div>
