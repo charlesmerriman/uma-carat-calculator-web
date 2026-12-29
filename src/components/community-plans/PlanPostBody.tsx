@@ -178,7 +178,7 @@ function Actions({ post, onTakenDown }: { post: PlanPost; onTakenDown: () => voi
 
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="flex flex-wrap items-center gap-2">
+			<div className="btn-row">
 				{post.can_edit && (
 					<button type="button" onClick={() => setEditing(true)} className={ACTION_BUTTON}>
 						<Pencil className="h-4 w-4" aria-hidden="true" />

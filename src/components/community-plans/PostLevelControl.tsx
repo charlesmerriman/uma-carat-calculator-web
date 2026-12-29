@@ -4,8 +4,8 @@
  * Your posts page (MyGalleryPosts). Never on someone else's post.
  *
  * THE LEVEL IS THE CONTROL'S OWN LABEL (owner, 2026-12-01: "no reason to warn
- * twice, and you can say plenty with less"). A native <select> styled as the
- * row's buttons: its visible text is the level, it opens the three choices,
+ * twice, and you can say plenty with less"). A native <select> in
+ * the row of buttons: its visible text is the level, it opens the three choices,
  * and phones get their own picker for free. No sentence beside it restating
  * what it says.
  *

@@ -104,7 +104,8 @@ the registry; `themeScript.test.ts` checks their agreement.
 `src/pieces.css` (its numbers and colours are the tokens at the top of that file), or a small
 component where there is behaviour to share. They are in `@layer components`, so a utility at
 the call site wins: `btn w-full`, `section-heading mt-8`. Never write a second copy of one with
-utilities, and never set a piece's font size, height or colours at the call site.
+utilities, and don't change a piece's font size, height or colours at the call site. (The one
+place that does is a brand's own button: the sign-in page's providers.)
 
 | Piece | Use it for | Example |
 |---|---|---|
@@ -112,8 +113,9 @@ utilities, and never set a piece's font size, height or colours at the call site
 | `btn btn-main` | The one main action of a form, a pop-up or a page | `<button type="submit" className="btn btn-main">Save</button>` |
 | `btn btn-danger` | The step that can't be undone (the confirming one, not the button that asks) | `<button type="button" className="btn btn-danger">Delete</button>` |
 | `btn-sm`, `btn-icon` | Added to any of the three. Small (28px): a row of several, under a comment or on a tile. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
+| `btn-row` | Buttons side by side, wrapping. A `field` among them takes their height | `<div className="btn-row"><button type="button" className="btn">Open</button>…</div>` |
 | `switch-tray` | Two to four choices with one always picked, on one line. The buttons inside need no class | `<div role="group" aria-label="Sort" className="switch-tray"><button type="button" aria-pressed={isTop}>Top</button>…</div>` |
-| `<PageTabs>`, `<PageTabPanel>` | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
+| `<PageTabs>`, `<PageTabPanel>` (`components/PageTabs`) | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
 | `page-title` | The page's `<h1>`, where `ScreenHeader` doesn't draw it. An icon goes inside, before the words | `<h1 className="page-title"><Files aria-hidden="true" />Your posts</h1>` |
 | `section-heading` | A section's name, on the page or at the top of a card that is its own section. It draws two slashes, so no icon | `<h2 className="section-heading">Sign-in methods</h2>` |
 | `card-heading` | A name one step down: a card in a list, a part of a card that has a `section-heading` | `<h3 className="card-heading">Your benefits</h3>` |
@@ -125,11 +127,11 @@ utilities, and never set a piece's font size, height or colours at the call site
 | `field-label`, `field-row` | A field's name over it (also a filter group's name); fields and buttons on one line, all 36px | `<form className="field-row"><label className="field-label flex flex-1 flex-col gap-1">Name<input className="field" /></label><button className="btn btn-main">Save</button></form>` |
 | `num-tile`, `num-label`, `num-value` | A number with its name over it, to the left. Leave `num-tile` off where the numbers already stand in a box | `<div className="num-tile"><span className="num-label">Total spend</span><span className="num-value">$40</span></div>` |
 | `col-name` | A table's column name | `<th className="col-name">Pulls</th>` |
-| `<EmptyBox>` | A list with nothing in it. One that failed to load says so and offers Retry instead | `<EmptyBox>No updates yet.</EmptyBox>` |
-| `<GalleryModal>` | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>` |
+| `<EmptyBox>` (`components/EmptyBox`) | A list with nothing in it. One that failed to load says so and offers Retry instead | `<EmptyBox>No updates yet.</EmptyBox>` |
+| `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>` |
 | `popup-backdrop`, `popup`, `popup__head`, `popup__title` | The same look for a window that can't be a `<dialog>` (one that shows toasts over itself, as `OshiPicker` does) | see `account/OshiPicker.tsx` |
 | `card-panel` | A card (`App.css`; "`.card-panel`" below) | `<section className="card-panel p-5">…</section>` |
-| `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth | `<div className="mx-auto max-w-read px-4 py-8">` |
+| `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth; a rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |
 
 **A field is always a different tone from what it stands on, by itself.** `.field` paints
 `--field-fill`. On the bare page that is the card's tone; `.card-panel`, `.popup`, every

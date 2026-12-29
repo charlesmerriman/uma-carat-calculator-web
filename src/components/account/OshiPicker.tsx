@@ -269,7 +269,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 						type="button"
 						aria-label="Close picker"
 						onClick={onClose}
-						className="btn btn-icon h-9 w-9"
+						className="btn btn-icon"
 					>
 						<X aria-hidden="true" />
 					</button>

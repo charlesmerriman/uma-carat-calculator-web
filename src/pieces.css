@@ -6,7 +6,7 @@
 
    WHAT IS IN THIS FILE, IN ORDER
    1. The numbers         every size and colour role below, in one place
-   2. Buttons             .btn, .btn-main, .btn-danger, .btn-sm, .btn-icon
+   2. Buttons             .btn, .btn-main, .btn-danger, .btn-sm, .btn-icon, .btn-row
    3. The small switch    .switch-tray
    4. Tabs inside a page  .page-tabs (components/PageTabs.tsx)
    5. Names               .page-title, .section-heading, .card-heading
@@ -234,6 +234,19 @@
 		cursor: not-allowed;
 		filter: none;
 		transform: none;
+	}
+
+	/* Buttons side by side. A select among them (who can see a post) takes
+	   their height; where the FIELD is the point and a button follows it, that
+	   is a .field-row, and the button takes the field's. */
+	.btn-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.btn-row .field {
+		height: var(--btn-h);
 	}
 
 	/* ===== 3. THE SMALL SWITCH ===== */

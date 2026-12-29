@@ -150,7 +150,7 @@ function YourPosts() {
 							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
 							<PostSummary post={post} pictures={pictures} />
 							<PostNumbers post={post} />
-							<div className="flex flex-wrap items-center gap-2">
+							<div className="btn-row">
 								<Link to={postPlace(post).href} className="btn">
 									Open
 								</Link>
@@ -326,7 +326,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 						<Byline post={post} />
 						<PostSummary post={post} pictures={pictures} />
 						<PostNumbers post={post} />
-						<div className="flex flex-wrap items-center gap-2">
+						<div className="btn-row">
 							<Link to={postPlace(post).href} className="btn">
 								Open
 							</Link>
@@ -347,7 +347,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 				))}
 			</ul>
 			{hasNextPage && (
-				<div className="mt-3 flex flex-wrap items-center gap-2">
+				<div className="mt-3 btn-row">
 					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className="btn">
 						{isFetchingNextPage ? "Loading…" : "Load more"}
 					</button>
