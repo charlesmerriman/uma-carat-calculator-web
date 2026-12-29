@@ -7,7 +7,8 @@ import { plannedBannerRowType, plannedBannerTarget, plannedBannerTimeline, plann
 import type { PullCountStatus } from "../../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../../utils/bannerRowFigures"
 import { formatDate } from "../../../utils/dateFormat"
-import { isScout, paidUnit } from "../../../utils/paidBanner"
+import { hasLadder, paidKind, paidUnit } from "../../../utils/paidBanner"
+import type { PaidUnit } from "../../../utils/paidBanner"
 import { isExcludedFromProjection } from "../../../utils/rowOptions"
 import { planPictureLayout, splitColumns } from "../../../utils/planPictureLayout"
 import type { PlannerMarker, PlannerRow } from "../../../utils/plannerSections"
@@ -87,12 +88,13 @@ export function PlanPicture({
 	const banners = plannerRows.flatMap((row) => (row.kind === "banner" ? [row] : []))
 	const resourcesOf = (index: number) => bannerResources[index] ?? EMPTY_BANNER_RESOURCES
 
-	const totalPulls = banners.reduce((sum, row) => sum + plannedPulls(row.banner), 0)
-	// Steps and scouts, which are never added to each other or to the pulls.
-	const paidTotal = (scouts: boolean): number =>
-		banners.reduce((sum, row) => sum + (isScout(row.banner.banner_step_up) === scouts ? plannedSteps(row.banner) : 0), 0)
-	const totalSteps = paidTotal(false)
-	const totalScouts = paidTotal(true)
+	// Steps and scouts, which are never added to each other or to the pulls. A
+	// Stamp Banner's number is pulls, so it joins them.
+	const paidTotal = (unit: PaidUnit["many"]): number =>
+		banners.reduce((sum, row) => sum + (paidUnit(row.banner.banner_step_up).many === unit ? plannedSteps(row.banner) : 0), 0)
+	const totalPulls = banners.reduce((sum, row) => sum + plannedPulls(row.banner), 0) + paidTotal("pulls")
+	const totalSteps = paidTotal("steps")
+	const totalScouts = paidTotal("scouts")
 	const paidNote = [
 		...(totalSteps > 0 ? [`${totalSteps} step-up ${totalSteps === 1 ? "step" : "steps"}`] : []),
 		...(totalScouts > 0 ? [`${totalScouts} paid ${totalScouts === 1 ? "scout" : "scouts"}`] : []),
@@ -295,7 +297,6 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const count = banner.number_of_pulls
 	const ceiling = isStepUp ? figures.stepUpperBound : figures.pullUpperBound
-	const scout = isScout(banner.banner_step_up)
 	const words = paidUnit(banner.banner_step_up)
 	const unit = isStepUp ? (count === 1 ? words.one : words.many) : count === 1 ? "pull" : "pulls"
 
@@ -310,7 +311,7 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 		<span className="text-gray-300">Not counted</span>
 	) : figures.countStatus === "over" ? (
 		<span className="text-pull-over">Over budget</span>
-	) : figures.countStatus === "ok" && !scout ? (
+	) : figures.countStatus === "ok" && hasLadder(banner.banner_step_up) ? (
 		<span className="text-pull-ok">{isStepUp ? "Full round" : "On pity"}</span>
 	) : null
 
@@ -355,7 +356,7 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 				</div>
 
 				<div className="min-w-0 flex-1">
-					<BannerTypeChip type={bannerType} scout={scout} />
+					<BannerTypeChip type={bannerType} paid={paidKind(banner.banner_step_up)} />
 					{/* Four lines: the longest two-uma name takes three, or four in a wide system font. */}
 					<p className="mt-1.5 line-clamp-4 text-[19px] leading-snug font-semibold text-gray-50">
 						{target.type === "Empty" ? "–" : target.banner.name}

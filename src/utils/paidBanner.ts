@@ -3,18 +3,23 @@ import type { CalculationConstants } from "../types/constants"
 import type { PullCountStatus, StepUpStrategyResult } from "./bannerHelpers"
 
 /**
- * The two kinds of paid banner a "StepUp" row can hold, and everything that
+ * The three kinds of paid banner a "StepUp" row can hold, and everything that
  * differs between them.
  *
  *   step_up  a five-step ladder with ten picks and odds (stepUpLadder.ts)
  *   scout    a 10-pull with a guaranteed ★3 or SSR for one flat price, each
  *            sold once. 3 scouts are 4,500 paid carats and 3 guaranteed cards.
+ *   stamp    pulls that collect stamps toward three guaranteed SSRs
+ *            (stampBanner.ts). Its number IS pulls, bought five at a time.
  *
  * They share the row type because they share what a row needs: dates, one pool,
- * paid carats only, and a planned number that isn't pulls. THIS FILE IS THE ONE
- * PLACE `kind` IS READ. Everything else asks `isScout()` or `paidUnit()`, so a
- * third kind has one file to start from.
+ * paid carats only, and a planned number. THIS FILE IS THE ONE PLACE `kind` IS
+ * READ. Everything else asks `paidKind()`, `hasLadder()` or `paidUnit()`.
+ *
+ * Never write "not a scout" for "a step-up": it was true with two kinds, and
+ * would have given a Stamp Banner ten picks.
  */
+export type PaidKind = NonNullable<BannerStepUp["kind"]>
 
 /** Which cards a paid banner gives: its `card_type`. */
 export type PaidPool = BannerStepUp["card_type"]
@@ -22,11 +27,33 @@ export type PaidPool = BannerStepUp["card_type"]
 /** What the kind check reads, so a Timeline summary or an old API's row passes too. */
 type HasKind = { kind?: BannerStepUp["kind"] }
 
+/** The word for one, and for many, of what a paid banner's planned number counts. */
+export interface PaidUnit {
+	one: "step" | "scout" | "pull"
+	many: "steps" | "scouts" | "pulls"
+	/** The same as a label: "Steps", "Scouts", "Pulls". */
+	label: "Steps" | "Scouts" | "Pulls"
+}
+
+/** Every word that depends on the kind. A fourth kind doesn't compile without its own. */
+const WORDS: Record<PaidKind, { unit: PaidUnit; badge: string; name: string }> = {
+	step_up: { unit: { one: "step", many: "steps", label: "Steps" }, badge: "STEP UP", name: "Step-up" },
+	scout: { unit: { one: "scout", many: "scouts", label: "Scouts" }, badge: "SCOUT", name: "Paid scouts" },
+	stamp: { unit: { one: "pull", many: "pulls", label: "Pulls" }, badge: "STAMP", name: "Stamp Banner" },
+}
+
 /**
  * A missing `kind` is a step-up: every paid banner was one before the field
- * existed, and during a deploy the API may not send it yet.
+ * existed, and during a deploy the API may not send it yet. So is a row that
+ * hasn't picked a banner, and a kind this build has never heard of.
  */
-export const isScout = (banner: HasKind | null | undefined): boolean => banner?.kind === "scout"
+export const paidKind = (banner: HasKind | null | undefined): PaidKind =>
+	banner?.kind && banner.kind in WORDS ? banner.kind : "step_up"
+
+/** The one with rounds, ten picks and copies to reserve: a Select Step-Up. */
+export const hasLadder = (banner: HasKind | null | undefined): boolean => paidKind(banner) === "step_up"
+
+export const isScout = (banner: HasKind | null | undefined): boolean => paidKind(banner) === "scout"
 
 /**
  * Which of the pull simulator's rules a paid banner runs on (simulateRow.ts), or
@@ -48,21 +75,15 @@ export function simulatedKind(banner: HasKind): "step_up" | "scout" | null {
 /** A scout is one ten-pull, and its last pull is the guaranteed ★3 or SSR. */
 export const PULLS_PER_SCOUT = 10
 
-/** The word for one, and for many, of what a paid banner's planned number counts. */
-export interface PaidUnit {
-	one: "step" | "scout"
-	many: "steps" | "scouts"
-	/** The same as a label: "Steps", "Scouts". */
-	label: "Steps" | "Scouts"
-}
+/** What the row's badge says. */
+export const paidBadge = (kind: PaidKind): string => WORDS[kind].badge
 
-const STEP_UNIT: PaidUnit = { one: "step", many: "steps", label: "Steps" }
-const SCOUT_UNIT: PaidUnit = { one: "scout", many: "scouts", label: "Scouts" }
+/** What a list or a search result calls it. */
+export const paidName = (banner: HasKind | null | undefined): string => WORDS[paidKind(banner)].name
 
-/** Steps on a step-up, and on a row that hasn't picked a banner yet; scouts on a scout. */
-export const paidUnit = (banner: HasKind | null | undefined): PaidUnit => (isScout(banner) ? SCOUT_UNIT : STEP_UNIT)
+export const paidUnit = (banner: HasKind | null | undefined): PaidUnit => WORDS[paidKind(banner)].unit
 
-/** "1 step", "3 scouts". */
+/** "1 step", "3 scouts", "130 pulls". */
 export const paidCountText = (count: number, banner: HasKind | null | undefined): string => {
 	const unit = paidUnit(banner)
 	return `${count.toLocaleString()} ${count === 1 ? unit.one : unit.many}`
@@ -72,11 +93,11 @@ export const paidCountText = (count: number, banner: HasKind | null | undefined)
 export const poolLabel = (pool: PaidPool): string => (pool === "support" ? "SSR" : "★3")
 
 /**
- * A scout's carats are counted to the banner's end, but never further than this
- * many days from its start (the team, 2026-10-05): a scout is something you buy
- * when it opens, and two months of later income would make it look affordable.
+ * A scout's and a Stamp Banner's carats are counted to the banner's end, but never
+ * further than this many days from its start (the team, 2026-10-05): both are bought
+ * when they open, and two months of later income would make them look affordable.
  */
-export const SCOUT_COUNT_DAYS = 30
+export const PAID_COUNT_DAYS = 30
 
 export interface ScoutStrategyInput {
 	/** Scouts the user planned. Not clamped by the caller. */

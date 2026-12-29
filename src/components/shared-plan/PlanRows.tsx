@@ -22,7 +22,7 @@ import type { PlannedBannerPayload } from "../../services/calculatorFetchCalls"
 import type { Plan, UserPlannedBanner } from "../../types"
 import type { BannerResources, PullSources } from "../../hooks/bannerResources"
 import { plannedBannerTarget, plannedCountDate, plannedPulls, plannedSteps } from "../../utils/bannerHelpers"
-import type { BannerRowType, PlannedBannerTarget } from "../../utils/bannerHelpers"
+import type { PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { formatDate } from "../../utils/dateFormat"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
@@ -37,7 +37,7 @@ import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSectio
 import { PlannerSectionBand } from "../carat-calculator/PlannerSectionBand"
 import { deleteForRoom, type PlansFull } from "../../utils/planLimit"
 import { umaPageId } from "../../utils/encyclopediaRoutes"
-import { isScout, paidCountText } from "../../utils/paidBanner"
+import { paidCountText, paidKind, paidName } from "../../utils/paidBanner"
 import type { PostedCampaign } from "../../utils/postedCampaigns"
 import { PostedCampaignBand, PostedCampaignContents } from "./PostedCampaign"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
@@ -45,14 +45,8 @@ import { PlansFullText } from "./PlansFullText"
 
 const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
-const TYPE_LABEL: Record<BannerRowType, string> = {
-	Uma: "Uma banner",
-	Support: "Support banner",
-	StepUp: "Step-up"
-}
-
-const targetLabel = (target: PlannedBannerTarget): string =>
-	target.type === "StepUp" && isScout(target.banner) ? "Paid scouts" : TYPE_LABEL[target.type as BannerRowType]
+const targetLabel = (target: Exclude<PlannedBannerTarget, { type: "Empty" }>): string =>
+	target.type === "StepUp" ? paidName(target.banner) : target.type === "Uma" ? "Uma banner" : "Support banner"
 
 /**
  * The columns past the art line up with PlanRows' header row. With an action
@@ -70,7 +64,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 	target: Exclude<PlannedBannerTarget, { type: "Empty" }>
 	/** Each uma and card links to its Encyclopedia page (PlanRows' `linkArt`). */
 	linkArt: boolean
-	/** "120", "12 steps" or "3 scouts"; null on an API older than the table. */
+	/** "120", "12 steps", "3 scouts" or a Stamp Banner's "130 pulls"; null on an API older than the table. */
 	planned: string | null
 	max: string | null
 	note: string | undefined
@@ -94,7 +88,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 					target.banner.image ? (
 						<img src={target.banner.image} alt="" className="h-full w-auto object-contain" />
 					) : (
-						<BannerTypeIcon type="StepUp" scout={isScout(target.banner)} className="h-6 w-6 text-step-up" />
+						<BannerTypeIcon type="StepUp" paid={paidKind(target.banner)} className="h-6 w-6 text-step-up" />
 					)
 				) : target.type === "Uma" ? (
 					target.banner.umas.slice(0, 2).map((uma) => {
@@ -125,7 +119,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 			<div className="min-w-0">
 				<p className="truncate text-sm font-medium text-gray-100" title={target.banner.name}>{target.banner.name}</p>
 				<p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-gray-400">
-					<BannerTypeIcon type={target.type} scout={target.type === "StepUp" && isScout(target.banner)} className="h-3.5 w-3.5" />
+					<BannerTypeIcon type={target.type} paid={target.type === "StepUp" ? paidKind(target.banner) : undefined} className="h-3.5 w-3.5" />
 					<span>{targetLabel(target)}</span>
 					<span className="text-gray-500">· ends {formatDate(target.timeline.end_date)}</span>
 					{countDate && <span className="text-gray-500">· counted to {formatDate(countDate.toISOString())}</span>}

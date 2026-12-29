@@ -9,7 +9,7 @@ import {
 	stepUpPool,
 	type StepFiveCard
 } from "../../utils/stepUpSelection"
-import { isScout } from "../../utils/paidBanner"
+import { hasLadder } from "../../utils/paidBanner"
 import { buildEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FramedUma } from "../FramedUma"
@@ -142,11 +142,11 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 
 	if (target.type === "StepUp") {
 		const pool = stepUpPool(target)
-		// A guaranteed scout has no step 5 pick: its own picture, or its chip. Nor
-		// does the campaign's cutoff describe it: each scout has a pool of its own.
-		const scout = isScout(target.banner)
-		const hint = scout ? undefined : pool?.hint
-		const cards = scout
+		// Only a step-up has a step 5 pick. The others show their own picture, or
+		// their chip, and the campaign's cutoff doesn't describe their pools.
+		const ladder = hasLadder(target.banner)
+		const hint = ladder ? pool?.hint : undefined
+		const cards = !ladder
 			? []
 			: resolveStepFiveCards(
 					target.banner,
@@ -189,7 +189,7 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 		return (
 			<div title={hint} className="flex flex-col items-center justify-center leading-none">
 				<span className={`step-up-pool-chip ${large ? "text-[22px]" : "text-sm"} font-bold text-step-up`}>{pool?.chip}</span>
-				{!scout && pool?.cutoff && <span className={large ? "mt-1 text-[13px] text-gray-300" : "mt-0.5 text-[9px] text-gray-400"}>≤ {formatDate(pool.cutoff)}</span>}
+				{ladder && pool?.cutoff && <span className={large ? "mt-1 text-[13px] text-gray-300" : "mt-0.5 text-[9px] text-gray-400"}>≤ {formatDate(pool.cutoff)}</span>}
 			</div>
 		)
 	}

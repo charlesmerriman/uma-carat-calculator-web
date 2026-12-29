@@ -549,7 +549,7 @@ ui-conventions.
 
 `AnniversaryEventStrip` renders a chip such as "2 ★3 + 3 SSR Step-Up" from the
 `banner_step_ups` summary on each timeline row, summed per pool by `formatStepUpChip`. Guaranteed
-scouts follow on the same chip ("8 ★3 + 5 SSR Paid Scouts"). A scout with no campaign is on no
+scouts follow on the same chip ("8 ★3 + 5 SSR Paid Scouts"), and then "Stamp Banner". A scout or Stamp Banner with no campaign is on no
 strip, and a hidden banner (`is_shown` off) is on none.
 
 It is there for discoverability, not decoration: nothing else on the site indicates

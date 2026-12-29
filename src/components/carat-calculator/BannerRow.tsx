@@ -29,6 +29,7 @@ import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
+import { StampChances } from "./StampChances"
 import { oddsCaptionText, oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
 import { loadPullSimulator } from "./loadPullSimulator"
@@ -52,6 +53,7 @@ import {
 	isSelectableBanner,
 	plannedBannerKey,
 	plannedBannerRowType,
+	paidCountHint,
 	plannedBannerTarget,
 	plannedPaidPool,
 	comparePlannedBanners,
@@ -65,7 +67,8 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
-import { guaranteedCardsText, isScout, paidUnit, simulatedKind } from "../../utils/paidBanner"
+import { guaranteedCardsText, hasLadder, paidKind, paidUnit, simulatedKind } from "../../utils/paidBanner"
+import { PULLS_PER_STAMP_ROLL, pullsToFinish } from "../../utils/stampBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -89,7 +92,7 @@ import { BannerArt } from "./BannerArt"
 import { cardIdOf, certainCopiesOf, findStepFiveCards, pickForClimb, selectionsForStepUp, stepUpPool } from "../../utils/stepUpSelection"
 import { TrashIcon } from "./TrashIcon"
 import { CountStepper } from "./CountStepper"
-import { buildCopyChips, buildCountChips, buildScoutChips, coarsePullDelta } from "../../utils/countChips"
+import { buildCopyChips, buildCountChips, buildScoutChips, buildStampChips, coarsePullDelta } from "../../utils/countChips"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 // Static, so built once rather than per render.
@@ -206,9 +209,10 @@ export const BannerRow = ({
 	})
 
 	const isStepUp = bannerType === "StepUp"
-	// A StepUp row holding a guaranteed scout: one flat price, no odds, no copies
-	// to reserve (utils/paidBanner.ts).
-	const scout = isScout(plannedBanner.banner_step_up)
+	// Which paid banner a StepUp row holds (utils/paidBanner.ts). Only a step-up has
+	// a ladder: rounds, ten picks, odds for one card and copies to reserve.
+	const paid = paidKind(plannedBanner.banner_step_up)
+	const ladder = hasLadder(plannedBanner.banner_step_up)
 	const paidPool = plannedPaidPool(plannedBanner)
 	// Phone cards only: one device-wide switch that folds every card's odds strip.
 	const phoneOdds = usePhoneOddsHidden()
@@ -325,8 +329,8 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
-			// A scout names no card, so there is no copy to take beside it.
-			...(isStepUp && isScout(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
+			// Only a step-up names a card, so there is no copy to take beside another.
+			...(isStepUp && !hasLadder(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
 			// "50 left" and "350 so far" were about the banner this row had
 			// before. # Pulls is the plan, so it stays as typed.
 			...(plannedBannerKey(banner) !== optionKey(option)
@@ -382,7 +386,7 @@ export const BannerRow = ({
 	// The step-up's pool chip, JP cutoff and the hint explaining them (null on
 	// other rows). The images cell draws the chip; the phone card spells out the
 	// cutoff below the dates. See BannerArt.
-	const pool = scout ? null : stepUpPool(target)
+	const pool = ladder ? stepUpPool(target) : null
 	const stepUpCutoff = pool?.cutoff ?? null
 	const stepUpCutoffHint = pool?.hint
 
@@ -420,9 +424,9 @@ export const BannerRow = ({
 
 	// A step-up's step 5 picks. Read from the stored rows alone: an untouched
 	// step-up shows a default, which has one pick, and one pick is nothing to
-	// choose between. Building that default sorts the whole catalogue. A scout
-	// takes no picks.
-	const stepUpSelections = target.type === "StepUp" && !scout ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
+	// choose between. Building that default sorts the whole catalogue. The
+	// other paid banners take no picks.
+	const stepUpSelections = target.type === "StepUp" && ladder ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
 	const stepUpCards =
 		target.type === "StepUp"
 			? findStepFiveCards(stepUpSelections, target.banner, umaBannerData, supportBannerData)
@@ -497,7 +501,7 @@ export const BannerRow = ({
 	const firstPick = pickForClimb(stepUpSelections, 1)
 	const reservedCountForStepUpCard = !stepUpCard || !firstPick || cardIdOf(firstPick) === stepUpCard.id
 	const odds =
-		scout
+		!ladder
 			? null
 			: target.type === "StepUp"
 			? shiftDistribution(
@@ -537,12 +541,17 @@ export const BannerRow = ({
 							),
 							fundedReservedCopies + ownedPrimary
 						)
-	// What stands in the odds' place: a scout's cards are certain, so they are
-	// counted, not rolled for. From the charged number, like a step-up's odds.
+	// What stands in the odds' place, from the charged number like a step-up's odds:
+	// a scout's cards are certain, so they are counted, and a Stamp Banner has a
+	// strip of its own.
 	const noOddsText =
-		target.type === "StepUp" && scout
-			? guaranteedCardsText(resources.chargeableSteps ?? 0, target.banner.card_type)
-			: null
+		target.type === "StepUp" && paid === "scout" ? guaranteedCardsText(chargedSteps, target.banner.card_type) : null
+	const paidOdds =
+		target.type === "StepUp" && paid === "stamp" ? (
+			<StampChances pulls={chargedSteps} pool={target.banner.card_type} constants={constants} />
+		) : noOddsText ? (
+			<div className="w-full text-center text-sm font-semibold text-gray-100 @max-banner-table:py-2.5">{noOddsText}</div>
+		) : null
 	// Hover title of the strip: what is already in those numbers. Not on a
 	// step-up, whose copies come from its own ladder.
 	const oddsTitle = chosenCards?.primary
@@ -892,9 +901,7 @@ export const BannerRow = ({
 						/>
 					)}
 				</>
-			) : noOddsText ? (
-				<div className="py-2.5 text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
-			) : (
+			) : paidOdds ?? (
 				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
 			)}
 		</div>
@@ -908,16 +915,8 @@ export const BannerRow = ({
 	// or stranded part-way — about different units, so the wording is per kind
 	// while the states are shared.
 	const unit = paidUnit(plannedBanner.banner_step_up)
-	const countStatusHint = scout
-		? countStatus === "over"
-			? `More scouts than you can afford here (max ${stepUpperBound})`
-			: undefined
-		: isStepUp
-		? countStatus === "over"
-			? `More steps than you can afford here (max ${stepUpperBound})`
-			: countStatus === "ok"
-			? `A completed round (${STEPS_PER_ROUND} steps)`
-			: `Stops partway through a round (${STEPS_PER_ROUND} steps)`
+	const countStatusHint = isStepUp
+		? paidCountHint(paid, countStatus, stepUpperBound)
 		: countStatus === "over"
 		? `More pulls than you can afford here (max ${pullUpperBound})`
 		: countStatus === "ok"
@@ -1123,7 +1122,7 @@ export const BannerRow = ({
 	// with no pick yet funds nothing. A title attribute cannot hold a link, so
 	// the copy names the page instead.
 	const reservedHint =
-		scout
+		!ladder
 			? undefined
 			: reservedStatus === "over" && resources.unpickedSelectorTickets > 0
 			? "You have a selector with no card picked. Pick one on the Selectors page to use it here."
@@ -1143,8 +1142,10 @@ export const BannerRow = ({
 	// to preserve). Infinity until a banner is picked, which drops the chip.
 	const stepLimit = target.type === "StepUp" ? target.banner.max_steps : Infinity
 
-	const countChips = scout
+	const countChips = paid === "scout"
 		? buildScoutChips(stepLimit)
+		: paid === "stamp"
+		? buildStampChips(stepLimit, pullsToFinish(0.99, constants))
 		: buildCountChips({
 				rowType: bannerType,
 				stepLimit,
@@ -1175,7 +1176,8 @@ export const BannerRow = ({
 				// The keyboard mirror of the pad's delta row. A step-up gets no
 				// large step: its ladder tops out around 25, so there is no third
 				// quantity for Ctrl to mean.
-				mediumStep={scout ? 1 : isStepUp ? STEPS_PER_ROUND : 10}
+				step={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
+				mediumStep={paid === "scout" ? 1 : isStepUp && ladder ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}
 			/>
@@ -1203,7 +1205,7 @@ export const BannerRow = ({
 					title={reservedHint}
 					ariaLabel="Copies obtained without pulling"
 					ariaInvalid={reservedStatus === "over"}
-					disabled={!hasBanner || scout}
+					disabled={!hasBanner || !ladder}
 					onChange={handleReservedChange}
 				/>
 			</CountStepper>
@@ -1251,7 +1253,7 @@ export const BannerRow = ({
 			noteEditor={renderNoteEditor("border-t border-gray-700 p-2")}
 			onRemove={handleDeleteBannerClick}
 			removeLabel="Delete banner"
-			scout={scout}
+			paid={paid}
 			unpicked={!hasBanner}
 		/>
 
@@ -1259,7 +1261,7 @@ export const BannerRow = ({
 		    row and StagedBannerRow — never re-declare a width on a cell here. */}
 		<div className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
-			<BannerTypeBadge type={bannerType} scout={scout} unpicked={!hasBanner} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
@@ -1358,9 +1360,7 @@ export const BannerRow = ({
 						pairedWith={pairedTopLabel}
 						title={oddsTitle}
 					/>
-				) : noOddsText ? (
-					<div className="w-full text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
-				) : (
+				) : paidOdds ?? (
 					<div className="w-full text-center text-xs text-gray-500">Select a banner</div>
 				)}
 			</div>

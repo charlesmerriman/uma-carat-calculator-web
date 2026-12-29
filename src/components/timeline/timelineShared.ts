@@ -27,7 +27,8 @@ import type {
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
-import { isScout, poolLabel } from "../../utils/paidBanner"
+import { paidKind, poolLabel } from "../../utils/paidBanner"
+import type { PaidKind } from "../../utils/paidBanner"
 
 // Countdown label for the badge in a card's header. Both dates are parsed
 // through parseApiDate so date-only strings land on *local* midnight —
@@ -603,12 +604,19 @@ export function staggerNotes(
  * step-up row in the calculator shows, so the Timeline uses them too.
  *
  * Guaranteed scouts are sold in the same windows and counted on their own:
- * "2 ★3 Step-Up, 8 ★3 + 5 SSR Paid Scouts".
+ * "2 ★3 Step-Up, 8 ★3 + 5 SSR Paid Scouts". A Stamp Banner is one banner of one
+ * pool, so it is only named: "Stamp Banner".
  */
 export function formatStepUpChip(stepUps: PaidBannerCount[]): string | null {
-	const stepUp = poolCounts(stepUps.filter((banner) => !isScout(banner)))
-	const scouts = poolCounts(stepUps.filter(isScout))
-	const chips = [stepUp && `${stepUp} Step-Up`, scouts && `${scouts} Paid Scouts`].filter(Boolean)
+	const ofKind = (kind: PaidKind) => stepUps.filter((banner) => paidKind(banner) === kind)
+	const stepUp = poolCounts(ofKind("step_up"))
+	const scouts = poolCounts(ofKind("scout"))
+	const stamps = ofKind("stamp").length
+	const chips = [
+		stepUp && `${stepUp} Step-Up`,
+		scouts && `${scouts} Paid Scouts`,
+		stamps > 0 && (stamps === 1 ? "Stamp Banner" : `${stamps} Stamp Banners`),
+	].filter(Boolean)
 	return chips.length > 0 ? chips.join(", ") : null
 }
 

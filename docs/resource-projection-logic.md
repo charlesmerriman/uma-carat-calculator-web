@@ -69,7 +69,8 @@ running spend total — it just stops carrying income.
 | `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
-| `utils/paidBanner.ts` | What differs between a step-up and a guaranteed scout, and the scout's cost |
+| `utils/paidBanner.ts` | What differs between the three paid banners, and a scout's cost |
+| `utils/stampBanner.ts` | A Stamp Banner's cost, and the chance and average cost of finishing it |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
 | `utils/simulateRow.ts` | One made-up run of any planned row (`rowRun`, `simulateRow`), on the strip's own rates (see "The pull simulator") |
@@ -818,9 +819,9 @@ SSR or ★3 on 3% of pulls and an SR or ★2 on 18% (2026-12-28), which are the 
 
 ## Step-up banners
 
-A **paid banner** is a third kind of planner row, alongside Uma and Support. There are two: the
-Select Step-Up, described first, and the guaranteed scout ("Guaranteed scouts, the other paid
-banner").
+A **paid banner** is a third kind of planner row, alongside Uma and Support. There are three: the
+Select Step-Up, described first, the guaranteed scout ("Guaranteed scouts, the other paid
+banner") and the Stamp Banner ("Stamp Banners").
 
 A **Select Step-Up** is not a banner you pull on: it is a five-step cost ladder you climb with
 **paid carats only**, where the fifth step of each round hands over a card you
@@ -1010,7 +1011,8 @@ A scout is a 10-pull with one guaranteed ★3 or SSR for a flat `paid_scout_cost
 carats), sold a fixed number of times. It is a `BannerStepUp` with `kind: "scout"` on a
 `StepUp` row, because it shares what the row needs: dates, one pool, paid carats only, and a
 planned number that isn't pulls. **`utils/paidBanner.ts` is the one place `kind` is read**;
-everything else asks `isScout()` or `paidUnit()`. A missing `kind` is a step-up.
+everything else asks `paidKind()`, `hasLadder()` or `paidUnit()`. A missing `kind` is a
+step-up. Never test "not a scout" when you mean a step-up.
 
 | | Step-up | Scout |
 |---|---|---|
@@ -1031,6 +1033,43 @@ each listing that pool's step-ups and scouts by date. A new row holds no banner 
 button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
 never saved: an unpicked row isn't either.
 
+### Stamp Banners
+
+A third `kind`, `"stamp"`. Pulls collect stamps, every ten stamps unlock a guaranteed 10-pull with
+one SSR, and the banner closes after the third. The game's rules, with the live FAQ as the source:
+
+- A **5-pull** costs 750 paid carats and rolls 1 to 5 stamps (`stamp_odds`: 45, 35, 15, 3 and 2%).
+- A **guaranteed 10-pull** costs 1,500 and rolls stamps once too. So every pull costs 150
+  (`stamp_pull_cost`), whichever kind it is.
+- Stamps past ten count toward the next sheet.
+
+| Pulls | Set aside | 1 SSR | 2 SSR | All 3 | Spent on average |
+|---|---|---|---|---|---|
+| 40 | 6,000 | 71.5% | – | – | 6,000 |
+| 60 | 9,000 | certain | 13.4% | 0.0% | 9,000 |
+| 100 | 15,000 | certain | 99.99% | 44.0% | 14,660 |
+| 115 | 17,250 | certain | certain | 90.1% | 15,510 |
+| 130 | 19,500 | certain | certain | 99.66% | 15,630 |
+| 170 | 25,500 | certain | certain | certain | 15,630 |
+
+**The number on the row is PULLS**, in fives, so `number_of_pulls` means what it says and joins a
+plan's pull total everywhere. A loose pull past a five buys nothing, and 170 is the most the banner
+can take (one stamp on every roll).
+
+**It is charged in full**, although a finished banner stops early: a later banner must not be
+promised carats that bad luck would take. Box 1 reads "Max Cost", and the strip in the odds' place
+(`StampChances`) gives the average beside the chances.
+
+**The rule** (`utils/stampBanner.ts`), in units of five pulls: the k-th SSR costs `rolls + k + 1`
+units, where `rolls` is how many it took to reach `10 × k` stamps. All three with 130 pulls: 26 units
+less 4 leaves 22 rolls, and 22 rolls give 30 stamps 99.66% of the time. `stampBanner.test.tsx` checks
+it against walking every path, for every number of 5-pulls.
+
+Counted to 30 days at most, like a scout. No picks, no reserved copies, no odds for one card, and no
+Simulate button (`simulatedKind` has no rules for it). The
+SSRs an ordinary pull may give are not in the chances. The sheets' other rewards are listed on the
+campaign card (`StampList`) and never counted as income.
+
 ### A hidden paid banner
 
 `is_shown` off takes a banner out of `stepUpBannerData`, so out of every list of choices. The
@@ -1041,10 +1080,10 @@ banner keeps its name, dates and cost, and can be edited; once moved off it, it 
 
 ### `number_of_pulls` carries steps
 
-A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts: one
-column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
+A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts (a Stamp
+Banner's are pulls): one column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
 `utils/bannerHelpers.ts`, which return 0 for the kind of row they don't apply to.
-Never read the field directly.
+Never read the field directly. A total of pulls adds the Stamp Banners by `paidUnit()`.
 
 ---
 

@@ -4,8 +4,8 @@ export const plural = (count: number, one: string, many: string): string =>
 
 /**
  * What a plan adds up to, as its parts: ["230 pulls", "6 steps", "3 scouts"].
- * A paid row counts steps or scouts, never pulls (plannedSteps()), and the
- * server sums the three apart. Pulls are left out of a plan of only paid
+ * A step-up counts steps and a scout scouts, never pulls (plannedSteps()), and
+ * the server sums the three apart. A Stamp Banner's pulls are pulls. Pulls are left out of a plan of only paid
  * banners, and an empty plan says "0 pulls". `scouts` is missing on an older API.
  */
 export const planTotalParts = (pulls: number, steps: number, scouts = 0): string[] => [

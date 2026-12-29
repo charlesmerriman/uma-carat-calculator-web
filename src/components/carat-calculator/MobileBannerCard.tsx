@@ -1,7 +1,8 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Trash2 } from "lucide-react"
-import { BannerTypeIcon } from "./BannerTypeBadge"
+import { BannerTypeIcon, rowLabel } from "./BannerTypeBadge"
+import type { PaidKind } from "../../utils/paidBanner"
 import type { BannerRowType } from "../../utils/bannerHelpers"
 import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcons"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
@@ -108,9 +109,9 @@ interface MobileBannerCardProps {
 	 * only one of them would half-tint the card.
 	 */
 	staged?: boolean
-	/** A StepUp row holding a guaranteed scout, which the tile names as one. */
-	scout?: boolean
-	/** No banner picked yet: a paid row is then neither a step-up nor a scout. */
+	/** Which paid banner a StepUp row holds, which the tile names. */
+	paid?: PaidKind
+	/** No banner picked yet: a paid row is then none of the three. */
 	unpicked?: boolean
 }
 
@@ -124,15 +125,12 @@ interface MobileBannerCardProps {
  * cards FramedCard, each drawing its own corners. (A `thumbTileRadius` once
  * rounded a clipping tile around a support card's bordered picture.)
  */
-const TYPE_STYLES: Record<
-	BannerRowType,
-	{ label: string; tile: string }
-> = {
+const TYPE_TILE: Record<BannerRowType, string> = {
 	// Fill and ink come from .banner-type-tile--* in App.css (theme tokens), not a
 	// stock bg-* class here: a stock class can't change with the light themes.
-	Uma: { label: "UMA", tile: "banner-type-tile banner-type-tile--uma" },
-	Support: { label: "SUPPORT", tile: "banner-type-tile banner-type-tile--support" },
-	StepUp: { label: "STEP UP", tile: "banner-type-tile banner-type-tile--step-up" },
+	Uma: "banner-type-tile banner-type-tile--uma",
+	Support: "banner-type-tile banner-type-tile--support",
+	StepUp: "banner-type-tile banner-type-tile--step-up",
 }
 
 /**
@@ -212,24 +210,22 @@ export const MobileBannerCard = ({
 	onRemove,
 	removeLabel,
 	staged = false,
-	scout = false,
+	paid = "step_up",
 	unpicked = false,
 }: MobileBannerCardProps) => {
-	const style = TYPE_STYLES[bannerType]
-
 	return (
 		<div
 			className={`card-panel @banner-table:hidden overflow-hidden ${
 				staged ? "staged-surface border-staging/45" : ""
 			}`}
 		>
-			<div className={`flex min-h-[64px] items-stretch ${style.tile}`}>
+			<div className={`flex min-h-[64px] items-stretch ${TYPE_TILE[bannerType]}`}>
 				<div className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 bg-black/15 px-1">
 					{/* No text colour: both inherit the kind's ink from the tile. */}
 					<span className="text-xs font-bold tracking-wide">
-						{scout ? "SCOUT" : unpicked && bannerType === "StepUp" ? "PAID" : style.label}
+						{rowLabel(bannerType, paid, unpicked)}
 					</span>
-					<BannerTypeIcon type={bannerType} scout={scout} unpicked={unpicked} className="h-5 w-5 opacity-90" />
+					<BannerTypeIcon type={bannerType} paid={paid} unpicked={unpicked} className="h-5 w-5 opacity-90" />
 				</div>
 
 				{/* What is right of the kind. `nameBelow` wraps it on a narrow card: the

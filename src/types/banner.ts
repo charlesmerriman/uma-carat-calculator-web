@@ -227,10 +227,10 @@ export interface BannerSupport {
 
 /**
  * A banner that takes paid carats only: a Select Step-Up sold during a
- * campaign, or a guaranteed scout (`kind`; read it through utils/paidBanner.ts,
- * never here). What follows was written for the step-up. A scout shares the
- * dates, the pool, the picture and `banner_count`, and has no ladder, no picks
- * and maybe no campaign.
+ * campaign, a guaranteed scout or a Stamp Banner (`kind`; read it through utils/paidBanner.ts,
+ * never here). What follows was written for the step-up. The others
+ * share the dates, the pool and the picture, and have no ladder, no picks and
+ * maybe no campaign.
  *
  * The third peer of BannerUma and BannerSupport, and deliberately shaped like
  * them: the same `banner_timeline` FK (pointed at the campaign's Part 2), so
@@ -252,9 +252,9 @@ export interface BannerSupport {
 export interface BannerStepUp {
 	id: number
 	/** Absent only while an older API is still running, when every one is a step-up. */
-	kind?: "step_up" | "scout"
+	kind?: "step_up" | "scout" | "stamp"
 	banner_timeline: BannerTimeline
-	/** FK id: the campaign itself arrives in `anniversary_event_data`. Null on a scout sold alone. */
+	/** FK id: the campaign itself arrives in `anniversary_event_data`. Null on a scout or Stamp Banner sold alone. */
 	anniversary_event: number | null
 	name: string
 	/** Which pool this step-up draws from. Drives the odds labels. */
@@ -263,7 +263,7 @@ export interface BannerStepUp {
 	/** A scout batch's own words for what each gives cards from: "Sprint, Mile, Medium". Empty on a step-up. */
 	groups?: string
 	/**
-	 * banner_count x 5 (banner_count on a scout): the real ceiling on a plan. Served rather than derived
+	 * banner_count x 5 (banner_count on a scout, 170 pulls on a Stamp Banner): the real ceiling on a plan. Served rather than derived
 	 * client-side so the count and the rule that turns it into steps stay
 	 * together.
 	 */

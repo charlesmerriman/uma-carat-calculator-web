@@ -30,7 +30,7 @@ import {
 } from '../utils/bannerHelpers'
 import { bannerRowFigures } from '../utils/bannerRowFigures'
 import { buildScoutChips } from '../utils/countChips'
-import { applyScoutStrategy, getScoutCountStatus, isScout, paidCountText, scoutGroups } from '../utils/paidBanner'
+import { applyScoutStrategy, getScoutCountStatus, paidCountText, paidKind, scoutGroups } from '../utils/paidBanner'
 import { planTotalsLine } from '../utils/planTotals'
 
 // The rows' dropdown, reduced to what these tests read: the chosen name and the
@@ -166,8 +166,8 @@ describe('a scout in the projection', () => {
 
 describe('the words and lists', () => {
   it('reads a banner with no kind as a step-up, as an older API sends it', () => {
-    expect(isScout({})).toBe(false)
-    expect(isScout(undefined)).toBe(false)
+    expect(paidKind({})).toBe('step_up')
+    expect(paidKind(undefined)).toBe('step_up')
     expect(paidCountText(1, {})).toBe('1 step')
     expect(paidCountText(3, scoutBanner())).toBe('3 scouts')
   })
@@ -239,7 +239,7 @@ describe('the row before and after a banner is picked', () => {
     expect(screen.getByText('PAID')).toBeInTheDocument()
     rerender(<BannerTypeBadge type="StepUp" />)
     expect(screen.getByText('STEP UP')).toBeInTheDocument()
-    rerender(<BannerTypeBadge type="StepUp" scout />)
+    rerender(<BannerTypeBadge type="StepUp" paid="scout" />)
     expect(screen.getByText('SCOUT')).toBeInTheDocument()
     // An empty uma row has always known what it is.
     rerender(<BannerTypeBadge type="Uma" unpicked />)

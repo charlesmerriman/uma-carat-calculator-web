@@ -6,7 +6,8 @@
  * the average beside it.
  *
  * A step-up's figures are ladder STEPS, never pulls (rules file step-up.md),
- * and the row says so in both places it shows one. Under 47.5rem of
+ * and the row says so in both places it shows one. A Stamp Banner's are pulls,
+ * on a row of type step_up: the unit is what tells the three apart. Under 47.5rem of
  * container the date block, the bar and the typical column go; the dates
  * move into the sub line and a hairline under the name carries the bar.
  *
@@ -61,7 +62,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 	const [open, setOpen] = useState(false)
 	const opens = Boolean(row.spread || row.also?.length)
 	const kind = KINDS[row.type]
-	const kindLabel = row.unit === "scouts" ? "Scout" : kind.label
+	const kindLabel = row.type !== "step_up" ? kind.label : row.unit === "scouts" ? "Scout" : row.unit === "pulls" ? "Stamp" : kind.label
 	const figure = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 })
 	const dates = row.start_date ? `${formatDate(row.start_date)}${row.end_date ? ` to ${formatDate(row.end_date)}` : ""}` : "Not dated yet"
 	const head = (

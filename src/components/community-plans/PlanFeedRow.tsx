@@ -38,7 +38,7 @@ import { ChevronRight, ChevronUp } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { formatDate } from "../../utils/dateFormat"
-import { isScout } from "../../utils/paidBanner"
+import { paidKind } from "../../utils/paidBanner"
 import { planTotalParts, planTotalsLine, plural } from "../../utils/planTotals"
 import { FramedUma } from "../FramedUma"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
@@ -141,7 +141,7 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 		if (stepUp) {
 			return (
 				<span title={stepUp.name} className={`${tile} flex items-center justify-center rounded-md border border-gray-700 bg-gray-900`}>
-					<BannerTypeIcon type="StepUp" scout={isScout(stepUp)} className="h-6 w-6 text-step-up" />
+					<BannerTypeIcon type="StepUp" paid={paidKind(stepUp)} className="h-6 w-6 text-step-up" />
 				</span>
 			)
 		}
