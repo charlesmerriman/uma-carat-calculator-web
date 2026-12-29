@@ -11,6 +11,7 @@ import { arrivalCountdown, rarityGroups } from "../../utils/dailyLegendRaces"
 import { splitOutfit } from "../../utils/umaName"
 import type { DailyLegendRaceRelease, DailyLegendRaceUma } from "../../types"
 import { FramedUma } from "../FramedUma"
+import { MarkFlag } from "./MarkFlag"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import type { LegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { hoverCardProps } from "../../utils/hoverCards"
@@ -216,13 +217,7 @@ export const LegendRaceReleaseCard = ({
 						)}
 					</>
 				)}
-				{markedCount > 0 && (
-					<span className="inline-flex items-center gap-1 text-sm font-semibold text-legend-race">
-						<Flag className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-						{markedCount}
-						<span className="sr-only"> marked</span>
-					</span>
-				)}
+				<MarkFlag count={markedCount} />
 				<div className="ml-auto flex items-center gap-3">
 					{release.banner_timeline != null && (
 						<Link

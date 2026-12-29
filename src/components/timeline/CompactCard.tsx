@@ -4,9 +4,11 @@ import { ChevronDown, Trophy, type LucideIcon } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
+import { MarkFlag } from "../legend-races/MarkFlag"
 import type { AdminTargetProps } from "../../hooks/useAdminTarget"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
+import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { cardFrameArt } from "../../utils/cardFrame"
@@ -293,11 +295,13 @@ export function StoryEventMini({ event }: { event: StoryEvent }) {
 /** A limited-time Legend Race event in the same strip: its name and the umas to beat. */
 export function LegendRaceEventMini({ event }: { event: LegendRaceEvent }) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
+	const { marked } = useLegendRaceMarks()
 	return (
 		<span {...adminTarget} className="tl-mini-event">
 			<Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-legend-race" />
 			<span className="min-w-0">{event.name || "Legend Race event"}</span>
 			<LegendRaceMinis event={event} />
+			<MarkFlag count={event.races.filter((race) => marked.has(race.uma_id)).length} size="xs" />
 			{event.on_timeline === false && <HiddenPill />}
 		</span>
 	)
