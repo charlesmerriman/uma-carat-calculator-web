@@ -93,7 +93,7 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 					{now === 0 ? "On the average" : `${Math.abs(now).toLocaleString()} pulls ${now > 0 ? "ahead of" : "behind"} average`}
 				</span>
 				{/* Said once when every banner starts on one day; its place is kept, so the middle stays put. */}
-				<span>{to && to !== from && formatDate(to)}</span>
+				<span className={to === from ? "invisible" : ""}>{to && formatDate(to)}</span>
 			</div>
 		</div>
 	)
