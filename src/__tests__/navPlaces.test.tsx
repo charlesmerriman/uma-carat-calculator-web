@@ -31,7 +31,7 @@ describe("navPlaces", () => {
 	})
 
 	it("lights nothing outside the places, and never two at once", () => {
-		for (const path of ["/", "/faq", "/account", "/app/collection", "/app/Ab3dE6gH"]) expect(placeFor(path), path).toBeNull()
+		for (const path of ["/", "/faq", "/account", "/app/collection", "/app/posts", "/app/Ab3dE6gH"]) expect(placeFor(path), path).toBeNull()
 		for (const path of ["/app", "/app/selectors", "/app/timeline", "/app/legend-races", "/app/pvp", "/app/umas", "/app/rankings"]) {
 			expect(NAV_PLACES.filter((place) => place.isOpen(path)), path).toHaveLength(1)
 		}

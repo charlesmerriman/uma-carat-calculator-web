@@ -309,8 +309,7 @@ success sets `post_public_id` and `post_visibility` on the plan (the menu's mark
 link" or "In the Library"). `notePlanPostLevel()` moves that mark when the level is changed
 outside the dialog. `postPlan` answers the post or the refusal's words instead of toasting,
 because the dialog is a modal and a toast would sit under it. `forgetPlanPost(publicId)` clears
-the mark after a take-down from the page or the dialog; a take-down from the account page (outside
-the provider) shows on the next load of `/app`.
+the mark after a take-down from the page, the dialog or Your posts (`/app/posts`).
 
 **"Add to my plan" is not a copy.** It stages one banner, with the author's pulls, through
 `hooks/useStageBanner.ts`, the same path as the Timeline's "Stage banner": the row goes to

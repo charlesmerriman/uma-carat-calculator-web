@@ -443,7 +443,7 @@ export interface GuideFeed {
 	results: GuidePostRow[]
 }
 
-/** Any kind of post in full: the account page's list holds all three. */
+/** Any kind of post in full: the Your posts page's list holds all three. */
 export type AnyGalleryPost = GalleryPost | PlanPost | GuidePost
 
 /**

@@ -1,7 +1,7 @@
 /**
  * Who can see your own plan post, and the way to change it: one control in
- * the author's action row, on the open post (PlanPostBody) and in the account
- * page's list (MyGalleryPosts). Never on someone else's post.
+ * the author's action row, on the open post (PlanPostBody) and on the
+ * Your posts page (MyGalleryPosts). Never on someone else's post.
  *
  * THE LEVEL IS THE CONTROL'S OWN LABEL (owner, 2026-12-01: "no reason to warn
  * twice, and you can say plenty with less"). A native <select> styled as the
@@ -28,7 +28,7 @@ import { ACTION_BUTTON, PRIMARY_BUTTON_SMALL, SECONDARY_BUTTON_SMALL } from "../
 
 export function PostLevelControl({ publicId, level }: { publicId: string; level: PlanVisibility }) {
 	const setLevel = useSetPostLevel()
-	// Null outside the calculator (the account page): no plan menu to update.
+	// Null outside the calculator: no plan menu to update.
 	const calculator = useCalculatorDataSafe()
 	const [asking, setAsking] = useState<PlanVisibility | null>(null)
 

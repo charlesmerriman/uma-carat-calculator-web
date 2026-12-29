@@ -869,12 +869,13 @@ its hover cards, Community plans, the course map, site search, the home page's s
 and Admin mode's library.
 
 **The owner's exceptions** (2026-10-14) draw the same borderless art with NO frame
-(`FramedUma frame={false}`, `Avatar framed={false}`, `UmaPortrait frame={false}`;
+(`FramedUma frame={false}`, `Avatar framed={false}`;
 `.uma-frame--bare` in App.css):
 
 - the navbar's profile menu (the trigger and the menu's own avatar);
 - the account page, except the "Your favorite uma musume" card and the favorites picker
-  it opens: the header avatar and the "Your gallery posts" list are bare.
+  it opens: the header avatar is bare. (Its posts list was too, until it became the Your
+  posts page, which is framed like the rest of the site.)
 - the Team Trials planner, everything under `.tt-game` (2026-12-11): the game's own round
   portrait (`RoundPortrait`) and the Aces' busts. The Rankings tab about Team Trials uses
   `FramedUma`.
@@ -1055,16 +1056,17 @@ because the image is `aria-hidden` and the caller owns the accessible name.
 that is not a place** (owner, 2026-11-24; `notes/navigation-plan.md`, PR 2; it was
 `ProfileMenu`, signed-in only). It holds the account rows, a **Theme** row that names the
 current theme and opens the picker in place (`navbar/ThemeOptions.tsx`, the old palette
-button's panel; a pick does not close the menu), and **About, FAQ, Changelog, Feedback**,
-which only the footer linked before. **A guest gets it too**, behind a plain menu button
-("Menu" beside the icon from `desktop-nav:` up) next to the Sign in button: its first row is
-"Sign in to sync" with the sentence the bar's button keeps in its tooltip, so a phone can
-read it. A new non-place (a setting, a link) goes in this menu, never back in the bar.
+button's panel; a pick does not close the menu), and **Changelog** and **Feedback**. About
+and FAQ left it on 2026-12-29 (owner); the footer and site search have all four. **A guest
+gets it too**, behind a plain menu button ("Menu" beside the icon from `desktop-nav:` up) next
+to the Sign in button: its first row is "Sign in to sync" with the sentence the bar's button
+keeps in its tooltip, so a phone can read it. A new non-place (a setting, a link) goes in this menu, never back in the bar.
 
 Signed in, its trigger is unchanged: a
 pill (`NAV_PROFILE_TRIGGER` in `navStyles.ts`) with the account's avatar as its
 left cap and, from `desktop-nav:` up, a chevron beside it (the person's name joins from `xl:`),
-opening a menu with **Account**, **Collection** (since 2026-10-26) and **Sign out** (since
+opening a menu with **Account**, **Collection** (since 2026-10-26), **Your posts**
+(`/app/posts`, since 2026-12-29) and **Sign out** (since
 2026-09-12; sign-out used to be a bare button in the bar; the pill and the name arrived
 2026-09-13). Below `desktop-nav:` the pill is the avatar ring alone — at 390px the app-mode
 cluster is already search, Team, the bell and this. A guest still sees the Login link. Staff who
@@ -2552,7 +2554,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   itself (`vite.config.ts`), once the API has said what kind of post it is.
 - **Data lives in the query cache** (`services/galleryQueries.ts`, TanStack Query; the why is
   in `services/queryClient.ts`). One post can be drawn as feed rows in several cached sorts,
-  in the panel, and on the account page; `patchPost` writes a vote or a comment count to
+  in the panel, and on Your posts; `patchPost` writes a vote or a comment count to
   every copy. Never thread a change back through props, and never fetch gallery data outside
   that module. **"Load more" grows `limit`**, never a page number: Hot and Top are re-ranked on
   every request, so an offset page repeats or skips posts that moved. Rows on screen stay
@@ -2631,8 +2633,14 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens
-  `/account?posts=saved`.
-- **The account page's Saved and Upvoted lists come in pages** (`useOwnPostList`), the one place
+  `/app/posts?tab=saved`.
+- **Your posts (`/app/posts`, `posts/PostsPage.tsx`) is the page for what you posted, saved and
+  upvoted** (`notes/library-pages-plan.md`; the last card on the account page until 2026-12-29).
+  The tab is `?tab=saved|upvoted`. Account only like the Collection: a guest gets a sign-in card,
+  and it is `noindex` and not prerendered. The ways in are the menu, the account page's link,
+  "Your posts" in the Library's header and every gallery's "Saved". An old `/account?posts=saved`
+  is sent on to it, for a guest too.
+- **Its Saved and Upvoted lists come in pages** (`useOwnPostList`), the one place
   "Load more" adds a page instead of growing `limit`: they are in the order you saved or voted,
   which nothing re-ranks. Each page is asked for with the last one's `next`. A list can hold 500,
   so no save or vote refetches it: a removed row is taken off on screen, an emptied page brings the
@@ -2682,9 +2690,8 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   waits for a pending save, needs a complete team, and opens `PublishDialog`, whose box must
   be ticked (the API refuses without `confirm_public_identity: true`). `setTeamPost` keeps
   "Posted" on the right team, and `rememberPublished` refreshes the gallery's cache. The
-  account page lists posts (`MyGalleryPosts`: yours, the ones you saved and the ones you upvoted,
-  `?posts=saved|upvoted`; uma pictures from the small `GET /umas`, not the PvP catalogue) and
-  holds the supporter's "Show my tier" switch.
+  account page holds the supporter's "Show my tier" switch. Your posts lists them all
+  (`MyGalleryPosts`; uma pictures from the small `GET /umas`, not the PvP catalogue).
 - **Counts read as words** through `countLabel` (utils/plural.ts): "1 comment", "3 copies".
 - **Local data**: `python manage.py seed_gallery_demo` in `backend/` (12 fake players).
 
@@ -4227,7 +4234,7 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   `what="plan"`, the `/post/<id>` share link. Feed data goes through `galleryQueries.ts`
   (`usePlanFeed` under the same `["gallery", "feed"]` prefix, so `patchPost` reaches it).
 - Narrow a post with `isPlanPost()` / `isTeamPost()` (`utils/galleryPost.ts`), never by
-  its keys: the account page's list and the profile card hold both kinds.
+  its keys: Your posts and the profile card hold both kinds.
 - **The way in is the Calculator screen's bar** (owner, 2026-11-24, replacing decisions 1
   and 11's Plans bar button): see "Screen bars" above. "Share or post this plan" in the plan
   menu carries the post's level ("By link", "Only me", "In the Library", from
@@ -4240,7 +4247,7 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   link shows its link with Copy link. A new plan starts on "Anyone with the link". The level
   is sent on every save. **The choice is offered only when the plan carries
   `post_visibility`** (null counts; an absent key is an API from before the levels, where a
-  link pick would land in the Library). The author's own post, open and on the account page,
+  link pick would land in the Library). The author's own post, open and on Your posts,
   has `PostLevelControl`: a native select whose text IS the level (no sentence beside it),
   through `useSetPostLevel`, which drops a post leaving the Library from every cached feed. The page's heading has "Post a plan" (the open plan) and no "My plans":
   the bar is the way back. The share card links "Browse the Pull Plan Library" for

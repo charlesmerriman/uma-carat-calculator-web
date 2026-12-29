@@ -256,6 +256,14 @@ describe("a link to one comment (the bell's rows)", () => {
 	})
 })
 
+describe("the header", () => {
+	it("links your posts and your saved ones", async () => {
+		renderPage()
+		expect(await screen.findByRole("link", { name: "Your posts" })).toHaveAttribute("href", "/app/posts")
+		expect(screen.getByRole("link", { name: "Saved" })).toHaveAttribute("href", "/app/posts?tab=saved")
+	})
+})
+
 describe("open to everyone", () => {
 	it("lists the plans without early access (the opening release, 2026-11-30)", async () => {
 		renderPage({ earlyAccess: false })

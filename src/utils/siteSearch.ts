@@ -109,6 +109,7 @@ export function pageEntries(): SearchEntry[] {
 		page("Skills", "/app/skills", "encyclopedia"),
 		page("Compare", COMPARE_PATH, "support cards side by side effects limit break encyclopedia"),
 		page("Collection", "/app/collection", "veterans owned cards history"),
+		page("Your posts", "/app/posts", "saved upvoted"),
 		page("FAQ", "/faq", "questions income help"),
 		page("Changelog", "/changelog", "patch notes updates"),
 		page("Feedback", "/feedback", "bug report suggestion"),

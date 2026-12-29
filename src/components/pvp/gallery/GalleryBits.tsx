@@ -5,7 +5,7 @@
  */
 
 import { useState, type CSSProperties, type ReactNode } from "react"
-import { ArrowBigDown, ArrowBigUp, Bookmark, Copy, Heart, Video } from "lucide-react"
+import { ArrowBigDown, ArrowBigUp, Bookmark, Copy, Files, Heart, Video } from "lucide-react"
 import { toast } from "sonner"
 import { Avatar } from "../../account/Avatar"
 import { STYLE_LABELS } from "../../../utils/pvpGuide"
@@ -147,11 +147,9 @@ export function PosterLine({ poster, extra, mine = false, card, avatarClassName 
  * no picture or has left the catalogue. Takes a catalogue uma (`portrait`
  * first) or a /umas entry (`image`, already the borderless cut).
  */
-export function UmaPortrait({ uma, className, frame = true }: {
+export function UmaPortrait({ uma, className }: {
 	uma: (Pick<CatalogueUma, "id" | "image"> & Partial<Pick<CatalogueUma, "portrait" | "portrait_layers">>) | undefined
 	className: string
-	/** False only for the owner's named exceptions (the account page's posts list). */
-	frame?: boolean
 }) {
 	const oshiIds = useOshiIds()
 	return (
@@ -159,7 +157,6 @@ export function UmaPortrait({ uma, className, frame = true }: {
 			src={uma?.portrait ?? uma?.image}
 			layers={uma?.portrait_layers}
 			oshi={uma !== undefined && oshiIds.has(uma.id)}
-			frame={frame}
 			className={className}
 		/>
 	)
@@ -258,7 +255,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 }
 
 /**
- * Save the open post, to find it again on the account page (the team's ask,
+ * Save the open post, to find it again on the Your posts page (the team's ask,
  * notes/saved-posts-plan.md). On the open post's action row only, before Copy
  * link, for every kind and your own posts too. A guest is asked to sign in.
  * Nothing shows how many people saved a post: a save is the saver's alone.
@@ -289,15 +286,27 @@ export function SaveButton({ post }: { post: GalleryRowBase }) {
 	)
 }
 
+/** The way to what you posted, from the Library's header (/app/posts). Signed in only. */
+export function YourPostsLink({ className = ACTION_BUTTON }: { className?: string }) {
+	const { isLoggedIn } = useAccount()
+	if (!isLoggedIn) return null
+	return (
+		<Link to="/app/posts" className={className}>
+			<Files className="h-4 w-4" aria-hidden="true" />
+			Your posts
+		</Link>
+	)
+}
+
 /**
- * The way to your saved posts from a gallery's header: the account page's
+ * The way to your saved posts from a gallery's header: the Your posts page's
  * Saved tab. Signed in only (a guest has nothing saved).
  */
 export function SavedLink({ className = ACTION_BUTTON }: { className?: string }) {
 	const { isLoggedIn } = useAccount()
 	if (!isLoggedIn) return null
 	return (
-		<Link to="/account?posts=saved" className={className}>
+		<Link to="/app/posts?tab=saved" className={className}>
 			<Bookmark className="h-4 w-4" aria-hidden="true" />
 			Saved
 		</Link>

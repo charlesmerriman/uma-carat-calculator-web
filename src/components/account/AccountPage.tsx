@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react"
 import type React from "react"
-import { Link, useLocation } from "react-router-dom"
+import { Link, Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowUpRight, Bell, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
+import { ArrowRight, ArrowUpRight, Bell, Heart, ImagePlus, LogOut, Star, Trash2, X } from "lucide-react"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { OguriSpinner } from "../OguriSpinner"
 import { Avatar } from "./Avatar"
 import { OshiPicker } from "./OshiPicker"
-import { MyGalleryPosts } from "./MyGalleryPosts"
 import { CreatorChip } from "../pvp/gallery/GalleryBits"
 import { CollectionSummary } from "../collection/CollectionSummary"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -651,8 +650,11 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 				)}
 			</section>
 
-			{/* The teams they posted to the PvP gallery. */}
-			<MyGalleryPosts className={`${CARD} mt-4`} titleClassName={CARD_TITLE} />
+			{/* What they posted, saved and upvoted: a page of its own since 2026-12-29. */}
+			<Link to="/app/posts" className={`${CARD} group mt-4 flex items-center justify-between gap-3`}>
+				<span className={CARD_TITLE}>Your posts</span>
+				<ArrowRight className="h-4 w-4 text-brand transition group-hover:translate-x-0.5" aria-hidden="true" />
+			</Link>
 
 			{/* Their veterans, kept on the Collection page. */}
 			<CollectionSummary className={`${CARD} mt-4`} titleClassName={CARD_TITLE} />
@@ -935,6 +937,16 @@ export const AccountPage: React.FC = () => {
 	)
 
 	const { isLoggedIn, status, account, refresh, signOut } = useAccount()
+
+	// Their posts were a section here until 2026-12-29, its tab in `?posts=`. An
+	// old link goes on to the Your posts page, before the guest card below, so
+	// signing in from there brings a guest back to it.
+	const { search } = useLocation()
+	const posts = new URLSearchParams(search).get("posts")
+	if (posts !== null) {
+		const tab = posts === "saved" || posts === "upvoted" ? `?tab=${posts}` : ""
+		return <Navigate to={`/app/posts${tab}`} replace />
+	}
 
 	let body: React.ReactNode
 	if (!isLoggedIn) {

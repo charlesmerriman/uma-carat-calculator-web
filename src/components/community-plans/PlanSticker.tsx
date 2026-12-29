@@ -4,7 +4,7 @@
  * Oshi Player.
  *
  * THE PILL (Treatment A, approved 2026-12-15) sits above the title in the
- * Library's row and beside the post's name on the account page. It is a thin
+ * Library's row and beside the post's name on Your posts. It is a thin
  * edge, a light tint and ink in the sticker's hue, never a solid block (the
  * team, 2026-12-15: no solid neon), with an icon so it reads on every theme
  * and for colour-blind readers alike. The colours are `--sticker-<value>` in
@@ -17,7 +17,7 @@
  *
  * The three labels live here with their icons: the feed's `filters.stickers`
  * sends the same labels for the filter, but a pill also draws where no feed
- * is loaded (the account page), and an icon can't come from the API anyway.
+ * is loaded (Your posts), and an icon can't come from the API anyway.
  */
 
 import { BookOpen, ChevronDown, Heart, MessageCircleQuestion, type LucideIcon } from "lucide-react"

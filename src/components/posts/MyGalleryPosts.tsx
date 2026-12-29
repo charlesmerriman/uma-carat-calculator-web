@@ -1,29 +1,27 @@
 /**
- * The account page's "Your gallery posts", in three tabs (the address's
- * `?posts=`, so the galleries' "Saved" links land on the right one):
+ * The body of the Your posts page (PostsPage.tsx), in three tabs, the
+ * address's `?tab=`, so a "Saved" link lands on the right one:
  *
- *   Your posts  (no param) every team, plan and guide the person has posted,
- *   Saved       (saved)    the posts they saved, newest save first,
- *   Upvoted     (upvoted)  the posts they upvoted, newest vote first.
+ *   Posted   (no param) every team, plan and guide the person has posted,
+ *   Saved    (saved)    the posts they saved, newest save first,
+ *   Upvoted  (upvoted)  the posts they upvoted, newest vote first.
  *
- * The two new lists are every kind, link-only plans too, and only what the
+ * Saved and Upvoted are every kind, link-only plans too, and only what the
  * person may still open: the server leaves the rest out and never says so.
- * Each card there carries its author's name (the first tab's are all yours)
+ * Each card there carries its author's name (the first tab's are all theirs)
  * and a Remove that takes the save or the upvote back. Nobody else sees
  * either list (notes/saved-posts-plan.md).
  *
- * YOUR POSTS: every team and plan the person has
- * posted, with its umas (a team) or its totals (a plan), its numbers, whether
- * it is live or waiting for a moderator, and the ways to open, share or take
- * it down. A plan also carries its level control (PostLevelControl): the
- * only place to move an OLDER post of a plan, since the dialog updates a
- * plan's newest.
+ * POSTED: every team and plan the person has posted, with its umas (a team)
+ * or its totals (a plan), its numbers, whether it is live or waiting for a
+ * moderator, and the ways to open, share or take it down. A plan also carries
+ * its level control (PostLevelControl): the only place to move an OLDER post
+ * of a plan, since the dialog updates a plan's newest.
  *
  * Read from the gallery's query cache (services/galleryQueries.ts), so a vote
- * or a take-down made on the PvP page in this tab is already reflected. The
- * account page renders only for a signed-in person. Event names come with
- * each post, because the account page is outside /app and has no event list;
- * the uma pictures come from the small /umas list for the same reason.
+ * or a take-down made on the PvP page in this tab is already reflected. Event
+ * names come with each post, and the uma pictures from the small /umas list,
+ * not the PvP catalogue: that is half a megabyte, for a few portraits.
  */
 
 import { useEffect, useState } from "react"
@@ -35,6 +33,7 @@ import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/g
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { failureText, useGallerySave, useGalleryVote, useMyGalleryPosts, useOwnPostList, useTakeDownPost } from "../../services/galleryQueries"
 import { posterName } from "../../utils/galleryText"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useUmaPictures } from "../../hooks/useUmaPictures"
 import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
@@ -63,7 +62,7 @@ function postPlace(post: AnyGalleryPost | OwnListRow): { href: string; label: st
 
 type Tab = "mine" | "saved" | "upvoted"
 const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
-	{ id: "mine", label: "Your posts" },
+	{ id: "mine", label: "Posted" },
 	{ id: "saved", label: "Saved" },
 	{ id: "upvoted", label: "Upvoted" },
 ]
@@ -79,28 +78,16 @@ async function share(publicId: string) {
 	}
 }
 
-export function MyGalleryPosts({ className, titleClassName }: { className: string; titleClassName: string }) {
+export function MyGalleryPosts() {
 	const [params, setParams] = useSearchParams()
-	const asked = params.get("posts")
+	const asked = params.get("tab")
 	const tab: Tab = asked === "saved" || asked === "upvoted" ? asked : "mine"
 
-	const pick = (next: Tab) =>
-		setParams(
-			(current) => {
-				const copy = new URLSearchParams(current)
-				if (next === "mine") copy.delete("posts")
-				else copy.set("posts", next)
-				return copy
-			},
-			{ replace: true }
-		)
+	const pick = (next: Tab) => setParams(next === "mine" ? {} : { tab: next }, { replace: true })
 
 	return (
-		<section className={className} aria-labelledby="gallery-posts">
-			<h2 id="gallery-posts" className={titleClassName}>
-				Your gallery posts
-			</h2>
-			<div role="tablist" aria-label="Gallery posts" className="mt-2 flex flex-wrap gap-1">
+		<div>
+			<div role="tablist" aria-label="Your posts" className="flex flex-wrap gap-1">
 				{TABS.map((entry) => (
 					<button
 						key={entry.id}
@@ -121,7 +108,7 @@ export function MyGalleryPosts({ className, titleClassName }: { className: strin
 			<div role="tabpanel" id="gallery-posts-panel" aria-labelledby={`gallery-posts-tab-${tab}`}>
 				{tab === "mine" ? <YourPosts /> : <OwnList key={tab} list={tab} />}
 			</div>
-		</section>
+		</div>
 	)
 }
 
@@ -129,12 +116,15 @@ function YourPosts() {
 	const posts = useMyGalleryPosts()
 	const pictures = useUmaPictures((posts.data?.length ?? 0) > 0)
 	const takeDown = useTakeDownPost()
+	const calculator = useCalculatorDataSafe()
 	const [confirming, setConfirming] = useState<string | null>(null)
 
 	const remove = (publicId: string) =>
 		takeDown.mutate(publicId, {
 			onSuccess: () => {
 				setConfirming(null)
+				// A plan's: the plan menu's "Posted" mark goes with it.
+				calculator?.forgetPlanPost(publicId)
 				toast.success("Your post is down.")
 			},
 			onError: (error) => toast.error(failureText(error, "Your post couldn't be taken down. Try again in a moment.")),
@@ -143,29 +133,23 @@ function YourPosts() {
 	return (
 		<>
 			{posts.isError ? (
-				<div className="mt-2 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
+				<div className="mt-3 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 					Your posts didn't load.
 					<button type="button" onClick={() => void posts.refetch()} className={SECONDARY_BUTTON}>
 						Try again
 					</button>
 				</div>
 			) : posts.isPending ? (
-				<p className="mt-2 flex items-center gap-2 text-sm text-gray-400" role="status">
+				<p className="mt-3 flex items-center gap-2 text-sm text-gray-400" role="status">
 					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 					Loading your posts…
 				</p>
 			) : posts.data.length === 0 ? (
-				<p className="mt-2 text-sm leading-relaxed text-gray-300">
-					You haven't posted a team yet. Build one on the{" "}
-					<Link to="/app/pvp?view=team" className="text-brand hover:text-brand/75">
-						PvP page
-					</Link>{" "}
-					and post it from there.
-				</p>
+				<p className="mt-3 text-sm text-gray-300">You haven't posted anything yet.</p>
 			) : (
 				<ul className="mt-3 flex flex-col gap-3">
 					{posts.data.map((post) => (
-						<li key={post.public_id} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
+						<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 							<div className="flex flex-wrap items-center gap-2">
 								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
 								<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{postPlace(post).label}</span>
@@ -238,8 +222,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost | OwnListRow; pi
 					const uma = pictures.get(member.id)
 					return (
 						<li key={at} className="flex w-16 flex-col items-center gap-0.5 text-center" {...hoverCardProps("uma", member.id)}>
-							{/* The account page is an owner-named exception to the frame rule. */}
-							<UmaPortrait uma={uma} className="w-12" frame={false} />
+							<UmaPortrait uma={uma} className="w-12" />
 							<span className="w-full truncate text-[11px] text-gray-300">{uma?.name ?? ""}</span>
 							{member.style && <span className="text-[11px] text-gray-500">{member.style}</span>}
 						</li>
@@ -347,7 +330,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 		<>
 			<ul className="mt-3 flex flex-col gap-3">
 				{shown.map((post) => (
-					<li key={post.public_id} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
+					<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 						<div className="flex flex-wrap items-center gap-2">
 							{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
 							<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">
