@@ -29,7 +29,7 @@ import type {
 import { forecastValueAt, formatCarats, formatCrystals, formatSsr } from "../../utils/caratForecast"
 import { shownCarats } from "../../utils/bannerRowFigures"
 import { eventsOn, type ForecastEvent } from "../../utils/forecastEvents"
-import { HINT_BOOKS, type HintBookPoint } from "../../utils/hintBooks"
+import { HINT_BOOKS_SHOWN, type HintBookPoint } from "../../utils/hintBooks"
 import { formatDate, formatUtcDay } from "../../utils/dateFormat"
 import { standsForUtcDay } from "../../utils/utcDates"
 import type { Box, LabelPoint, PixelLine } from "../../utils/forecastLabels"
@@ -114,12 +114,12 @@ const TICKET_STRIPS: readonly ForecastStrip<LineDatum>[] = [
 	{ key: "support", label: "Support tickets", color: "var(--color-series-support)", height: (row) => row.supportTickets, text: (row) => formatCarats(row.supportTickets) },
 ]
 const SR_STRIP: readonly ForecastStrip<ShardDatum>[] = [
-	{ key: "sr", label: "SR crystals", color: "var(--color-gray-400)", height: (row) => row.srHeight, text: (row) => formatCrystals(row.sr.srCrystals, row.sr.srShards) },
+	{ key: "sr", label: "SR crystals", color: "var(--color-series-sr)", height: (row) => row.srHeight, text: (row) => formatCrystals(row.sr.srCrystals, row.sr.srShards) },
 ]
 
-/** The Hint Books view's four. */
-const BOOK_STRIPS: readonly ForecastStrip<HintBookPoint>[] = HINT_BOOKS.map((kind, index) => ({
-	key: kind.held, label: kind.label, icon: kind.icon, color: "var(--color-brand)",
+/** The Hint Books view's four, each in its own cover's colour: the rare two are gold, the others green. */
+const BOOK_STRIPS: readonly ForecastStrip<HintBookPoint>[] = HINT_BOOKS_SHOWN.map(({ index, ...kind }) => ({
+	key: kind.held, label: kind.label, icon: kind.icon, color: kind.rare ? "var(--color-series-sr)" : "var(--color-series-support)",
 	height: (row) => row.books[index], text: (row) => formatCarats(row.books[index]),
 }))
 
@@ -634,7 +634,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						<ComposedChart data={shards.data} syncId={syncId} margin={PLOT_MARGIN} onClick={pickAt}>
 							<defs>
 								<linearGradient id={`${gradientId}-ssr`} x1="0" y1="0" x2="0" y2="1">
-									<stop offset={offsetOfZero(shards.low, shards.top)} style={{ stopColor: "var(--color-brand)" }} />
+									<stop offset={offsetOfZero(shards.low, shards.top)} style={{ stopColor: "var(--color-series-ssr)" }} />
 									<stop offset={offsetOfZero(shards.low, shards.top)} style={{ stopColor: "var(--color-pull-over)" }} />
 								</linearGradient>
 							</defs>
@@ -668,7 +668,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								name="SSR crystals"
 								// The gradient only where part of the line is below zero: a browser
 								// paints nothing with one on a line that is level all the way.
-								stroke={shards.low < 0 ? `url(#${gradientId}-ssr)` : "var(--color-brand)"}
+								stroke={shards.low < 0 ? `url(#${gradientId}-ssr)` : "var(--color-series-ssr)"}
 								strokeWidth={2}
 								isAnimationActive={animate}
 								animationDuration={900}
@@ -676,13 +676,13 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								dot={(props: { cx?: number; cy?: number; index?: number; payload?: ShardDatum }) => (
 									<ShardDot key={`ssr-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
 								)}
-								activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-brand)" }}
+								activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-series-ssr)" }}
 							/>
 							{shards.leaders.map((leader) => (
 								<ReferenceLine
 									key={`leader-${leader.key}`}
 									segment={[leader.from, leader.to]}
-									stroke="var(--color-brand)"
+									stroke="var(--color-series-ssr)"
 									strokeWidth={1.5}
 									strokeDasharray="4 3"
 									strokeOpacity={0.6}
@@ -863,7 +863,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						{formatSsr(m.crystals.before, shardsPerCrystal)}, {m.excluded ? "left out of the projection" : crystalsTaken(m.crystals, shardsPerCrystal)}
 					</li>
 				))}
-				{bookSeries && HINT_BOOKS.map((kind, index) => {
+				{bookSeries && HINT_BOOKS_SHOWN.map(({ index, ...kind }) => {
 					const [first, last] = [bookSeries[0], bookSeries[bookSeries.length - 1]]
 					return (
 						<li key={kind.held}>
@@ -1213,7 +1213,7 @@ const ShardDot: React.FC<{
 	if (payload.skip) return floating ? <g /> : <SkipDot cx={cx} cy={cy} datum={payload} onHover={onHover} />
 	const marker = payload.dot
 	if (!marker || (payload.float !== undefined) !== floating) return <g />
-	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color="var(--color-brand)" onSelect={onSelect} onHover={onHover} />
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color="var(--color-series-ssr)" onSelect={onSelect} onHover={onHover} />
 }
 
 /**

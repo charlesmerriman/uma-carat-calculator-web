@@ -18,7 +18,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { useEstimateBanner, useVisitChoice } from "../../hooks/useEstimateBanner"
 import { ITEM_CHIPS } from "../../utils/countChips"
-import { HINT_BOOKS, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from "../../utils/hintBooks"
+import { HINT_BOOKS_SHOWN, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from "../../utils/hintBooks"
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import type { UserStats } from "../../types"
 import { NumberField } from "../NumberField"
@@ -98,7 +98,7 @@ export const HintBooksPanel = () => {
 					</tr>
 				</thead>
 				<tbody>
-					{HINT_BOOKS.map((kind, index) => {
+					{HINT_BOOKS_SHOWN.map(({ index, ...kind }) => {
 						const answer = coming && hintBookGoal(held[index], coming[index], needed[index])
 						return (
 							<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-1 [&>td]:pl-2">

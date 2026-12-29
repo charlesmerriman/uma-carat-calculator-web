@@ -1197,8 +1197,8 @@ count:
 The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
 `EstimatePanel.tsx`) answers "how many books can I spend now
 and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row and no tile,
-and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are always listed as Book, Textbook, Rare Book, Rare
-Textbook, and never added together, because the game swaps none for another.
+and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are counted in the order Book, Textbook, Rare Book, Rare
+Textbook (`HINT_BOOKS`), shown the other way round, rarest first (`HINT_BOOKS_SHOWN`), and never added together, because the game swaps none for another.
 
 **Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
 

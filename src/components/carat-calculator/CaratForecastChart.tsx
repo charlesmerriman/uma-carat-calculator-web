@@ -139,7 +139,7 @@ const LINE_KEYS: Record<ForecastUnit, { label: string; color: string }[]> = {
 		{ label: "Uma pulls", color: "bg-(--color-series-uma)" },
 		{ label: "Support pulls", color: "bg-(--color-series-support)" },
 	],
-	shards: [{ label: "SSR crystals", color: "bg-brand" }],
+	shards: [{ label: "SSR crystals", color: "bg-(--color-series-ssr)" }],
 	// Each chart has its own.
 	books: [],
 }

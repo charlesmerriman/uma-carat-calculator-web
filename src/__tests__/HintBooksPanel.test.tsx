@@ -61,6 +61,8 @@ describe('the Hint Books panel', () => {
     expect(line('Book')).toEqual(['60', '60', '40'])
     expect(line('Rare Book')).toEqual(['12', '48', '1'])
     expect(line('Rare Textbook')).toEqual(['12', '24', 'Short 2'])
+    // The rarest at the top, each still beside its own figures.
+    expect(screen.getAllByRole('rowheader').map((head) => head.textContent)).toEqual(['Rare Textbook', 'Rare Book', 'Textbook', 'Book'])
   })
 
   it('takes the banner picked in the menu', () => {
