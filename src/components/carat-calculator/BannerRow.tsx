@@ -68,7 +68,7 @@ import type {
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
 import { guaranteedCardsText, hasLadder, paidKind, paidUnit, simulatedKind } from "../../utils/paidBanner"
-import { PULLS_PER_STAMP_ROLL, pullsToFinish } from "../../utils/stampBanner"
+import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -331,6 +331,7 @@ export const BannerRow = ({
 			...bannerTargetFields(bannerType, option.value),
 			// Only a step-up names a card, so there is no copy to take beside another.
 			...(isStepUp && !hasLadder(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
+			...(isStepUp && paidKind(option.value as BannerStepUp) === "stamp" ? { number_of_pulls: wholeStampPulls(banner.number_of_pulls) } : {}),
 			// "50 left" and "350 so far" were about the banner this row had
 			// before. # Pulls is the plan, so it stays as typed.
 			...(plannedBannerKey(banner) !== optionKey(option)
@@ -1177,6 +1178,7 @@ export const BannerRow = ({
 				// large step: its ladder tops out around 25, so there is no third
 				// quantity for Ctrl to mean.
 				step={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
+				lot={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
 				mediumStep={paid === "scout" ? 1 : isStepUp && ladder ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}

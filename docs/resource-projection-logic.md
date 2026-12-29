@@ -1080,8 +1080,8 @@ one SSR, and the banner closes after the third. The game's rules, with the live 
 | 170 | 25,500 | certain | certain | certain | 15,630 |
 
 **The number on the row is PULLS**, in fives, so `number_of_pulls` means what it says and joins a
-plan's pull total everywhere. A loose pull past a five buys nothing, and 170 is the most the banner
-can take (one stamp on every roll).
+plan's pull total everywhere. The game sells no single pulls there, so the box only holds whole
+fives: a typed 13 counts as 15 (`NumberField`'s `lot`). 170 is the most the banner can take (one stamp on every roll).
 
 **It is charged in full**, although a finished banner stops early: a later banner must not be
 promised carats that bad luck would take. Box 1 reads "Max Cost", and the strip in the odds' place
