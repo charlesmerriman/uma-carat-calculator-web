@@ -350,7 +350,7 @@ describe('marked umas', () => {
     fireEvent.click(markButton('Hishi Amazon'))
     expect(markButton('Hishi Amazon')).toHaveAttribute('aria-pressed', 'true')
     expect(markButton('Mejiro Dober')).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByRole('region', { name: '2nd Anniversary' })).toHaveTextContent('1 marked')
+    expect(screen.getByRole('region', { name: '2nd Anniversary' })).toHaveTextContent(', 1 marked')
     expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
 
     fireEvent.click(markButton('Hishi Amazon'))
@@ -409,7 +409,7 @@ describe('LegendRaceNote (on a Timeline banner card)', () => {
   it('says how many of them are marked, and nothing with none', () => {
     startMarks = [20, 999]
     renderNote(NEXT.start_date)
-    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races1 marked')
+    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races1, 1 marked')
   })
 
   it('adds the date for a batch that lands after its banner opens', () => {
@@ -437,7 +437,7 @@ describe('LegendRaceEventRow (a limited event on the Timeline)', () => {
       </MemoryRouter>
     )
     expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
-      'Hishi Amazon marked', 'Mejiro Dober',
+      'Hishi Amazon, marked', 'Mejiro Dober',
     ])
   })
 })
