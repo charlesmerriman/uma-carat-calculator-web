@@ -687,20 +687,15 @@ describe('AccountPage gallery', () => {
 	}
 
 	it('opens on the Saved tab from the address, with each author, and Remove takes the save back', async () => {
-		// The server's side: what is still saved, so a refetch agrees.
-		let saved = [theirs]
-		mockedOwnList.mockImplementation(async () => response(200, { results: saved, has_more: false }))
-		mockedSave.mockImplementation(async () => {
-			saved = []
-			return response(200, { my_save: false })
-		})
+		mockedOwnList.mockResolvedValue(response(200, { results: [theirs], has_more: false, next: null }))
+		mockedSave.mockResolvedValue(response(200, { my_save: false }))
 		signedIn(account())
 		renderPage('/account?posts=saved')
 		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
 		expect(within(section).getByRole('tab', { name: 'Saved' })).toHaveAttribute('aria-selected', 'true')
 		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
 		expect(within(section).getByText('by GateNine')).toBeInTheDocument()
-		expect(mockedOwnList).toHaveBeenCalledWith('saved', 20)
+		expect(mockedOwnList).toHaveBeenCalledWith('saved', null)
 		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
 		await waitFor(() => expect(mockedSave).toHaveBeenCalledWith('Th31rP0s', false))
 		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
@@ -708,29 +703,89 @@ describe('AccountPage gallery', () => {
 	})
 
 	it('lists the upvoted posts, and Remove there takes the upvote back', async () => {
-		let upvoted = [theirs]
-		mockedOwnList.mockImplementation(async () => response(200, { results: upvoted, has_more: false }))
-		mockedVote.mockImplementation(async () => {
-			upvoted = []
-			return response(200, { score: 13, my_vote: 'none' })
-		})
+		mockedOwnList.mockResolvedValue(response(200, { results: [theirs], has_more: false, next: null }))
+		mockedVote.mockResolvedValue(response(200, { score: 13, my_vote: 'none' }))
 		signedIn(account())
 		renderPage()
 		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
 		fireEvent.click(within(section).getByRole('tab', { name: 'Upvoted' }))
 		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
-		expect(mockedOwnList).toHaveBeenCalledWith('upvoted', 20)
+		expect(mockedOwnList).toHaveBeenCalledWith('upvoted', null)
 		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
 		await waitFor(() => expect(mockedVote).toHaveBeenCalledWith('Th31rP0s', 'none'))
 		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
 	})
 
-	it('grows the list with Load more', async () => {
-		mockedOwnList.mockResolvedValue(response(200, { results: [theirs], has_more: true }))
+	// A longer list, as the server pages it: `next` is what the following page is asked for with.
+	const PAGE = 20
+	const listOf = (count: number) => {
+		let kept = Array.from({ length: count }, (_, index) => ({
+			...theirs, public_id: `saved-${index}`, event: { kind: 'cm', id: index, label: `Cup ${index}` },
+		}))
+		mockedOwnList.mockImplementation(async (_list, before) => {
+			const from = before === null ? 0 : Number(before)
+			// The cursor is a place in the original order, so it holds when rows above it are gone.
+			const rest = kept.filter((row) => row.event.id >= from)
+			const results = rest.slice(0, PAGE)
+			const has_more = rest.length > PAGE
+			return response(200, { results, has_more, next: has_more ? String(results[results.length - 1].event.id + 1) : null })
+		})
+		mockedSave.mockImplementation(async (publicId) => {
+			kept = kept.filter((row) => row.public_id !== publicId)
+			return response(200, { my_save: false })
+		})
+		return { left: () => kept.length }
+	}
+	const cups = () => screen.queryAllByText(/^Cup \d+$/).map((cup) => cup.textContent)
+
+	it('adds the next page under the first with Load more', async () => {
+		listOf(25)
 		signedIn(account())
 		renderPage('/account?posts=saved')
 		fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
-		await waitFor(() => expect(mockedOwnList).toHaveBeenLastCalledWith('saved', 40))
+		expect(await screen.findByText('Cup 24')).toBeInTheDocument()
+		expect(mockedOwnList.mock.calls).toEqual([['saved', null], ['saved', '20']])
+		expect(cups()).toEqual(Array.from({ length: 25 }, (_, index) => `Cup ${index}`))
+		expect(screen.queryByRole('button', { name: 'Load more' })).toBeNull()
+	})
+
+	it('reaches and removes every one of a long list, reading each page once', async () => {
+		const server = listOf(45)
+		signedIn(account())
+		renderPage('/account?posts=saved')
+		// Never Load more: an emptied page brings the next one by itself.
+		for (const first of ['Cup 0', 'Cup 20', 'Cup 40']) {
+			await screen.findByText(first)
+			// By text: a role query on a page this long takes seconds on a busy machine.
+			for (const button of screen.getAllByText('Remove')) fireEvent.click(button)
+		}
+		expect(await screen.findByText(/Nothing saved yet/)).toBeInTheDocument()
+		await waitFor(() => expect(server.left()).toBe(0))
+		expect(mockedOwnList).toHaveBeenCalledTimes(3)
+	})
+
+	it('puts a post back when its Remove fails', async () => {
+		listOf(2)
+		mockedSave.mockResolvedValue(response(500))
+		signedIn(account())
+		renderPage('/account?posts=saved')
+		fireEvent.click((await screen.findAllByRole('button', { name: 'Remove' }))[0])
+		expect(cups()).toEqual(['Cup 1'])
+		await waitFor(() => expect(cups()).toEqual(['Cup 0', 'Cup 1']))
+	})
+
+	it('keeps the list when a further page fails, and asks for that page again', async () => {
+		listOf(25)
+		signedIn(account())
+		renderPage('/account?posts=saved')
+		const more = await screen.findByRole('button', { name: 'Load more' })
+		mockedOwnList.mockResolvedValueOnce(response(500))
+		fireEvent.click(more)
+		expect(await screen.findByText(/Those didn't load/)).toBeInTheDocument()
+		expect(cups()).toHaveLength(20)
+		fireEvent.click(screen.getByRole('button', { name: 'Load more' }))
+		expect(await screen.findByText('Cup 24')).toBeInTheDocument()
+		expect(screen.queryByText(/Those didn't load/)).toBeNull()
 	})
 
 	it('has a switch per notification kind, stored as the kinds turned off', async () => {
