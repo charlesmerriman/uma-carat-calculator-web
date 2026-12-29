@@ -5,6 +5,7 @@ import { MAX_COPIES } from "../../../utils/probabilityCalculations"
 import type { CardFinish } from "../../../utils/pullSimulator"
 import { copiesCame, isScoutRow, scoutCards, type RowPlay } from "../../../utils/planRun"
 import { breakableName } from "../../../utils/teamPicture"
+import { CardBack } from "../sim-show/CardBack"
 import { RunArt } from "./RunArt"
 import { faceOf, isUmaRow, type FinishedRun } from "./planRunView"
 
@@ -62,8 +63,10 @@ const IN_PICTURE: typeof IN_WINDOW = {
 	tile: "text-[15px]", art: "h-23", uma: "w-23", support: "w-[69px]", none: "text-[15px]", scout: "w-23 max-h-23 text-[26px]", name: "min-h-[38px]",
 }
 
-function Tile({ art, count, how, name, played, sizes }: {
+function Tile({ art, back, count, how, name, played, sizes }: {
 	art: ReactNode
+	/** Its card's back, for a run that is shown: there until its turn. */
+	back?: ReactNode
 	count: string | null
 	how: string
 	name: string
@@ -73,7 +76,9 @@ function Tile({ art, count, how, name, played, sizes }: {
 	return (
 		// Held its place from the start, so nothing moves as the cards come in.
 		<li className={`flex min-w-0 flex-col items-center gap-1 text-center ${sizes.tile} ${played ? "" : "invisible"}`}>
-			<span className={`flex w-full items-center justify-center ${sizes.art}`}>{art}</span>
+			{!played && back
+				? <span className={`visible flex w-full items-center justify-center ${sizes.art}`}>{back}</span>
+				: <span className={`flex w-full items-center justify-center ${sizes.art} ${back ? "sim-turn-in" : ""}`}>{art}</span>}
 			<span className="whitespace-nowrap tabular-nums text-gray-300">
 				{count && <span className="font-semibold text-gray-100">{count} </span>}
 				{how}
@@ -84,12 +89,14 @@ function Tile({ art, count, how, name, played, sizes }: {
 }
 
 /** A tile for every card the plan was after, and one for each batch of scouts. */
-export function RunCards({ plays, shown = plays.length, big = false }: {
+export function RunCards({ plays, shown = plays.length, big = false, faceDown = false }: {
 	plays: RowPlay[]
 	/** Rows played so far. */
 	shown?: number
 	/** Drawn for the share picture. */
 	big?: boolean
+	/** A card whose turn hasn't come lies there face down, and turns over at it. */
+	faceDown?: boolean
 }) {
 	const sizes = big ? IN_PICTURE : IN_WINDOW
 	return (
@@ -98,11 +105,13 @@ export function RunCards({ plays, shown = plays.length, big = false }: {
 				const { row, finish } = play
 				const uma = isUmaRow(row)
 				const played = index < shown
+				const back = faceDown && <span className={uma ? sizes.uma : sizes.support}><CardBack uma={uma} /></span>
 				if (isScoutRow(row)) {
 					return [
 						<Tile
 							key={row.index}
 							art={<ScoutArt row={row} className={sizes.scout} />}
+							back={back}
 							count={`${scoutCards(play)} ${poolLabel(uma ? "uma" : "support")}`}
 							how={`· ${paidCountText(play.pulls.length / 10, row.banner.banner_step_up)}`}
 							name={row.banner.banner_step_up?.name ?? ""}
@@ -120,6 +129,7 @@ export function RunCards({ plays, shown = plays.length, big = false }: {
 						<Tile
 							key={`${row.index}-${card.id}`}
 							art={came ? <RunArt row={row} id={card.id} className={size} /> : <NoneBox uma={uma} className={`${size} ${sizes.none}`} />}
+							back={back}
 							count={came ? oddsLabels(row.banner)[Math.min(ended.total, MAX_COPIES)] : null}
 							how={howItCame(play, card.id, ended)}
 							name={card.name}

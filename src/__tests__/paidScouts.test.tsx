@@ -10,6 +10,7 @@ import { BannerArt } from '../components/carat-calculator/BannerArt'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { bannerSelectWords } from '../components/carat-calculator/BannerSheetOption'
 import { BannerTypeBadge } from '../components/carat-calculator/BannerTypeBadge'
+import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
 import { ScoutList } from '../components/selectors/ScoutList'
 import { formatStepUpChip } from '../components/timeline/timelineShared'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
@@ -306,6 +307,8 @@ describe('a banner an editor hid', () => {
     expect(screen.getAllByLabelText('Number of scouts')).toHaveLength(2)
     for (const field of screen.getAllByLabelText('Copies obtained without pulling')) expect(field).toBeDisabled()
 
+    // Read off at once: the show over a run is simulatorShow.test.tsx's.
+    setSimple(true)
     // Its simulator has no strip to end in and no card to name: the guaranteed ones, and what else came.
     fireEvent.click(document.querySelector('.lucide-sliders-horizontal')!.closest('button')!)
     fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' })[0])
@@ -316,6 +319,7 @@ describe('a banner an editor hid', () => {
     expect(dialog.getByText('Pulls 10, 20, 30').parentElement).toHaveTextContent('SSR')
     expect(dialog.getByRole('heading', { name: 'SR 27' })).toBeInTheDocument()
     expect(dialog.queryByText('Simulated result')).toBeNull()
+    setSimple(false)
     vi.restoreAllMocks()
   })
 })

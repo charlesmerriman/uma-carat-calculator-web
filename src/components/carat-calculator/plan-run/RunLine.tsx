@@ -17,8 +17,13 @@ const IN_PICTURE: typeof IN_WINDOW = { height: 230, pad: 22, face: 58, stroke: 4
  *
  * The scale is the whole run's from the start, so the line grows without the
  * picture moving under it. Stretched to its box, hence the non-scaling strokes.
+ *
+ * Gliding, the new stretch is uncovered from left to right while the dot crosses it
+ * at the same pace, so the dot is always on the line's end. The dot's moves are
+ * its box's, which is the whole chart's: a transform in percent of that is a
+ * place on the chart, and nothing is laid out again.
  */
-export function RunLine({ plays, odds, extremes, shown = plays.length, big = false }: {
+export function RunLine({ plays, odds, extremes, shown = plays.length, big = false, glide }: {
 	plays: RowPlay[]
 	odds: PlanOdds
 	extremes: RunExtremes
@@ -26,6 +31,8 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 	shown?: number
 	/** Drawn for the share picture. */
 	big?: boolean
+	/** How long the line takes to reach the next banner, in ms. Without it, it is there at once. */
+	glide?: number
 }) {
 	const { height, pad, face: faceSize, stroke, dot, text, score: scoreText } = big ? IN_PICTURE : IN_WINDOW
 	const line = [0]
@@ -41,6 +48,8 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 	const points = (scores: number[]) => scores.map((score, step) => `${x(step).toFixed(1)} ${y(score).toFixed(1)}`)
 	const band = `M${points(highs).join("L")}L${points(lows).reverse().join("L")}Z`
 	const now = line[shown]
+	/** How far along the chart the run is, in percent. */
+	const done = (shown / plays.length) * 100
 
 	const face = (index: number | null, above: boolean) => {
 		if (index === null || index >= shown) return null
@@ -52,7 +61,7 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 		return (
 			<span
 				key={index}
-				className="absolute -translate-x-1/2"
+				className={`absolute -translate-x-1/2 ${glide === undefined ? "" : "sim-pop"}`}
 				style={{
 					left: `clamp(${faceSize / 2}px, ${((index + 0.5) / plays.length) * 100}%, calc(100% - ${faceSize / 2}px))`,
 					top: Math.min(height - faceSize, Math.max(0, top)),
@@ -75,6 +84,12 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 				    paths without their classes, and they came out solid black. */}
 				<svg viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-brand" aria-hidden="true">
 					<path d={band} fill="currentColor" fillOpacity="0.16" />
+				</svg>
+				<svg
+					viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-brand" aria-hidden="true"
+					// Past its top, bottom and left: the line's own thickness is not to be cut.
+					style={glide === undefined ? undefined : { clipPath: `inset(-10px ${100 - done}% -10px -10px)`, transition: `clip-path ${glide}ms linear` }}
+				>
 					<path
 						d={`M${points(line.slice(0, shown + 1)).join("L")}`}
 						fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke"
@@ -83,9 +98,11 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 				{face(extremes.best, true)}
 				{face(extremes.worst, false)}
 				<span
-					className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ${dot}`}
-					style={{ left: `${(shown / plays.length) * 100}%`, top: y(now) }}
-				/>
+					className="absolute inset-0"
+					style={{ transform: `translate(${done}%, ${y(now).toFixed(1)}px)`, transition: glide === undefined ? undefined : `transform ${glide}ms linear` }}
+				>
+					<span className={`absolute top-0 left-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand ${dot}`} />
+				</span>
 			</div>
 			<div className="mt-1 flex items-baseline justify-between gap-2 tabular-nums text-gray-300">
 				<span>{from && formatDate(from)}</span>

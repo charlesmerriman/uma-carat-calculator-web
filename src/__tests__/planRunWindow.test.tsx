@@ -4,6 +4,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SimulatePlanButton } from '../components/carat-calculator/plan-run/SimulatePlanButton'
+import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
 import { PLAN_RESULTS } from '../components/carat-calculator/plan-run/planResults'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
@@ -59,8 +60,8 @@ const open = async () => {
   await act(async () => { await vi.dynamicImportSettled() })
   await act(async () => { await vi.advanceTimersByTimeAsync(0) })
 }
-/** Plays this many banners on, each drawn before the next one's wait begins. */
-const turns = async (count: number, ms = 450) => {
+/** Plays this many banners on, each drawn before the next one's wait begins. No turn is longer than this on a plan of three. */
+const turns = async (count: number, ms = 800) => {
   for (let i = 0; i < count; i++) await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 }
 /** A figure box of the window: its number, and the plan's own under it. The picture has boxes of the same name after it. */
@@ -75,6 +76,7 @@ describe('the Simulate window', () => {
     vi.spyOn(Math, 'random').mockImplementation(seeded(4))
   })
   afterEach(() => {
+    setSimple(false)
     vi.useRealTimers()
     vi.restoreAllMocks()
   })
@@ -133,10 +135,48 @@ describe('the Simulate window', () => {
     expect(NAMES).toContain(resultName())
   })
 
+  it('has nothing to wait for in Simple, and never plays a run already seen', async () => {
+    setSimple(true)
+    show([umaRow(1, 100), umaRow(2, 100)])
+    await open()
+    const name = resultName()
+    expect(NAMES).toContain(name)
+    fireEvent.click(screen.getByRole('switch', { name: 'Simple' }))
+    expect(resultName()).toBe(name)
+    // The next run is the show's again.
+    press('Run again')
+    expect(resultName()).toBe('Uma 1001')
+  })
+
+  it('goes to the result on a click or a key anywhere, and not on one that moves the focus', async () => {
+    show([umaRow(1, 100), umaRow(2, 100)])
+    await open()
+    fireEvent.keyDown(document.body, { key: 'Tab' })
+    expect(resultName()).toBe('Uma 1001')
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(NAMES).toContain(resultName())
+    press('Run again')
+    expect(resultName()).toBe('Uma 1001')
+    fireEvent.click(screen.getByRole('dialog'))
+    expect(NAMES).toContain(resultName())
+  })
+
+  it('counts the cards and the pulls along with the run', async () => {
+    show([umaRow(1, 100), umaRow(2, 100)])
+    await open()
+    expect(figures('Pulls')).toEqual([0, 200])
+    await turns(1)
+    const [half] = figures('Pulls')
+    expect(half).toBeGreaterThan(0)
+    await turns(1)
+    expect(figures('Pulls')[0]).toBeGreaterThan(half)
+  })
+
   it('never takes long: fifty-six banners are over in six seconds', async () => {
     show(Array.from({ length: 28 }, (_, i) => [umaRow(i + 1, 10), supportRow(i + 1, 10)]).flat())
     await open()
-    await turns(56, 6_000 / 56)
+    // Each turn's own share is turnTimes', whose sum simulatorShow.test.tsx holds to the six seconds.
+    await turns(56, 200)
     expect(NAMES).toContain(resultName())
   })
 
