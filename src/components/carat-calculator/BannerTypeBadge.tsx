@@ -15,9 +15,15 @@ import type { BannerRowType } from "../../utils/bannerHelpers"
  */
 export const BannerTypeIcon = ({
 	type,
+	scout = false,
+	unpicked = false,
 	className,
 }: {
 	type: BannerRowType
+	/** A StepUp row holding a guaranteed scout. */
+	scout?: boolean
+	/** A StepUp row with no banner yet, so neither a step-up nor a scout. */
+	unpicked?: boolean
 	className?: string
 }) => {
 	if (type === "Uma") {
@@ -38,6 +44,26 @@ export const BannerTypeIcon = ({
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="butt" strokeLinejoin="round" className={className}>
 				<path d="M6 2H3a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h3" />
 				<rect x="8" y="1" width="15" height="22" rx="2" />
+			</svg>
+		)
+	}
+
+	if (scout) {
+		// A ticket with its stub, for a scout: bought once, one card for certain.
+		return (
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+				<path d="M2 9a3 3 0 0 0 0 6v3h20v-3a3 3 0 0 1 0-6V6H2z" />
+				<path d="M14 6v12" strokeDasharray="2 3" />
+			</svg>
+		)
+	}
+
+	if (unpicked) {
+		// A coin, for a paid row that could still be either.
+		return (
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+				<circle cx="12" cy="12" r="9" />
+				<path d="M12 8l3 4-3 4-3-4z" />
 			</svg>
 		)
 	}
@@ -75,6 +101,14 @@ const LABEL: Record<BannerRowType, string> = {
 }
 
 /**
+ * The badge's word. A guaranteed scout is a StepUp row (same colour, same
+ * rules for its number), but nobody climbs it, so it is named for what it is.
+ * A paid row with no banner yet says what its button said.
+ */
+const rowLabel = (type: BannerRowType, scout: boolean, unpicked = false): string =>
+	scout ? "SCOUT" : unpicked && type === "StepUp" ? "PAID" : LABEL[type]
+
+/**
  * The square type badge at the left of a desktop table row.
  *
  * Shared by BannerRow and StagedBannerRow, which previously carried
@@ -85,10 +119,10 @@ const LABEL: Record<BannerRowType, string> = {
  * Width comes from .banner-grid's first track; this is a table cell, not a
  * free-standing element.
  */
-export const BannerTypeBadge = ({ type }: { type: BannerRowType }) => (
+export const BannerTypeBadge = ({ type, scout = false, unpicked = false }: { type: BannerRowType; scout?: boolean; unpicked?: boolean }) => (
 	<div className={`banner-type-tab ${TAB_CLASS[type]}`}>
-		<span className="text-xs font-bold tracking-wide">{LABEL[type]}</span>
-		<BannerTypeIcon type={type} className="w-5 h-5 opacity-90" />
+		<span className="text-xs font-bold tracking-wide">{rowLabel(type, scout, unpicked)}</span>
+		<BannerTypeIcon type={type} scout={scout} unpicked={unpicked} className="w-5 h-5 opacity-90" />
 	</div>
 )
 
@@ -98,9 +132,9 @@ export const BannerTypeBadge = ({ type }: { type: BannerRowType }) => (
  * a column. Same fill and ink as the badge, so a theme or colorblind mode
  * redraws both.
  */
-export const BannerTypeChip = ({ type }: { type: BannerRowType }) => (
+export const BannerTypeChip = ({ type, scout = false }: { type: BannerRowType; scout?: boolean }) => (
 	<span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-none font-bold tracking-wider ${CHIP_CLASS[type]}`}>
-		<BannerTypeIcon type={type} className="h-3.5 w-3.5 opacity-90" />
-		{LABEL[type]}
+		<BannerTypeIcon type={type} scout={scout} className="h-3.5 w-3.5 opacity-90" />
+		{rowLabel(type, scout)}
 	</span>
 )

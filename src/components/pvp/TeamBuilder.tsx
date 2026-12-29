@@ -10,7 +10,7 @@
  * the team, so there is no "Start a team" step to get through.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { Check, Columns3, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Sparkles, Star, Trash2 } from "lucide-react"
@@ -41,6 +41,8 @@ import {
 	deckRequestId,
 	deckToMemberCards,
 	umaBlockReason,
+	umasForTeam,
+	standInWord,
 	type CardDrag,
 	type CardDropTarget,
 	dropUma,
@@ -237,6 +239,8 @@ function ReadyBuilder({ event, teamsState, index }: {
 	// Only what is out by the event's last day can be added, from any of the
 	// view's paths in (utils/cardRelease.ts).
 	const releaseFor = useCardReleases(event, index)
+	// For a deck with no uma yet. The skill search has the catalogue's alone: a stand-in teaches nothing.
+	const umas = useMemo(() => umasForTeam(index.catalogue), [index.catalogue])
 
 	// "Use this deck" on the guide hands a deck over in the router state, never
 	// the URL (guide-visuals-plan-2.md, release C). Read once, when the builder
@@ -510,11 +514,11 @@ function ReadyBuilder({ event, teamsState, index }: {
 							if (!team) return
 							// The content only: the copy starts unpinned and with no gallery
 							// post, and createTeam applies the per-event cap.
-							const key = createTeam(ref, {
-								name: copyName(team, eventTeams.indexOf(team)),
-								notes: team.notes,
-								members: team.members,
-							})
+							const key = createTeam(
+								ref,
+								{ name: copyName(team, eventTeams.indexOf(team)), notes: team.notes, members: team.members },
+								team.notePass
+							)
 							if (key) setSelectedKey(key)
 						}}
 						onCompare={compareFirst ? () => setComparing(true) : null}
@@ -604,7 +608,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 						style={deckStyle ?? null}
 						selectedId={null}
 						pool="uma"
-						items={index.catalogue.umas}
+						items={umas}
 						owned={ownedForPicker(mode === "account" ? roster : undefined, "uma")}
 						place="uma"
 						pageLinks
@@ -802,8 +806,9 @@ function TeamFaces({ members, umasById, oshiIds }: { members: PvpTeamMember[]; u
 	if (umas.length === 0) return null
 	return (
 		<span className="pvp-teamfaces" aria-hidden="true">
-			{umas.map((uma) => (
-				<FramedUma key={uma.id} src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} alt="" className="w-6" />
+			{umas.map((uma, at) => (
+				// The place in the key: a stand-in can be there twice.
+				<FramedUma key={`${at}-${uma.id}`} src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} word={standInWord(uma)} alt="" className="w-6" />
 			))}
 		</span>
 	)

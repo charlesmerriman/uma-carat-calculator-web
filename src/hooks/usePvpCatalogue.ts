@@ -10,10 +10,12 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { loadPvpCatalogue } from "../services/pvpTeamFetchCalls"
+import { umasForTeam } from "../utils/pvpTeams"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 
 export interface PvpCatalogueIndex {
 	catalogue: PvpCatalogue
+	/** Every uma a team may hold, the stand-ins too: a list made from its values leaves `placeholder` out. */
 	umasById: Map<number, CatalogueUma>
 	cardsById: Map<number, CatalogueSupportCard>
 	skillsById: Map<number, CatalogueSkill>
@@ -49,7 +51,7 @@ export function usePvpCatalogue(enabled = true): PvpCatalogueState {
 			return {
 				status: "ready",
 				catalogue,
-				umasById: new Map(catalogue.umas.map((uma) => [uma.id, uma])),
+				umasById: new Map(umasForTeam(catalogue).map((uma) => [uma.id, uma])),
 				cardsById: new Map(catalogue.support_cards.map((card) => [card.id, card])),
 				skillsById: new Map(catalogue.skills.map((skill) => [skill.id, skill])),
 			}

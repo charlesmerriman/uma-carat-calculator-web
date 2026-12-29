@@ -41,6 +41,12 @@ interface MobileBannerCardProps {
 	 * and never go through the slot.
 	 */
 	imagesHref?: string | null
+	/**
+	 * The strip holds two or three pictures (a banner's featured cards, or a
+	 * step-up's pick per climb). Beside them the banner's name read "4th ...", so
+	 * on a narrow card it takes a line of its own under them.
+	 */
+	nameBelow?: boolean
 	bannerSelect: ReactNode
 	dates: ReactNode
 	/**
@@ -72,17 +78,6 @@ interface MobileBannerCardProps {
 	pullsInput: ReactNode
 	reservedInput: ReactNode
 	/**
-	 * Optional block under `summary`. Owns its own padding, as `summary` does.
-	 *
-	 * A **staged** row passes none: the odds strip is the widest, most expensive
-	 * band on a phone, and a row that isn't on the sheet yet has nothing to spend
-	 * it on — the numbers it would show are answering a question the user hasn't
-	 * finished asking. The desktop table shows no odds on staged rows for the
-	 * same reason, and puts the confirm button in the MLB track instead
-	 * (.banner-grid--staged).
-	 */
-	chanceDisplay?: ReactNode
-	/**
 	 * The row's note toggle, placed beside the remove button. A staged row passes
 	 * none: a note belongs to a row that is on the sheet.
 	 */
@@ -113,6 +108,10 @@ interface MobileBannerCardProps {
 	 * only one of them would half-tint the card.
 	 */
 	staged?: boolean
+	/** A StepUp row holding a guaranteed scout, which the tile names as one. */
+	scout?: boolean
+	/** No banner picked yet: a paid row is then neither a step-up nor a scout. */
+	unpicked?: boolean
 }
 
 /**
@@ -198,6 +197,7 @@ export const MobileBannerCard = ({
 	images,
 	imagesSlot,
 	imagesHref,
+	nameBelow = false,
 	bannerSelect,
 	dates,
 	maxCount,
@@ -205,7 +205,6 @@ export const MobileBannerCard = ({
 	summary,
 	pullsInput,
 	reservedInput,
-	chanceDisplay,
 	noteButton,
 	oddsPanel,
 	notice,
@@ -213,6 +212,8 @@ export const MobileBannerCard = ({
 	onRemove,
 	removeLabel,
 	staged = false,
+	scout = false,
+	unpicked = false,
 }: MobileBannerCardProps) => {
 	const style = TYPE_STYLES[bannerType]
 
@@ -226,38 +227,43 @@ export const MobileBannerCard = ({
 				<div className="flex w-16 shrink-0 flex-col items-center justify-center gap-0.5 bg-black/15 px-1">
 					{/* No text colour: both inherit the kind's ink from the tile. */}
 					<span className="text-xs font-bold tracking-wide">
-						{style.label}
+						{scout ? "SCOUT" : unpicked && bannerType === "StepUp" ? "PAID" : style.label}
 					</span>
-					<BannerTypeIcon type={bannerType} className="h-5 w-5 opacity-90" />
+					<BannerTypeIcon type={bannerType} scout={scout} unpicked={unpicked} className="h-5 w-5 opacity-90" />
 				</div>
 
-				{/* Tight gutters: every pixel here comes off the banner name, which is
-				    the row's primary identifier and the first thing to ellipsis. */}
-				<div className="relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2">
-					<Thumbnails
-						href={imagesHref}
-						slot={imagesSlot}
-						images={images}
-						framed={bannerType === "Uma"}
-					/>
+				{/* What is right of the kind. `nameBelow` wraps it on a narrow card: the
+				    pictures and the two buttons, then the select from the pictures' left
+				    edge to the buttons' right one. From @xl it all fits on one line. */}
+				<div className={`flex min-w-0 flex-1 ${nameBelow ? "@max-xl:flex-wrap" : ""}`}>
+					{/* Tight gutters: every pixel here comes off the banner name, which is
+					    the row's primary identifier and the first thing to ellipsis. */}
+					<div className={`relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2 ${nameBelow ? "@max-xl:mr-auto" : ""}`}>
+						<Thumbnails
+							href={imagesHref}
+							slot={imagesSlot}
+							images={images}
+							framed={bannerType === "Uma"}
+						/>
+					</div>
+
+					<div className={`flex min-w-0 flex-1 items-center py-2 pr-1 ${nameBelow ? "@max-xl:order-last @max-xl:basis-full @max-xl:pt-0 @max-xl:pl-1" : ""}`}>
+						{bannerSelect}
+					</div>
+
+					{noteButton}
+
+					<button
+						onClick={onRemove}
+						aria-label={removeLabel}
+						title={removeLabel}
+						className="my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-danger)/40 bg-black/10 text-(--tile-danger) transition hover:bg-black/25"
+					>
+						{/* The trashcan on staged cards too: the X they used to show
+						    read as "close" rather than "delete". */}
+						<Trash2 className="h-5 w-5" />
+					</button>
 				</div>
-
-				<div className="flex min-w-0 flex-1 items-center py-2 pr-1">
-					{bannerSelect}
-				</div>
-
-				{noteButton}
-
-				<button
-					onClick={onRemove}
-					aria-label={removeLabel}
-					title={removeLabel}
-					className="my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-danger)/40 bg-black/10 text-(--tile-danger) transition hover:bg-black/25"
-				>
-					{/* The trashcan on staged cards too: the X they used to show
-					    read as "close" rather than "delete". */}
-					<Trash2 className="h-5 w-5" />
-				</button>
 			</div>
 
 			<div className={staged ? "bg-black/15" : "bg-gray-900/35"}>
@@ -328,7 +334,6 @@ export const MobileBannerCard = ({
 
 				{summary}
 				{notice}
-				{chanceDisplay}
 				{oddsPanel}
 				{noteEditor}
 			</div>

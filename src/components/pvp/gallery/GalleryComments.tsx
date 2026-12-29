@@ -11,7 +11,7 @@
  * the pages already open, never just the first.
  *
  * Every comment shows its thumbs-up count; a signed-in reader can give one to
- * anyone's comment but their own (Henry, 2026-10-20). Who gave them is never
+ * anyone's comment but their own (the team, 2026-10-20). Who gave them is never
  * shown, and never sent.
  *
  * Plain text only. Line breaks are kept and nothing is turned into a link:
@@ -40,10 +40,11 @@ import {
 	type CommentThreadSource,
 } from "../../../services/galleryQueries"
 import { COMMENT_ID_ATTRIBUTE, useCommentArrival, type LinkedComment } from "../../../hooks/useCommentArrival"
+import { useLimit } from "../../../hooks/useLimit"
 import { useSignInPrompt } from "../../../hooks/useSignInPrompt"
 import { formatDate } from "../../../utils/dateFormat"
 import { formatTimeAgo } from "../../../utils/relativeDate"
-import { GALLERY_COMMENT_MAX, type GalleryComment } from "../../../types/gallery"
+import type { GalleryComment } from "../../../types/gallery"
 
 type Writes = ReturnType<typeof useCommentWrites>
 
@@ -354,6 +355,8 @@ function CommentBox({ writes, parent, editing, onDone, placeholder }: {
 	placeholder?: string
 }) {
 	const [body, setBody] = useState(editing?.body ?? "")
+	// A comment already over the limit (a pledge that ended) can be kept or shortened.
+	const { limit } = useLimit("comment_length")
 	const [error, setError] = useState<string | null>(null)
 	const mutation = editing ? writes.edit : writes.create
 	const sending = mutation.isPending
@@ -386,7 +389,7 @@ function CommentBox({ writes, parent, editing, onDone, placeholder }: {
 				aria-label={editing ? "Edit your comment" : parent ? "Your reply" : "Your comment"}
 				value={body}
 				autoFocus={Boolean(editing || parent)}
-				maxLength={GALLERY_COMMENT_MAX}
+				maxLength={Math.max(limit, editing?.body.length ?? 0)}
 				rows={editing || parent ? 2 : 3}
 				onChange={(change) => setBody(change.target.value)}
 				placeholder={parent || editing ? "Write a reply" : placeholder}
@@ -403,7 +406,7 @@ function CommentBox({ writes, parent, editing, onDone, placeholder }: {
 					<span className="text-xs text-gray-500">Your display name and favorite uma picture show with your comment.</span>
 				)}
 				<span className="ml-auto text-xs tabular-nums text-gray-500">
-					{body.length}/{GALLERY_COMMENT_MAX}
+					{body.length}/{limit}
 				</span>
 				{onDone && (
 					<button type="button" onClick={onDone} className={SECONDARY_BUTTON_SMALL}>

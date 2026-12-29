@@ -52,7 +52,7 @@ export const InsidePopupContext = createContext(false)
  * corner it opened at (no flip), stays open when the pointer leaves, and
  * scrolls inside itself when what it shows grows. For content that changes
  * under the reader's click: a skill card's name turning the popup into her
- * card (SkillDetail, Henry's board post, 2026-11-19). Unheld, a taller card
+ * card (SkillDetail, the team's board post, 2026-11-19). Unheld, a taller card
  * flipped above the chip, ran off the window and left the pointer on the next
  * chip, which opened a second popup (the canvas mock, 2026-11-20). Null
  * outside a popup.
@@ -404,7 +404,7 @@ export function useHoverPopup(
 	const [pressedWith, setPressedWith] = useState("")
 	// A pinned or held popup holds links, so it takes the pointer like an
 	// interactive one. So does one a finger opened: a tall card scrolls inside
-	// itself, and a box that ignores the pointer can't be swiped (Henry,
+	// itself, and a box that ignores the pointer can't be swiped (the team,
 	// 2026-12-15: "unscrollable"). A touch screen has no hover for it to block.
 	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
 	const reducedMotion = useReducedMotion()
@@ -455,7 +455,7 @@ export function useHoverPopup(
 					// slides a top or bottom popup SIDEWAYS (its main axis is x), so a
 					// guide's skill card taller than the room flipped above its chip and
 					// ran up over the stuck course map and off the window, where nothing
-					// could scroll it (Henry, 2026-12-15). Capped here, between the
+					// could scroll it (the team, 2026-12-15). Capped here, between the
 					// pinned top bars and the footer ad, it scrolls inside itself.
 					size(() => ({
 						padding: edges(),

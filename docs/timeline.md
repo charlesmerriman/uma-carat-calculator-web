@@ -548,10 +548,12 @@ ui-conventions.
 ### Step-ups are announced on the campaign strip
 
 `AnniversaryEventStrip` renders a chip such as "2 ★3 + 3 SSR Step-Up" from the
-`banner_step_ups` summary on each timeline row, summed per pool by `formatStepUpChip`.
+`banner_step_ups` summary on each timeline row, summed per pool by `formatStepUpChip`. Guaranteed
+scouts follow on the same chip ("8 ★3 + 5 SSR Paid Scouts"). A scout with no campaign is on no
+strip, and a hidden banner (`is_shown` off) is on none.
 
 It is there for discoverability, not decoration: nothing else on the site indicates
-step-up banners exist until you press the calculator's third Add button. Because a
+step-up banners exist until you press one of the calculator's Paid buttons. Because a
 step-up's FK points at the campaign **Part** it runs in, the chip lands on exactly one
 card per campaign with no filtering.
 

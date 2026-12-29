@@ -54,6 +54,12 @@ export interface CalculatorData {
 	banner_support_data: BannerSupport[]
 	/** Select Step-Up banners, the third kind of planner row. */
 	banner_step_up_data: BannerStepUp[]
+	/**
+	 * Paid banners an editor hid. Never offered: only for finding the banner of a
+	 * row that was planned before (utils/paidBanner.ts, knownPaidBanners).
+	 * Absent on an older API.
+	 */
+	banner_step_up_hidden_data?: BannerStepUp[]
 	/** The ACTIVE plan's rows (see `active_plan_id`). `[]` for guests. */
 	user_planned_banner_data: UserPlannedBanner[]
 	/**
@@ -173,6 +179,8 @@ export interface CalculatorContextType {
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	stepUpBannerData: BannerStepUp[]
+	/** Paid banners an editor hid: for finding a planned row's banner by id, never to offer. */
+	hiddenStepUpBannerData: BannerStepUp[]
 	championsMeetingData: ChampionsMeeting[]
 	leagueOfHeroesData: LeagueOfHeroes[]
 	userPlannedBannerData: UserPlannedBanner[]
@@ -213,10 +221,10 @@ export interface CalculatorContextType {
 	 */
 	fullIncomeLedger: IncomeLedgerRow[]
 	/**
-	 * When careers are cheaper or pay more, or NULL WHILE CAREERS ARE CLOSED to
-	 * this visitor (hooks/useCareersAccess.ts). The one gate: pass it on as it is.
+	 * When careers are cheaper or pay more (utils/careerExpenses.ts). Pass it on as
+	 * it is, except beside somebody else's stats (PostedIncome), which pass null.
 	 */
-	careerPeriods: CareerPeriod[] | null
+	careerPeriods: CareerPeriod[]
 	/** The hint books the shop and the Training Pass pay each month, by date. */
 	hintBookStock: HintBookStockStep[]
 	calculationConstants: CalculationConstants

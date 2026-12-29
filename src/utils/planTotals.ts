@@ -3,14 +3,17 @@ export const plural = (count: number, one: string, many: string): string =>
 	`${count.toLocaleString()} ${count === 1 ? one : many}`
 
 /**
- * "230 pulls", "230 pulls, 6 steps", or "6 steps" for a plan of only step-ups.
- * A step-up row counts steps, never pulls (plannedSteps()), and the server
- * sums the two apart.
+ * What a plan adds up to, as its parts: ["230 pulls", "6 steps", "3 scouts"].
+ * A paid row counts steps or scouts, never pulls (plannedSteps()), and the
+ * server sums the three apart. Pulls are left out of a plan of only paid
+ * banners, and an empty plan says "0 pulls". `scouts` is missing on an older API.
  */
-export const planTotalsLine = (pulls: number, steps: number): string =>
-	[
-		(pulls > 0 || steps === 0) && plural(pulls, "pull", "pulls"),
-		steps > 0 && plural(steps, "step", "steps"),
-	]
-		.filter(Boolean)
-		.join(", ")
+export const planTotalParts = (pulls: number, steps: number, scouts = 0): string[] => [
+	...(pulls > 0 || (steps === 0 && scouts === 0) ? [plural(pulls, "pull", "pulls")] : []),
+	...(steps > 0 ? [plural(steps, "step", "steps")] : []),
+	...(scouts > 0 ? [plural(scouts, "scout", "scouts")] : []),
+]
+
+/** "230 pulls, 6 steps, 3 scouts". */
+export const planTotalsLine = (pulls: number, steps: number, scouts?: number): string =>
+	planTotalParts(pulls, steps, scouts).join(", ")

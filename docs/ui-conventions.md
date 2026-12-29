@@ -354,8 +354,8 @@ Two of the four stat boxes say something different on a step-up row:
 
 | Box | Uma / Support | Step Up |
 |---|---|---|
-| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`) |
-| 4 | Max Pulls | **Max Steps** |
+| 1 | Free/Tickets/Paid (see below) | **Step #** (`5x2-3`), or **Cost** on a guaranteed scout |
+| 4 | Max Pulls | **Max Steps**, or **Max Scouts** |
 
 The spreadsheet this grew from did it by swapping its column *headers*. Ours are global to the
 table, so the swap lives in the per-row strip instead — where the meaning actually
@@ -372,11 +372,16 @@ income of it, so a kind left out is 0 on every row.
 
 The `# Pulls` input likewise keeps its column and changes what it counts, down to its
 `aria-label` ("Number of steps") and its green threshold — every 5 rather than every 200,
-because a step-up's unit of completion is a five-step round, not a pity counter.
+because a step-up's unit of completion is a five-step round, not a pity counter. A guaranteed
+scout is complete by itself, so any number you can afford is green (`utils/paidBanner.ts`).
 
 A step-up has no featured cards to thumbnail, so its images cell shows the **step 5 pick** (on
 an untouched row the default, the most recent card), then the campaign's own art, and last a
-typographic `★3` / `SSR` chip carrying the campaign's JP cutoff (`BannerArt`). A staged row
+typographic `★3` / `SSR` chip carrying the campaign's JP cutoff (`BannerArt`). With a different card
+on a later climb it shows each of them, smaller, first pick first (`StepFivePictures`). Those are
+buttons that choose the card the odds strip is about, so such a row has no picture link to the Timeline.
+On a card narrower than `@xl` its select takes a line of its own under the pictures, from their left edge to the delete
+button's right one (`MobileBannerCard`'s `nameBelow`): beside three pictures it had 44px for the name. A staged row
 shows the campaign's art, else the chip with no cutoff. Phone cards spell the
 cutoff out in the dates block, which has vertical room the `h-16` desktop track does not.
 
@@ -1491,8 +1496,8 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 `/app/pvp`: one Champions Meeting or League of Heroes event at a time, with its guide
 (`GET /pvp-guides/<kind>/<id>`, `backend/docs/api-reference.md`, "PvP guides").
 
-- **On this page early access holds back a site guide set to Supporters, and the skills preview
-  inside a guide** (the skills preview has its own bullet below; the team and the owner,
+- **On this page early access holds back a site guide set to Supporters, and a guide's JP-only
+  skills** (those have their own bullet below, "The skill card is the same for every reader"; the team and the owner,
   2026-12-03, `notes/guide-visibility-plan-2.md`; round 1 was `notes/guide-visibility-plan.md`).
   `usePvpAccess()` (`hooks/usePvpAccess.ts`) says WHO: `open`, `pending` (the account is still
   loading, so a supporter never sees the card flash; `PvpGuidePage` draws only a "checking" line)
@@ -1607,8 +1612,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   what the guide does with it, and the most copied posts. The owner removed it as redundant
   with the Rankings page's PvP tab, which counts every finished saved team and shows each pick's
   share of the gallery. An old `?view=rankings` link reads as Recommendations. The API's `GET
-  /rankings/gallery/<kind>/<id>` stays (that PvP tab reads it); its `copied` list (the most
-  copied posts) has no reader now.
+  /rankings/gallery/<kind>/<id>` stays (that PvP tab reads it), without the most copied posts.
 - **Only the guide is fetched**, by `hooks/usePvpGuide.ts`, with a module-level cache for
   the tab's life (errors are not cached). A 404 is "No guide for this event yet"; staff get
   drafts with a "Private, visible to staff only." bar. A guide an editor marked **Under
@@ -1818,15 +1822,12 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   its note names at the bottom (`MentionedSkills`, under a rule, crediting UmaTL whenever their
   text is theirs). A skill's other versions are rows led by a colour pill (`KindPill`), so the
   two lists read apart.
-- **EARLY ACCESS ONLY, on a guide (owner, 2026-11-18): the skills work below.**
-  `useSkillsPreview()` (`hooks/useSkillsPreview.ts`) and the API's
-  `pvp_guide_editing.sees_skills_preview` decide it: a guide's JP-only skills, and the skill
-  card's readable text, sources, type, cost, "JP only" tag, UmaTL credit and link to the skill's
-  page, show to supporters, staff and granted accounts. Everyone else sees guides as before the
-  work. The Skills page and the rest of the Encyclopedia are public and read neither function;
-  `SkillDetail` takes `full` from the Encyclopedia's own skill rows, which draw the same card.
-  Opening the guides is both functions returning true. History: workspace-root
-  `notes/skills-plan-4.md`, `notes/encyclopedia-open-plan.md`.
+- **The skill card is the same for every reader, on a guide too (owner, 2026-12-28).** Its readable
+  text, sources, type, cost, UmaTL credit and link to the skill's page were early access only on a
+  guide until then. `SkillDetail` asks nothing about the reader, and the API sends every skill's
+  facts to everyone. **What stays early access is a guide's JP-only skills**: the API alone decides
+  (`pvp_guide_editing.sees_jp_only_skills`) and leaves them out of the answer for everyone else, the
+  site guide's and a player's guide's alike, so the page has nothing to hide.
 - **The Skills page is `/app/skills`** (`components/skills/SkillsPage.tsx`, 2026-10-23):
   every `GET /skills` row, searched by any name a skill answers to (`filterSkills`,
   `utils/skillSearch.ts`) and filtered by colour, type, when it fires, what it does and where it
@@ -2528,8 +2529,8 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   (`useScrollReset` below two panes, `KeepRowInPlace` from two panes up); moving between posts (the arrows, or another row), sorting and
   filtering REPLACE. A post's permanent link is `/post/<public_id>`, which the API serves
   (link-preview tags) and which moves people on to `?view=gallery&post=<id>`. Copy link
-  copies the `/post` URL, never the `/app/pvp` address. Locally `/post` is only on :8000
-  (Vite does not route it), so a copied local link 404s in the SPA.
+  copies the `/post` URL, never the `/app/pvp` address. The dev server redirects `/post/…`
+  itself (`vite.config.ts`), once the API has said what kind of post it is.
 - **Data lives in the query cache** (`services/galleryQueries.ts`, TanStack Query; the why is
   in `services/queryClient.ts`). One post can be drawn as feed rows in several cached sorts,
   in the panel, and on the account page; `patchPost` writes a vote or a comment count to
@@ -2755,6 +2756,15 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   rules and may sit in one deck twice (`cardBlockReason`; the API agrees). In the picker they
   show ONLY under their own Placeholder switch, a separate box right of All/SSR/SR/R, never
   under All or a rarity (owner, 2026-10-27), and Owned only never hides them. Guides don't use them ("Any Wit" slots do that).
+- **The stand-in uma** ("NPC uma", `placeholder_umas` in the catalogue): a spot any filler uma can
+  take. Unlike the cards she is NOT in `catalogue.umas`, so a list of umas never offers her by
+  accident; the team builder's two uma pickers ask for her (`umasForTeam`), under a Placeholder
+  switch that isn't remembered between spots. `umasById` holds her, so every team draws her: a list
+  made from its VALUES must drop `placeholder`. She is always out, may be on a team twice
+  (`umaBlockReason`), so nothing on a team is keyed by uma alone, and has no letters, veteran,
+  parents or Encyclopedia page. Her name shows as the admin row has it. Where no name sits beside
+  her face (a team's tab, CM Runs, the share pictures) `FramedUma`'s `word` writes "NPC" under the
+  art: her picture may be see-through.
 - **"Use this deck"** (owner, 2026-10-24; release C of `guide-visuals-plan-2.md`): a button
   in the deck tray's head on a style's tab (not the All tab) switches to My team with `{ useDeck:
   { deckId } }` in the ROUTER STATE, never the URL. `TeamBuilder` reads it once at mount (the
@@ -2820,13 +2830,17 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   2026-12-22): beside the page tabs a solid one read as the same kind of control.
 - **A narrow band says less, never drops a name**: under `lg` Current / Goal and the class alone,
   under `md` "Watch". The full words stay each button's accessible name.
-- **Below the band the page is drawn the game's way, in the game's own colours, never the
-  theme's tokens** (owner, 2026-12-11): the game's daylight on every light theme, and on every
-  dark theme ONE night palette shared by all seven (owner, 2026-12-18;
-  `notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
-  under `.tt-game`. A rule with a night colour reads a role with its daylight value as the
-  fallback (`var(--tt-raised, #fff)`); the `--tt-*` roles are defined only under
-  `:root[data-theme-mode="dark"]`, so a light theme draws exactly the daylight. What changes
+- **Below the band the page is drawn the game's way, in the game's own colours** (owner,
+  2026-12-11), in one of three palettes: the game's daylight on every light theme; **Night**, its
+  slate purple, on every dark theme but Dark (owner, 2026-12-18); and **Black** on the Dark theme
+  (`gold`; 2026-12-28), which is Night with its surfaces, lines, greys and shadows taken from the
+  site's own Dark tokens, because in purple it read as Winning Live
+  (`notes/team-trials/dark-palette.md`). `teamTrials.css` is the page's own stylesheet, scoped
+  under `.tt-game`. A rule with a dark colour reads a role with its daylight value as the
+  fallback (`var(--tt-raised, #fff)`); the `--tt-*` roles are defined only on `<html>`, under
+  `:root[data-theme-mode="dark"]` (Night) and `:root[data-theme="gold"]` (Black, only what
+  differs), so a light theme draws exactly the daylight. A new role goes in Night, and in Black
+  too when it is a surface, a line, a grey or a shadow. What changes
   shape at night (a solid green fill becoming a tint with an edge) is in "Night shapes" at
   the end of the file. Game art (race tab plates, ACE, MVP, badges, frames) is never recoloured.
   A window is
@@ -3115,7 +3129,7 @@ Plan, decisions and build order: workspace-root `notes/rankings-page-plan.md`; t
   and **typical (the median)** beside the average; a type lens and a sort lens (remembered
   on the device), ended banners behind a switch (`utils/pullPlanRankings.ts`); a step-up's
   figures are STEPS and say so. A row opens to its pull spread (`spread`, labelled by
-  `spreadLabel`; steps on a step-up) and "also planning" chips to each banner's Timeline card
+  `spreadLabel`; steps on a step-up, scouts on a scout) and "also planning" chips to each banner's Timeline card
   (its BannerTimeline, from the calculator's banners). "When the pulls fall due" is eleven divs
   (`stripColumns`: this month and the next five, four quarters, Later), no chart library. Open to
   everyone since 2026-12-02 (guide editors only before, the Raptive gate); a free reader's band
@@ -3438,9 +3452,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
 What hovering a skill shows, on a guide's chips, mentions and deck cells and on every
 Encyclopedia skill row: a header in the skill's own colour (icon, name, kind and
 type, with the SP cost large in the corner), the description, a guide's note, When and Does as a small table, timing as chips, where it
-comes from, its other versions, and a footer. **On a guide** the type, cost, total, When and Does,
-sources and page link are early access only (`useSkillsPreview`; owner, 2026-11-18); an Encyclopedia
-row passes `full` and shows everyone the whole card.
+comes from, its other versions, and a footer. Every reader gets the whole card,
+on a guide too (owner, 2026-12-28).
 
 - **Under the cost sits the total** (`total_cost`, added up by the API's `total_costs`): the
   skill plus every weaker version under it, so a gold counts its white, or its ○ and ◎. It
@@ -3451,7 +3464,7 @@ row passes `full` and shows everyone the whole card.
 - **The popup is `components/pvp/hoverPopup.tsx`** (`useHoverPopup`), lifted out of
   `PvpTiles.tsx` so both places draw one card. `interactive` lets the pointer travel into the
   popup (Floating UI's `safePolygon`) and click its link; it is on only when the card holds that
-  link, "Open Encyclopedia" (a skill mention's: early access and a `game_id`). The popup is
+  link, "Open Encyclopedia" (a skill mention's: a `game_id`). The popup is
   `aria-hidden` (its words are in the caller's `sr-only` copy), so that link is `tabIndex={-1}`
   there (`InsidePopupContext`). **A click or tap on an Encyclopedia skill row pins the card open
   instead of following the link** (`pin`, since 2026-11-18); a new-tab click and Enter still go to
@@ -3784,14 +3797,17 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   one, and a lone row across half the band is the dead space this page keeps shedding.
   Each row's thumbnail resolves
   **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
-  planner row uses, so a step-up looks the same in both places.
+  planner row uses, so a step-up looks the same in both places. A step-up with a different
+  card on a later climb shows and names them all. The campaign's guaranteed scouts are a
+  read-only list under it (`ScoutList.tsx`): name, groups and how many are sold.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card
   is already a dense three-column layout and the 3rd Anniversary cutoff admits hundreds
   of candidates. A pick the cutoff no longer covers is **flagged, never dropped** —
   deleting someone's choice because shared reference data moved is worse than showing
-  them it needs revisiting.
+  them it needs revisiting. A step-up sold once keeps the one star per slot; one sold two or
+  three times has a numbered marker per climb instead, with each round's card named below.
 
 An untouched step-up renders a **default selection** — the ten most recently available
 cards, most recent starred — labelled `default` on the row and `(default)` in the dialog
@@ -4059,11 +4075,14 @@ Preview, on the Selectors card and its picture, on an opened Library post and on
   no HTML, link or picture can come from a note.
 - **The catalogue waits for a mention.** The Calculator doesn't load it (`PAGES_WITHOUT_CARDS`),
   so `NoteMentions` asks for it only when a note on show names somebody, and the box only once a
-  name is being typed.
+  name is being typed. A skill it doesn't have (evolved, or not on Global yet) is looked up in the
+  full list (`GET /skills`), fetched only when a note names one.
+- **A skill in a note opens the whole card** (`SkillMention`'s `fullCard`, the Encyclopedia's
+  `SkillPageCard`), for everyone. Never the short one built from the catalogue. A guide's own
+  chips draw the same card from the guide itself, which carries every fact on it.
 - **The list of names takes its own space (`inFlow`) in a card that clips**, the phone's banner card
   and a campaign's card. Floating there, it is cut off, and showing it slides the card's insides up.
-- **A name nobody knows is plain text**: a skill's bare name (a pull plan is about skills Global
-  doesn't have yet), an uma's as typed, brackets and all.
+- **A name nobody knows is plain text**: a skill's bare name, an uma's as typed, brackets and all.
 - **Where a note is drawn plain** (the row button's tooltip, the picture's line count) it goes
   through `plainPlayerNote`, never raw. The API does the same for a shared link's preview.
 
@@ -4110,9 +4129,9 @@ server), never `SITE_ORIGIN`. Its path is `/plan/<id>` (`sharedPlanLinkPath`), n
   and, under `share_notes`, the owner's note (owner, 2026-10-30): the rows a guest copy takes, one
   serializer, so the card gives away nothing the link didn't. "Your max" runs the projection on
   those rows with the VIEWER'S resources, so it's what they'd see after copying.
-- Signed in: a name field prefilled "Copied plan", "Copy to my plans", greyed at the plan
-  cap with one line why and their plans listed, each with a delete that asks once
-  (`MakeRoom`). The owner opening their own link sees "This is your plan. Open it". "Includes
+- Signed in: a name field prefilled "Copied plan", "Copy to my plans", greyed when
+  the account has no room, with `PlansFullText` and their plans listed, each with a delete that asks
+  once (`MakeRoom`; `state-and-guest-mode.md`, "How many plans"). The owner opening their own link sees "This is your plan. Open it". "Includes
   their resources" is stated, since an account copy takes them.
 - Guest: "Copy to this device", and a confirm step first when the device plan holds
   something the copy would replace. When the owner shared their resources, a box "Use
@@ -4723,6 +4742,8 @@ Pulls are the four.
 
 ## Carat forecast chart (`carat-calculator/CaratForecastChart.tsx`)
 
+On the page it is titled **Forecast**, since it shows more than carats.
+
 The chart below the planner rows, or above them if the viewer moves it (the button in
 its header; `hooks/useForecastPosition.ts`, remembered per device as
 `uma-planner-forecast-position`). Bottom is the default (owner, 2026-10-19): the rows
@@ -4753,8 +4774,8 @@ then scrolls itself into view. Its numbers are explained in
   the ten by the same `shownCarats`; a plain day's are whole. Everything else is the tooltip, pinned near the top of
   the plot, and a screen-reader list of every banner under the chart. Recharts' accessibility
   layer steps the tooltip with the arrow keys.
-- **Two views, Carats and Pulls** (switch under the heading, remembered per device as
-  `uma-planner-forecast-unit`). Pulls is TWO lines, day by day like Carats (owner,
+- **Four views, Carats, Pulls, Shards and Hint Books** (switch under the heading, remembered per device as
+  `uma-planner-forecast-unit`; anything unknown there is Carats). Pulls is TWO lines, day by day like Carats (owner,
   2026-10-19): "Uma pulls" (carats + uma tickets) and "Support pulls" (carats + support
   tickets), because a banner spends only its own kind. Free pulls never count. A day's
   pulls follow the player's settings (`buildPullSeries`): free carats ÷ pull cost, plus
@@ -4767,6 +4788,15 @@ then scrolls itself into view. Its numbers are explained in
   no dot (they count steps), though their paid spend still drops both lines. The lines
   wear `--color-series-uma` / `--color-series-support` (validated pair, see index.css),
   with a legend under the heading and end labels when they don't collide.
+- **Shards** (2026-12-27, asked for by the team) is SSR crystals as steps, since shards come on a day and not in
+  between, with SR crystals as a small chart under it. The axis counts crystals and always in whole ones; every
+  figure is written "3 crystals, 17 shards" (`formatCrystals`), a part there is none of left out. Only a banner whose
+  reserved copies crystals pay for has a dot, and its readout says what they take. No wash under the line, like Pulls.
+- **Hint Books** (2026-12-27, the same request) is four small charts and no plot, one per kind with the item's own
+  picture for a key: the game swaps none for another, so there is never one line or one total. They are `ForecastStrips`
+  with `alone`, which gives them what a plot would carry: the months under the last one, the Events layer on each, and the
+  day in the readout of the chart the pointer is on, while the other three show their number. No row spends a book, so
+  there are no banners on them, and no skipped events, since a race pays none.
 - **The pity line** is `PULLS_PER_PITY_COPY` (200): always drawn in Pulls; in Carats at
   200 × `pull_cost_carats`, drawn only when the line comes within 25% of it, so a small
   plan is not squashed under an empty band. Its label sits just above the line.
@@ -4792,21 +4822,21 @@ then scrolls itself into view. Its numbers are explained in
   counts**: each banner's dot labelled with the free carats on hand when it ends (a step-up's
   paid carats), placed by `utils/forecastLabels.ts`; a dot with no clear room gets no label.
 - **Tickets** (a layer, Carats view) is two 90px charts under the plot, uma and support
-  (`ForecastTickets.tsx`): never a second scale on the carat chart (owner, 2026-10-19), and never
+  (`ForecastStrips.tsx`, which draws the Shards and Hint Books views' small charts too): never a second scale on the carat chart (owner, 2026-10-19), and never
   one shared chart, since every reward pays the same number of each and the lines would overlap.
   Steps, in the two series colours; a ticket the plan never holds gets no chart. They take the
   plot's own rows because Recharts' `syncId` matches charts by a row's position, and the same
-  margins and axis width (`forecastAxis.ts`), so one hover line runs through all three.
-- **Events** (a layer, both views) draws what is on behind the line (`utils/forecastEvents.ts`,
-  drawn by `EventMarks` in `ForecastPlot.tsx`), with the Timeline's own dates and names: an
+  margins and axis width (`forecastAxis.ts`), so one hover line runs through all of them.
+- **Events** (a layer, every view) draws what is on behind the line (`utils/forecastEvents.ts`,
+  drawn by `ForecastEventMarks.tsx`), with the Timeline's own dates and names: an
   anniversary or a New Year is a faint band the height of the plot, a Champions Meeting or a
   League of Heroes a block in a strip along its foot, a scenario launch a thin upright line, a
   lighter one on a phone, where a long plan has one every 25 pixels. Other sales campaigns are left
   out, since most start on a scenario's day. Greys only, behind the line
   and its fill, and no names on the plot: the readout and the screen-reader list carry them. A long
   plan has a vertex every few days, so a readout names what was on since the vertex before it.
-- **Day by day** (a layer, both views) lists what one day pays under the plot
-  (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`), in the card and not floating over it,
+- **Day by day** (a layer, every view) lists what one day pays under the plot
+  (`ForecastDay.tsx`, figures from `utils/dayRewards.ts`, in the view's own balances), in the card and not floating over it,
   since people step through days and watch the line. A click picks the nearest vertex's day and
   the arrows go one day at a time, from the first whole day after the balances to the chart's
   last. A click on a banner's dot still goes to its row, and with X-ray on the click is X-ray's.
@@ -4815,7 +4845,7 @@ then scrolls itself into view. Its numbers are explained in
   Dated rewards and regular income are two groups: the day a Team Trials payout lands on is the
   engine's rule, not the game's calendar. The date says "UTC", since the Timeline shows a 22:00
   reward a day later in Japan.
-- **Zoom** (a layer, both views, offered on a plan over 183 days) draws part of the plan, a point
+- **Zoom** (a layer, every view, offered on a plan over 183 days) draws part of the plan, a point
   a day (`ForecastRange.tsx`, `buildCaratForecast`'s `view`). Three native range inputs over one
   track: the two handles, and between them one wide thumb, like a scrollbar's, that moves both.
   On a phone the handles would overlap, so it is three buttons there (3 months, 6 months, All)
@@ -4859,7 +4889,7 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   `LineupPicture.tsx`): the same frame, and inside it one card in the game's look (the
   stage with the five Aces, then five columns of the board's `RoundPortrait`s). The card
   wears the game's root class itself, because the picture is mounted outside the page's
-  root, so it follows the palette: the night look on a dark theme (owner, 2026-12-18).
+  root, so it follows the page's palette, the dark ones included (owner, 2026-12-18).
   Its Aces stand in their layered art, ears whole (`[data-layers]`; an uma without it keeps
   her portrait), and its stage is tall enough that the ears end below the Team Rank emblem. The
   page's own stage still draws the portrait.
@@ -4889,8 +4919,8 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   order. A campaign's selectors are on ONE row (the art in its own frame with no box round it,
   the name under it and the price under that, through `formatTicketPrice`; the page and a
   Library post keep the tag over the art's corner), then the ten cards
-  picked for each step-up (never the default ten, which nobody chose; the guaranteed one wears
-  the game's SSR glow, `assets/ssr-glow-*.webp`), its packs as a line of
+  picked for each step-up (never the default ten, which nobody chose; each guaranteed one wears
+  the game's SSR glow, `assets/ssr-glow-*.webp`, with its round numbers when there are several), its packs as a line of
   text, and the carats it brings. The whole plan's carats are one line under the title, left out
   when there is only one campaign. Every total is `useSelectorPlanner`'s, and a pick is
   judged by the selector's own cutoff as the page's tile does, so the two can't disagree. A campaign with a single selector and no step-up picks (`isCompact`) has its title, dates and

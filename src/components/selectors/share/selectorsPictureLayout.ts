@@ -11,8 +11,9 @@
 
 import type { PlannedCampaign } from "../../../hooks/useSelectorPlanner"
 import type { BannerStepUp, UserStepUpSelection } from "../../../types"
+import { isScout } from "../../../utils/paidBanner"
 import { plainPlayerNote } from "../../../utils/playerNote"
-import { hasCustomSelection, poolFor, selectionsForStepUp } from "../../../utils/stepUpSelection"
+import { hasCustomSelection, poolFor, selectionsForStepUp, stepFivePicks } from "../../../utils/stepUpSelection"
 
 /** One campaign the picture draws, with the step-up lists its player picked and
  *  the note they wrote on it ("" when there is none, or it isn't to be shown). */
@@ -28,6 +29,8 @@ const HEADING = 59
 const TILES = 210
 const STEP_UP_UMAS = 96
 const STEP_UP_CARDS = 115
+/** The names' own line, under a step-up with a different pick for each climb. */
+const STEP_UP_NAMES = 20
 const PACKS = 33
 const TOTALS = 33
 /** A lone selector's card: its top and bottom space, its art with the name and
@@ -64,7 +67,7 @@ export function pictureCampaigns(campaigns: PlannedCampaign[], stepUpBannerData:
 		.map((campaign) => ({
 			campaign,
 			stepUps: stepUpBannerData
-				.filter((stepUp) => stepUp.anniversary_event === campaign.event.id)
+				.filter((stepUp) => stepUp.anniversary_event === campaign.event.id && !isScout(stepUp))
 				.map((stepUp) => ({ stepUp, picks: selectionsForStepUp(selections, stepUp.id) }))
 				.filter(({ picks }) => hasCustomSelection(picks)),
 			note: notes.get(campaign.event.id) ?? "",
@@ -108,7 +111,11 @@ function cardHeight(entry: PictureCampaign): number {
 	return (
 		HEADING +
 		(plannedSelectors(entry).length > 0 ? TILES : 0) +
-		stepUps.reduce((sum, { stepUp }) => sum + (poolFor(stepUp) === "uma" ? STEP_UP_UMAS : STEP_UP_CARDS), 0) +
+		stepUps.reduce(
+			(sum, { stepUp, picks }) =>
+				sum + (poolFor(stepUp) === "uma" ? STEP_UP_UMAS : STEP_UP_CARDS) + (stepFivePicks(picks, stepUp).length > 1 ? STEP_UP_NAMES : 0),
+			0
+		) +
 		words +
 		noteHeight(note, NOTE_LETTERS) +
 		CARD_GAP

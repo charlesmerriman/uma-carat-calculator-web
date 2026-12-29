@@ -43,7 +43,7 @@ import type { PvpStyle } from "../../../types/pvpGuide"
 const EMPTY_SET = new Set<number>()
 // A swap-in deck's panel, as the guide draws it (PvpGuideView's SwapInRow): a
 // recessed well, not gold, so it stands apart without reading as the top pick
-// (Henry, 2026-10-23). A normal deck keeps the lighter box.
+// (the team, 2026-10-23). A normal deck keeps the lighter box.
 const SWAP_IN_BOX = "border-gray-600 bg-gray-900"
 const DECK_BOX = "border-gray-700 bg-gray-900/30"
 const SLOT_NUMBERS = Array.from({ length: DECK_SLOTS }, (_, i) => i + 1)
@@ -252,7 +252,7 @@ function SlotEditor({ deckIndex, slot, rows, isBorrow, onPick }: {
 	const [noting, setNoting] = useState(false)
 
 	// The whole column takes a drop (an empty slot's dashed button too, the
-	// case in Henry's clip); only a filled slot's tile can be picked up.
+	// case in the team's clip); only a filled slot's tile can be picked up.
 	const tile = main ? (
 		<DraggableSlot deckIndex={deckIndex} slot={slot}>
 			{card ? (

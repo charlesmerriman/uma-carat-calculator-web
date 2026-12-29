@@ -65,7 +65,7 @@ function firstStarts<T extends { id: number }>(entries: Array<{ start: string; c
  * `storyEvents` dates the free cards too: a story event's card is out from the
  * event's start, the way a banner's cards are out from the banner's. Without it
  * a free SSR on no banner falls to `on_global`, which is about TODAY, so every
- * future CM refused one the player will have by then (Henry, 2026-11-18: Tokai
+ * future CM refused one the player will have by then (the team, 2026-11-18: Tokai
  * Teio and Katsuragi Ace for CM 24). Only the PvP release check passes it; the
  * Collection's sort keeps banners plus the game's date, and selectors never
  * read this module.
@@ -142,7 +142,7 @@ export function releaseStatus(
  * start, or during it). `globalDate` is the date its Encyclopedia page shows
  * (first banner, else the event that gives it, else the game's own date); with
  * none, or after every CM the site knows, there is no answer and nothing is
- * shown (no guessing). Henry, board 2026-12-11: "what CM a card / uma comes
+ * shown (no guessing). The team, board 2026-12-11: "what CM a card / uma comes
  * out on", as the old spreadsheet's dropdown showed.
  */
 export function firstMeetingFor<E extends Pick<RaceEvent, "start_date" | "end_date">>(

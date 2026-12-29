@@ -1,17 +1,20 @@
 import { describe, it, expect } from 'vitest'
 import {
   SELECTION_SLOTS,
+  cardIdOf,
+  certainCopiesOf,
   clearSlot,
   defaultSelectionFor,
   effectiveSelections,
   hasCustomSelection,
-  findGuaranteedCardArt,
+  pickForClimb,
+  findStepFiveCards,
   replaceSelectionsFor,
   selectedCardIds,
   selectionsForStepUp,
   setTarget,
   slotView,
-  targetOf,
+  stepFivePicks,
   toggleCard,
 } from '../utils/stepUpSelection'
 import type {
@@ -119,7 +122,7 @@ describe('toggleCard', () => {
     // a real decision, and guessing it makes a plan quietly mean something else.
     const withTarget = setTarget(fill(umaStepUp, 3), 2)
     const after = toggleCard(withTarget, umaStepUp, 102)
-    expect(targetOf(after)).toBeNull()
+    expect(pickForClimb(after, 1)).toBeNull()
     expect(after).toHaveLength(2)
   })
 })
@@ -139,7 +142,101 @@ describe('setTarget', () => {
 
   it('clears the marker when the same slot is named again', () => {
     const once = setTarget(fill(umaStepUp, 3), 2)
-    expect(targetOf(setTarget(once, 2))).toBeNull()
+    expect(pickForClimb(setTarget(once, 2), 1)).toBeNull()
+  })
+})
+
+describe('a step 5 pick for each climb', () => {
+  const [A, B, C] = [101, 102, 103]
+  const thrice = { ...umaStepUp, banner_count: 3 }
+  /** Three cards, with `marks` as the server stores them: [is_target, later_pick]. */
+  const stored = (...marks: [boolean, number | null][]): UserStepUpSelection[] =>
+    fill(thrice, 3).map((row, i) => ({ ...row, is_target: marks[i]?.[0] ?? false, later_pick: marks[i]?.[1] ?? null }))
+  const climbed = (rows: UserStepUpSelection[], climbs = 3) =>
+    Array.from({ length: climbs }, (_, i) => {
+      const pick = pickForClimb(rows, i + 1)
+      return pick && cardIdOf(pick)
+    })
+  const slotOf = (card: number) => card - 100
+
+  // The five arrangements one column has to hold, as backend/docs/data-model.md lists them.
+  const SHAPES: [string, number[], UserStepUpSelection[]][] = [
+    ['A, A, A', [A, A, A], stored([true, null])],
+    ['A, B, B', [A, B, B], stored([true, null], [false, 2])],
+    ['A, A, B', [A, A, B], stored([true, null], [false, 3])],
+    ['A, B, A', [A, B, A], stored([true, 3], [false, 2])],
+    ['A, B, C', [A, B, C], stored([true, null], [false, 2], [false, 3])],
+  ]
+
+  it.each(SHAPES)('reads %s', (_name, cards, rows) => {
+    expect(climbed(rows)).toEqual(cards)
+  })
+
+  it.each(SHAPES)('stores %s from three presses, in either order', (_name, cards, rows) => {
+    const press = (climbs: number[]) =>
+      climbs.reduce((now, climb) => {
+        const held = pickForClimb(now, climb)
+        // Its marker is lit already, and nobody presses a lit one to choose it.
+        return held && cardIdOf(held) === cards[climb - 1] ? now : setTarget(now, slotOf(cards[climb - 1]), climb)
+      }, fill(thrice, 3))
+    expect(climbed(press([1, 2, 3]))).toEqual(cards)
+    expect(press([1, 2, 3]).map((row) => [row.is_target, row.later_pick ?? null])).toEqual(
+      rows.map((row) => [row.is_target, row.later_pick]))
+    expect(climbed(press([3, 2, 1]))).toEqual(cards)
+  })
+
+  it('never leaves two cards on one climb, whatever is pressed', () => {
+    // Every pair of presses from every shape: the server has an index per climb,
+    // and two rows on one would take the whole save down.
+    for (const [, , start] of SHAPES)
+      for (let one = 0; one < 9; one += 1)
+        for (let two = 0; two < 9; two += 1) {
+          const after = [one, two].reduce((now, n) => setTarget(now, (n % 3) + 1, Math.floor(n / 3) + 1), start)
+          const laterClimbs = after.flatMap((row) => row.later_pick ?? [])
+          expect(new Set(laterClimbs).size).toBe(laterClimbs.length)
+          expect(after.filter((row) => row.is_target).length).toBeLessThanOrEqual(1)
+        }
+  })
+
+  it('moves a lone star for every climb, as when there was only one', () => {
+    expect(climbed(setTarget(stored([true, null]), slotOf(B)))).toEqual([B, B, B])
+  })
+
+  it('goes back to the climb before when a later marker is pressed again', () => {
+    expect(climbed(setTarget(stored([true, null], [false, 2]), slotOf(B), 2))).toEqual([A, A, A])
+  })
+
+  it('changes nothing when a repeated marker is pressed', () => {
+    const rows = stored([true, null], [false, 2])
+    expect(setTarget(rows, slotOf(B), 3)).toEqual(rows)
+  })
+
+  it('ignores a pick for a climb that is no longer sold, and keeps it', () => {
+    const rows = stored([true, null], [false, 3])
+    expect(stepFivePicks(rows, umaStepUp).map(({ pick, climbs }) => [cardIdOf(pick), climbs])).toEqual([[A, [1, 2]]])
+    expect(certainCopiesOf(rows, B, 2)).toBe(0)
+    // Moving the second climb's marker leaves the hidden third where it was.
+    expect(climbed(setTarget(rows, slotOf(C), 2))).toEqual([A, C, B])
+  })
+
+  it('names each card once, the first climb first', () => {
+    expect(stepFivePicks(SHAPES[3][2], thrice).map(({ pick, climbs }) => [cardIdOf(pick), climbs])).toEqual([
+      [A, [1, 3]], [B, [2]],
+    ])
+  })
+
+  it('counts the finished climbs that hand one card over', () => {
+    const rows = SHAPES[3][2]
+    expect([0, 1, 2, 3].map((rounds) => certainCopiesOf(rows, A, rounds))).toEqual([0, 1, 1, 2])
+    expect([0, 1, 2, 3].map((rounds) => certainCopiesOf(rows, B, rounds))).toEqual([0, 0, 1, 1])
+  })
+
+  it('counts every climb for one pick, and for none', () => {
+    for (const rounds of [0, 1, 2, 3]) {
+      expect(certainCopiesOf(stored([true, null]), A, rounds)).toBe(rounds)
+      expect(certainCopiesOf([], null, rounds)).toBe(rounds)
+      expect(certainCopiesOf(stored(), null, rounds)).toBe(rounds)
+    }
   })
 })
 
@@ -212,7 +309,7 @@ describe('selectedCardIds', () => {
   })
 })
 
-describe('findGuaranteedCardArt', () => {
+describe('findStepFiveCards', () => {
   const uma = {
     id: 101,
     name: 'Kiseki',
@@ -246,22 +343,24 @@ describe('findGuaranteedCardArt', () => {
     },
   ]
 
-  it('returns null when no step 5 pick has been named', () => {
-    expect(findGuaranteedCardArt(fill(umaStepUp, 3), umaBanners, supportBanners)).toBeNull()
+  it('is empty when no step 5 pick has been named', () => {
+    expect(findStepFiveCards(fill(umaStepUp, 3), umaStepUp, umaBanners, supportBanners)).toEqual([])
   })
 
   it('resolves the marked uma', () => {
     const selections = setTarget(toggleCard([], umaStepUp, 101), 1)
-    expect(findGuaranteedCardArt(selections, umaBanners, supportBanners)).toEqual({
+    expect(findStepFiveCards(selections, umaStepUp, umaBanners, supportBanners)).toEqual([{
+      id: 101,
+      climbs: [1, 2],
       name: 'Kiseki',
       image: 'kiseki.png',
       uma: { id: 101, portrait: null, portrait_layers: null },
-    })
+    }])
   })
 
   it('resolves the marked support card', () => {
     const selections = setTarget(toggleCard([], supportStepUp, 201), 1)
-    const art = findGuaranteedCardArt(selections, umaBanners, supportBanners)
+    const [art] = findStepFiveCards(selections, supportStepUp, umaBanners, supportBanners)
     expect(art).toMatchObject({ name: 'Matikanefukukitaru', image: 'fuku.png', uma: null })
     // A support pick carries what its card frame draws (FramedCard): with no
     // borderless art uploaded, the frame falls back to the bordered picture.
@@ -275,12 +374,12 @@ describe('findGuaranteedCardArt', () => {
     const late = { ...uma, id: 102, name: 'Too New', first_jp_date: '2099-01-01' }
     const banners: BannerUma[] = [{ ...umaBanners[0], umas: [late] }]
     const selections = setTarget(toggleCard([], umaStepUp, 102), 1)
-    expect(findGuaranteedCardArt(selections, banners, supportBanners)?.name).toBe('Too New')
+    expect(findStepFiveCards(selections, umaStepUp, banners, supportBanners)[0]?.name).toBe('Too New')
   })
 
-  it('returns null when the marked card is no longer in the catalogue', () => {
+  it('leaves out a marked card that is no longer in the catalogue', () => {
     const selections = setTarget(toggleCard([], umaStepUp, 999), 1)
-    expect(findGuaranteedCardArt(selections, umaBanners, supportBanners)).toBeNull()
+    expect(findStepFiveCards(selections, umaStepUp, umaBanners, supportBanners)).toEqual([])
   })
 })
 

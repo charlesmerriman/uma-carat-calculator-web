@@ -24,7 +24,7 @@ import { PROVIDERS } from "../../constants/providers"
  *
  *   sign-in  → trade the code for an API token, hand off to /app, or to the
  *              /app page the sign-in started from (where CalculatorProvider
- *              picks up any stashed guest plan either way).
+ *              picks up any guest plan on the device either way).
  *   link     → attach the identity to the signed-in account, re-read
  *              /account, hand off to /account.
  *
@@ -92,13 +92,15 @@ export const OAuthCallback: React.FC = () => {
 	const error = paramError ?? exchangeError
 
 	// Signed in on ARRIVAL, for the reason Login gives: a failed tab must not
-	// follow another tab's sign-in to /app. Then `status` decides, since a token
-	// the server has stopped accepting is not signed in and that person does need
-	// the error; "loading" keeps the spinner up until /account has answered.
+	// follow another tab's sign-in to /app. Then `status` decides: a token the
+	// server refuses is dropped and turns "anonymous", and that person does need
+	// the error. "loading" keeps the spinner up until /account has answered.
+	// "error" is no answer at all (a phone waking with no connection yet), so the
+	// token still counts; /app drops it if the server later refuses it.
 	const [arrivedSignedIn] = useState(isLoggedIn)
 	const maySkipError = arrivedSignedIn && !isLinking
-	const alreadySignedIn = maySkipError && error !== null && status === "ready"
-	const showError = error !== null && !(maySkipError && (status === "ready" || status === "loading"))
+	const alreadySignedIn = maySkipError && error !== null && (status === "ready" || status === "error")
+	const showError = error !== null && !(maySkipError && status !== "anonymous")
 
 	useEffect(() => {
 		if (alreadySignedIn) navigate("/app", { replace: true })

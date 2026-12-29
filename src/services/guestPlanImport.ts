@@ -10,7 +10,7 @@
  *   |--------------------------------|---------------------------|------------------|------------------|--------------------|
  *   | is empty (new sign-up)         | into its one plan         | the guest's      | the guest's      | merged per campaign|
  *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner| merged per campaign|
- *   | has data and PLAN_CAP plans    | left on the device        | the account's    | the account's    | the account's      |
+ *   | has data and no room (limits)  | left on the device        | the account's    | the account's    | the account's      |
  *
  * "Merged" never replaces anything: the guest's fills a banner or campaign the
  * account has nothing for. A note is the guest's own words and changes no
@@ -18,7 +18,7 @@
  *
  * The middle row is the reason this file exists. The old rule appended the
  * guest's rows to the active plan and let edited guest stats overwrite the
- * account's. That was fine for a stash at most an hour old that the person had
+ * account's. That was fine for a handoff at most an hour old that the person had
  * just asked to save. A plan kept on a device can be weeks old:
  *
  *   Sep 1   plans on a work PC as a guest: 5,000 carats, 4 rows
@@ -37,36 +37,37 @@
  */
 
 import { toast } from "sonner"
+import { FREE_LIMITS } from "../hooks/useLimit"
 import type { CalculatorData, PlanWithRows, UserCampaignNote } from "../types"
-import { PLAN_CAP } from "../types/plan"
+import { deleteForRoom, plansFullIn, type PlansFull } from "../utils/planLimit"
 import {
 	initialCalculatorDataFetch,
+	refusedNotes,
 	toBannerPayload,
 	toPurchasePayload,
 	toStepUpSelectionPayload,
 	userCalculatorDataPatch
 } from "./calculatorFetchCalls"
 import {
-	clearGuestPlanStash,
 	mergeCampaignNotes,
 	mergeStepUpSelections,
-	readGuestPlanStash,
 	statsAreDirty
 } from "./guestMigration"
 import {
 	blockGuestPlanImport,
 	clearGuestPlan,
 	guestPlanToState,
+	readGuestNotePass,
 	readGuestPlan,
-	writeGuestPlan,
-	type GuestPlan
+	writeGuestPlan
 } from "./guestPlanStore"
 import { planCreate, planDelete } from "./planFetchCalls"
+import { toastPlansFull } from "./plansFullToast"
 
 /** The name the device's rows arrive under when the account already has a plan. */
 export const IMPORTED_PLAN_NAME = "From this device"
 
-// One notice per tab session when the account has no free plan slot. The
+// One notice per tab session when the account has no room for another plan. The
 // import is retried on every load (the person may have deleted a plan since),
 // and a toast on every one of those loads would be nagging.
 const CAP_NOTICE_KEY = "guestPlanCapNotice"
@@ -81,26 +82,12 @@ function capNoticeAlreadyShown(): boolean {
 	}
 }
 
-/**
- * A stash written by the bundle before this one, as a GuestPlan.
- *
- * TRANSITIONAL, one release: someone who pressed "Sign in to save" on the old
- * bundle and came back from the provider's consent screen onto this one has
- * their plan in sessionStorage and nowhere else. Delete this, and
- * guestMigration.ts's stash functions, once that release has shipped.
- */
-function legacyStashAsPlan(): GuestPlan | null {
-	const stash = readGuestPlanStash()
-	if (!stash) return null
-	return {
-		version: 1,
-		savedAt: stash.createdAt,
-		stats: stash.stats,
-		banners: stash.banners,
-		purchases: stash.purchases ?? [],
-		stepUpSelections: stash.stepUpSelections ?? [],
-		campaignNotes: []
-	}
+/** The numbers when the account was refused a plan for having no room, else null. */
+async function noRoom(refused: Response, count: number): Promise<PlansFull | null> {
+	const full = plansFullIn(await refused.json().catch(() => null))
+	if (full !== null || refused.status !== 400 || count < FREE_LIMITS.plans) return full
+	// An API from before the numbers: five for everyone.
+	return { count, limit: FREE_LIMITS.plans, highest: FREE_LIMITS.plans }
 }
 
 /**
@@ -115,8 +102,7 @@ export async function importGuestPlan(
 	data: CalculatorData,
 	signal: AbortSignal
 ): Promise<CalculatorData> {
-	const devicePlan = readGuestPlan()
-	const source = devicePlan ?? legacyStashAsPlan()
+	const source = readGuestPlan()
 	if (!source || source.importBlocked) return data
 
 	// Through guestPlanToState and back out: that is what drops a row whose
@@ -128,6 +114,7 @@ export async function importGuestPlan(
 	const purchases = toPurchasePayload(state.purchases)
 	const selections = toStepUpSelectionPayload(state.stepUpSelections)
 	const notes = state.campaignNotes
+	const notePass = readGuestNotePass()
 
 	// Called once the server has everything it can take. An API from before
 	// campaign notes can't take those, so they stay on the device by themselves
@@ -135,7 +122,6 @@ export async function importGuestPlan(
 	const forget = (): void => {
 		if (data.user_campaign_note_data === undefined) writeGuestPlan(null, [], [], [], notes)
 		else clearGuestPlan()
-		clearGuestPlanStash()
 	}
 	// The body's notes: `account` is the block being written to. null leaves
 	// them out of the save, which is all a guest without notes needs.
@@ -183,7 +169,8 @@ export async function importGuestPlan(
 				// Per step-up, not concatenated: two partial selections for one
 				// banner collide on the unique slot index and 400 the lot.
 				mergeStepUpSelections(accountSelections, selections),
-				withNotes(data.user_campaign_note_data)
+				withNotes(data.user_campaign_note_data),
+				notePass
 			)
 		} else if (banners.length === 0) {
 			// Only facts on the device, and the account's facts win. The picks
@@ -203,13 +190,6 @@ export async function importGuestPlan(
 				mergedNotes
 			)
 			successMessage = ""
-		} else if (accountPlans.length >= PLAN_CAP) {
-			if (!capNoticeAlreadyShown()) {
-				toast.error(
-					`There is a plan on this device, but your account already has ${PLAN_CAP} plans. Delete one and reload to bring it in.`
-				)
-			}
-			return data
 		} else {
 			const created = await planCreate(IMPORTED_PLAN_NAME)
 			if (created.ok) {
@@ -228,16 +208,34 @@ export async function importGuestPlan(
 					selections.length > 0
 						? mergeStepUpSelections(accountSelections, selections)
 						: null,
-					withNotes(createdPlan.user_campaign_note_data)
+					withNotes(createdPlan.user_campaign_note_data),
+					notePass
 				)
 				successMessage = `We added the plan from this device to your account. It is in your plans as "${IMPORTED_PLAN_NAME}".`
 			} else {
+				// No room is no fault of the plan's, so it is not marked: it waits
+				// here and is offered again on the next load.
+				const full = await noRoom(created, accountPlans.length)
+				if (full !== null) {
+					if (!capNoticeAlreadyShown()) {
+						toastPlansFull(full, `${deleteForRoom(full)} and reload to bring in the plan on this device.`)
+					}
+					return data
+				}
 				response = created
 			}
 		}
 
 		if (response.ok) {
-			forget()
+			// Everything landed but a note too long for this account, which only
+			// a damaged or missing note pass can cause. The device copy is the
+			// one place that text still is, so it stays, and is not offered again.
+			if (await refusedNotes(response)) {
+				blockGuestPlanImport()
+				toast.error("A note on this device was too long to add. It is still here when you sign out.")
+			} else {
+				forget()
+			}
 			if (successMessage) toast.success(successMessage)
 			// Re-fetch so the imported rows come back with real database ids
 			// and the new plan is in the plan list.
@@ -251,10 +249,8 @@ export async function importGuestPlan(
 
 		if (response.status < 500) {
 			// 4xx: the same body would fail on every load. Keep the plan on the
-			// device, stop offering it. A legacy stash has no such flag and an
-			// hour to live, so it is dropped as it always was.
-			if (devicePlan) blockGuestPlanImport()
-			else clearGuestPlanStash()
+			// device, stop offering it.
+			blockGuestPlanImport()
 			toast.error(
 				"Couldn't add the plan from this device to your account. It is still here when you sign out."
 			)

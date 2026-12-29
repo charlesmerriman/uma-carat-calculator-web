@@ -4,7 +4,7 @@
  * layers, the 24 sections, the metres), each row
  * named in a label column, the marks' words above. The look is the overhaul's
  * ruler (notes/course-map-visual-plan.md, "The ruler"); the words go on the
- * segments, never symbols (Henry, 2026-11-01), with the team's triangles on
+ * segments, never symbols (the team, 2026-11-01), with the team's triangles on
  * the hills.
  *
  * One component, two orientations (owner, 2026-10-29): across the page, or,
@@ -420,14 +420,14 @@ export default function CourseStrip({
 	let cornerIndex = 0
 	// A layer row's name: the veteran's avatar on her first row, "Lit" on the
 	// first row no veteran owns (the open skill's), nothing on the rest.
-	let litNamed = false
+	const litLane = Array.from({ length: layerRows }, (_, lane) => lane).find(
+		(lane) => !laneHeads.some((head) => lane >= head.firstLane && lane < head.firstLane + head.lanes)
+	)
 	const layerLabel = (lane: number): ReactNode => {
 		const head = laneHeads.find((candidate) => candidate.firstLane === lane)
 		// Her ring takes her colour (App.css, "Uma frames": .course-ring).
 		if (head) return <span className="course-ring inline-flex" style={{ "--course-ring": head.colour ?? LIT } as CSSProperties}>{head.head}</span>
-		if (laneHeads.some((candidate) => lane > candidate.firstLane && lane < candidate.firstLane + candidate.lanes)) return ""
-		if (litNamed) return ""
-		litNamed = true
+		if (lane !== litLane) return ""
 		return <span className="font-bold normal-case tracking-normal" style={{ color: LIT }}>Lit</span>
 	}
 

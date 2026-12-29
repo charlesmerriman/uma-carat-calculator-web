@@ -18,12 +18,12 @@ export type PvpStyle = "everyone" | "runaway" | "front" | "pace" | "late" | "end
 
 /**
  * A tab of the guide's running-style strip: one style, or "all" of them on
- * one screen, the way the source sheet lays a guide out (Henry, 2026-10-21).
+ * one screen, the way the source sheet lays a guide out (the team, 2026-10-21).
  * Only the guide's tabs take "all"; a team's member is always one PvpStyle.
  */
 export type PvpStyleTab = Exclude<PvpStyle, "everyone"> | "all"
 
-/** How a guide groups its skills (backend PvpSkillCategory). `early_mid` and `late` are Henry's of 2026-11-13. */
+/** How a guide groups its skills (backend PvpSkillCategory). `early_mid` and `late` are the team's of 2026-11-13. */
 export type PvpSkillCategory = "acceleration" | "early_mid" | "late" | "speed" | "green" | "recovery" | "debuff" | "other"
 
 /** Small embedded catalogue objects. Ids are the site's, not the game's. */
@@ -306,7 +306,7 @@ export interface PvpGuide {
 	short_description: string
 	/** Markdown. */
 	meta_analysis: string
-	/** The editors' "still being updated" switch: the reader shows a banner (Henry, 2026-10-24). */
+	/** The editors' "still being updated" switch: the reader shows a banner (the team, 2026-10-24). */
 	under_construction: boolean
 	team_comps: PvpTeamComp[]
 	stat_configs: PvpStatConfig[]

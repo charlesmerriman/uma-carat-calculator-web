@@ -132,7 +132,7 @@ import { TrainingDeck } from "../collection/VeteranCard"
 import { GoalChoice } from "./GoalChoice"
 import { Chip, GameButton } from "./gamePieces"
 import { MAKE_ACTIVE, MakeActiveWindow } from "./MakeActiveWindow"
-import { LaneNote, NoteRow } from "./NoteBox"
+import { LaneNote, NoteRow, VeteranLaneNote } from "./NoteBox"
 import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { PUT_IN_SLOT, PutInSlotWindow } from "./PutInSlotWindow"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
@@ -792,7 +792,7 @@ function RunnerColumn({ shown, rules, book, race, place, slot, goal, currentSlot
 				    Keyed by who she is, never by the plan's key: that key is born on the first
 				    keystroke, and a new key would rebuild the box under the player's cursor. */}
 				{notesOn && veteran ? (
-					<LaneNote key={`veteran-${veteran.id}`} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />
+					<VeteranLaneNote key={`veteran-${veteran.id}`} value={veteran.note ?? ""} onSave={(note) => onVeteranNote(veteran, note)} />
 				) : notesOn && (subject.plan || !full) ? (
 					<LaneNote key={`plan-${slot.uma}`} value={subject.plan?.note ?? ""} onSave={(note) => onPlanEdit((plan) => ({ ...plan, note }))} />
 				) : null}
@@ -862,7 +862,7 @@ function PastColumn({ shown, race, runner, book, byGameId, oshiIds, fires, notes
 			{runner.veteran ? <DeckAndParents veteran={runner.veteran} byGameId={byGameId} oshiIds={oshiIds} /> : <KitRows />}
 			<NoteRow>
 				{/* Her veteran's note; a runner no longer in the Collection has nowhere to keep one. */}
-				{notesOn && veteran && <LaneNote key={veteran.id} value={veteran.note ?? ""} wait onSave={(note) => onVeteranNote(veteran, note)} />}
+				{notesOn && veteran && <VeteranLaneNote key={veteran.id} value={veteran.note ?? ""} onSave={(note) => onVeteranNote(veteran, note)} />}
 			</NoteRow>
 		</section>
 	)

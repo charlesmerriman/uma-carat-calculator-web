@@ -12,10 +12,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SharedPlanLanding } from '../components/shared-plan/SharedPlanLanding'
+import { AuthContext } from '../services/AuthContext'
 import { CalculatorContext } from '../services/CalculatorContext'
+import { accountWithLimits } from '../test/accountWithLimits'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { sharedPlanSummaryFetch } from '../services/planFetchCalls'
-import { PLAN_CAP } from '../types'
 import type {
 	BannerSupport,
 	BannerUma,
@@ -106,14 +107,16 @@ const renderCard = (overrides: Partial<CalculatorContextType> = {}) => {
 		...overrides,
 	} as unknown as CalculatorContextType
 	render(
-		<CalculatorContext.Provider value={value}>
-			<MemoryRouter initialEntries={[`/app/${LINK}`]}>
-				<Routes>
-					<Route path="/app/:publicId" element={<SharedPlanLanding publicId={LINK} />} />
-					<Route path="/app" element={<p>The calculator</p>} />
-				</Routes>
-			</MemoryRouter>
-		</CalculatorContext.Provider>
+		<AuthContext.Provider value={accountWithLimits()}>
+			<CalculatorContext.Provider value={value}>
+				<MemoryRouter initialEntries={[`/app/${LINK}`]}>
+					<Routes>
+						<Route path="/app/:publicId" element={<SharedPlanLanding publicId={LINK} />} />
+						<Route path="/app" element={<p>The calculator</p>} />
+					</Routes>
+				</MemoryRouter>
+			</CalculatorContext.Provider>
+		</AuthContext.Provider>
 	)
 	return value
 }
@@ -247,16 +250,24 @@ describe('SharedPlanLanding', () => {
 
 		it('is not offered at the plan cap', async () => {
 			renderCard({
-				plans: Array.from({ length: PLAN_CAP }, (_, i) => plan(i + 1, `Plan000${i}`)),
+				plans: Array.from({ length: 5 }, (_, i) => plan(i + 1, `Plan000${i}`)),
 			})
 
 			expect(await screen.findByRole('button', { name: 'Copy to my plans' })).toBeDisabled()
-			expect(screen.getByText(/5-plan limit/)).toBeInTheDocument()
+			expect(screen.getByText(/You have 5 of 5 plans\. Supporters can keep up to 60\./)).toBeInTheDocument()
+			expect(screen.getByRole('link', { name: 'More plans on Patreon' })).toBeInTheDocument()
+			expect(screen.getByText('Delete one to make room.')).toBeInTheDocument()
+		})
+
+		it('says how many to delete when a pledge that ended left more than fit', async () => {
+			renderCard({ plans: Array.from({ length: 12 }, (_, i) => plan(i + 1, `Plan00${i + 10}`)) })
+
+			expect(await screen.findByText('Delete 8 to make room.')).toBeInTheDocument()
 		})
 
 		it('deletes a plan from the card at the cap, asking first', async () => {
 			const value = renderCard({
-				plans: Array.from({ length: PLAN_CAP }, (_, i) => plan(i + 1, `Plan000${i}`)),
+				plans: Array.from({ length: 5 }, (_, i) => plan(i + 1, `Plan000${i}`)),
 			})
 
 			await userEvent.click(await screen.findByRole('button', { name: 'Delete Plan 3' }))

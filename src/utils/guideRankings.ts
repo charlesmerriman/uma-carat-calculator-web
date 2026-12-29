@@ -130,9 +130,9 @@ export function allFilters(payload: Pick<GuideRankingsPayload, "scenarios">, sty
 	}
 }
 
-/** The window the page opens on: the next five events from the running or next one (Henry, board, 2026-11-30). */
+/** The window the page opens on: the next five events from the running or next one (the team, board, 2026-11-30). */
 export const OPENING_WINDOW = 5
-/** The deck tiers the page opens on: Beginner decks left out (Henry, board, 2026-11-30). */
+/** The deck tiers the page opens on: Beginner decks left out (the team, board, 2026-11-30). */
 export const OPENING_TIERS: readonly RankingTier[] = RANKING_TIERS.filter((tier) => tier !== "beginner")
 
 /** A guided event and its guide's scenario (NO_SCENARIO when unset). */
@@ -142,7 +142,7 @@ export interface GuidedScenario {
 }
 
 /**
- * The filters the page opens on, before the reader changes anything (Henry,
+ * The filters the page opens on, before the reader changes anything (the team,
  * board, 2026-11-30): every box, less Beginner decks and the past scenarios.
  * A past scenario is one with guides, every one of them for an event that
  * has ended: Pisces Cup's builds stop counting once it's over. A scenario no

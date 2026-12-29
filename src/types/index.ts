@@ -116,7 +116,7 @@ export type {
 	SharedPlanCopyOptions,
 	SharedPlanSummary
 } from "./plan"
-export { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "./plan"
+export { PLAN_NAME_MAX_LENGTH } from "./plan"
 
 export type {
 	SiteContent,

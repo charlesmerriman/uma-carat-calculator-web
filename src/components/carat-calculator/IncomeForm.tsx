@@ -14,13 +14,11 @@ import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { EstimatePanel } from "./EstimatePanel"
 import { ProjectionSettings } from "./ProjectionSettings"
-import { EarlyAccessPill } from "./EarlyAccessPill"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { NumberField } from "../NumberField"
 import { CountStepper } from "./CountStepper"
 import { ITEM_CHIPS } from "../../utils/countChips"
 import { useCoarsePointer } from "../../hooks/useCoarsePointer"
-import { CAREERS_EARLY_ACCESS_ONLY } from "../../hooks/useCareersAccess"
 import { shopTicketsPerMonth } from "../../utils/cumulativeIncome"
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import { upcomingSkipCount } from "../../utils/raceParticipation"
@@ -459,8 +457,8 @@ export const IncomeForm = () => {
 	// because the projection's has the skipped rows taken out already.
 	const { racesFrom, now } = projectionAnchor(userStatsData)
 
-	// Null with careers closed to this visitor, and until the game's pack has a date.
-	const rerollPackFrom = rerollPackStart(careerPeriods ?? [])
+	// Null until the game's pack has a date.
+	const rerollPackFrom = rerollPackStart(careerPeriods)
 	const skippedRaces = upcomingSkipCount(fullIncomeLedger, userStatsData.skipped_race_events, racesFrom)
 
 	// `kind` is the tile's theme hook (data-income): a theme with kind colours
@@ -775,13 +773,11 @@ export const IncomeForm = () => {
 											</div>
 										)}
 									</div>
-									{/* Only careers read this one (utils/careerExpenses), so whoever they
-									    are closed to never sees it. Shown with the Careers switch off too,
-									    so turning that on doesn't move this column.
+									{/* Only careers read this one (utils/careerExpenses). Shown with the
+									    Careers switch off too, so turning that on doesn't move this column.
 
-									    Its own @container, as the passes above have: on a phone the
-									    pill and the date go under the switch, together, where one line
-									    would run edge to edge. */}
+									    Its own @container, as the passes above have: on a phone the date
+									    goes under the switch, where one line would run edge to edge. */}
 									{rerollPackFrom !== null && (
 										<div className="@container mt-3 border-t border-gray-700 pt-3">
 											<div className="flex flex-col items-center justify-center gap-x-3 gap-y-1.5 @min-[26rem]:flex-row">
@@ -793,10 +789,7 @@ export const IncomeForm = () => {
 													/>
 													<span className="text-sm text-gray-300">Reroll Pack</span>
 												</label>
-												<div className="flex items-center gap-3 empty:hidden">
-													{CAREERS_EARLY_ACCESS_ONLY && <EarlyAccessPill />}
-													{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
-												</div>
+												{Date.parse(rerollPackFrom) > now.getTime() && <span className="text-xs text-gray-400">from {formatDate(rerollPackFrom)}</span>}
 											</div>
 										</div>
 									)}

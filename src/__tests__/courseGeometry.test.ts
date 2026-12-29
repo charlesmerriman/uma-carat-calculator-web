@@ -215,7 +215,7 @@ describe("metres to positions", () => {
 	})
 
 	it("keeps lap one's home straight on its own ring, parallel to the final straight (Kawasaki 2100)", () => {
-		// Henry, 2026-11-21: the step to the inner ring was blended along lap
+		// The team, 2026-11-21: the step to the inner ring was blended along lap
 		// one's home straight (600 to 1,000 m), so it ran at an angle to the
 		// final straight. Every straight now holds one offset along its length.
 		const shape = schematicShape(KAWASAKI_2100)

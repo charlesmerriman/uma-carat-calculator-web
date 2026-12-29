@@ -134,7 +134,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </li>
 </ul>
 <p class="g-refused" role="alert">
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-alert" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert" aria-hidden="true">
 <circle cx="12" cy="12" r="10">
 </circle>
 <line x1="12" x2="12" y1="8" y2="12">
@@ -291,7 +291,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </div>
 <footer class="g-dialog__foot">
 <button type="button" class="g-btn g-btn--sm">
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true">
 <path d="M10 11v6">
 </path>
 <path d="M14 11v6">
@@ -472,7 +472,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </div>
 <footer class="g-dialog__foot">
 <button type="button" class="g-btn g-btn--sm">
-<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash2 lucide-trash-2" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash lucide-trash-2" aria-hidden="true">
 <path d="M10 11v6">
 </path>
 <path d="M14 11v6">

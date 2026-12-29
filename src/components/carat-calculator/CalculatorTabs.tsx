@@ -5,10 +5,9 @@
  *
  * The header itself is the shared ScreenHeader (components/ScreenHeader.tsx,
  * which carries the why of its markup, where it mounts and how it sticks). This
- * file is the Calculator screen's part: which pages this reader gets, their
- * icons and the title. It reads only the account, which is safe
- * above AppShell's loading gate: unknown at build time and while it loads, so
- * the Library tab (early access) joins after load.
+ * file is the Calculator screen's part: its pages, their icons and the title.
+ * Every reader gets the same three, so it reads nothing, which is safe above
+ * AppShell's loading gate.
  */
 
 import { Calculator as CalculatorIcon, Sparkles, Users, type LucideIcon } from "lucide-react"

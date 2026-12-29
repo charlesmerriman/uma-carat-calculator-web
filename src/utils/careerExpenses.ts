@@ -89,10 +89,9 @@ export interface CareerSettings {
 }
 
 /**
- * The player's careers, or null when there are none to count: careers closed to
- * this visitor (`careerPeriods` is null, hooks/useCareersAccess.ts), switched
- * off, no careers typed yet, or an API older than the setting. The one answer to
- * "does Careers count".
+ * The player's careers, or null when there are none to count: somebody else's
+ * stats (`careerPeriods` is null, PostedIncome), switched off, no careers typed
+ * yet, or an API older than the setting. The one answer to "does Careers count".
  */
 export function careerSettings(stats: UserStats, careerPeriods: CareerPeriod[] | null): CareerSettings | null {
 	if (careerPeriods === null) return null

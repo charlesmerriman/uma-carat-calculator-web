@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
+import { AuthContext } from "./AuthContext"
 import { CalculatorContext } from "./CalculatorContext"
 import { clearAuthToken, getAuthToken, subscribeToAuthToken } from "./authToken"
 import type {
@@ -40,6 +41,7 @@ import {
 	CALCULATOR_DATA_TIMEOUT_MS,
 	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
+	refusedNotes,
 	resetCalculatorDataPrefetch,
 	userCalculatorDataPatch,
 	toBannerPayload,
@@ -52,9 +54,12 @@ import {
 	guestPlanToState,
 	readGuestPlan,
 	subscribeToGuestPlan,
+	writeGuestNotePass,
 	writeGuestPlan
 } from "./guestPlanStore"
 import { importGuestPlan } from "./guestPlanImport"
+import { toastPlansFull } from "./plansFullToast"
+import { plansFullIn } from "../utils/planLimit"
 import { reloadPage } from "./reloadPage"
 import {
 	planActivate,
@@ -71,7 +76,6 @@ import { planPostCopy, planPublish, refusal, type PlanPublishBody } from "./gall
 import type { PlanPost, PlanVisibility } from "../types/gallery"
 import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
-import { useCareersOpen, useCareersPending } from "../hooks/useCareersAccess"
 import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
@@ -105,6 +109,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const [umaBannerData, setUmaBannerData] = useState<BannerUma[]>([])
 	const [supportBannerData, setSupportBannerData] = useState<BannerSupport[]>([])
 	const [stepUpBannerData, setStepUpBannerData] = useState<BannerStepUp[]>([])
+	const [hiddenStepUpBannerData, setHiddenStepUpBannerData] = useState<BannerStepUp[]>([])
 	const [userPlannedBannerData, setUserPlannedBannerData] = useState<UserPlannedBanner[]>([])
 	// The account's plans, and which one userPlannedBannerData belongs to. A
 	// guest keeps [] and null: one unnamed plan on this device, no switcher.
@@ -226,6 +231,9 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// can tell at its end whether anything overlapped it at either end.
 	const overlapsRef = useRef(0)
 
+	// Optional: the provider is tested on its own, with no AuthProvider round it.
+	const refreshAccount = useContext(AuthContext)?.refresh
+
 	const performSave = useCallback(async (): Promise<void> => {
 		// Guests never PATCH: their plan is kept on the device (guestPlanStore).
 		// The auto-save timer is already gated, but saveNow could still land
@@ -265,10 +273,19 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					changed("selections", collections.selections),
 					changed("notes", collections.notes)
 				)
-			lastSaveOkRef.current = response.ok
 			landed = response.ok
+			const refused = response.ok ? await refusedNotes(response) : null
+			// A refused note is text that is only on this screen, so a plan
+			// switch waiting on this save stops once.
+			lastSaveOkRef.current = response.ok && refused === null
 			if (!response.ok) {
 				toast.error("Save failed. Your changes may not have been saved.")
+			} else if (refused) {
+				const which = refused.count === 1 ? "a note" : `${refused.count} notes`
+				toast.error(`Saved, except ${which} over ${refused.limit.toLocaleString("en-US")} characters.`)
+				// The box let it be typed, so the limit this tab holds is out of
+				// date: a pledge ended since the page loaded.
+				refreshAccount?.()
 			} else {
 				toast.success("Saved")
 			}
@@ -285,7 +302,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					: { planId: null, payloads: {} }
 		}
 	}, [activePlanId, userStatsData, prepareBannerData, preparePurchaseData,
-		prepareStepUpSelectionData, userCampaignNoteData])
+		prepareStepUpSelectionData, userCampaignNoteData, refreshAccount])
 
 	const { timerIsGoing, startTimer, saveNow, cancelTimer, waitForSave } = useAutoSave({
 		saveFn: performSave,
@@ -353,6 +370,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// ?? [] because an older API predates this key — the same tolerance
 		// calculation_constants gets. A missing catalogue must not blank the page.
 		setStepUpBannerData(data.banner_step_up_data ?? [])
+		setHiddenStepUpBannerData(data.banner_step_up_hidden_data ?? [])
 		// Defaulted, unlike the keys above, because these two arrived later
 		// than the rest of the payload. A backend running a build from
 		// before the selector planner omits them entirely, and an
@@ -567,6 +585,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.error("This browser isn't letting us save your plan. It will be gone when you close the page.")
 			}
 			guestWriteOkRef.current = stored
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- the answer of the write just made
 			setIsGuestPlanStored(stored)
 			return
 		}
@@ -718,6 +737,22 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		[runPlanAction, activePlanId, flushPendingSave, applyPlan]
 	)
 
+	/**
+	 * Whether a refused answer means the account has no room for another plan. If
+	 * so, says it (with where to get more) and reads the account again: its limit
+	 * on this page was out of date, or the page would have said so itself.
+	 */
+	const refusedForRoom = useCallback(
+		(body: unknown): boolean => {
+			const full = plansFullIn(body)
+			if (full === null) return false
+			toastPlansFull(full)
+			refreshAccount?.()
+			return true
+		},
+		[refreshAccount]
+	)
+
 	const createPlan = useCallback(
 		(name: string, copyFromId?: number): Promise<boolean> =>
 			runPlanAction(async () => {
@@ -729,12 +764,12 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				}
 				const created = await planCreate(name, copyFromId)
 				if (!created.ok) {
-					// The server words the two refusals a person can cause (the cap,
-					// a blank name). Anything else gets the generic line.
+					// The server words the two refusals a person can cause (no room
+					// for another plan, a blank name). Anything else gets the generic line.
 					const body = (await created.json().catch(() => null)) as
 						| { error?: string; name?: string[] }
 						| null
-					toast.error(body?.error ?? body?.name?.[0] ?? "Couldn't create the plan. Try again.")
+					if (!refusedForRoom(body)) toast.error(body?.error ?? body?.name?.[0] ?? "Couldn't create the plan. Try again.")
 					return false
 				}
 				const data = (await created.json()) as PlanWithRows
@@ -750,7 +785,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.success(copyFromId === undefined ? "Plan created" : "Plan copied")
 				return true
 			}),
-		[runPlanAction, flushPendingSave, applyPlan]
+		[runPlanAction, flushPendingSave, applyPlan, refusedForRoom]
 	)
 
 	const renamePlan = useCallback(
@@ -939,12 +974,13 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					const body = (await response.json().catch(() => null)) as
 						| { error?: string; name?: string[] }
 						| null
+					if (refusedForRoom(body)) return false
 					toast.error(
 						response.status === 404
 							? goneText
 							: response.status === 429
 								? "That's a lot of copies in a short time. Try again later."
-								// The cap and a blank name, worded by the server.
+								// A blank name, worded by the server.
 								: (body?.error ?? body?.name?.[0] ?? "Couldn't copy the plan. Try again.")
 					)
 					return false
@@ -983,6 +1019,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					},
 					catalogue
 				)
+				writeGuestNotePass(copy.note_pass)
 				setUserPlannedBannerData(rebuilt.banners)
 				// Both checks: the server only sends resources that were asked
 				// for, and a server that sent them anyway still does not get to
@@ -996,7 +1033,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				toast.success("Plan copied to this device")
 				return true
 			}),
-		[runPlanAction, flushPendingSave, applyPlan]
+		[runPlanAction, flushPendingSave, applyPlan, refusedForRoom]
 	)
 
 	const copySharedPlan = useCallback(
@@ -1096,10 +1133,6 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		incomeLedger, userStatsData, mainResources, calculationConstants, championsMeetingRankData
 	)
 
-	// Careers are early access: this is the gate (hooks/useCareersAccess.ts).
-	const careersOpen = useCareersOpen()
-	const careersPending = useCareersPending(userStatsData?.careers_enabled === true)
-
 	// Admin mode's "see it before you save" (notes/admin-mode-plan.md, PR 13):
 	// while Admin view is on and a form holds unsaved values, the public slices
 	// are handed out with those values laid over them. A value consumers read,
@@ -1136,6 +1169,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		umaBannerData: previewed?.umaBannerData ?? umaBannerData,
 		supportBannerData: previewed?.supportBannerData ?? supportBannerData,
 		stepUpBannerData: previewed?.stepUpBannerData ?? stepUpBannerData,
+		hiddenStepUpBannerData,
 		userPlannedBannerData,
 		stagedBanners,
 		anniversaryEventData: previewed?.anniversaryEventData ?? anniversaryEventData,
@@ -1152,11 +1186,11 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,
 		fullIncomeLedger: incomeLedger,
-		careerPeriods: careersOpen ? careerPeriods : null,
+		careerPeriods,
 		hintBookStock,
 		calculationConstants,
 		timerIsGoing,
-		isLoading: isLoading || careersPending,
+		isLoading,
 		fetchError,
 		retryLoad,
 		refreshCatalogue,

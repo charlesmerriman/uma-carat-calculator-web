@@ -1,6 +1,6 @@
 /**
  * The comment threads on a PvP guide: one per section, "" for the whole guide
- * (the side column) and one per running style (Henry, 2026-10-21;
+ * (the side column) and one per running style (the team, 2026-10-21;
  * guide-comments-plan.md). They are gallery comments with the guide as their
  * parent, so GalleryComments draws them and galleryQueries caches them; this
  * only says where a section's thread lives and who else counts it.

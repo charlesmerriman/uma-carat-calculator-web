@@ -326,7 +326,7 @@ describe("RankingsPage", () => {
 	})
 
 	it("opens without Beginner decks on the next five events, and Reset ticks every box", async () => {
-		// Henry, board, 2026-11-30. Fine Motion's own deck is a Beginner one.
+		// The team, board, 2026-11-30. Fine Motion's own deck is a Beginner one.
 		const beginner = { card: 2, deck: 3, style: "front" as const, tier: "beginner" as const, role: "main" as const }
 		fetchMock.mockImplementation(() =>
 			Promise.resolve(new Response(JSON.stringify({ ...PAYLOAD, guides: [{ ...PAYLOAD.guides[0], cards: [...PAYLOAD.guides[0].cards, beginner] }] }), { status: 200 }))

@@ -743,7 +743,7 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited
 				.filter((card) => !card.placeholder && nameMatches(needle, card.name, ...nicknamesOf(card.character_id, nicknames)))
 				.map((card) => ({ kind: "card" as const, card, hit: cardPlaces.get(card.id) ?? null })),
 			...[...umasById.values()]
-				.filter((uma) => nameMatches(needle, uma.name, ...nicknamesOf(uma.character_id, nicknames)))
+				.filter((uma) => !uma.placeholder && nameMatches(needle, uma.name, ...nicknamesOf(uma.character_id, nicknames)))
 				.map((uma) => ({ kind: "uma" as const, uma, hit: umaPlaces.get(uma.id) ?? null })),
 		]
 		const nameOf = (entry: (typeof found)[number]) => (entry.kind === "card" ? entry.card.name : entry.uma.name)

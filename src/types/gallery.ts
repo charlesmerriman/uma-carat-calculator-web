@@ -61,11 +61,11 @@ export interface ProfileCardData {
 	/** Their visible posts, teams and plans, newest first, ten at most. */
 	posts: Array<
 		| { kind?: "pvp_team"; public_id: string; caption: string; score: number; event: { kind: PvpEventKind; id: number; label: string } }
-		| { kind: "plan"; public_id: string; caption: string; score: number; totals: { row_count: number; pull_count: number; step_count: number } }
+		| { kind: "plan"; public_id: string; caption: string; score: number; totals: { row_count: number; pull_count: number; step_count: number; scout_count?: number } }
 		| { kind: "pvp_guide"; public_id: string; caption: string; score: number; event: { kind: PvpEventKind; id: number; label: string } }
 	>
 	/** Their shared plans' totals. Empty unless they turned that on. */
-	plans: { public_id: string; row_count: number; pull_count: number; step_count: number }[]
+	plans: { public_id: string; row_count: number; pull_count: number; step_count: number; scout_count?: number }[]
 	/** A content creator's channel link, or null. Absent from an older API. */
 	channel?: CreatorChannel | null
 }
@@ -288,7 +288,7 @@ export type PlanWindow = "day" | "week" | "month" | "all"
 export type PlanSweat = "casual" | "semi_comp" | "comp" | "no_life"
 export type PlanStrategy = "front" | "pace" | "late" | "end"
 /**
- * What a plan post is FOR, its author's pick (Henry's three,
+ * What a plan post is FOR, its author's pick (the team's three,
  * notes/plan-post-stickers-plan.md): Advice Wanted, Guide, Oshi Player. One
  * at most, changed on the post without re-posting.
  */
@@ -346,6 +346,8 @@ export interface PlanPostRow extends GalleryRowBase {
 		row_count: number
 		pull_count: number
 		step_count: number
+		/** Missing on an older API. */
+		scout_count?: number
 		/** The first four banners still ahead, else the first four. */
 		lead: PlanLeadBanner[]
 		has_notes: boolean
@@ -397,7 +399,7 @@ export interface PlanPost extends PlanPostRow {
 	 * sends all three keys or, before posted selectors, none.
 	 */
 	purchases?: PostedPurchase[] | null
-	/** Only step-ups the author picked cards for; `is_target` is the guaranteed one. */
+	/** Only step-ups the author picked cards for; `is_target` is the first climb's guaranteed one. */
 	step_up_picks?: UserStepUpSelection[] | null
 	/** Only with the author's notes ticked too, and only for a campaign that shows. */
 	campaign_notes?: { anniversary_event: number; note: string }[] | null
@@ -493,5 +495,4 @@ export interface PlanFeed {
 
 export const GALLERY_CAPTION_MAX = 140
 export const GALLERY_STRATEGY_MAX = 2000
-export const GALLERY_COMMENT_MAX = 500
 export const GALLERY_REPORT_NOTE_MAX = 200

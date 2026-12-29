@@ -5,7 +5,7 @@ import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import {
 	SELECTION_SLOTS,
 	effectiveSelections,
-	findGuaranteedCardArt,
+	findStepFiveCards,
 	hasCustomSelection,
 	poolFor,
 	replaceSelectionsFor,
@@ -69,8 +69,11 @@ const StepUpRow = ({
 	// disagree with what opening it shows.
 	const isDefault = !hasCustomSelection(stored)
 	const selections = effectiveSelections(stored, stepUp, catalogue)
-	const guaranteed = findGuaranteedCardArt(
+	// The step 5 picks: one for most people, one per climb for a player who chose
+	// different ones. An empty list still draws one tile, the campaign's art.
+	const guaranteed = findStepFiveCards(
 		selections,
+		stepUp,
 		umaBannerData,
 		supportBannerData
 	)
@@ -87,49 +90,55 @@ const StepUpRow = ({
 		>
 			{/* Guaranteed pick → campaign art → typographic chip. The same order the
 			    planner row uses, so a step-up looks the same in both places. */}
-			<span
-				className={`flex ${
-					isUma ? "h-12 w-12" : "h-12 w-9"
-				} shrink-0 items-center justify-center ${guaranteed?.uma || guaranteed?.frame ? "" : "overflow-hidden"} rounded border border-gray-600 bg-gray-900/50`}
-			>
-				{guaranteed?.uma ? (
-					<FramedUma
-						src={guaranteed.uma.portrait ?? guaranteed.image} layers={guaranteed.uma.portrait_layers}
-						oshi={oshiIds.has(guaranteed.uma.id)}
-						className="h-full"
-					/>
-				) : guaranteed?.frame ? (
-					<FramedCard card={guaranteed.frame} className="h-full" />
-				) : guaranteed ? (
-					<img
-						src={guaranteed.image}
-						alt=""
-						loading="lazy"
-						decoding="async"
-						className="h-full w-full object-contain"
-					/>
-				) : stepUp.image ? (
-					<img
-						src={stepUp.image}
-						alt=""
-						loading="lazy"
-						decoding="async"
-						className="h-full w-full object-contain"
-					/>
-				) : (
-					<span className="text-xs font-bold text-step-up">
-						{isUma ? "★3" : "SSR"}
+			<span className="flex shrink-0 gap-1">
+				{(guaranteed.length > 0 ? guaranteed : [null]).map((card) => (
+					<span
+						key={card?.id ?? "none"}
+						className={`flex ${
+							isUma ? "h-12 w-12" : "h-12 w-9"
+						} shrink-0 items-center justify-center ${card?.uma || card?.frame ? "" : "overflow-hidden"} rounded border border-gray-600 bg-gray-900/50`}
+					>
+						{card?.uma ? (
+							<FramedUma
+								src={card.uma.portrait ?? card.image} layers={card.uma.portrait_layers}
+								oshi={oshiIds.has(card.uma.id)}
+								className="h-full"
+							/>
+						) : card?.frame ? (
+							<FramedCard card={card.frame} className="h-full" />
+						) : card ? (
+							<img
+								src={card.image}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								className="h-full w-full object-contain"
+							/>
+						) : stepUp.image ? (
+							<img
+								src={stepUp.image}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								className="h-full w-full object-contain"
+							/>
+						) : (
+							<span className="text-xs font-bold text-step-up">
+								{isUma ? "★3" : "SSR"}
+							</span>
+						)}
 					</span>
-				)}
+				))}
 			</span>
 
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-sm text-gray-200">
 					{stepUp.name}
 				</span>
-				<span className="block truncate text-xs text-gray-500">
-					{guaranteed
-						? `Guaranteed: ${guaranteed.name}`
+				{/* Several names wrap: cut short, the second one would be lost. */}
+				<span className={`block text-xs text-gray-500 ${guaranteed.length > 1 ? "" : "truncate"}`}>
+					{guaranteed.length > 0
+						? `Guaranteed: ${guaranteed.map((card) => card.name).join(", ")}`
 						: selections.length > 0
 							? "No step 5 pick chosen"
 							: "No eligible cards yet"}

@@ -8,9 +8,9 @@
  * (a cumulative total from today to one end date, see utils/cumulativeIncome
  * and utils/incomeLedger) and needs none of them.
  *
- * This part survives because useUncapCrystals is not part of that engine: it
- * answers for one user-chosen window, which is still genuinely a windowed
- * question.
+ * This part survives because utils/uncapCrystals is not part of that engine: it
+ * answers for one window, from now to a date, which is still genuinely a
+ * windowed question.
  */
 
 /**
@@ -58,7 +58,7 @@ export interface UncapAccrualInput {
 /**
  * Shards and crystals earned in the half-open window `(windowStart, windowEnd]`.
  *
- * Called by useUncapCrystals for one user-chosen window. It was also shared
+ * Called by utils/uncapCrystals for one window at a time. It was also shared
  * with the legacy per-banner walk, which chained one window per banner; that
  * caller is gone, so the tiling property below no longer has a second user —
  * but it is still what makes the window's arithmetic unambiguous, and the
@@ -88,7 +88,7 @@ export function sumUncapAccrual(input: UncapAccrualInput): UncapAccrual {
 		accrual.srCrystals += event.sr_crystal_amount
 	}
 
-	// Race payouts land on the event's END date, unlike game events.
+	// A race's shards land on the instant the caller took from the ledger.
 	for (const [races, rank] of [
 		[input.meetings, input.championsMeetingRank] as const,
 		[input.leagueEvents, input.leagueOfHeroesRank] as const,

@@ -1,6 +1,6 @@
 /**
  * The PvP page's "CM Runs" view: log how each ticket of a Champions Meeting
- * went, and see the win rates (Henry's board post, 2026-10-24;
+ * went, and see the win rates (the team's board post, 2026-10-24;
  * notes/pvp-planner-plan.md, "R3 CM Runs"). The look is the owner's redesign
  * (notes/cm-runs-plan.md, section 0, and its claude.ai mockup).
  *
@@ -142,6 +142,7 @@ import {
 	type Tally,
 	type TicketState,
 } from "../../utils/pvpRuns"
+import { standInWord } from "../../utils/pvpTeams"
 import type { CalculationConstants, RaceEvent } from "../../types"
 import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../types/pvpTeam"
 import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
@@ -517,6 +518,10 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 							onWrite={write}
 							onTeam={(slots, choice) => bulkTeam(slots, choice, `${dayLabel(tab, shape)}'s tickets`)}
 							onClear={(slots) => bulkClear(slots, `${dayLabel(tab, shape)}'s tickets`)}
+							onSkip={(slots) => {
+								setTab(tab)
+								bulk(slots, () => ({ ...emptyContent(), skipped: true }), slots.length === 1 ? "1 ticket marked skipped." : `${slots.length} tickets marked skipped.`)
+							}}
 						/>
 					)}
 				</section>
@@ -914,7 +919,7 @@ function DayHeader({ event, day, today, runs, shape, carats }: { event: RaceEven
 	)
 }
 
-function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shared, onWrite, onTeam, onClear }: {
+function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shared, onWrite, onTeam, onClear, onSkip }: {
 	day: number
 	today: number | null
 	runs: PvpRun[]
@@ -927,6 +932,7 @@ function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shar
 	onWrite: (slot: PvpRunSlot, change: RunChange) => void
 	onTeam: (slots: PvpRunSlot[], choice: LineupChoice) => void
 	onClear: (slots: PvpRunSlot[]) => void
+	onSkip: (slots: PvpRunSlot[]) => void
 }) {
 	// A day that is over, with tickets that have nothing logged: offered as
 	// skipped in one tap, never assumed (the player may still type them in).
@@ -943,11 +949,7 @@ function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shar
 					<button
 						type="button"
 						className="min-h-10 self-start rounded-lg border border-brand px-3.5 text-[13px] font-bold text-brand transition hover:bg-brand/10 sm:min-h-9 sm:self-auto"
-						onClick={() =>
-							unlogged.forEach((ticket) =>
-								onWrite({ stage: "day", day, ticket }, () => ({ ...emptyContent(), skipped: true }))
-							)
-						}
+						onClick={() => onSkip(unlogged.map((ticket): PvpRunSlot => ({ stage: "day", day, ticket })))}
 					>
 						Mark the rest skipped
 					</button>
@@ -1191,6 +1193,7 @@ function Pip({ race, run, shared }: { race: number; run: PvpRun; shared: Shared 
 			<FramedUma
 				src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
 				oshi={runner ? shared.oshiIds.has(runner.uma) : false}
+				word={standInWord(uma)}
 				alt={label}
 				title={label}
 				className="w-6.5 ring-2 ring-brand sm:w-7.5"
@@ -1232,6 +1235,7 @@ function Faces({ runners, shared, className }: { runners: PvpRunRunner[]; shared
 						key={runner.position}
 						src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
 						oshi={shared.oshiIds.has(runner.uma)}
+						word={standInWord(uma)}
 						className={`${className} shadow-[0_0_0_2px_var(--card-fill)] ${index ? "-ml-2" : ""}`}
 					/>
 				)
@@ -1386,27 +1390,29 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 									{uma?.name ?? "Unknown uma"}
 								</span>
 								<StyleTag style={runner.style} debuffer={runner.is_debuffer === true} />
-								<VeteranPicker
-									uma={uma}
-									value={runner.trained_uma}
-									veterans={shared.veterans}
-									oshi={shared.oshiIds.has(runner.uma)}
-									buttonClassName={(linked) =>
-										`block h-7 max-w-full truncate rounded-md px-1.75 text-[11px] leading-6.5 transition hover:border-gray-400 sm:px-2 sm:text-xs ${
-											linked
-												? "border border-gray-600 bg-gray-800 font-bold text-brand"
-												: "border border-dashed border-gray-600 font-semibold text-gray-300"
-										}`
-									}
-									onChange={(trainedUma) =>
-										onWrite((current) => ({
-											...current,
-											runners: current.runners.map((entry) =>
-												entry.position === runner.position ? { ...entry, trained_uma: trainedUma } : entry
-											),
-										}))
-									}
-								/>
+								{!uma?.placeholder && (
+									<VeteranPicker
+										uma={uma}
+										value={runner.trained_uma}
+										veterans={shared.veterans}
+										oshi={shared.oshiIds.has(runner.uma)}
+										buttonClassName={(linked) =>
+											`block h-7 max-w-full truncate rounded-md px-1.75 text-[11px] leading-6.5 transition hover:border-gray-400 sm:px-2 sm:text-xs ${
+												linked
+													? "border border-gray-600 bg-gray-800 font-bold text-brand"
+													: "border border-dashed border-gray-600 font-semibold text-gray-300"
+											}`
+										}
+										onChange={(trainedUma) =>
+											onWrite((current) => ({
+												...current,
+												runners: current.runners.map((entry) =>
+													entry.position === runner.position ? { ...entry, trained_uma: trainedUma } : entry
+												),
+											}))
+										}
+									/>
+								)}
 							</div>
 						</li>
 					)
@@ -1640,6 +1646,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 								src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
 								oshi={shared.oshiIds.has(runner.uma)}
 								hover={hoverCardProps("uma", runner.uma)}
+								word={standInWord(uma)}
 								alt=""
 								className="w-7.5 shrink-0 sm:w-8"
 							/>
@@ -1787,6 +1794,7 @@ function PlaceStrips({ label, entry, runners, shared, onPlace }: {
 							src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
 							oshi={shared.oshiIds.has(runner.uma)}
 							hover={hoverCardProps("uma", runner.uma)}
+							word={standInWord(uma)}
 							alt=""
 							className="w-7 sm:w-8"
 						/>

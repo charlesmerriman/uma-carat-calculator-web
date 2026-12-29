@@ -99,6 +99,8 @@ export interface StepUpSelectionPayload {
 	support: number | null
 	slot: number
 	is_target: boolean
+	/** Sent on every row: the server skips a save only when no key is missing. */
+	later_pick: number | null
 }
 
 /**
@@ -169,7 +171,8 @@ export function toStepUpSelectionPayload(
 			uma: selection.uma ?? null,
 			support: selection.support ?? null,
 			slot: selection.slot,
-			is_target: selection.is_target
+			is_target: selection.is_target,
+			later_pick: selection.later_pick ?? null
 		}))
 }
 
@@ -197,6 +200,8 @@ export function toStepUpSelectionPayload(
  * Campaign notes need no payload type or converter of their own: a note is the
  * same two fields in both directions. They are the FULL list, ended campaigns
  * included, or null.
+ *
+ * `notePass` goes with the sign-in import alone (SharedPlanCopy.note_pass).
  */
 export function userCalculatorDataPatch(
 	planId: number | null,
@@ -204,7 +209,8 @@ export function userCalculatorDataPatch(
 	userPlannedBannerData: PlannedBannerPayload[] | null,
 	userPlannedPurchaseData: PlannedPurchasePayload[] | null,
 	userStepUpSelectionData: StepUpSelectionPayload[] | null,
-	userCampaignNoteData: UserCampaignNote[] | null
+	userCampaignNoteData: UserCampaignNote[] | null,
+	notePass: string | null = null
 ): Promise<Response> {
 	return fetch(`${API_URL}/calculator-data`, {
 		method: "PATCH",
@@ -226,9 +232,22 @@ export function userCalculatorDataPatch(
 				: {}),
 			...(userCampaignNoteData !== null
 				? { user_campaign_note_data: userCampaignNoteData }
-				: {})
+				: {}),
+			...(notePass !== null ? { note_pass: notePass } : {})
 		})
 	})
+}
+
+/**
+ * The notes a save that landed left out, or null: over the limit, and new or
+ * longer than what was stored. Everything else in that save was written, and
+ * the stored note is as it was (backend note_limits.py).
+ */
+export async function refusedNotes(response: Response): Promise<{ count: number; limit: number } | null> {
+	const body = (await response.json().catch(() => null)) as
+		| { refused_notes?: { count: number; limit: number } }
+		| null
+	return body?.refused_notes ?? null
 }
 
 /**

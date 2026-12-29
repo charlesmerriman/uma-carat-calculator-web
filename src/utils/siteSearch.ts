@@ -31,6 +31,7 @@ import { pvpEventHref, refForRaceEvent, shortEventName } from "./pvpEvent"
 import { timelineFocusHref } from "./timelineFocus"
 import type { AnniversaryEvent, BannerStepUp, BannerSupport, BannerUma, RaceEvent, Scenario } from "../types"
 import { allRateUps } from "./bannerHelpers"
+import { isScout } from "./paidBanner"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 import { cardLine } from "./encyclopedia"
 import { COMPARE_PATH, UMA_LIST_PATH, cardHref, umaHref } from "./encyclopediaRoutes"
@@ -237,8 +238,8 @@ export function buildSearchEntries(sources: SearchSources, now: Date): SearchEnt
 			id: `step-up-${stepUp.id}`,
 			kind: "banner",
 			title: stepUp.name,
-			keywords: "step up",
-			...onBanner("Step-up banner", stepUp),
+			keywords: isScout(stepUp) ? `paid scout ${stepUp.groups ?? ""}` : "step up",
+			...onBanner(isScout(stepUp) ? "Paid scouts" : "Step-up banner", stepUp),
 		})
 	}
 	for (const event of sources.events) {

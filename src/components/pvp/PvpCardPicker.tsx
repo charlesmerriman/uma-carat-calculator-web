@@ -29,7 +29,8 @@
  * cards'. This picker adds its switches: Recommended only (the guide's picks),
  * Owned only, and Placeholder beside the rarities. The placeholders ("Your
  * best SSR Speed card") show ONLY under Placeholder, never under All or a
- * rarity (owner, 2026-10-27).
+ * rarity (owner, 2026-10-27). The stand-in uma has the same switch among the
+ * others, in the team builder's uma pickers alone.
  *
  * Whatever the sort, what can't be picked comes last. With a guide open the
  * first sort is "Recommended": its picks, then the rest by name.
@@ -85,7 +86,7 @@ interface PickerItem extends PickerEntry {
 	/** A support card, drawn as the game draws it (FramedCard); null for an uma. */
 	card: FramedCardArt | null
 	skills: CatalogueSkillLink[]
-	/** "Your best SSR Speed card": shown only under Placeholder, never hidden by Owned only. */
+	/** "Your best SSR Speed card", "NPC uma": shown only under Placeholder, never hidden by Owned only. */
 	placeholder: boolean
 }
 
@@ -216,8 +217,9 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 			skills: uma.skills,
 			cardType: null,
 			rarity: uma.rarity,
-			placeholder: false,
-			apt: uma.apt,
+			placeholder: Boolean(uma.placeholder),
+			// A stand-in's are blank, not unknown: no "?" letters on her tile.
+			apt: uma.placeholder ? null : uma.apt,
 			growth: uma.growth,
 		}))
 	}
@@ -249,10 +251,11 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// Each tile's Encyclopedia page (early access; none for a placeholder card).
 	const pages = useEncyclopediaHrefs()
 	const [pinnedSkills, setPinnedSkills] = useState<number[]>([])
-	// The stand-in cards, which no other choice shows. A list without any (Compare's) has no
-	// switch for them, so it never opens on one left on in a team's picker.
-	const hasPlaceholders = props.pool === "support" && props.items.some((card) => card.placeholder)
-	const [placeholdersPick, setPlaceholders] = useState(place ? remembered.placeholders : false)
+	// The stand-ins, which no other choice shows. A list without any (Compare's) has no
+	// switch for them, so it never opens on one left on in a team's picker. Kept between
+	// openings for cards alone: one uma is no list to come back to.
+	const hasPlaceholders = props.items.some((item) => item.placeholder)
+	const [placeholdersPick, setPlaceholders] = useState(place && pool === "support" ? remembered.placeholders : false)
 	const placeholders = placeholdersPick && hasPlaceholders
 	const [recommendedOnlyPick, setRecommendedOnly] = useState(false)
 	const recommendedOnly = recommendedOnlyPick && recommended.size > 0
@@ -261,7 +264,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	)
 	const choosePlaceholders = (next: boolean) => {
 		setPlaceholders(next)
-		if (place) remembered.placeholders = next
+		if (place && pool === "support") remembered.placeholders = next
 	}
 	const chooseOwnedOnly = (next: boolean) => {
 		setOwnedOnly(next)
@@ -325,7 +328,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			if (ownedOnly && owned && !owned.ids.has(item.id) && !item.placeholder) return false
 			// The guide's picks alone (the team, 2026-11-20).
 			if (recommendedOnly && !recommended.has(item.id)) return false
-			if (pool === "support" && item.placeholder !== placeholders) return false
+			if (item.placeholder !== placeholders) return false
 			if (!filters.passes(item)) return false
 			if (!query) return true
 			if (nameMatches(query, item.name, item.alias, ...nicknamesOf(item.characterId, nicknames))) return true
@@ -334,9 +337,9 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 	// In the chosen order (the stand-ins keep the catalogue's, SSR first), then,
 	// since the sort is stable, what can be picked before what can't.
 	const blocked = new Set(found.filter((item) => blockReason(item.id) !== null).map((item) => item.id))
-	const shown = (pool === "support" && placeholders ? found : filters.order(found))
+	const shown = (placeholders ? found : filters.order(found))
 		.sort((a, b) => Number(blocked.has(a.id)) - Number(blocked.has(b.id)))
-	const filtering = filters.filtering || pinnedSkills.length > 0 || ownedOnly || recommendedOnly || (pool === "support" && placeholders)
+	const filtering = filters.filtering || pinnedSkills.length > 0 || ownedOnly || recommendedOnly || placeholders
 	const resetFilters = () => {
 		filters.clear()
 		setPinnedSkills([])
@@ -579,6 +582,17 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 						{/* The ring is the key to the tiles' gold edge. */}
 						{recommended.size > 0 && <PickerSwitch label="Recommended only" on={recommendedOnly} onChange={setRecommendedOnly} ring />}
 						{owned && <PickerSwitch label="Owned only" on={ownedOnly} onChange={chooseOwnedOnly} />}
+						{pool === "uma" && hasPlaceholders && (
+							<PickerSwitch
+								label="Placeholder"
+								on={placeholders}
+								onChange={(on) => {
+									// She has no distance or style of her own for a filter to find.
+									if (on) filters.clear()
+									choosePlaceholders(on)
+								}}
+							/>
+						)}
 					</PickerBar>
 					{chips.length > 0 && (
 						<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Has skill">

@@ -38,7 +38,7 @@ import { addsUp, recurringWorking, type IncomeWorking } from "./incomeWorking"
 import { endedBefore, projectionAnchor } from "./projectionAnchor"
 import { isExcludedFromProjection } from "./rowOptions"
 import { startOfUtcDay } from "./utcDates"
-import { plannedBannerTimeline, plannedCountDate } from "./bannerHelpers"
+import { plannedBannerTimeline, plannedCount } from "./bannerHelpers"
 import { purchaseCarats } from "./campaignPurchases"
 import type {
 	UserStats,
@@ -66,7 +66,7 @@ export interface IncomeProjectionParams {
 	incomeLedger: IncomeLedgerRow[]
 	/**
 	 * When a career costs half the TP or its races pay more (utils/careerExpenses.ts).
-	 * Null: careers are closed to this visitor and count for nothing.
+	 * Null: these stats are somebody else's, so careers count for nothing (PostedIncome).
 	 */
 	careerPeriods: CareerPeriod[] | null
 	constants: CalculationConstants
@@ -139,6 +139,8 @@ export interface IncomeEntry {
 	umaTickets: number
 	supportTickets: number
 	ssrShards: number
+	/** Only an event pays whole crystals. */
+	ssrCrystals: number
 }
 
 export interface IncomeBreakdown {
@@ -400,12 +402,13 @@ export function createIncomeProjection({
 	const incomeBreakdownTo = (end: Date): IncomeBreakdown => {
 		const { totals, parts } = partsTo(end)
 		const ledgerEntry = (row: ParsedLedgerRow) => ({
-			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0,
+			name: row.name, at: row.parsedDate, kind: row.kind, eventKind: row.event_kind ?? null, sourceId: row.source_id, paidCarats: 0, ssrCrystals: 0,
 		})
 		const entries: Record<string, IncomePart["entries"]> = {
 			events: eventRewardEntries(ledger, now, end).map(({ row, carats, itemsCount }) => ({
 				...ledgerEntry(row), freeCarats: carats, umaTickets: itemsCount ? row.uma_tickets : 0,
 				supportTickets: itemsCount ? row.support_tickets : 0, ssrShards: itemsCount ? row.ssr_shards : 0,
+				ssrCrystals: itemsCount ? row.ssr_crystals : 0,
 			})),
 			champions_meeting: raceRewardEntries(ledger, "champions_meeting", racesFrom, end, championsMeetingRank).map(({ row, paid }) => ({
 				...ledgerEntry(row), freeCarats: paid.carats, umaTickets: paid.umaTickets,
@@ -417,7 +420,7 @@ export function createIncomeProjection({
 			})),
 			purchases: purchaseCredits.filter((credit) => creditInWindow(credit, end)).map((credit) => ({
 				name: credit.name, at: credit.creditAt, kind: "purchase", eventKind: null, sourceId: null,
-				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0,
+				freeCarats: credit.freeCarats, paidCarats: credit.paidCarats, umaTickets: 0, supportTickets: 0, ssrShards: 0, ssrCrystals: 0,
 			})),
 		}
 		// Each recurring part's working, from the engine's own counts and rates,
@@ -512,12 +515,8 @@ export function projectionWalkOrder(userPlannedBannerData: UserPlannedBanner[], 
 			const timeline = plannedBannerTimeline(banner)
 			const endDate = timeline?.end_date ? new Date(timeline.end_date) : null
 			const startDate = timeline?.start_date ? new Date(timeline.start_date) : null
-			const chosen = plannedCountDate(banner)
-			if (!endDate || !chosen) return { banner, index, endDate, startDate }
-			// Never before now, and the end wins over that: a banner that has
-			// ended stays in the past, where nothing draws it.
-			const at = new Date(Math.min(endDate.getTime(), Math.max(now.getTime(), chosen.getTime())))
-			return { banner, index, endDate, startDate, counted: { chosen, at } }
+			const counted = plannedCount(banner, now)
+			return { banner, index, endDate, startDate, ...(counted && { counted }) }
 		})
 		.filter((entry): entry is WalkEntry => entry.endDate !== null)
 		.sort((a, b) => {

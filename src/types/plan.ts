@@ -91,6 +91,8 @@ export interface SharedPlanSummary {
 	 * link preview omits them. */
 	pull_count?: number
 	step_count?: number
+	/** Guaranteed scouts, counted apart from both. Missing on an older API. */
+	scout_count?: number
 	/**
 	 * In the owner's order, in the shape a guest copy takes: catalogue ids,
 	 * counts and the row's choices, `note` only under share_notes. Exactly one
@@ -129,6 +131,12 @@ export interface SharedPlanCopy {
 	 * because an API from before purchases were shared omits it.
 	 */
 	user_planned_purchase_data?: PlannedPurchasePayload[] | null
+	/**
+	 * There when a note is longer than a free account may write. Kept beside
+	 * the plan (guestPlanStore) and sent back at sign-in, so the server takes
+	 * those notes whole. A posted plan's copy carries it too.
+	 */
+	note_pass?: string
 }
 
 /** POST /plans and GET /plans/<id>: a plan together with its banner rows. */
@@ -155,13 +163,6 @@ export interface PlanWithRows {
 	 */
 	user_campaign_note_data?: UserCampaignNote[]
 }
-
-/**
- * The most plans an account can hold. Mirrors PLAN_CAP in the backend's
- * models/plan.py, which is the one that is enforced; this copy only lets the
- * UI disable "New plan" up front instead of offering a button that 400s.
- */
-export const PLAN_CAP = 5
 
 /** Matches Plan.name's max_length on the server. */
 export const PLAN_NAME_MAX_LENGTH = 40

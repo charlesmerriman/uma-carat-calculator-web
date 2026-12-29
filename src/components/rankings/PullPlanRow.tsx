@@ -60,8 +60,8 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 }) {
 	const [open, setOpen] = useState(false)
 	const opens = Boolean(row.spread || row.also?.length)
-	const steps = row.unit === "steps"
 	const kind = KINDS[row.type]
+	const kindLabel = row.unit === "scouts" ? "Scout" : kind.label
 	const figure = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 })
 	const dates = row.start_date ? `${formatDate(row.start_date)}${row.end_date ? ` to ${formatDate(row.end_date)}` : ""}` : "Not dated yet"
 	const head = (
@@ -72,7 +72,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 			</span>
 			{/* Left in its fixed column, so whatever follows starts at one edge on every row. */}
 			<span className={`${kind.className} self-center justify-self-start rounded-[5px] px-1.5 py-1 text-[9px] font-bold uppercase leading-none tracking-wider`}>
-				{kind.label}
+				{kindLabel}
 			</span>
 			<span className="hidden items-center gap-1 @min-[47.5rem]:flex">{faces}</span>
 			<span className="flex min-w-0 flex-col gap-0.5">
@@ -85,7 +85,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 					<span className="@min-[47.5rem]:hidden">{dates} ·</span>
 					{/* The typical column's figure, for the widths that hide that column. */}
 					<span className="@min-[47.5rem]:hidden">
-						typical {figure(row.median)} {steps ? "steps" : "pulls"}
+						typical {figure(row.median)} {row.unit}
 					</span>
 				</span>
 				<Bar fill={fill} hairline className="mt-1 @min-[47.5rem]:hidden" />
@@ -98,7 +98,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 			<span className="hidden flex-col items-end whitespace-nowrap text-right text-xs tabular-nums text-gray-400 @min-[47.5rem]:flex">
 				<b className="font-display text-[17px] font-bold text-gray-100">
 					{figure(row.median)}
-					{steps ? " steps" : ""}
+					{row.unit === "pulls" ? "" : ` ${row.unit}`}
 				</b>
 				typical · avg {figure(row.average)}
 			</span>
@@ -130,8 +130,8 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 				<div className="px-2 pb-4 pt-2 @min-[47.5rem]:pl-[7.55rem]">
 					<Detail>
 						{row.spread && (
-							<DetailBlock heading={steps ? "The steps people plan" : "The pulls people plan"}>
-								<Spread spread={row.spread} unit={steps ? "steps" : "pulls"} />
+							<DetailBlock heading={`The ${row.unit} people plan`}>
+								<Spread spread={row.spread} unit={row.unit} />
 							</DetailBlock>
 						)}
 						{row.also && row.also.length > 0 && (
@@ -166,7 +166,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
  * (the server's). How many buckets is the server's call (six since the
  * 2026-11 edges: rankings_figures.EDGES), so the columns follow the edges.
  */
-function Spread({ spread, unit }: { spread: NonNullable<PlannedBannerRank["spread"]>; unit: "pulls" | "steps" }) {
+function Spread({ spread, unit }: { spread: NonNullable<PlannedBannerRank["spread"]>; unit: PlannedBannerRank["unit"] }) {
 	const top = Math.max(0, ...spread.shares)
 	return (
 		<ol

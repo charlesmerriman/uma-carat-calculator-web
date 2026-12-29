@@ -17,12 +17,13 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
+import { PATREON_URL } from '../constants/links'
 import { PlanSwitcher } from '../components/carat-calculator/PlanSwitcher'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { CalculatorContext } from '../services/CalculatorContext'
 import { planFeedFetch } from '../services/galleryFetchCalls'
+import { accountWithLimits } from '../test/accountWithLimits'
 import { TestQueryProvider } from '../test/TestQueryProvider'
-import { PLAN_CAP } from '../types'
 import type { CalculatorContextType, Plan } from '../types'
 
 vi.mock('../services/galleryFetchCalls', async () => ({
@@ -47,7 +48,7 @@ const actions = () => ({
 	resetPlanLink: vi.fn().mockResolvedValue(true),
 })
 
-const renderSwitcher = (overrides: Partial<CalculatorContextType> = {}) => {
+const renderSwitcher = (overrides: Partial<CalculatorContextType> = {}, auth?: AuthContextType) => {
 	const value = {
 		plans: [plan(1, 'Main plan', true), plan(2, 'What if')],
 		activePlanId: 1,
@@ -56,12 +57,17 @@ const renderSwitcher = (overrides: Partial<CalculatorContextType> = {}) => {
 		...overrides,
 	} as unknown as CalculatorContextType
 	render(
-		<CalculatorContext.Provider value={value}>
-			<PlanSwitcher />
-		</CalculatorContext.Provider>
+		<AuthContext.Provider value={auth}>
+			<CalculatorContext.Provider value={value}>
+				<PlanSwitcher />
+			</CalculatorContext.Provider>
+		</AuthContext.Provider>
 	)
 	return value
 }
+
+const manyPlans = (count: number) =>
+	Array.from({ length: count }, (_, index) => plan(index + 1, `Plan ${index + 1}`, index === 0))
 
 /** The wide layout: one tab per plan, plus "New". */
 const tabs = () => within(screen.getByRole('navigation', { name: 'Plans' }))
@@ -110,15 +116,59 @@ describe('PlanSwitcher', () => {
 			expect(value.createPlan).toHaveBeenCalledWith('Anniversary', undefined)
 		})
 
-		it('stops offering new plans at the cap, and says why', async () => {
-			const full = Array.from({ length: PLAN_CAP }, (_, index) =>
-				plan(index + 1, `Plan ${index + 1}`, index === 0)
-			)
-			renderSwitcher({ plans: full })
-			expect(tabs().getByRole('button', { name: 'New' })).toBeDisabled()
-			await openOptions()
-			expect(screen.getByRole('menuitem', { name: 'Duplicate this plan' })).toBeDisabled()
-			expect(screen.getByText(new RegExp(`up to ${PLAN_CAP} plans`))).toBeInTheDocument()
+		it('gives way to one dropdown when there are more plans than tabs', async () => {
+			const value = renderSwitcher({ plans: manyPlans(60) }, accountWithLimits({ plans: 60 }))
+			expect(tabs().queryByRole('button', { name: 'Plan 2' })).not.toBeInTheDocument()
+			await userEvent.click(tabs().getByRole('button', { name: 'Plan: Plan 1. Choose another plan' }))
+			expect(screen.getAllByRole('menuitemradio')).toHaveLength(60)
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Plan 41' }))
+			expect(value.switchPlan).toHaveBeenCalledWith(41)
+		})
+	})
+
+	describe('with no room for another plan', () => {
+		const message = (text: string) => screen.getByText((_, node) => node?.tagName === 'P' && node.textContent?.trim() === text)
+		const link = () => screen.queryByRole('link', { name: 'More plans on Patreon' })
+
+		it('says so on "New", with the way to more', async () => {
+			const value = renderSwitcher({ plans: manyPlans(5) }, accountWithLimits())
+			await userEvent.click(tabs().getByRole('button', { name: 'New' }))
+			expect(message('You have 5 of 5 plans. Supporters can keep up to 60. More plans on Patreon')).toBeInTheDocument()
+			expect(link()).toHaveAttribute('href', PATREON_URL)
+			await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+			expect(link()).not.toBeInTheDocument()
+			expect(value.createPlan).not.toHaveBeenCalled()
+		})
+
+		it.each(['New plan', 'Duplicate this plan'])('says so on "%s" in the menu, and goes back to it', async (item) => {
+			renderSwitcher({ plans: manyPlans(10) }, accountWithLimits({ plans: 10 }))
+			await openDropdown()
+			await userEvent.click(screen.getByRole('menuitem', { name: item }))
+			expect(message('You have 10 of 10 plans. Supporters can keep up to 60. More plans on Patreon')).toBeInTheDocument()
+			await userEvent.click(screen.getByRole('button', { name: 'Back' }))
+			expect(screen.getByRole('menuitem', { name: item })).toBeInTheDocument()
+		})
+
+		it('has nothing to offer at the highest number', async () => {
+			renderSwitcher({ plans: manyPlans(60) }, accountWithLimits({ plans: 60 }))
+			await userEvent.click(tabs().getByRole('button', { name: 'New' }))
+			expect(message('You have 60 of 60 plans.')).toBeInTheDocument()
+			expect(link()).not.toBeInTheDocument()
+		})
+
+		it('counts every plan a pledge that ended left behind, and still switches between them', async () => {
+			const value = renderSwitcher({ plans: manyPlans(12) }, accountWithLimits())
+			await userEvent.click(tabs().getByRole('button', { name: 'New' }))
+			expect(message('You have 12 of 5 plans. Supporters can keep up to 60. More plans on Patreon')).toBeInTheDocument()
+			await openDropdown()
+			await userEvent.click(screen.getByRole('menuitemradio', { name: 'Plan 12' }))
+			expect(value.switchPlan).toHaveBeenCalledWith(12)
+		})
+
+		it('leaves the answer to the server until the account has loaded', async () => {
+			renderSwitcher({ plans: manyPlans(5) })
+			await userEvent.click(tabs().getByRole('button', { name: 'New' }))
+			expect(screen.getByPlaceholderText('Plan name')).toBeInTheDocument()
 		})
 	})
 

@@ -1,6 +1,6 @@
 import type { SingleValue } from "react-select"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, BANNER_SHEET_TITLES } from "./BannerSheetOption"
+import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
 import type { EstimateBannerOption } from "../../hooks/useEstimateBanner"
 import { compactSelectStyles } from "../../utils/reactSelectStyles"
 
@@ -13,7 +13,7 @@ export function EstimateBannerSelect({ type, options, selected, onSelect }: {
 }) {
 	return (
 		<PickerSelect<EstimateBannerOption>
-			sheetTitle={BANNER_SHEET_TITLES[type]}
+			sheetTitle={bannerSelectWords(type).sheetTitle}
 			sheetOption={(option, label, near) => <BannerSheetOption banner={option.banner} type={type} label={label} drawArt={near} />}
 			styles={compactSelectStyles}
 			menuPortalTarget={document.body}

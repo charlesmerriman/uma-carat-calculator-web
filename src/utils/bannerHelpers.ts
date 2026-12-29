@@ -1,4 +1,4 @@
-import { PULL_COST_CARATS, DISCOUNTED_PULL_COST_CARATS } from "../constants/gameConstants"
+import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
 import {
 	STEPS_PER_ROUND,
@@ -6,7 +6,9 @@ import {
 	stepLabel,
 	stepsAffordable,
 } from "./stepUpLadder"
-import { lastFreePullsAt } from "./freePulls"
+import { SCOUT_COUNT_DAYS, isScout, scoutGroups } from "./paidBanner"
+import type { PaidPool } from "./paidBanner"
+import { freePullsLeftAt, lastFreePullsAt } from "./freePulls"
 import { rowCountTo, rowFreePullsLeft } from "./rowOptions"
 import { spendSelectorTickets } from "./selectorTickets"
 import type {
@@ -67,7 +69,7 @@ export interface PullStrategyInput {
 	isUmaBanner: boolean
 	/** How many pulls the user planned for this banner. */
 	plannedPulls: number
-	/** Free pulls the banner grants (consumed before any paid resource). */
+	/** Free pulls the row counts on (countedFreePulls), used before any paid resource. */
 	freePulls: number
 	umaTickets: number
 	supportTickets: number
@@ -87,9 +89,9 @@ export interface PullStrategyInput {
 	 * (its daily_pulls_to_use) is already taken off here.
 	 */
 	discountDays: number
-	/** Whether the once-per-day 50-paid-carat discounted pull is enabled. */
+	/** Whether the once-per-day discounted pull (paid carats) is enabled. */
 	discountedPaidPulls: boolean
-	/** Whether paid carats may be spent normally (150 per pull). */
+	/** Whether paid carats may be spent on full-price pulls. */
 	fullPricePaidPulls: boolean
 	/**
 	 * Whether matching tickets pay for pulls on this banner. Off means the
@@ -105,6 +107,12 @@ export interface PullStrategyInput {
 	 * Optional and unlimited when absent. Resolved by rowSpendSettings.
 	 */
 	ticketLimit?: number
+	/**
+	 * What a pull and a daily discounted pull cost, from `calculation_constants`:
+	 * the numbers the chart and the background banners count with. Every caller in
+	 * the app passes them; absent means the site's defaults.
+	 */
+	costs?: Pick<CalculationConstants, "pull_cost_carats" | "discounted_pull_cost_carats">
 }
 
 /**
@@ -120,11 +128,11 @@ export interface PullStrategyInput {
  * zeroing the ticket count to make the arithmetic tidy would be a lie.
  */
 export interface MaxPullBreakdown {
-	/** Free pulls the banner grants. */
+	/** Free pulls the row counts on (countedFreePulls). */
 	freePulls: number
 	/** Matching-type tickets available (uma tickets on uma banners, and vice versa). */
 	tickets: number
-	/** Pulls funded by PAID carats: discounted (50 each) + the paid share of full-price. */
+	/** Pulls funded by PAID carats: discounted + the paid share of full-price. */
 	paidPulls: number
 	/** Pulls funded by FREE carats at full price. */
 	freeCaratPulls: number
@@ -171,11 +179,11 @@ export interface PullStrategyResult {
  *      everything on this banner.
  *
  * Spend order (per the product decision): free pulls → matching tickets
- * (skipped entirely when `spendTickets` is off) → discounted paid pulls (50 paid carats each, one per banner day) → free carats
- * at 150 → full-price paid carats at 150. Free carats are spent before paid so
+ * (skipped entirely when `spendTickets` is off) → discounted paid pulls (paid carats, one per banner day) → free carats
+ * at full price → paid carats at full price. Free carats are spent before paid so
  * that more daily discounts stay available for later banners.
  *
- * Full-price pulls treat free + (enabled) paid carats as one pool of 150-carat
+ * Full-price pulls treat free + (enabled) paid carats as one pool of full-price
  * pulls, so leftover remainders combine exactly like the game's fungible carats
  * — this is what keeps default (discount-off, full-price-on) projections
  * identical to the old single-pool math. Any pulls that still can't be paid for
@@ -192,7 +200,9 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 		fullPricePaidPulls,
 		spendTickets = true,
 		ticketLimit = Infinity,
+		costs = DEFAULT_CONSTANTS,
 	} = input
+	const { pull_cost_carats: pullCost, discounted_pull_cost_carats: dailyPullCost } = costs
 
 	// With ticket spending off the banner has NO tickets as far as the strategy
 	// is concerned. Zeroing them here, once, is what keeps the max, its
@@ -220,12 +230,12 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	if (discountedPaidPulls) {
 		discountMaxPulls = Math.min(
 			discountDays,
-			Math.floor(paidForMax / DISCOUNTED_PULL_COST_CARATS)
+			Math.floor(paidForMax / dailyPullCost)
 		)
-		paidForMax -= discountMaxPulls * DISCOUNTED_PULL_COST_CARATS
+		paidForMax -= discountMaxPulls * dailyPullCost
 	}
 	const fullPricePool = input.freeCarats + (fullPricePaidPulls ? paidForMax : 0)
-	const fullPriceMaxPulls = Math.floor(fullPricePool / PULL_COST_CARATS)
+	const fullPriceMaxPulls = Math.floor(fullPricePool / pullCost)
 	// Match the old helper: a large carat deficit can drag the total down, and
 	// only the final sum is clamped at 0 (never a negative "Max Pulls").
 	const maxPossiblePulls = Math.max(
@@ -242,7 +252,7 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	// carats — and puts the boundary pull (part free remainder, part paid) in
 	// the paid bucket, which is honest: without the paid carats it wouldn't
 	// exist at all.
-	const freeOnlyPulls = Math.floor(input.freeCarats / PULL_COST_CARATS)
+	const freeOnlyPulls = Math.floor(input.freeCarats / pullCost)
 	const maxPullBreakdown: MaxPullBreakdown = {
 		freePulls,
 		// Clamped for display only. The ticket balance goes negative when an
@@ -284,20 +294,20 @@ export function applyPullStrategy(input: PullStrategyInput): PullStrategyResult 
 	if (discountedPaidPulls && remaining > 0) {
 		const capacity = Math.min(
 			discountDays,
-			Math.floor(paidCarats / DISCOUNTED_PULL_COST_CARATS)
+			Math.floor(paidCarats / dailyPullCost)
 		)
 		const use = Math.min(remaining, capacity)
-		paidCarats -= use * DISCOUNTED_PULL_COST_CARATS
+		paidCarats -= use * dailyPullCost
 		remaining -= use
 	}
 
 	// 4. Full-price pulls: pay from free carats first, then paid (if enabled).
-	//    Remainders combine because a 150 pull can be paid from any carats.
+	//    Remainders combine because a full-price pull can be paid from any carats.
 	// What is left is paid with carats, or planned to be: the only pulls that can
 	// make a real ten-pull. See PullStrategyResult.tenPulls.
 	const tenPulls = Math.floor(remaining / 10)
 	if (remaining > 0) {
-		let cost = remaining * PULL_COST_CARATS
+		let cost = remaining * pullCost
 		const fromFree = Math.min(freeCarats, cost)
 		freeCarats -= fromFree
 		cost -= fromFree
@@ -339,14 +349,29 @@ export interface BannerCatalogue {
  * property sniffing plannedBannerTarget exists to replace. The kind already
  * decides the list, so once the list is picked by kind there is nothing left
  * to sniff.
+ *
+ * `paidPool` is a paid row's half (plannedPaidPool): uma and support are two
+ * lists, as the two buttons that make the rows say. Without one, both.
  */
 export function bannersForRowType(
 	type: BannerRowType,
-	catalogue: BannerCatalogue
+	catalogue: BannerCatalogue,
+	paidPool?: PaidPool
 ): PlannableBanner[] {
 	if (type === "Uma") return catalogue.umaBannerData
 	if (type === "Support") return catalogue.supportBannerData
-	return catalogue.stepUpBannerData
+	return paidPool
+		? catalogue.stepUpBannerData.filter((banner) => banner.card_type === paidPool)
+		: catalogue.stepUpBannerData
+}
+
+/** Which cards a paid row is for: its banner's, else what it was staged for. Undefined on any other row. */
+export function plannedPaidPool(
+	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "initialPaidPool">
+): PaidPool | undefined {
+	const target = plannedBannerTarget(plannedBanner)
+	if (target.type === "Empty") return plannedBanner.initialPaidPool
+	return target.type === "StepUp" ? target.banner.card_type : undefined
 }
 
 /**
@@ -384,10 +409,11 @@ export function bannerTargetFields(
  * uma's character comes from her game id, a card carries its own.
  *
  * Narrowed on the row's KIND, as isRecommendedBanner() is. A step-up has no
- * featured cards (its candidates are the back catalogue), so only its name.
+ * featured cards (its candidates are the back catalogue), so only its name,
+ * and a batch of scouts what each one is for ("Sprint", "Wit").
  */
 export function bannerSearchTerms(banner: PlannableBanner, type: BannerRowType, nicknames?: CharacterNicknameMap): string[] {
-	if (type === "StepUp") return []
+	if (type === "StepUp") return scoutGroups(banner as BannerStepUp)
 	const featured: Array<{ name: string; game_id?: number | null; character: number | null }> =
 		type === "Uma"
 			? (banner as BannerUma).umas.map((uma) => ({ ...uma, character: outfitCharacter(uma.game_id) }))
@@ -814,20 +840,46 @@ export function plannedBannerTimeline(
  *
  * Counted from the banner's OWN free pulls, never what the player has left of
  * them: using some early doesn't change when the last ones come. Never after
- * the end. It may be in the past on a running banner; WalkEntry.countAt is
+ * the end. It may be in the past on a running banner; plannedCount, below, is
  * where that is dealt with.
+ *
+ * A guaranteed scout never counts past SCOUT_COUNT_DAYS from its start, so one
+ * in a longer window has a date of its own even when the row says nothing.
  */
 export function plannedCountDate(
 	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "count_to">
 ): Date | null {
 	const countTo = rowCountTo(plannedBanner)
 	const target = plannedBannerTarget(plannedBanner)
-	if (!countTo || !target.timeline?.start_date || !target.timeline.end_date) return null
+	if (!target.timeline?.start_date || !target.timeline.end_date) return null
+	const end = new Date(target.timeline.end_date)
+	if (!countTo) {
+		if (target.type !== "StepUp" || !isScout(target.banner)) return null
+		const latest = new Date(target.timeline.start_date)
+		latest.setUTCDate(latest.getUTCDate() + SCOUT_COUNT_DAYS)
+		return latest < end ? latest : null
+	}
 	const freePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
 	const date =
 		countTo === "start" ? new Date(target.timeline.start_date) : lastFreePullsAt(freePulls, target.timeline)
-	const end = new Date(target.timeline.end_date)
 	return date < end ? date : end
+}
+
+/**
+ * The date a row is counted to, and the instant its balances are measured at:
+ * that date, or `now` once it has passed, so a running banner counted to its
+ * start shows what the player holds today. Null when that is the banner's end.
+ */
+export function plannedCount(
+	plannedBanner: Parameters<typeof plannedCountDate>[0],
+	now: Date
+): { chosen: Date; at: Date } | null {
+	const chosen = plannedCountDate(plannedBanner)
+	const end = plannedBannerTimeline(plannedBanner)?.end_date
+	if (!chosen || !end) return null
+	// Never before now, and the end wins over that: a banner that has ended
+	// stays in the past, where nothing draws it.
+	return { chosen, at: new Date(Math.min(new Date(end).getTime(), Math.max(now.getTime(), chosen.getTime()))) }
 }
 
 /**
@@ -840,7 +892,7 @@ export function plannedCountDate(
  * second sort key that makes the tie deterministic, in the order the sheet
  * reads best:
  *
- *   Uma -> Support -> Step-Up Uma -> Step-Up Support
+ *   Uma -> Support -> Step-Up Uma -> Step-Up Support -> Scout Uma -> Scout Support
  *
  * Note the step-up split: the two step-up ranks are NOT the row type, which is
  * a single "StepUp". They come off `BannerStepUp.card_type`, the model's own
@@ -868,9 +920,9 @@ function plannedBannerOrderRank(
 		case "Support":
 			return 1
 		case "StepUp":
-			return target.banner.card_type === "uma" ? 2 : 3
+			return (isScout(target.banner) ? 4 : 2) + (target.banner.card_type === "uma" ? 0 : 1)
 		default:
-			return 4
+			return 6
 	}
 }
 
@@ -953,35 +1005,30 @@ export function plannedSteps(
 }
 
 /**
- * Returns the free pull count for a planned banner, or empty string if no banner is set.
+ * The free pulls a row counts on: what it takes off the price and what its
+ * first box shows. The engine and the figures both read it here, so the sum on
+ * screen adds up. 0 on a step-up, which grants none, and with no banner picked.
  *
- * What the row still HAS: the banner's own number, or the player's "Free pulls
- * left" when that is smaller. The engine and the figures the rows show both
- * read it here, so the price and the box can't disagree.
+ * What the player still HAS (the banner's own number, or "Free pulls left" when
+ * that is smaller), all of it, unless the row is counted to its Start. Then it
+ * is only what is out by the date the row is counted to (plannedCount), so
+ * what is still to come is taken off. With 120 free, 10 a day:
  *
- * TYPESCRIPT CONCEPT: Union Return Types
+ *   counted to Start            left   still to come   counted
+ *   not open yet                 120             110        10
+ *   day 5, nothing used          120              70        50
+ *   day 5, today's not used       80              70        10
+ *   day 5, today's used           70              70         0
  *
- * This function returns `number | string` because it serves double duty:
- * a numeric value for calculations AND a display value ("" for empty state).
- * In a larger codebase, you might separate these concerns — one function
- * for the numeric value (returning number | null) and the component handles
- * the display formatting. But for a simple helper like this, the union is fine.
+ * @param now The projection's instant (BannerProjection.now), never the clock.
  */
-export function getFreePulls(
-	plannedBanner: UserPlannedBanner
-): number | string {
+export function countedFreePulls(plannedBanner: UserPlannedBanner, now: Date): number {
 	const target = plannedBannerTarget(plannedBanner)
-	switch (target.type) {
-		case "Uma":
-		case "Support":
-			return Math.min(target.banner.free_pulls, rowFreePullsLeft(plannedBanner) ?? Infinity)
-		// A step-up grants none: every one of its pulls is bought with paid
-		// carats up the cost ladder, so 0 is the real answer, not "unknown".
-		case "StepUp":
-			return 0
-		case "Empty":
-			return ""
-	}
+	if (target.type !== "Uma" && target.type !== "Support") return 0
+	const total = target.banner.free_pulls
+	const left = Math.min(total, rowFreePullsLeft(plannedBanner) ?? Infinity)
+	const count = rowCountTo(plannedBanner) === "start" ? plannedCount(plannedBanner, now) : null
+	return count ? Math.max(0, left - freePullsLeftAt(total, target.timeline, count.at)) : left
 }
 
 /**

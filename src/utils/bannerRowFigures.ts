@@ -1,12 +1,13 @@
 import type { UserPlannedBanner } from "../types"
 import type { BannerResources, PullSources } from "../hooks/bannerResources"
 import {
-	getFreePulls,
+	countedFreePulls,
 	getPullCountStatus,
 	getReservedStatus,
 	getStepCountStatus,
 	plannedBannerTimeline,
 } from "./bannerHelpers"
+import { getScoutCountStatus, isScout } from "./paidBanner"
 import { endedBefore } from "./projectionAnchor"
 import { pullsAlreadyMade } from "./rowOptions"
 import type { PullCountStatus, ReservedFunding } from "./bannerHelpers"
@@ -42,6 +43,7 @@ export interface BannerRowFigures {
 	displayPaidCarats: number
 	ticketPulls: number
 	paidPulls: number
+	/** The free pulls the row counts on: all that are left, or on one counted to its start, those out by then. */
 	freePulls: number
 	/** Copies actually paid for; a passed banner funds nothing. */
 	reservedFunding: ReservedFunding
@@ -137,12 +139,14 @@ export function bannerRowFigures(
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const plannedCount = plannedBanner.number_of_pulls
 	const alreadyMade = isStepUp ? 0 : pullsAlreadyMade(plannedBanner)
-	const countStatus = isStepUp
+	const scout = isStepUp && isScout(plannedBanner.banner_step_up)
+	const countStatus = scout
+		? getScoutCountStatus(plannedCount, stepUpperBound)
+		: isStepUp
 		? getStepCountStatus(plannedCount, stepUpperBound)
 		: getPullCountStatus(plannedCount, pullUpperBound, alreadyMade)
 
-	// "" on a row with no banner yet; the strip shows 0 there.
-	const freePulls = Number(getFreePulls(plannedBanner)) || 0
+	const freePulls = countedFreePulls(plannedBanner, now)
 
 	// Labels follow the source spreadsheet ("Carat Est.", "Free/Tickets/Paid"), so
 	// players coming from the sheet read the same words; `title` is the long form.
@@ -151,7 +155,13 @@ export function bannerRowFigures(
 	// without touching the shared header. Plain strings, never NumberFlow (web
 	// #156 tried it and lagged 20-row plans; reverted 2026-10-22).
 	const stats: BannerRowStat[] = [
-		isStepUp
+		scout
+			? {
+					label: "Cost",
+					value: resources.paidCaratsSpent.toLocaleString(),
+					title: "Paid carats these scouts cost",
+				}
+			: isStepUp
 			? {
 					label: "Step #",
 					// "5x2-3" is two completed banners plus three steps into a third.
@@ -171,7 +181,13 @@ export function bannerRowFigures(
 			title: "Estimated paid (purchased) carats available for this banner",
 			valueClass: "text-brand",
 		},
-		isStepUp
+		scout
+			? {
+					label: "Max Scouts",
+					value: String(maxPossibleSteps),
+					title: "The most scouts you could buy here before your paid carats or the scouts on sale run out",
+				}
+			: isStepUp
 			? {
 					label: "Max Steps",
 					value: String(maxPossibleSteps),

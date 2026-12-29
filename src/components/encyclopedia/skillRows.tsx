@@ -21,7 +21,7 @@
  * the skill's page, kept for the session). Until it lands the card shows its
  * header and a line of shimmer.
  *
- * A CLICK OPENS THE CARD, NOT THE PAGE (Henry, 2026-11-18: "popup first like
+ * A CLICK OPENS THE CARD, NOT THE PAGE (the team, 2026-11-18: "popup first like
  * on pvp page"). Hovering still previews the card, which ignores the pointer.
  * A click or a tap PINS it (useHoverPopup's `pin`): it stays open, takes the
  * pointer, and ends in "Open Encyclopedia". The row stays a real link, so a

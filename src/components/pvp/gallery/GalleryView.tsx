@@ -725,11 +725,11 @@ export function GalleryRow({ row, index, selected, link, glide = {} }: {
 			<div className="pvp-gcard">
 				{link}
 				<ul className="pvp-gcard__team" aria-label="Umas">
-					{row.umas.map((member) => {
+					{row.umas.map((member, at) => {
 						const uma = index.umasById.get(member.uma)
 						const { base, outfit } = splitOutfit(uma?.name ?? "Unknown uma")
 						return (
-							<li key={member.uma} data-won={member.won || undefined} className="pvp-gm">
+							<li key={at} data-won={member.won || undefined} className="pvp-gm">
 								<UmaPortrait uma={uma} className="pvp-gm__face" />
 								<span className="pvp-gm__name" title={uma?.name}>
 									{member.won && <WinnerTrophy />}

@@ -60,7 +60,7 @@ const TYPES: Array<{ id: TypeChoice; label: string }> = [
 	{ id: "all", label: "All" },
 	{ id: "uma", label: "Uma" },
 	{ id: "support", label: "Support" },
-	{ id: "step_up", label: "Step-up" },
+	{ id: "step_up", label: "Paid" },
 ]
 const SORTS: Array<{ id: PullPlanSort; label: string }> = [
 	{ id: "date", label: "By date" },
@@ -257,7 +257,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 				empty="Nobody plans a banner like that yet."
 				footnote={
 					<span className="text-gray-400">
-						Planners is the share of everyone with a plan. A step-up's figures are ladder steps, not pulls.
+						Planners is the share of everyone with a plan. Step-ups count steps and paid scouts count scouts, not pulls.
 					</span>
 				}
 			/>

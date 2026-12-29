@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 import { AuthContext, type AuthContextType } from "../services/AuthContext"
 import { SkillDetail } from "../components/pvp/SkillDetail"
@@ -24,9 +25,9 @@ const READABLE: SkillReadable = {
 	}],
 }
 
-/** On a guide the skills work shows to early access only (useSkillsPreview): supporters and staff first. */
-function asEditor(node: ReactNode, editor = true) {
-	const value = { isLoggedIn: true, status: "ready", account: { early_access: editor, oshi_uma_ids: [] } } as unknown as AuthContextType
+/** A signed-in reader, with early access or without; a guest is the bare node. */
+function asAccount(node: ReactNode, earlyAccess: boolean) {
+	const value = { isLoggedIn: true, status: "ready", account: { early_access: earlyAccess, oshi_uma_ids: [] } } as unknown as AuthContextType
 	return <AuthContext.Provider value={value}>{node}</AuthContext.Provider>
 }
 
@@ -37,7 +38,7 @@ const skill = (overrides: Partial<PvpSkillRef> = {}): PvpSkillRef => ({
 
 describe("SkillDetail", () => {
 	it("reads when it fires and what it does, with unconfirmed code as code", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({ readable: READABLE })} />))
+		const { container } = render(<SkillDetail skill={skill({ readable: READABLE })} />)
 		expect(container).toHaveTextContent("Only after: On the final corner or later")
 		expect(container).toHaveTextContent(
 			"When: In 3rd place or lower, and one of: (Within 1 length of the runner ahead) or (is_overtake==1)"
@@ -48,21 +49,21 @@ describe("SkillDetail", () => {
 		expect(screen.getByText("is_overtake==1").tagName).toBe("CODE")
 	})
 
-	it("names a unique's owner on its inherited copy (Henry, 2026-11-19)", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({
+	it("names a unique's owner on its inherited copy (the team, 2026-11-19)", () => {
+		const { container } = render(<SkillDetail skill={skill({
 			is_inherited: true,
 			sources: { umas: [{ id: 12, name: "Seiun Sky", source: "inherited", level: null, on_global: true }], uma_count: 1, cards: [], card_count: 0 },
-		})} />))
+		})} />)
 		expect(container).toHaveTextContent("Umas: Seiun Sky (inherited)")
 	})
 
-	it("turns a held popup into the card of a name clicked in it, with a way back (Henry, 2026-11-19)", () => {
+	it("turns a held popup into the card of a name clicked in it, with a way back (the team, 2026-11-19)", () => {
 		const hold = vi.fn()
 		const sources = {
 			umas: [{ id: 12, name: "Seiun Sky", source: "unique", level: 3, on_global: true }, { name: "No Id", source: "hint", level: null, on_global: true }],
 			uma_count: 2, cards: [], card_count: 0,
 		}
-		render(asEditor(
+		render(
 			<TestQueryProvider>
 				<InsidePopupContext.Provider value={true}>
 					<PopupHoldContext.Provider value={hold}>
@@ -70,7 +71,7 @@ describe("SkillDetail", () => {
 					</PopupHoldContext.Provider>
 				</InsidePopupContext.Provider>
 			</TestQueryProvider>
-		))
+		)
 		// A name with an id is a button; one without stays words.
 		expect(screen.queryByRole("button", { name: "No Id" })).toBeNull()
 		fireEvent.click(screen.getByRole("button", { name: "Seiun Sky" }))
@@ -82,52 +83,57 @@ describe("SkillDetail", () => {
 	})
 
 	it("keeps plain names outside a popup that can hold (the screen reader's copy)", () => {
-		render(asEditor(<SkillDetail skill={skill({
+		render(<SkillDetail skill={skill({
 			sources: { umas: [{ id: 12, name: "Seiun Sky", source: "unique", level: 3, on_global: true }], uma_count: 1, cards: [], card_count: 0 },
-		})} />))
+		})} />)
 		expect(screen.queryByRole("button", { name: "Seiun Sky" })).toBeNull()
 	})
 
 	it("names where a player gets it, global first, and counts the rest", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({
+		const { container } = render(<SkillDetail skill={skill({
 			sources: {
 				umas: [{ name: "Special Week", source: "evolved", level: 3, on_global: true }], uma_count: 1,
 				cards: [{ name: "Kitasan Black", source: "hint", on_global: false }], card_count: 12,
 			},
-		})} />))
+		})} />)
 		expect(container).toHaveTextContent("Umas: Special Week (evolution, level 3)")
 		expect(container).toHaveTextContent("Cards: Kitasan Black (hint, JP), +11 more")
 	})
 
 	it("tags a JP-only skill and credits UmaTL for its text", () => {
-		render(asEditor(<SkillDetail skill={skill({ availability: "jp", uses_translation: true })} />))
+		render(<SkillDetail skill={skill({ availability: "jp", uses_translation: true })} />)
 		expect(screen.getByText("JP only")).toBeInTheDocument()
 		expect(screen.getByText("English text: UmaTL fan translation.")).toBeInTheDocument()
 	})
 
 	it("says nothing extra for a global skill with its own text", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({ availability: "global", uses_translation: false })} />))
+		const { container } = render(<SkillDetail skill={skill({ availability: "global", uses_translation: false })} />)
 		expect(container).not.toHaveTextContent("JP only")
 		expect(container).not.toHaveTextContent("UmaTL")
 	})
 
-	it("shows a player without early access only what the card always showed", () => {
-		const full = skill({ readable: READABLE, availability: "jp", uses_translation: true,
+	it("is the same whole card for a guest, a free account and early access (the owner, 2026-12-28)", () => {
+		const whole = skill({ name: "Top Runner", game_id: 201271, rarity: 2, tier: 2, version: "◎ gold", type: "velocity", cost: 180, total_cost: 360,
+			readable: READABLE, uses_translation: true,
 			sources: { umas: [{ name: "Special Week", source: "unique", level: null, on_global: true }], uma_count: 1, cards: [], card_count: 0 } })
-		for (const node of [<SkillDetail skill={full} />, asEditor(<SkillDetail skill={full} />, false)]) {
+		const card = <MemoryRouter><SkillDetail skill={whole} /></MemoryRouter>
+		const drawn = [card, asAccount(card, false), asAccount(card, true)].map((node) => {
 			const { container, unmount } = render(node)
-			expect(container).toHaveTextContent("Increase velocity late.")
-			expect(container).not.toHaveTextContent("When:")
-			expect(container).not.toHaveTextContent("Umas:")
-			expect(container).not.toHaveTextContent("JP only")
-			expect(container).not.toHaveTextContent("UmaTL")
+			expect(container.querySelector(".skill-card__meta")).toHaveTextContent("gold · Speed")
+			for (const words of ["180 SP 360 total", "When: In 3rd place", "Does: Velocity", "Umas: Special Week (unique)", "UmaTL"]) {
+				expect(container).toHaveTextContent(words)
+			}
+			expect(screen.getByRole("link", { name: "Open Encyclopedia" })).toHaveAttribute("href", "/app/skills/201271")
+			const html = container.innerHTML
 			unmount()
-		}
+			return html
+		})
+		expect(new Set(drawn).size).toBe(1)
 	})
 
 	it("puts the cost and the total in the header's corner, after the name and kind", () => {
 		const gold = skill({ name: "Top Runner", game_id: 201271, rarity: 2, tier: 2, version: "◎ gold", type: "velocity", cost: 180, total_cost: 360 })
-		const { container } = render(asEditor(<SkillDetail skill={gold} link={false} />))
+		const { container } = render(<SkillDetail skill={gold} link={false} />)
 		expect(container.querySelector(".skill-card__cost")).toHaveTextContent(/^180 SP 360 total$/)
 		// The kind line no longer says it, and the words read in order with spaces between.
 		expect(container.querySelector(".skill-card__meta")).not.toHaveTextContent("SP")
@@ -137,7 +143,7 @@ describe("SkillDetail", () => {
 	it("shows the cost alone when there is no total to add up", () => {
 		// null from the API (nothing under it), absent from an older one.
 		for (const overrides of [{ cost: 90, total_cost: null }, { cost: 90 }]) {
-			const { container, unmount } = render(asEditor(<SkillDetail skill={skill(overrides)} />))
+			const { container, unmount } = render(<SkillDetail skill={skill(overrides)} />)
 			expect(container.querySelector(".skill-card__cost")).toHaveTextContent(/^90 SP$/)
 			expect(container.querySelector(".skill-card__total")).toBeNull()
 			unmount()
@@ -145,33 +151,12 @@ describe("SkillDetail", () => {
 	})
 
 	it("draws no corner for a skill with no cost", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({ rarity: 5, cost: null, total_cost: null })} />))
+		const { container } = render(<SkillDetail skill={skill({ rarity: 5, cost: null, total_cost: null })} />)
 		expect(container.querySelector(".skill-card__cost")).toBeNull()
 	})
 
-	it("keeps the cost and the total to early access on a guide, and shows everyone in the Encyclopedia", () => {
-		const gold = skill({ rarity: 2, cost: 180, total_cost: 360 })
-		const guide = render(asEditor(<SkillDetail skill={gold} />, false))
-		expect(guide.container.querySelector(".skill-card__cost")).toBeNull()
-		expect(guide.container).not.toHaveTextContent("360")
-		guide.unmount()
-		const { container } = render(asEditor(<SkillDetail skill={gold} full />, false))
-		expect(container).toHaveTextContent("180 SP 360 total")
-	})
-
 	it("uses spans alone, since the card is drawn inside a sentence", () => {
-		const { container } = render(asEditor(<SkillDetail skill={skill({ cost: 180, total_cost: 360 })} />))
+		const { container } = render(<SkillDetail skill={skill({ cost: 180, total_cost: 360 })} />)
 		expect(container.querySelector("div, p")).toBeNull()
-	})
-
-	it("shows everyone the whole card when the Encyclopedia draws it", () => {
-		// The Encyclopedia is public, so its skill rows pass `full`; a guide never does.
-		const whole = skill({ readable: READABLE, availability: "jp", uses_translation: true,
-			sources: { umas: [{ name: "Special Week", source: "unique", level: null, on_global: true }], uma_count: 1, cards: [], card_count: 0 } })
-		const { container } = render(asEditor(<SkillDetail skill={whole} full />, false))
-		expect(container).toHaveTextContent("When:")
-		expect(container).toHaveTextContent("Umas:")
-		expect(container).toHaveTextContent("JP only")
-		expect(container).toHaveTextContent("UmaTL")
 	})
 })

@@ -207,8 +207,8 @@ export const AppRouteMeta = () => {
 				: META[path]
 
 	// noindex: an Encyclopedia address with no page behind it, a shared plan,
-	// the Collection (one player's account), and Rankings (behind early
-	// access). The Pull Plan Library is indexed since it opened (2026-11-30).
+	// the Collection (one player's account) and the Admin panel. The Pull Plan
+	// Library and Rankings are indexed since they opened to everyone.
 	// Every real Encyclopedia page is indexed: the build writes each one as a
 	// document with its own title and lists it in sitemap-encyclopedia.xml
 	// (scripts/prerender.mjs). A page newer than the last build rides the

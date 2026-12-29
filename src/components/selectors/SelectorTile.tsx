@@ -4,7 +4,7 @@ import type { SelectorCards, SelectorLine } from "../../hooks/useSelectorCards"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import type { BannerStepUp, UserStepUpSelection } from "../../types"
 import { formatTicketPrice } from "../../utils/formatCurrency"
-import { poolFor, targetOf } from "../../utils/stepUpSelection"
+import { poolFor, stepFivePicks } from "../../utils/stepUpSelection"
 import { EncyclopediaArt } from "../EncyclopediaLinks"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
@@ -44,7 +44,9 @@ function CardArt({ card, onPage, umaClass, cardClass }: { card: EligibleCard; on
 /**
  * The ten cards picked for one Select Step-Up, small and unnamed: the names are
  * on the page, and ten of them would not fit. The one step 5 guarantees is named,
- * as the page's own row does, and wears the game's glow for an SSR pull.
+ * as the page's own row does, and wears the game's glow for an SSR pull. With a
+ * different pick for each climb there are two or three: each glows, and carries
+ * its climb's number here and beside its name, on a line of their own.
  */
 export function StepUpPicks({ stepUp, picks, catalogue, onPage = false }: {
 	stepUp: BannerStepUp
@@ -53,24 +55,36 @@ export function StepUpPicks({ stepUp, picks, catalogue, onPage = false }: {
 	onPage?: boolean
 }) {
 	const cards = catalogue[poolFor(stepUp)]
-	const guaranteed = targetOf(picks)
-	const guaranteedName = guaranteed && cards.get(guaranteed.uma ?? guaranteed.support ?? -1)?.label
+	const guaranteed = stepFivePicks(picks, stepUp)
+	const numbered = guaranteed.length > 1
+	const names = guaranteed.flatMap(({ pick, climbs }) => {
+		const label = cards.get(pick.uma ?? pick.support ?? -1)?.label
+		return label ? [numbered ? `${climbs.join(" and ")}. ${label}` : label] : []
+	})
+	const guaranteedText = names.length > 0 && `Guaranteed: ${names.join(", ")}`
 
 	return (
 		<div className={`mt-3.5 ${onPage ? "w-fit max-w-full" : ""}`}>
 			<p className={`flex items-baseline justify-between gap-4 ${onPage ? "flex-wrap gap-y-0.5 text-[13px]" : "text-[14.5px]"} leading-tight text-gray-300`}>
 				<span className="font-semibold text-gray-100">{stepUp.name}</span>
-				{guaranteedName && <span className={`min-w-0 truncate ${onPage ? "" : "text-right"}`}>Guaranteed: {guaranteedName}</span>}
+				{!numbered && guaranteedText && <span className={`min-w-0 truncate ${onPage ? "" : "text-right"}`}>{guaranteedText}</span>}
 			</p>
+			{numbered && guaranteedText && <p className={`mt-0.5 leading-tight text-gray-300 ${onPage ? "text-[13px]" : "text-[14.5px]"}`}>{guaranteedText}</p>}
 			{/* `isolate`: the glow goes behind every card of the row, its neighbours too. */}
 			<div className={`isolate mt-2 flex gap-2 ${onPage ? "flex-wrap" : ""}`}>
 				{picks.map((pick) => {
 					const card = cards.get(pick.uma ?? pick.support ?? -1)
 					if (!card) return null
+					const climbs = guaranteed.find((entry) => entry.pick === pick)?.climbs
 					return (
 						<div key={pick.slot} className="relative shrink-0">
-							{pick === guaranteed && <SsrGlow uma={card.portrait != null} />}
+							{climbs && <SsrGlow uma={card.portrait != null} />}
 							<CardArt card={card} onPage={onPage} umaClass={onPage ? "h-11 sm:h-14" : "h-14"} cardClass={onPage ? "w-11 sm:w-14" : "w-14"} />
+							{numbered && climbs && (
+								<span className="pointer-events-none absolute bottom-0 left-0 z-10 rounded-tr-md rounded-bl-md bg-gray-950/85 px-1.5 text-xs font-bold text-gray-100 tabular-nums">
+									{climbs.join(", ")}
+								</span>
+							)}
 						</div>
 					)
 				})}

@@ -56,8 +56,9 @@ function UmaFilterDialog({ uma, choices, index, onFilter, onClose }: UmaFilterPr
 	const nicknames = useCharacterNicknames()
 	const options = uma !== null && !choices.some((entry) => entry.uma === uma) ? [...choices, { uma, count: 0 }] : choices
 	const needle = search.trim().toLocaleLowerCase()
+	// A stand-in is nobody to look for.
 	const matching = options.filter((entry) =>
-		nameMatches(needle, nameIn(index, entry.uma), ...nicknamesOf(index.umasById.get(entry.uma)?.character_id, nicknames))
+		!index.umasById.get(entry.uma)?.placeholder && nameMatches(needle, nameIn(index, entry.uma), ...nicknamesOf(index.umasById.get(entry.uma)?.character_id, nicknames))
 	)
 	const pick = (next: number | null) => {
 		if (next !== uma) onFilter(next)

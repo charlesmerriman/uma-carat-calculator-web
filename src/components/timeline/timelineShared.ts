@@ -15,6 +15,7 @@ import { isRaceEvent } from "../../types"
 import type { TimelineRowFocus } from "../../utils/timelineFocus"
 import { refForRaceEvent } from "../../utils/pvpEvent"
 import type {
+	BannerStepUpSummary,
 	AnniversaryEvent,
 	AttachedAnniversaryEvent,
 	BannerCategory,
@@ -26,6 +27,7 @@ import type {
 	TimelineEvent,
 } from "../../types"
 import { nameMatches } from "../../utils/searchText"
+import { isScout, poolLabel } from "../../utils/paidBanner"
 
 // Countdown label for the badge in a card's header. Both dates are parsed
 // through parseApiDate so date-only strings land on *local* midnight —
@@ -599,20 +601,26 @@ export function staggerNotes(
  *
  * ★3 and SSR are the game's own words for the two pools, and are what the
  * step-up row in the calculator shows, so the Timeline uses them too.
+ *
+ * Guaranteed scouts are sold in the same windows and counted on their own:
+ * "2 ★3 Step-Up, 8 ★3 + 5 SSR Paid Scouts".
  */
-export function formatStepUpChip(
-	stepUps: { card_type: "uma" | "support"; banner_count: number }[]
-): string | null {
-	const totals = { uma: 0, support: 0 }
-	for (const stepUp of stepUps) {
-		totals[stepUp.card_type] += stepUp.banner_count
-	}
+export function formatStepUpChip(stepUps: PaidBannerCount[]): string | null {
+	const stepUp = poolCounts(stepUps.filter((banner) => !isScout(banner)))
+	const scouts = poolCounts(stepUps.filter(isScout))
+	const chips = [stepUp && `${stepUp} Step-Up`, scouts && `${scouts} Paid Scouts`].filter(Boolean)
+	return chips.length > 0 ? chips.join(", ") : null
+}
 
-	const parts: string[] = []
-	if (totals.uma > 0) parts.push(`${totals.uma} ★3`)
-	if (totals.support > 0) parts.push(`${totals.support} SSR`)
+type PaidBannerCount = Pick<BannerStepUpSummary, "kind" | "card_type" | "banner_count">
 
-	return parts.length > 0 ? `${parts.join(" + ")} Step-Up` : null
+/** "2 ★3 + 3 SSR", or "" for none. */
+function poolCounts(banners: PaidBannerCount[]): string {
+	const total = (pool: PaidBannerCount["card_type"]): number =>
+		banners.reduce((sum, banner) => sum + (banner.card_type === pool ? banner.banner_count : 0), 0)
+	return (["uma", "support"] as const)
+		.flatMap((pool) => (total(pool) > 0 ? [`${total(pool)} ${poolLabel(pool)}`] : []))
+		.join(" + ")
 }
 
 /**

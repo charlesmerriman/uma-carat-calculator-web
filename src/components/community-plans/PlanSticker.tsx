@@ -1,5 +1,5 @@
 /**
- * A plan post's sticker: what the post is FOR, picked by its author (Henry's
+ * A plan post's sticker: what the post is FOR, picked by its author (the team's
  * ask, notes/plan-post-stickers-plan.md). One at most: Advice Wanted, Guide or
  * Oshi Player.
  *

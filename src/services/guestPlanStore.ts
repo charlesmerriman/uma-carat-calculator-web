@@ -27,8 +27,7 @@
  *    false) and a damaged entry degrades row by row instead of taking the plan
  *    with it.
  *
- * No expiry, unlike the sessionStorage stash this replaces (guestMigration.ts):
- * that was a one-hour handoff across a sign-in, this is the plan itself.
+ * No expiry: this is the plan itself, not a handoff across a sign-in.
  */
 
 import type {
@@ -53,8 +52,11 @@ import { parseApiDate } from "../utils/dateFormat"
 import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
 import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
+import { knownPaidBanners } from "../utils/paidBanner"
 
 const STORAGE_KEY = "guestPlan.v1"
+/** SharedPlanCopy.note_pass of the plan the device's rows were copied from. */
+const NOTE_PASS_KEY = "guestPlanNotePass"
 
 export interface GuestPlan {
 	version: 1
@@ -152,7 +154,9 @@ function readSelection(raw: unknown): StepUpSelectionPayload | null {
 		uma: row.uma,
 		support: row.support,
 		slot: row.slot,
-		is_target: row.is_target === true
+		is_target: row.is_target === true,
+		// Anything else would be refused at sign-in, and the whole plan with it.
+		later_pick: row.later_pick === 2 || row.later_pick === 3 ? row.later_pick : null
 	}
 }
 
@@ -258,6 +262,8 @@ export function writeGuestPlan(
 	campaignNotes: UserCampaignNote[] = []
 ): boolean {
 	try {
+		// It vouches for the rows' notes, so it goes when they do.
+		if (banners.length === 0) localStorage.removeItem(NOTE_PASS_KEY)
 		const dirtyStats = statsAreDirty(stats) ? stats : null
 		if (
 			!dirtyStats &&
@@ -285,9 +291,28 @@ export function writeGuestPlan(
 	}
 }
 
+/** Keep a copied plan's note pass, or drop the last copy's (undefined). */
+export function writeGuestNotePass(pass: string | undefined): void {
+	try {
+		if (pass) localStorage.setItem(NOTE_PASS_KEY, pass)
+		else localStorage.removeItem(NOTE_PASS_KEY)
+	} catch {
+		// The plan itself can't be stored here either, and that is reported.
+	}
+}
+
+export function readGuestNotePass(): string | null {
+	try {
+		return localStorage.getItem(NOTE_PASS_KEY)
+	} catch {
+		return null
+	}
+}
+
 export function clearGuestPlan(): void {
 	try {
 		localStorage.removeItem(STORAGE_KEY)
+		localStorage.removeItem(NOTE_PASS_KEY)
 	} catch {
 		// Nothing to clear in a browser that would not store it.
 	}
@@ -328,6 +353,8 @@ export interface GuestPlanCatalogue {
 	banner_uma_data: BannerUma[]
 	banner_support_data: BannerSupport[]
 	banner_step_up_data?: BannerStepUp[]
+	/** Hidden by an editor: a stored row can still point at one (knownPaidBanners). */
+	banner_step_up_hidden_data?: BannerStepUp[]
 	anniversary_event_data?: AnniversaryEvent[]
 	club_rank_data: { id: number }[]
 	team_trials_rank_data: { id: number }[]
@@ -376,7 +403,7 @@ export function guestPlanToState(
 		catalogue.league_of_heroes_rank_data
 	)
 
-	const stepUps = catalogue.banner_step_up_data ?? []
+	const stepUps = knownPaidBanners(catalogue)
 	const banners: LocalPlannedBanner[] = []
 	for (const row of plan.banners) {
 		// The first id that is set names the row's target, in the same order

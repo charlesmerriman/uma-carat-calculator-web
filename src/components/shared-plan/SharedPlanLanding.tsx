@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { useLimit } from "../../hooks/useLimit"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { sharedPlanSummaryFetch } from "../../services/planFetchCalls"
 import { statsAreDirty } from "../../services/guestMigration"
-import { PLAN_CAP, PLAN_NAME_MAX_LENGTH } from "../../types"
+import { PLAN_NAME_MAX_LENGTH } from "../../types"
 import type { SharedPlanSummary } from "../../types"
 import { formatDate } from "../../utils/dateFormat"
 import { planTotalsLine, plural } from "../../utils/planTotals"
@@ -68,6 +69,7 @@ const includesLine = (resources: boolean, notes: boolean): string | null =>
 				: null
 
 export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
+	const planLimit = useLimit("plans")
 	const {
 		plans,
 		activePlanId,
@@ -158,7 +160,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 	// A guest has one unnamed plan on the device: no plan list, no active id.
 	const isAccount = activePlanId !== null
 	const ownPlan = plans.find((plan) => plan.public_id === summary.public_id)
-	const atCap = isAccount && plans.length >= PLAN_CAP
+	const isFull = isAccount && planLimit.isKnown && plans.length >= planLimit.limit
 
 	// The box is offered only when there is something to take.
 	const includeStats = !isAccount && summary.share_stats && takeStats
@@ -252,7 +254,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 					</label>
 				)}
 
-				{atCap && <MakeRoom plans={plans} disabled={isPlanBusy} onDelete={(planId) => void deletePlan(planId)} />}
+				{isFull && <MakeRoom plans={plans} full={{ count: plans.length, ...planLimit }} disabled={isPlanBusy} onDelete={(planId) => void deletePlan(planId)} />}
 
 				{confirmingReplace ? (
 					<div className="mt-4 rounded-lg border border-gray-700 bg-gray-800/50 p-4">
@@ -275,7 +277,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 					<div className="mt-4">
 						<button
 							type="submit"
-							disabled={isPlanBusy || atCap || (isAccount && name.trim() === "")}
+							disabled={isPlanBusy || isFull || (isAccount && name.trim() === "")}
 							className={BUTTON_PRIMARY}
 						>
 							{isAccount ? "Copy to my plans" : "Copy to this device"}
@@ -290,7 +292,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 						plural(summary.row_count, "banner", "banners"),
 						// Absent from an API older than the link preview (dev:live
 						// against prod before the release), so the line just skips them.
-						summary.pull_count !== undefined && planTotalsLine(summary.pull_count, summary.step_count ?? 0),
+						summary.pull_count !== undefined && planTotalsLine(summary.pull_count, summary.step_count ?? 0, summary.scout_count),
 						`Updated ${formatDate(summary.updated_at.slice(0, 10))}`,
 						copiedLine(summary.copy_count),
 						includes

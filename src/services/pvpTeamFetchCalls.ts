@@ -63,20 +63,21 @@ export function pvpTeamsFetch(): Promise<Response> {
 	return fetch(`${API_URL}/pvp-teams`, { method: "GET", headers: jsonHeaders() })
 }
 
-export function pvpTeamCreate(ref: PvpEventRef, content: PvpTeamContent): Promise<Response> {
+/** `notePass`: the pass of the team this one is a duplicate of (PvpTeam.notePass). */
+export function pvpTeamCreate(ref: PvpEventRef, content: PvpTeamContent, notePass?: string): Promise<Response> {
 	return fetch(`${API_URL}/pvp-teams`, {
 		method: "POST",
 		headers: jsonHeaders(),
-		body: JSON.stringify({ kind: ref.kind, event: ref.id, ...content }),
+		body: JSON.stringify({ kind: ref.kind, event: ref.id, ...content, note_pass: notePass }),
 	})
 }
 
 /** Replace a team's members and cards, and its notes. */
-export function pvpTeamReplace(id: number, members: PvpTeamMember[], notes: PvpNote[]): Promise<Response> {
+export function pvpTeamReplace(id: number, members: PvpTeamMember[], notes: PvpNote[], notePass?: string): Promise<Response> {
 	return fetch(`${API_URL}/pvp-teams/${id}`, {
 		method: "PUT",
 		headers: jsonHeaders(),
-		body: JSON.stringify({ members, notes }),
+		body: JSON.stringify({ members, notes, note_pass: notePass }),
 	})
 }
 

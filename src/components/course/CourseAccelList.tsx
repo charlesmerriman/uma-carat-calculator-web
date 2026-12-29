@@ -31,7 +31,7 @@
  * pills only decide which rows come first, and a row gated to a style names it.
  *
  * An Accels / Speed switch in the header (lane B of course-map-feedback-plan.md;
- * Henry: "Not the other spd skills?") turns the column into the speed skills,
+ * the team asked for the speed skills too) turns the column into the speed skills,
  * ranked by the API's `speed_rank` (speedRows), the title following it.
  */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -92,7 +92,7 @@ interface Owner {
 /**
  * What the skill does and why it ranks where it does, under its name: its own
  * effect in its skill card's words at the base value ("Acceleration +0.4";
- * Henry, board "Accels -> Skills", 2026-11-20: the computed "Accel 1.60" and
+ * the team, board "Accels -> Skills", 2026-11-20: the computed "Accel 1.60" and
  * "Carry" chips read as wrong, "just show that it has 0.4 increase
  * acceleration for base and 0.2 increase acceleration for inherit"), then
  * the carry in the game's terms, and on the Speed list the share landing
@@ -239,7 +239,8 @@ export default function CourseAccelList({
 	// The guide tab's style until the reader picks a pill.
 	const tab = useStyleTab()
 	const [picked, setPicked] = useState<StyleChoice | null>(null)
-	const style = picked ?? tab
+	// A runaway is a front runner here (utils/courseLayers), and has no pill of its own.
+	const style = picked ?? (tab === "runaway" ? "front" : tab)
 	const [query, setQuery] = useState("")
 	const [list, setList] = useState<ListKind>("accel")
 	const words = LISTS[list]

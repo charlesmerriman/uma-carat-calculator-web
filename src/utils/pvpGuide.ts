@@ -228,7 +228,7 @@ export function styleColor(style: Exclude<PvpStyle, "everyone">): string {
 }
 
 /**
- * A team comp's place: a running style, or the debuffer role (Henry, board
+ * A team comp's place: a running style, or the debuffer role (the team, board
  * "Add debuffer symbol for team comp rec", 2026-11-17: a red "D", in
  * Hakuraku's colour). A role, not a style: it has no tab, decks or aptitude
  * column, so it never joins `PvpStyle`.
@@ -302,7 +302,7 @@ export function pickStyle(styles: PvpStyleTab[], wanted: PvpStyleTab | null): Pv
 }
 
 /**
- * How a skill tier is labelled on the guide. The words are Henry's to choose
+ * How a skill tier is labelled on the guide. The words are the team's to choose
  * (guide-visuals-plan.md, open question 1); until then the tiers keep their
  * numbers. One place, so the words drop in here.
  */
@@ -315,7 +315,7 @@ export function tierLabel(tier: number): string {
 // How a guide's skills are grouped, everywhere they show. "other" is what a
 // guide files without a category (the sheet's per-style lists), so it reads
 // as the core list. Acceleration first: it is what a style lives or dies by;
-// then Henry's Early-Race / Mid-Game and Late-Race (board, 2026-11-13), then
+// then the team's Early-Race / Mid-Game and Late-Race (board, 2026-11-13), then
 // the older groups. Every group stays pickable and an empty one never shows
 // (owner, 2026-11-13; notes/guide-skill-groups-plan.md).
 export const SKILL_CATEGORY_LABELS: Record<PvpSkillCategory, string> = {

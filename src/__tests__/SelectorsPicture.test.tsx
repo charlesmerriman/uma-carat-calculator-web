@@ -179,6 +179,22 @@ describe('SelectorsPicture', () => {
     expect(node.querySelectorAll('img[src*="ssr-glow-card"]')).toHaveLength(1)
   })
 
+  it("numbers a step-up's cards when each climb guarantees a different one", async () => {
+    purchases = []
+    stepUps = [
+      { id: 1, name: 'SSR Select Step-Up', card_type: 'support', anniversary_event: 3, jp_cutoff_date: null, banner_count: 3 },
+    ] as unknown as BannerStepUp[]
+    selections = [
+      { banner_step_up: 1, uma: null, support: 7, slot: 1, is_target: true, later_pick: 3 },
+      { banner_step_up: 1, uma: null, support: 8, slot: 2, is_target: false, later_pick: 2 },
+    ]
+    const node = await openPicture()
+    expect(within(node).getByText(/^Guaranteed: 1 and 3\. .+, 2\. Too New$/)).toBeInTheDocument()
+    expect(within(node).getByText('1, 3')).toBeInTheDocument()
+    expect(within(node).getByText('2')).toBeInTheDocument()
+    expect(node.querySelectorAll('img[src*="ssr-glow-card"]')).toHaveLength(2)
+  })
+
   it('shows dollar totals only when asked to', async () => {
     const picture = await openPicture()
     const box = screen.getByRole('checkbox', { name: 'Show dollar totals' })

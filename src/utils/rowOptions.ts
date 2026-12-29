@@ -93,7 +93,7 @@ export function rowDailyPullLimit(row: Pick<UserPlannedBanner, "daily_pulls_to_u
 
 /**
  * The banner's free pulls the player still has, or null when they never said,
- * which means all of them. What a row actually SPENDS is getFreePulls() in
+ * which means all of them. What a row COUNTS on is countedFreePulls() in
  * bannerHelpers, which also holds this to the banner's own number.
  */
 export function rowFreePullsLeft(row: Pick<UserPlannedBanner, "free_pulls_left">): number | null {

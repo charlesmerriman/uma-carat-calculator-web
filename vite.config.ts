@@ -62,36 +62,68 @@ function buildVersionPlugin(): Plugin {
 }
 
 /**
+ * Where a gallery post opens in the app: backend gallery.app_path(), by the
+ * post's kind. A post the API won't show (hidden, private, unknown, or no API
+ * running) goes to the gallery, which says it isn't available, as the deployed
+ * link does.
+ */
+async function postAppPath(apiUrl: string | undefined, id: string): Promise<string> {
+  try {
+    const response = await fetch(`${apiUrl}/gallery/posts/${id}`)
+    if (response.ok) {
+      const { kind, event } = (await response.json()) as {
+        kind: string
+        event: { kind: string; id: number }
+      }
+      if (kind === 'plan') return `/app/plans?post=${id}`
+      const on = `/app/pvp?event=${event.kind}-${event.id}`
+      return kind === 'pvp_guide' ? `${on}&guides=community&guide=${id}` : `${on}&view=gallery&post=${id}`
+    }
+  } catch {
+    // Falls through to the gallery.
+  }
+  return `/app/pvp?view=gallery&post=${id}`
+}
+
+/**
  * A shared plan's link is /plan/<id> (src/utils/appRoutes.ts sharedPlanLinkPath),
  * a guide's is /guide/cm-21 (guideLinkPath), a Timeline banner's /banner/73
- * (bannerLinkPath) and a FAQ question's /help/<slug> (faqQuestionLinkPath).
+ * (bannerLinkPath), a FAQ question's /help/<slug> (faqQuestionLinkPath) and a
+ * gallery post's /post/<id> (galleryShareUrl).
  * Deployed, ingress rules send them to the API, which serves the link-preview
  * page and moves people on to /app/<id>, /app/pvp?event=cm-21,
  * /app/timeline?focus=banner-73 or /faq#<slug>. The dev server has no such rules, so
  * without this a link copied locally would render NotFound. It skips the
  * preview (no crawler can reach localhost anyway) and goes straight there.
+ * A post's page depends on its kind and event, so that one asks the API first.
  * Dev only: the build has no server to hook.
  */
 function sharedPlanLinkPlugin(): Plugin {
   return {
     name: 'shared-plan-link',
     configureServer(server) {
+      const apiUrl: string | undefined = server.config.env.VITE_API_URL
       server.middlewares.use((req, res, next) => {
         const [path, query = ''] = (req.url ?? '').split('?')
         const plan = path.match(/^\/plan\/([A-Za-z0-9]{8})\/?$/)
         const guide = path.match(/^\/guide\/((?:cm|loh)-\d+)\/?$/)
         const banner = path.match(/^\/banner\/(\d+)\/?$/)
         const help = path.match(/^\/help\/([A-Za-z0-9_-]+)\/?$/)
+        const post = path.match(/^\/post\/([A-Za-z0-9]{8})\/?$/)
         const style = new URLSearchParams(query).get('style')
+        const redirect = (to: string) => {
+          res.statusCode = 302
+          res.setHeader('Location', to)
+          res.end()
+        }
         let location: string
         if (plan) location = `/app/${plan[1]}`
         else if (guide) location = `/app/pvp?event=${guide[1]}${style ? `&style=${encodeURIComponent(style)}` : ''}`
         else if (banner) location = `/app/timeline?focus=banner-${banner[1]}`
         else if (help) location = `/faq#${help[1]}`
+        else if (post) return void postAppPath(apiUrl, post[1]).then(redirect)
         else return next()
-        res.statusCode = 302
-        res.setHeader('Location', location)
-        res.end()
+        redirect(location)
       })
     },
   }

@@ -24,8 +24,9 @@ export const STAT_LABELS: Record<StatKey, string> = {
 export const STAT_MAX = 2000
 export const LABEL_MAX_LENGTH = 40
 /**
- * The API's cap on a note (PLAYER_NOTE_MAX_LENGTH, models/trained_uma.py):
- * one length for a veteran's, a planned uma's and a week's.
+ * The API's cap on Team Trials' own notes (PLAYER_NOTE_MAX_LENGTH,
+ * models/trained_uma.py): a planned uma's and a week's, one length for
+ * everyone. A veteran's note goes by the account: useLimit("pvp_note_length").
  */
 export const NOTE_MAX_LENGTH = 1000
 

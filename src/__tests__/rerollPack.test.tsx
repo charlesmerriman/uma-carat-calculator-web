@@ -10,12 +10,12 @@ import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import type { CalculatorContextType, CareerPeriod, UserStats } from '../types'
 import { formatDate } from '../utils/dateFormat'
 
-/** The Reroll Pack in Purchases: for whoever careers are open to, once the game's pack has a date. */
+/** The Reroll Pack in Purchases: once the game's pack has a date. */
 
 vi.mock('react-select', () => ({ default: () => null }))
 
 let latest: UserStats
-function Panel({ careerPeriods }: { careerPeriods: CareerPeriod[] | null }) {
+function Panel({ careerPeriods }: { careerPeriods: CareerPeriod[] }) {
   const [stats, setStats] = useState<UserStats | null>({ ...DEFAULT_GUEST_STATS, careers_enabled: true })
   const calculator = {
     userStatsData: stats,
@@ -40,13 +40,9 @@ const pack = (start: string): CareerPeriod[] => [{ kind: 'reroll_pack', value: 0
 const box = () => screen.queryByRole('checkbox', { name: 'Reroll Pack' })
 
 describe('the Reroll Pack', () => {
-  it("isn't drawn with careers closed to the visitor, nor while the pack has no date", () => {
-    const { unmount } = render(<Panel careerPeriods={null} />)
-    expect(screen.getByRole('checkbox', { name: 'Daily Carat Pack' })).toBeInTheDocument()
-    expect(box()).toBeNull()
-    expect(screen.queryByText('Early access')).toBeNull()
-    unmount()
+  it("isn't drawn while the pack has no date", () => {
     render(<Panel careerPeriods={[]} />)
+    expect(screen.getByRole('checkbox', { name: 'Daily Carat Pack' })).toBeInTheDocument()
     expect(box()).toBeNull()
   })
 
@@ -54,8 +50,6 @@ describe('the Reroll Pack', () => {
     const start = new Date(Date.now() + 300 * 86_400_000).toISOString()
     render(<Panel careerPeriods={pack(start)} />)
     expect(box()).not.toBeChecked()
-    // Its own, and the one on the Careers tile below.
-    expect(screen.getAllByText('Early access')).toHaveLength(2)
     expect(screen.getByText(`from ${formatDate(start)}`)).toBeInTheDocument()
     fireEvent.click(box()!)
     expect(latest.reroll_pack).toBe(true)

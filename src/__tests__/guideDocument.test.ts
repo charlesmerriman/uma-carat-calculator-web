@@ -137,7 +137,7 @@ describe("hydrateGuide", () => {
 		expect(Object.keys(guide.skill_mentions ?? {})).toEqual(["groundwork", "left-handed ○"])
 	})
 
-	it("reads [[Name (inherited)]] as a unique's inherited copy, the bare name as the unique (Henry, 2026-11-20)", () => {
+	it("reads [[Name (inherited)]] as a unique's inherited copy, the bare name as the unique (the team, 2026-11-20)", () => {
 		const unique = { ...skill(10, "Angling and Scheming", "unique"), rarity: 5, game_id: 100201 }
 		const copy = { ...skill(11, "Angling and Scheming", "◎ white"), game_id: 900201 }
 		const catalogue = { ...CATALOGUE, skills: [...CATALOGUE.skills, copy, unique] }
@@ -352,7 +352,7 @@ describe("edits", () => {
 		const copied = duplicateDeck(doc, 0)
 		expect(copied.decks[1]).toMatchObject({ id: null, label: "Standard (copy)" })
 		expect(copied.decks[1].slots).toHaveLength(3)
-		const fromTeam = deckFromCards("late", "Henry's", [{ slot: 1, support_card: 302 }, { slot: 6, support_card: 303 }])
+		const fromTeam = deckFromCards("late", "Example", [{ slot: 1, support_card: 302 }, { slot: 6, support_card: 303 }])
 		expect(fromTeam.slots.map((slot) => [slot.slot, slot.is_borrow])).toEqual([[1, false], [6, true]])
 	})
 
@@ -377,7 +377,7 @@ describe("edits", () => {
 		expect(countNoteCopies(everywhere, 999, "2SP", null)).toBe(0)
 	})
 
-	it("keeps the borrow on slot 6, and off a swap-ins deck (Henry, 2026-11-25)", () => {
+	it("keeps the borrow on slot 6, and off a swap-ins deck (the team, 2026-11-25)", () => {
 		let doc = addDeck(document(), "front", "Whale")
 		doc = setSlotCard(doc, 1, 6, 303)
 		const borrow = (d: typeof doc) => d.decks[1].slots.map((row) => [row.slot, row.is_borrow])

@@ -38,7 +38,8 @@ import { ChevronRight, ChevronUp } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { formatDate } from "../../utils/dateFormat"
-import { plural } from "../../utils/planTotals"
+import { isScout } from "../../utils/paidBanner"
+import { planTotalParts, planTotalsLine, plural } from "../../utils/planTotals"
 import { FramedUma } from "../FramedUma"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
 import { GalleryVote, PosterLine, YouChip } from "../pvp/gallery/GalleryBits"
@@ -76,24 +77,24 @@ export function PlanFeedHeading() {
 	)
 }
 
-/** "2,933" with "and 5 steps" under it; a plan of only step-ups shows its steps. */
-function PullsCell({ pulls, steps }: { pulls: number; steps: number }) {
-	if (pulls === 0 && steps > 0) return <span className={NUMBER}>{plural(steps, "step", "steps")}</span>
+/** "2,933" with "and 5 steps" under it; a plan of only paid banners leads with its steps or scouts. */
+function PullsCell({ pulls, steps, scouts }: { pulls: number; steps: number; scouts?: number }) {
+	const [first, ...rest] = planTotalParts(pulls, steps, scouts)
 	return (
 		<span className={NUMBER}>
-			{pulls.toLocaleString()}
-			{steps > 0 && <span className="block text-xs font-normal text-gray-400">and {plural(steps, "step", "steps")}</span>}
+			{pulls > 0 || (steps === 0 && !scouts) ? pulls.toLocaleString() : first}
+			{rest.map((part) => (
+				<span key={part} className="block text-xs font-normal text-gray-400">and {part}</span>
+			))}
 		</span>
 	)
 }
 
 /** The phone's folded line: "2,933 pulls, 5 steps · 310 views · 48 copies · 12 comments". */
 function foldedNumbers(row: PlanPostRow): string {
-	const { pull_count: pulls, step_count: steps } = row.plan
+	const { pull_count: pulls, step_count: steps, scout_count: scouts } = row.plan
 	return [
-		[pulls > 0 || steps === 0 ? plural(pulls, "pull", "pulls") : null, steps > 0 ? plural(steps, "step", "steps") : null]
-			.filter(Boolean)
-			.join(", "),
+		planTotalsLine(pulls, steps, scouts),
 		plural(row.stats.views, "view", "views"),
 		plural(row.stats.copies, "copy", "copies"),
 		plural(row.stats.comments, "comment", "comments"),
@@ -107,13 +108,13 @@ function foldedNumbers(row: PlanPostRow): string {
  * art or its kind's glyph. A banner that has left the catalogue is an empty
  * tile of the same size, so the row keeps its shape.
  *
- * An uma or a card is the way to its Encyclopedia page (EncyclopediaArt; Henry,
+ * An uma or a card is the way to its Encyclopedia page (EncyclopediaArt; the team,
  * 2026-12-04), so it sits above the row's stretched title button the way the
  * vote and the poster's name do. A click on it opens its card, never the row.
  * A step-up's art has no page and stays under the button.
  */
 function LeadTile({ lead }: { lead: PlanLeadBanner }) {
-	const { umaBannerData, supportBannerData, stepUpBannerData } = useCalculatorData()
+	const { umaBannerData, supportBannerData, stepUpBannerData, hiddenStepUpBannerData } = useCalculatorData()
 	const oshiIds = useOshiIds()
 	const tile = "h-12 w-12 shrink-0"
 	if (lead.banner_uma !== null) {
@@ -135,12 +136,12 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 			)
 		}
 	} else if (lead.banner_step_up !== null) {
-		const stepUp = stepUpBannerData.find((banner) => banner.id === lead.banner_step_up)
+		const stepUp = [...stepUpBannerData, ...hiddenStepUpBannerData].find((banner) => banner.id === lead.banner_step_up)
 		if (stepUp?.image) return <img src={stepUp.image} alt={stepUp.name} title={stepUp.name} className={`${tile} rounded-md object-cover`} />
 		if (stepUp) {
 			return (
 				<span title={stepUp.name} className={`${tile} flex items-center justify-center rounded-md border border-gray-700 bg-gray-900`}>
-					<BannerTypeIcon type="StepUp" className="h-6 w-6 text-step-up" />
+					<BannerTypeIcon type="StepUp" scout={isScout(stepUp)} className="h-6 w-6 text-step-up" />
 				</span>
 			)
 		}
@@ -325,7 +326,7 @@ export function PlanFeedRow({ row, choices, open, onToggle, bodyId, children }: 
 					)}
 					<p className="text-xs text-gray-400 @2xl/plans:hidden">{foldedNumbers(row)}</p>
 				</div>
-				<PullsCell pulls={row.plan.pull_count} steps={row.plan.step_count} />
+				<PullsCell pulls={row.plan.pull_count} steps={row.plan.step_count} scouts={row.plan.scout_count} />
 				<span className={NUMBER}>{row.stats.views.toLocaleString()}</span>
 				<span className={NUMBER}>{row.stats.copies.toLocaleString()}</span>
 				<span className={NUMBER}>{row.stats.comments.toLocaleString()}</span>

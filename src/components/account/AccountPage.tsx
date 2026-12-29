@@ -74,6 +74,10 @@ const NOTIFICATION_LABELS: Record<NotificationKind, string> = {
 const BENEFIT_LABELS: Record<string, string> = {
 	ad_free: "Ad-free browsing",
 	oshi: "Extra favorite slots and costume variants",
+	longer_notes: "Longer notes",
+	longer_comments: "Longer comments",
+	more_plans: "More plans",
+	more_saved_posts: "More saved posts",
 }
 
 const CARD = "card-panel p-5"
@@ -189,12 +193,14 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 	// account re-reads (after a save, or a refresh from elsewhere) so the field
 	// never shows a stale edit as if it were saved.
 	const [nameDraft, setNameDraft] = useState(account.display_name ?? "")
+	// eslint-disable-next-line react-hooks/set-state-in-effect -- a draft re-seeded when the account re-reads
 	useEffect(() => setNameDraft(account.display_name ?? ""), [account.display_name])
 	const [savingName, setSavingName] = useState(false)
 	// A content creator's channel, the same way. What comes back can differ from
 	// what was typed: the server keeps an address it builds itself.
 	const storedChannel = account.channel?.url ?? ""
 	const [channelDraft, setChannelDraft] = useState(storedChannel)
+	// eslint-disable-next-line react-hooks/set-state-in-effect -- a draft re-seeded when the account re-reads
 	useEffect(() => setChannelDraft(storedChannel), [storedChannel])
 	const [savingChannel, setSavingChannel] = useState(false)
 	const channelChanged = channelDraft.trim() !== storedChannel
@@ -461,7 +467,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 					will be refused. Leave it blank to go by your handle,{" "}
 					<span className="font-mono text-gray-300">{account.username}</span>.
 				</p>
-				{/* Henry's ask (2026-12-11): setting a name is agreeing to be seen by it,
+				{/* The team's ask (2026-12-11): setting a name is agreeing to be seen by it,
 				    which is why the supporter list shows it by default. */}
 				<p className="mt-1 text-sm text-gray-400">
 					Your display name is public: it shows beside your gallery posts and comments, and in

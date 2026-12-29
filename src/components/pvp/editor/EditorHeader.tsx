@@ -92,7 +92,7 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 			</span>
 			<SaveLine saveState={saveState} saveError={saveError} problems={problems} />
 			<span className="ml-auto flex flex-wrap items-center gap-1.5">
-				{/* Named, not bare arrows: as icons they went unseen (Henry asked
+				{/* Named, not bare arrows: as icons they went unseen (the team asked
 				    for undo and redo, board 1575585787553128458, 2026-11-26). */}
 				<button type="button" className={ACTION_BUTTON} title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
 					<Undo2 className="h-4 w-4" aria-hidden="true" />

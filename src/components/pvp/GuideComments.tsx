@@ -1,5 +1,5 @@
 /**
- * One section's comments on a PvP guide (Henry, 2026-10-21: "each section
+ * One section's comments on a PvP guide (the team, 2026-10-21: "each section
  * (styles) should have different comment section", for questions and
  * feedback). A section is "" for the whole guide, or a running style.
  *

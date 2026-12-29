@@ -3,7 +3,7 @@
  * "Write a guide" until they have one, then "My guides", their working copies
  * for this event (posted or not), with Edit on each and "Write another" until
  * the cap (5 per event, the owner's 2026-11-27 call). Starting asks where
- * from: empty, the event's site guide (Henry's "copy from my guides") while it
+ * from: empty, the event's site guide (the team's "copy from my guides") while it
  * is Public, or another of their own for the event.
  *
  * Anyone may write since 2026-12-01; a guest gets the same bar, and its button
@@ -138,7 +138,7 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 	const titleId = useId()
 	const [title, setTitle] = useState("")
 	// The site's guide first when it may be copied: it is what most writers
-	// build from (Henry, 2026-11-27).
+	// build from (the team, 2026-11-27).
 	const fromSite = canStartFromSiteGuide(event)
 	const [start, setStart] = useState<GuideStart>(fromSite ? "official" : "empty")
 	const [sending, setSending] = useState(false)

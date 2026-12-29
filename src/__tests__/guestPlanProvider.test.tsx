@@ -26,8 +26,8 @@ import {
 } from '../services/calculatorFetchCalls'
 import { planCreate, planDelete } from '../services/planFetchCalls'
 import { clearAuthToken, setAuthToken } from '../services/authToken'
-import { DEFAULT_GUEST_STATS, stashGuestPlan } from '../services/guestMigration'
-import { readGuestPlan, writeGuestPlan } from '../services/guestPlanStore'
+import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
+import { readGuestNotePass, readGuestPlan, writeGuestNotePass, writeGuestPlan } from '../services/guestPlanStore'
 import { IMPORTED_PLAN_NAME } from '../services/guestPlanImport'
 import { reloadPage } from '../services/reloadPage'
 import type {
@@ -358,7 +358,7 @@ describe('signing in with a plan on the device', () => {
 
 		expect(mockedCreate).not.toHaveBeenCalled()
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null, null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Re-fetched so the rows on screen carry real ids.
 		expect(mockedInitialFetch).toHaveBeenCalledTimes(2)
@@ -373,22 +373,36 @@ describe('signing in with a plan on the device', () => {
 		// The new plan's id, no stats, and purchases and picks OMITTED (null):
 		// nothing of the account's is resent, so nothing of it can be replaced.
 		expect(mockedPatch).toHaveBeenCalledTimes(1)
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null, null)
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
 		// Still on the account's own plan and its own carats.
 		expect(ctx().activePlanId).toBe(MAIN.id)
 		expect(ctx().userStatsData?.current_carat).toBe(41000)
 	})
 
-	it('leaves the plan on the device when the account has no free slot', async () => {
+	it.each([
+		[
+			'the server says there is no room',
+			{ error: '...', plans_full: { count: 5, limit: 5, highest: 60 } },
+			'You have 5 of 5 plans. Supporters can keep up to 60. More plans on Patreon Delete one and reload to bring in the plan on this device.',
+		],
+		[
+			'an API from before the numbers says it',
+			{ error: 'You can keep up to 5 plans.' },
+			'You have 5 of 5 plans. Delete one and reload to bring in the plan on this device.',
+		],
+	])('leaves the plan on the device when %s', async (_when, refusal, notice) => {
 		const full = [1, 2, 3, 4, 5].map((id) => ({ ...MAIN, id, is_active: id === 1 }))
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW], full)))
+		mockedCreate.mockResolvedValue(json(refusal, 400))
 		await renderLoaded()
 
-		expect(mockedCreate).not.toHaveBeenCalled()
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(readGuestPlan()?.banners).toEqual([GUEST_ROW])
+		expect(readGuestPlan()?.importBlocked).toBeUndefined()
 		expect(toast.error).toHaveBeenCalledTimes(1)
+		render(<>{vi.mocked(toast.error).mock.calls[0][0]}</>)
+		expect(document.body).toHaveTextContent(notice)
 
 		// Retried on the next load, but the notice is once per tab session.
 		cleanup()
@@ -430,12 +444,32 @@ describe('signing in with a plan on the device', () => {
 		expect(mockedPatch).not.toHaveBeenCalled()
 	})
 
+	it('sends the pass that came with a copied plan, so its long notes are taken', async () => {
+		writeGuestNotePass('signed')
+		mockedInitialFetch.mockResolvedValue(json(accountPayload([])))
+		await renderLoaded()
+
+		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null, 'signed')
+		expect(readGuestNotePass()).toBeNull()
+	})
+
+	it('keeps the device copy when a note in it was refused', async () => {
+		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
+		mockedPatch.mockResolvedValue(json({ message: 'ok', refused_notes: { count: 1, limit: 1000 } }))
+		await renderLoaded()
+
+		// The rest of the plan is in the account; the text is only here.
+		expect(mockedDelete).not.toHaveBeenCalled()
+		expect(readGuestPlan()?.banners).toEqual([GUEST_ROW])
+		expect(readGuestPlan()?.importBlocked).toBe(true)
+	})
+
 	it('drops a row whose banner has left the catalogue before sending', async () => {
 		writeGuestPlan(null, [GUEST_ROW, { ...GUEST_ROW, banner_uma: 999 }], [], [])
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
 		await renderLoaded()
 
-		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null)
+		expect(mockedPatch).toHaveBeenCalledWith(IMPORTED.id, null, [GUEST_ROW], null, null, null, null)
 	})
 })
 
@@ -465,7 +499,7 @@ describe('signing in with campaign notes on the device', () => {
 		await renderLoaded()
 
 		expect(mockedPatch).toHaveBeenCalledWith(
-			IMPORTED.id, null, [GUEST_ROW], null, null, [note(1, 'account'), note(2, 'guest')]
+			IMPORTED.id, null, [GUEST_ROW], null, null, [note(1, 'account'), note(2, 'guest')], null
 		)
 	})
 
@@ -496,17 +530,5 @@ describe('signing in with campaign notes on the device', () => {
 		await renderLoaded()
 		expect(mockedPatch).not.toHaveBeenCalled()
 		expect(readGuestPlan()?.campaignNotes).toEqual([note(2, 'guest')])
-	})
-})
-
-describe('a stash from the bundle before this one', () => {
-	it('is still imported, for someone who was mid sign-in during the deploy', async () => {
-		stashGuestPlan(GUEST_STATS, [GUEST_ROW])
-		setAuthToken('token')
-		mockedInitialFetch.mockResolvedValue(json(accountPayload([])))
-		await renderLoaded()
-
-		expect(mockedPatch).toHaveBeenCalledWith(MAIN.id, GUEST_STATS, [GUEST_ROW], [], [], null)
-		expect(sessionStorage.getItem('guestPlanMigration.v1')).toBeNull()
 	})
 })

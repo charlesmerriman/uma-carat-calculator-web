@@ -7,8 +7,8 @@
  * The look is the overhaul's (notes/course-map-visual-plan.md, "The track"):
  * a dark kerb under the surface, the surface in the four phases, a gate bar
  * at the start and a chequer at the goal, the last-spurt line across the
- * track (the warm glow over it is gone, Henry 2026-11-06), hills
- * as brackets beside the track (never dashed outlines; Henry, 2026-11-01),
+ * track (the warm glow over it is gone, the team 2026-11-06), hills
+ * as brackets beside the track (never dashed outlines; the team, 2026-11-01),
  * and words in callouts beside the track, one per spot listing each lap's
  * metres, with the team's icons. A course over one lap is drawn as rings,
  * later laps inside or outside per course, blended across two corners
@@ -75,7 +75,7 @@ const CHIP_GAP_PX = 6
 const KERB_HALF = 0.775
 // How much clear air a chip keeps from the kerb's edge, in track widths.
 // The team's maps were drawn with no label within one track width of the track;
-// Henry asked for one and a half (2026-11-06), the final straight's chip
+// The team asked for one and a half (2026-11-06), the final straight's chip
 // especially, which sat on the track's edge.
 const CHIP_CLEAR_TRACKS = 1.5
 // The placer's answer for each layout asked for, newest last, so a redraw of
@@ -297,7 +297,7 @@ function drawingOf(baseShape: Shape, course: RaceCourse, compact: boolean, laps:
 	// like Chukyo 1200's Corner 4, had nowhere to go but round.) A phone's
 	// has more below: the finish runs along the bottom, so the final
 	// straight, the hills on it and the last corner all want that edge,
-	// and a phone's chips are big for its box. Henry's markup (2026-11-06)
+	// and a phone's chips are big for its box. The team's markup (2026-11-06)
 	// put Corner 4 down there and the final straight under it.
 	const pad = compact
 		? { x: size * 0.48, top: size * 0.35, bottom: size * 0.62 }
@@ -384,7 +384,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 }) {
 	const distance = course.distance
 	const { ref, progress } = useDrawIn<HTMLDivElement>(1.4)
-	// (The breathing glow over the spurt line is gone: Henry, 2026-11-06, board
+	// (The breathing glow over the spurt line is gone: the team, 2026-11-06, board
 	// post 1568126648560390237. The beacon line and the spurt chip mark the spot.)
 
 	const drawing = useMemo(() => drawingOf(baseShape, course, compact, laps), [baseShape, course, compact, laps])
@@ -535,7 +535,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			// Anchored a track and a half inside the curve, so the chip clears the track.
 			point: [x - ox * track * 1.6, y - oy * track * 1.6],
 			leaderFrom: [x, y],
-			// "Spurt starts" (Henry, 2026-11-03, after gametora); the phase band keeps "Last spurt".
+			// "Spurt starts" (the team, 2026-11-03, after gametora); the phase band keeps "Last spurt".
 			label: "Spurt starts",
 			detail: formatMetres(late),
 			tone: "spurt",
@@ -620,7 +620,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		allCallouts.push({
 			key: `hill-${hill.start}`,
 			at: hill.start,
-			// Anchored where the hill begins, not its middle (Henry, 2026-11-03).
+			// Anchored where the hill begins, not its middle (the team, 2026-11-03).
 			point: hill.bracket[0],
 			label: hill.label,
 			detail: hill.starts.length > 1 ? hill.starts.map(formatMetres).join(", ") : `${Math.round(hill.start).toLocaleString("en-US")}–${formatMetres(hill.end)}`,
@@ -700,7 +700,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		addIcon(span, metre, offset)
 	}
 	// A phone-sized box has room for the start, the goal, the spurt, the
-	// corners, the final straight and the hills (Henry, 2026-11-06: the hills'
+	// corners, the final straight and the hills (the team, 2026-11-06: the hills'
 	// triangles on a phone too, bare or with words); the headline under it says
 	// the rest. A course that passes its corners twice has no room for them
 	// either: the strip under the track names them.
@@ -720,7 +720,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			.map((callout) => (callout.percent === undefined ? callout : { ...callout, label: `${callout.percent}%` }))
 		: allCallouts
 	// Bare (a phone's track until it's tapped): the chips that carry an icon keep
-	// it, without their words, like gametora's map (Henry, 2026-11-04). Start and
+	// it, without their words, like gametora's map (the team, 2026-11-04). Start and
 	// Goal have no icon; the gate bar and the chequer already mark them.
 	const drawnCallouts = showWords ? worded : worded.filter((callout) => callout.icon).map((callout) => ({ ...callout, label: "", detail: undefined, stacked: false }))
 
@@ -864,7 +864,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				// curve, keeps only off the track: a small track's curve has no room
 				// for the margin, and outside it the chip's leader crossed the track.
 				margin: { points: trackPoints, halfWidth: track * (KERB_HALF + CHIP_CLEAR_TRACKS) },
-				// Nor over a hill's bracket and its ticks (Henry, 2026-11-06).
+				// Nor over a hill's bracket and its ticks (the team, 2026-11-06).
 				keepOut: bracketPoints.length ? [{ points: bracketPoints, halfWidth: track * BRACKET_CLEAR_TRACKS }] : [],
 				// Inside the box: a chip that spilled out used to be clamped straight
 				// back in, onto whatever was there (Corner 4 and the final straight
@@ -952,7 +952,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		const [x, y] = P(late)
 		return [x + n[0] * track * 1.05 * outside, y + n[1] * track * 1.05 * outside]
 	})()
-	// The arrow beside the gate that says which way the race runs (Henry,
+	// The arrow beside the gate that says which way the race runs (the team,
 	// 2026-11-03, after gametora): a little past the start, pointing the way of
 	// travel, on the first side with nothing drawn: inside the kerb, then outside
 	// (where the hill brackets live), then further out either way (a two-lap
@@ -1018,7 +1018,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 			<svg viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`} className="absolute inset-0 h-full w-full overflow-visible">
 				{/* The kerb, then the race over it, phase by phase. Butt ends: a
 				    round cap poked a black nub out past the chequer and behind the
-				    gate (Henry, 2026-11-04), so the kerb now stops flush with both. */}
+				    gate (the team, 2026-11-04), so the kerb now stops flush with both. */}
 				<polyline points={points(shape)} fill="none" stroke="var(--color-course-bed)" strokeWidth={track * 1.55} strokeLinejoin="round" strokeLinecap="butt" />
 				<TrackPhaseEdge course={course} cursor={cursor} lineOf={(start, end) => (start < lapTo && end > lapFrom ? points(exactSlice(shape, Math.max(start, lapFrom), Math.min(end, lapTo), distance)) : "")} width={track * 1.32} />
 				{stretches.filter((stretch) => stretch.start < lapTo && stretch.end > lapFrom).map((stretch) => (
@@ -1095,7 +1095,7 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 				{chequer.map((square, index) => <polygon key={index} points={square.points} fill={square.dark ? "#0b0b0f" : "#f8fafc"} />)}
 				{directionArrow && <polygon points={directionArrow} fill="var(--color-course-gate)" data-course="direction" />}
 				{/* Leaders from the kerb's edge to each callout, in the callout's own
-				    colour. Nothing is drawn on the track itself (Henry, 2026-11-03): a
+				    colour. Nothing is drawn on the track itself (the team, 2026-11-03): a
 				    leader starts a kerb's half-width out from its spot, towards its chip.
 				    The spurt chip's runs from its line; a layer's from its arc; a
 				    hill's from its bracket. */}

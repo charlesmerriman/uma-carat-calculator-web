@@ -41,7 +41,7 @@ describe("CourseTrack", () => {
 		}
 	})
 
-	it("draws the direction arrow beside the gate and keeps the track clean of leader dots (Henry, 2026-11-03)", () => {
+	it("draws the direction arrow beside the gate and keeps the track clean of leader dots (the team, 2026-11-03)", () => {
 		const { container } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} />)
 		expect(container.querySelector('polygon[data-course="direction"]')).not.toBeNull()
 		// Leaders used to put a dot on the track at each spot; now they start a
@@ -529,7 +529,7 @@ describe("CourseSection's switches", () => {
 		expect(screen.queryByRole("button", { name: "Walk the course" })).toBeNull()
 	})
 
-	it("keeps the hills on a phone's compact track, as their triangle and percent, bare or with words (Henry, 2026-11-06)", () => {
+	it("keeps the hills on a phone's compact track, as their triangle and percent, bare or with words (the team, 2026-11-06)", () => {
 		// Chukyo 1200: Downhill 1% from 100 m, Uphill 2% from 875 m.
 		const { container, unmount } = render(<CourseTrack course={CHUKYO_1200} shape={schematicShape(CHUKYO_1200)} widthPx={340} compact />)
 		expect(screen.getByText("1%")).toBeInTheDocument()
@@ -579,7 +579,7 @@ describe("CourseSection's switches", () => {
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled())
 		// Each strip has a "Spurt starts" mark, the desktop one and the phone
 		// one both being in the page. The compact track is bare until tapped
-		// (Henry, 2026-11-04); its chip then makes three. The phase band is the
+		// (the team, 2026-11-04); its chip then makes three. The phase band is the
 		// other name, "Last spurt".
 		const tap = await screen.findByRole("button", { name: "Show the track's labels" })
 		expect(screen.getAllByText("Spurt starts")).toHaveLength(2)
@@ -603,7 +603,7 @@ describe("CourseSection's switches", () => {
 	})
 })
 
-describe("the layer arcs run on the track (Henry, 2026-11-25)", () => {
+describe("the layer arcs run on the track (the team, 2026-11-25)", () => {
 	// Half the track band, in track widths: every stroke stays inside it, so
 	// none reaches a hill's bracket (1.25 out) or folds in a tight corner.
 	const BAND = 0.5

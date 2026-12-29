@@ -23,7 +23,7 @@ describe("cardRelease", () => {
 	})
 
 	it("dates a story event's free card by the event's start", () => {
-		// Henry, 2026-11-18: free SSR Tokai Teio comes from a story event before
+		// The team, 2026-11-18: free SSR Tokai Teio comes from a story event before
 		// CM 24, sits on no banner and isn't on global today, so it read as
 		// "Not on global yet" for every future CM.
 		const storyEvents = [

@@ -69,6 +69,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
 	useEffect(() => {
 		if (!hasToken) {
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- the token is outside React; losing it signs out here
 			setAccount(null)
 			setStatus("anonymous")
 			return

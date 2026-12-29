@@ -63,18 +63,20 @@ running spend total — it just stops carrying income.
 | `utils/incomeProjection.ts` | `incomeTo(end)`, the campaign credits, the walk order and the date each row is counted to (`countedAt`), shared by the rows and the forecast chart |
 | `hooks/useBannerResources.ts` | The engine: income − spend, per banner |
 | `utils/projectionAnchor.ts` | Where the projection starts: the clock, or the date the balances are from (see "The date the balances are from") |
-| `utils/caratForecast.ts` | The forecast chart's line: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/caratForecast.ts` | The forecast chart's lines: the same `incomeTo` per day, anchored to each row (see "The carat forecast") |
+| `utils/uncapCrystals.ts` | Uncap crystals and shards by a date, for the Uncap Crystals panel and the forecast's SR chart |
 | `utils/incomeWindows.ts` | Income between two dates, as the difference of two of the engine's answers (the Lab's Ledger, the day view) |
 | `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
+| `utils/paidBanner.ts` | What differs between a step-up and a guaranteed scout, and the scout's cost |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
 | `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
-| `utils/hintBooks.ts` | The Hint Books panel: books coming by a banner's end, and how many can be spent now |
+| `utils/hintBooks.ts` | Hint books: every payout ahead, which the panel adds up to a banner's end and the forecast's Hint Books view to each day; and how many can be spent now |
 | `utils/incomeWorking.ts` | The working behind each part, for a row's breakdown |
 
 Many of these functions name the spreadsheet cell they came from, and say where ours
@@ -286,11 +288,8 @@ Pack's extra step on race carats. A banner ending Mar 20, 2028, from balances ty
   least one a day.
 - **Each kind of day is rounded once**, on all its days together (`wholeCarats`), here and in Admin
   mode's working.
-- **Early access for now, with one gate.** `CalculatorProvider` hands out `careerPeriods` as null
-  unless `account.early_access` (`hooks/useCareersAccess.ts`), and `careerSettings()` answers "none"
-  for a null, so every figure and the settings tile close together. Every reader has to pass the list
-  on, and nothing asks the account a second time. Saved settings stay saved. To open it to everyone,
-  set `CAREERS_EARLY_ACCESS_ONLY` to false.
+- **Open to everyone, guests included.** Every reader passes `careerPeriods` on as the provider hands
+  it out; `careerSettings()` answers "none" for a null, which means the stats are somebody else's.
 - **A post's income leaves it out** (`PostedIncome` passes null): the reader's own careers would land
   in the author's figures.
 - **Its days are the game's, so it can count one more than "Daily carats" beside it.** Daily carats,
@@ -312,7 +311,7 @@ things matter here:
   `eventCaratsInWindow` counts the days with `now <= instant <= E`, so a banner ending two
   days into a four-day story event gets two days. Tickets and shards come at `date`. The
   Uncap Crystals panel reads its event shards from the same ledger rows
-  (`useUncapCrystals`), so it can't disagree with the banner rows. See "Event payouts" below.
+  (`utils/uncapCrystals.ts`), so it can't disagree with the banner rows. See "Event payouts" below.
 
 - **`date` is when the reward lands** — an event's start; a race event's **end,
   less that kind's lead time**. A Champions Meeting or League of Heroes pays out at the
@@ -464,8 +463,8 @@ figure dripped as `floor(monthly / 30)`.
   the daily paid pulls the same way: the engine passes `min(days in the window, limit)`
   as `discountDays`, and a number wins over the global Discounted Paid Pulls switch, but
   not over the row's own `none`. `free_pulls_left` lowers the banner's free pulls to what
-  the player still has, through `getFreePulls` (`min(left, the banner's own)`), which both
-  the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
+  the player still has, through `countedFreePulls` (`min(left, the banner's own)`, less on a row
+  counted to its start, below), which both the engine and `bannerRowFigures` read. For both, null is "all" and 0 is "none". **Neither
   ever recounts itself.** "Update to today" on a live banner sets both to what is left at
   the moment it is pressed (or at the balance date, when one is set), today's counted as used (`utils/freePulls.ts`: 20 or more free
   pulls come 10 a day, fewer come 1 a day; the first batch with the banner, the rest at
@@ -501,12 +500,28 @@ figure dripped as `floor(monthly / 30)`.
     pulls: one if the start has passed. A number in `daily_pulls_to_use` wins over the
     date, capped by the banner's whole window as ever.
 
-  **The date moves what a row HAS, never when it is charged.** The sort, the background
-  banners' horizon, `bannerHasEnded` and the paid sources keep the banner's real dates. So
-  switching a row to its start lowers that row and leaves the later rows' income alone; a
-  later row moves only by the daily paid pulls the switched row no longer makes. "Update
+  **Counted to its start, a row counts only the free pulls out by then** (`countedFreePulls`,
+  2026-12-28): what is left on the row, less what is still to come at the instant its balances
+  are measured at. The end and `free_pulls` count every one that is left.
+
+  | 120 free, 10 a day, counted to Start | Left | Still to come | Counted |
+  |---|---|---|---|
+  | Not open yet | 120 | 110 | 10 |
+  | Day 5, nothing used | 120 | 70 | 50 |
+  | Day 5, today's not used yet | 80 | 70 | 10 |
+  | Day 5, today's used | 70 | 70 | 0 |
+
+  So 200 pulls planned for day one are 190 to pay for. Every reader takes this one number: the
+  max, the spend, the tickets, the ten-pulls the odds read, the first box, the chart. The
+  "Free pulls left" box shows and saves what the player has left, whatever the row counts to.
+
+  **The date moves what a row HAS and which free pulls it counts, never when it is charged.** The
+  sort, the background banners' horizon, `bannerHasEnded` and the paid sources keep the banner's
+  real dates. So switching a row to its start lowers that row and leaves the later rows' income
+  alone; a later row moves only by what the switched row pays for: the free pulls it no longer
+  counts, less the daily paid pulls it no longer makes. "Update
   to today" fills the daily paid pulls with the days left up to the chosen date.
-  `countTo.test.ts` holds the worked numbers.
+  `countTo.test.ts` and `startFreePulls.test.ts` hold the worked numbers.
 - **Monthly shop tickets have a default and a cap, and they are two constants.**
   `monthly_shop_*_tickets` (4) is what an untouched account is assumed to buy;
   `monthly_shop_*_tickets_max` (9) only caps a player's own count
@@ -769,8 +784,11 @@ row has pulls planned and a rate-up card, never on a step-up.
 
 ## Step-up banners
 
-A **Select Step-Up** is a third kind of planner row, alongside Uma and Support.
-It is not a banner you pull on: it is a five-step cost ladder you climb with
+A **paid banner** is a third kind of planner row, alongside Uma and Support. There are two: the
+Select Step-Up, described first, and the guaranteed scout ("Guaranteed scouts, the other paid
+banner").
+
+A **Select Step-Up** is not a banner you pull on: it is a five-step cost ladder you climb with
 **paid carats only**, where the fifth step of each round hands over a card you
 choose from the back catalogue.
 
@@ -832,6 +850,19 @@ How that compares with a standard banner:
 | Random attempts | the planned pull count at the rate-up card's rate (**0.75%** on a typical banner; see "Odds on an ordinary banner") | pool pulls at **0.3%** (the ~3% pool split across your 10 picks), plus selection slots at **1 in 10** |
 | Guarantees | one per 200 pulls (pity) | one per completed 5-step round (the step 5 pick) |
 
+**The certain copies are counted per card.** Each climb of a step-up sold more than once can take a
+different card at step 5, so `stepUpCopyDistribution(steps, constants, certainCopies)` is told how
+many of the certain ones are the card being asked about (`certainCopiesOf`). The pool pulls and the
+slots are the same for every one of the ten. Two climbs (10 steps, 94 / 4 / 2):
+
+| Picks | Card A | Card B |
+|---|---|---|
+| A, A | 2 certain, 50.5% for 3 or more | none certain, 50.5% for at least one |
+| A, B | 1 certain, 50.5% for 2 or more | 1 certain, 50.5% for 2 or more |
+
+A row with more than one step 5 card shows a picture of each, and the picture chosen (the row's
+`primary_card`, first pick when unset) is the card the strip is about.
+
 Reading a step-up's step count as a pull count would understate a plan tenfold.
 `copyDistribution({ attempts, guaranteed })` in `utils/probabilityCalculations.ts`
 is the shared core both go through. `attempts` is a list of `{ trials, rate }`
@@ -864,8 +895,8 @@ Free carats, uma tickets, support tickets, free pulls, SSR crystals, and the
 daily discount allowance all pass through a step-up row's PULLS unchanged.
 
 **Reserved copies work like any row's** (since 2026-10-21): they are copies of the
-step 5 pick, the card the odds strip is about, so that one card stands in for a
-banner's featured list. A selector pays if it can take the pick (the intrinsic gate
+first climb's step 5 pick, so that one card stands in for a banner's featured list, and
+they move the odds only while the strip is about that card. A selector pays if it can take the pick (the intrinsic gate
 and its date), then, on a support step-up only, SSR crystals. An uma step-up takes no
 crystals, as on an uma banner. The odds shift by the funded copies, the same
 `shiftDistribution` an ordinary row uses. v1 zeroed them in the engine while the field
@@ -875,11 +906,10 @@ still took input, so a typed copy never reached the odds.
 
 A step-up row can carry the ten cards the user intends to select
 (`UserStepUpSelection`, edited on the campaign card in `/app/selectors`). **None of
-it reaches the carats or the odds maths.** The target rate is `step_up_target_rate` = 3% ÷ 10 —
+it reaches the carats or a drop rate.** The target rate is `step_up_target_rate` = 3% ÷ 10 —
 the pool rate split across the ten cards you named — and the selection slot is
 1 ÷ 10. Both hold whichever ten they are, so a partial, empty or edited selection
-moves no number. It is a planning
-record, as it was on the source sheet it came from.
+moves no rate. The step 5 picks do decide which card each certain copy is of ("Odds" above).
 
 The tempting mistake is deriving the rate from how many slots are filled (six
 selections → 3% ÷ 6 = 0.5%). Don't: the game fixes the selection at ten, so a partial
@@ -896,6 +926,26 @@ The pick also supplies the planner row's thumbnail, resolving
 guaranteed pick → `BannerStepUp.image` → the typographic `★3` / `SSR` chip.
 
 Slot bookkeeping lives in `utils/stepUpSelection.ts`, deliberately free of React.
+
+### A pick for each climb
+
+The campaigns sell the same ladder up to three times (`banner_count`), and each climb's step 5 is its
+own choice. `is_target` is the first climb's pick; `later_pick` (2 or 3) marks the card a later climb
+takes. **A climb with no pick of its own repeats the one before it**, so a plan with a single pick reads
+as it always did:
+
+| Climbs 1, 2, 3 | Stored |
+|---|---|
+| A, A, A | A is the pick |
+| A, B, B | A is the pick, B has 2 |
+| A, A, B | A is the pick, B has 3 |
+| A, B, A | A is the pick and has 3, B has 2 |
+| A, B, C | A is the pick, B has 2, C has 3 |
+
+`pickForClimb(selections, climb)` is the one reader and `setTarget(selections, slot, climb)` the one
+writer; nothing else looks at the two columns. A `later_pick` past the `banner_count` is kept and
+ignored, so an editor correcting a count loses nobody's choice. The code says "climb"; players read
+"round".
 
 ### The default selection
 
@@ -920,10 +970,45 @@ which is why clearing every slot returns you to the default rather than strandin
 an empty one. Read it through `effectiveSelections()`; the picker, the campaign-card row
 and the planner thumbnail all do, so the three can never disagree.
 
+### Guaranteed scouts, the other paid banner
+
+A scout is a 10-pull with one guaranteed ★3 or SSR for a flat `paid_scout_cost` (1,500 paid
+carats), sold a fixed number of times. It is a `BannerStepUp` with `kind: "scout"` on a
+`StepUp` row, because it shares what the row needs: dates, one pool, paid carats only, and a
+planned number that isn't pulls. **`utils/paidBanner.ts` is the one place `kind` is read**;
+everything else asks `isScout()` or `paidUnit()`. A missing `kind` is a step-up.
+
+| | Step-up | Scout |
+|---|---|---|
+| `number_of_pulls` | steps | scouts |
+| Cost | the ladder | `n × paid_scout_cost` |
+| Most that exist | `banner_count × 5` | `banner_count` |
+| Odds strip | the ladder's odds | "3 guaranteed SSR", no odds |
+| Reserved copies, ten picks | yes | none, a scout names no card |
+| Counted to | the banner's end | the end, **at most 30 days from its start** |
+| Boxes 1 and 4 | Step #, Max Steps | Cost, Max Scouts |
+
+The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,500, leave
+-500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
+date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
+
+**The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
+each listing that pool's step-ups and scouts by date. A new row holds no banner to say which
+button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
+never saved: an unpicked row isn't either.
+
+### A hidden paid banner
+
+`is_shown` off takes a banner out of `stepUpBannerData`, so out of every list of choices. The
+payload still sends its record in `banner_step_up_hidden_data` (`hiddenStepUpBannerData` in the
+provider), because a guest's row, a shared plan and a posted one hold only an id. Resolve an id
+with `knownPaidBanners()`; build a list from `stepUpBannerData` alone. A row already on a hidden
+banner keeps its name, dates and cost, and can be edited; once moved off it, it can't go back.
+
 ### `number_of_pulls` carries steps
 
-A step-up row stores its step count in `number_of_pulls` — one column, two
-meanings. Read it through `plannedSteps()` / `plannedPulls()` in
+A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts: one
+column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
 `utils/bannerHelpers.ts`, which return 0 for the kind of row they don't apply to.
 Never read the field directly.
 
@@ -991,14 +1076,28 @@ add a model of its own:
 
 Free carats are the line, because that is the balance the rows go red on. Paid carats are an
 optional layer (off by default), and the Pulls view reads the ticket balances too.
+
+**The Shards view** (2026-12-27) draws SSR crystals the same way, and SR crystals under them. Neither is a new
+count:
+
+- **SSR walks with the carats.** It is a fifth balance of `buildCaratForecast`, so the order the rows are charged
+  in, an early drop and a floating dot all come from the one walk. It is counted in shards, a crystal as its
+  `shards_per_crystal`: 3 crystals and 17 shards are 77, drawn at 3.85. At a banner it is the row's own `ssrCrystals`
+  and `ssrShards`, and it drops by `reservedFunding.crystals`. Only a banner that takes crystals has a dot
+  (`ForecastMarker.crystals`). A banner that takes nothing else changes nothing in the Carats and Pulls views.
+- **SR is the Uncap Crystals panel's count** (`createUncapCount`), asked for each day drawn. No row spends SR.
+- **The panel's SSR and the rows' differ only by what the rows took.** Both pay a race's shards at `shards_at` (a League
+  of Heroes' on day 3), as the game does, so in the Shards view its SSR and SR step on the same day.
+- **Day by day** lists SSR from the engine and SR from the panel's count (`shardSource`), so each day's total is what the
+  two lines rise by. `forecastShards.test.ts` pins all of this against the real engine and the panel's own hook.
 → `ui-conventions.md` ("Carat forecast chart")
 
 ## Hint books
 
 The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
 `EstimatePanel.tsx`) answers "how many books can I spend now
-and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row, tile or
-chart, and only `utils/hintBooks.ts` counts them. The four kinds are always listed as Book, Textbook, Rare Book, Rare
+and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row and no tile,
+and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are always listed as Book, Textbook, Rare Book, Rare
 Textbook, and never added together, because the game swaps none for another.
 
 **Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
@@ -1026,6 +1125,14 @@ The Friend Point shop to a banner ending 2027-05-20, seen on 2026-12-26 with the
 **Needed** is the number of umas times the four `*_per_uma` constants. **Spend now** is what is held less what the coming books don't
 cover (`hintBookGoal`): 35 held, 20 coming and 48 needed keeps 28 and frees 7. With 10 held, 10 coming and 24 needed it
 reads "Short 4" instead.
+
+**One list of payouts.** `hintBookPayouts` lists every payout with its day, its four counts and its source's name. The
+panel's Coming is that list added up (`comingHintBooks`). The forecast's Hint Books view walks the same list once along the
+days it draws (`buildHintBookSeries`), so each line is what is held plus what the panel would say for that day, and its
+"Day by day" lists the payouts themselves (`bookSource`). Asking `comingHintBooks` for each day instead reads the whole
+ledger every time: 57 ms against 0.4 on a three-year plan. A day's point is the end of its UTC day, so on a banner's last
+day it also holds what pays at 22:00, after the banner ended; "Day by day" lists that apart. No row spends a book, so the
+lines only rise. `forecastHintBooks.test.ts` checks every day drawn against the panel.
 
 What is held is a balance on the stats block, so changing it under a set date asks the "Balances as of" question. The banner and
 the number of umas are kept for the visit only (`useEstimateBanner`, shared with Uncap Crystals), and so is which half of the

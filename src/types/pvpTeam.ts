@@ -57,6 +57,8 @@ export interface CatalogueUma {
 	/** Only the stats with a growth bonus, in percent; {} for none, null when not imported. For the Encyclopedia's list. Absent from an older API. */
 	growth?: Partial<Record<GrowthStat, number>> | null
 	skills: CatalogueSkillLink[]
+	/** A stand-in for any filler uma ("NPC uma"): only in `placeholder_umas`, so only the team builder offers one. No game id, character, aptitudes or skills, and a team may hold her twice. */
+	placeholder?: boolean
 }
 
 export interface CatalogueSupportCard {
@@ -155,6 +157,8 @@ export interface CatalogueSkill {
 
 export interface PvpCatalogue {
 	umas: CatalogueUma[]
+	/** The stand-ins a team slot may hold, never in `umas`: a list of umas that should offer them says so. Absent from an older API. */
+	placeholder_umas?: CatalogueUma[]
 	support_cards: CatalogueSupportCard[]
 	skills: CatalogueSkill[]
 	/**
@@ -236,6 +240,8 @@ export interface PvpTeamPayload extends PvpTeamContent {
 	updated_at: string
 	/** The public id of the gallery post copied from this team, or null. Out only. */
 	post?: string | null
+	/** Only on a team that holds, or lately held, a note over the free limit. See PvpTeam.notePass. */
+	note_pass?: string
 }
 
 /**
@@ -262,4 +268,11 @@ export interface PvpTeam extends PvpTeamContent {
 	 * posted. Only an account's team can be posted; a guest's never is.
 	 */
 	post?: string | null
+	/**
+	 * The server's signed word on how long this team's long notes were (backend
+	 * note_limits.py, "A PvP TEAM'S NOTES"). Sent back with a save and with a
+	 * duplicate, so that after a pledge ended Undo can still bring an erased
+	 * long note back and a copy keeps the ones it was made with.
+	 */
+	notePass?: string
 }

@@ -203,7 +203,7 @@ describe("SkillsPage", () => {
 	})
 
 	it("opens a row's card on a click, with the way to its page; Enter still follows the link", async () => {
-		// Henry, 2026-11-18: "popup first like on pvp page".
+		// The team, 2026-11-18: "popup first like on pvp page".
 		// An open card fetches the skill's page through TanStack Query.
 		render(
 			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>

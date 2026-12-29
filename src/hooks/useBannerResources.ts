@@ -39,12 +39,13 @@ import {
 	applyPullStrategy,
 	applyStepUpStrategy,
 	allocateReservedCopies,
-	getFreePulls,
+	countedFreePulls,
 	plannedBannerTarget,
 	plannedPulls,
 	plannedSteps,
 } from "../utils/bannerHelpers"
 import type { PullStrategyResult } from "../utils/bannerHelpers"
+import { applyScoutStrategy, isScout } from "../utils/paidBanner"
 import { endedBefore } from "../utils/projectionAnchor"
 import { rowSpendSettings } from "../utils/rowOptions"
 import { addSelectorTickets, isCardSelectable } from "../utils/selectorTickets"
@@ -91,7 +92,7 @@ interface BannerResourcesParams {
 	anniversaryEventData: AnniversaryEvent[]
 	userPlannedPurchaseData: UserPlannedPurchase[]
 	incomeLedger: IncomeLedgerRow[]
-	/** Null: careers are closed to this visitor and count for nothing (hooks/useCareersAccess.ts). */
+	/** Null: these stats are somebody else's, so careers count for nothing (PostedIncome). */
 	careerPeriods: CareerPeriod[] | null
 	/** Admin-editable tunables, already overlaid on DEFAULT_CONSTANTS. */
 	constants: CalculationConstants
@@ -194,8 +195,8 @@ function mergeWalk(walkOrder: WalkEntry[], background: BackgroundBanner[]): Walk
 }
 
 /**
- * The card a step-up row's reserved copies are of: its step 5 pick, the card
- * the odds strip is about. Read through `effectiveSelections`, like the picker
+ * The card a step-up row's reserved copies are of: its first climb's step 5
+ * pick, whichever pick the odds strip is about. Read through `effectiveSelections`, like the picker
  * and the row's thumbnail, so an untouched step-up uses its virtual default's
  * pick. A one-item list, so it slots in where a banner's featured cards go.
  *
@@ -459,21 +460,31 @@ export function projectBannerResources({
 		const discountDays = Number.isFinite(spendSettings.dailyPullLimit)
 			? Math.min(windowDays, spendSettings.dailyPullLimit)
 			: daysCounted
-		// What is left of the banner's free pulls; "" only on a row with no banner.
-		const freePulls = Number(getFreePulls(banner)) || 0
+		// What is left of the banner's free pulls, or on a row counted to its
+		// start, what is out by then.
+		const freePulls = countedFreePulls(banner, now)
 
 		// A step-up is paid-carats-only: no free pulls, no tickets, no daily
 		// discount. It runs its own strategy rather than a mode flag through
 		// applyPullStrategy — see applyStepUpStrategy for why.
+		// A guaranteed scout is paid-only too, at one flat price (paidBanner.ts).
+		const scout = target.type === "StepUp" && isScout(target.banner)
 		const stepUp =
-			target.type === "StepUp"
-				? applyStepUpStrategy({
+			target.type !== "StepUp"
+				? null
+				: scout
+				? applyScoutStrategy({
+						plannedScouts: plannedSteps(banner),
+						bannerCount: target.banner.banner_count,
+						paidCarats,
+						constants,
+				  })
+				: applyStepUpStrategy({
 						plannedSteps: plannedSteps(banner),
 						bannerCount: target.banner.banner_count,
 						paidCarats,
 						constants,
 				  })
-				: null
 
 		// Both branches produce the same shape so the spend-banking below
 		// stays one code path. On a step-up every balance but paid carats
@@ -509,6 +520,7 @@ export function projectBannerResources({
 					// where the API does not send it yet.
 					spendTickets: spendSettings.spendTickets,
 					ticketLimit: spendSettings.ticketLimit,
+					costs: constants,
 			  })
 
 		// A selector only has to reach ONE card on the banner — it takes a
@@ -527,7 +539,7 @@ export function projectBannerResources({
 				? target.banner.umas
 				: target.type === "Support"
 				? target.banner.support_cards
-				: target.type === "StepUp"
+				: target.type === "StepUp" && !scout
 				? stepUpReservedCards(
 						target.banner,
 						banner.reserved_copies,
@@ -559,8 +571,9 @@ export function projectBannerResources({
 			// On a step-up too, since 2026-10-21 (it was off in v1, while the
 			// field still took input, so the odds ignored what the user typed).
 			// There the "featured" list is the step 5 pick, from
-			// stepUpReservedCards above.
-			reservedCopies: banner.reserved_copies,
+			// stepUpReservedCards above. A scout names no card, so there is
+			// nothing to take a copy of.
+			reservedCopies: scout ? 0 : banner.reserved_copies,
 			isUmaBanner: reservesUma,
 			oldestFeaturedJpDate,
 			selectorsBarred,

@@ -84,9 +84,8 @@ overlap, the next save sends all four.
   person types, because every change to `userPlannedBannerData` re-arms this timer and the
   PATCH re-sends the whole row list. The note is an optional `note?: string` on the row and
   needs no mapping: `toBannerPayload` spreads the row, so autosave, the Navbar save and the
-  guest's device store all carry it. `NOTE_MAX_LENGTH` (1000) mirrors the API's cap, and the
-  textarea's `maxLength` (and the same check on what a tool inserts) keeps a save from ever
-  failing on it. How a note is formatted: `ui-conventions.md` ("Notes with formatting").
+  guest's device store all carry it. How long it may be: "How long a note may be" below. How it
+  is formatted: `ui-conventions.md` ("Notes with formatting").
 - **A campaign's note (Selectors page) uses the same editor**, but it is a collection of its
   own, `userCampaignNoteData`: `{anniversary_event, note}` in both directions, no row id. Two
   rules keep it from losing text. **The save sends the whole list as loaded, ended campaigns
@@ -103,12 +102,48 @@ overlap, the next save sends all four.
   `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`, `count_to`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
+### How long a note may be
+
+`useLimit("note_length")` gives the number: `account.limits.note_length` as the server resolved it (2,000
+for supporters, creators and staff, 1,000 for a free account), and `FREE_LIMITS` (1,000) for
+a guest, an account still loading and an older API. The API is what holds the rule
+(`note_limits.py`); the box only stops where a save would.
+
+**A note that exists is never cut or refused**, whoever wrote it and whatever its owner pays now.
+
+- The box's cap is the limit or the note's own length, whichever is longer: a lapsed supporter's
+  1,600 characters can be shortened and not lengthened. At the free limit a guest and a free
+  account get the Patreon link, as under the favorites ("More slots on Patreon").
+- **A refused note never fails the save.** The rest is written, the stored note stays, and the
+  answer's `refused_notes` makes the toast "Saved, except a note over 1,000 characters." It takes a
+  tab that is out of date (the pledge ended while it was open), so the account is read again. The
+  text is then only on that screen, so a plan switch waiting on that save stops once.
+- **A guest's copy of a posted or shared plan can hold long notes.** The copy comes with a signed
+  `note_pass`, kept beside the plan (`guestPlanNotePass`) and sent with the import at sign-in, which
+  is how the server takes those notes. If it refuses one all the same, the rest is in the account
+  and the device copy stays, marked `importBlocked`.
+
+**The other long texts** follow the same rule with a limit of their own, and the server refuses a
+save that goes over with a sentence:
+
+| Text | `useLimit(...)` | Free | Supporters |
+|---|---|---|---|
+| a comment (`GalleryComments.tsx`), on a post or a guide | `comment_length` | 500 | 1,000 |
+| a note on a PvP team (`TeamNotes.tsx`) | `pvp_note_length` | 1,000 | 2,000 |
+| a note on a veteran, in the Collection and in Team Trials (`VeteranForm.tsx`, `VeteranLaneNote`) | `pvp_note_length` | 1,000 | 2,000 |
+| a note on a planned uma or a week in Team Trials | none: `NOTE_MAX_LENGTH` | 1,000 | 1,000 |
+
+A team's notes have no ids, so the server can't tell that a note which comes back was there before.
+A team with a long note therefore carries a signed `notePass` (`types/pvpTeam.ts`): `PvpTeamsProvider`
+keeps the newest one and sends it with each save, so Undo works after a pledge ended, and with a
+duplicate. A guest's teams and lineups stay at 1,000 on the device.
+
 ---
 
 ## Plans
 
-A signed-in account holds up to five named pull plans and the calculator shows one at a
-time. **A plan is its banner rows and nothing else, plus at most a pointer to which of the
+A signed-in account holds up to five named pull plans, a supporter up to 60 ("How many plans"
+below), and the calculator shows one at a time. **A plan is its banner rows and nothing else, plus at most a pointer to which of the
 owner's stats blocks it reads.** Step-up selections belong to the account and stay put when
 the plan changes. Stats, toggles and planned purchases belong to the account too, but a
 plan with "separate resources" on (`income_profile_id` non-null) reads and saves its own
@@ -192,7 +227,19 @@ What happens to that plan at sign-in is under "Signing in with a plan on the dev
 the planner box, like `@banner-table:`) the tabs give way to a single dropdown, because five
 names do not fit a phone. Both layouts are always in the DOM and CSS shows one, so nothing
 in JS knows which is visible: each opener records what the popover should show and which
-control it hangs from.
+control it hangs from. From six plans the tabs need a box 64rem wide, and past eight they never
+fit: their place then holds a dropdown with every name (the open plan scrolled into view), beside
+the same "New" and "...".
+
+#### How many plans
+
+`useLimit("plans")` (`hooks/useLimit.ts`) gives the account's number and the highest anyone gets.
+**A limit stops one more plan and nothing else**: an account whose pledge ended keeps and switches
+between all of its plans, so no list is ever cut to it. With no room, "New" and "Duplicate" open on
+the reason, both copy cards list the plans with a delete on each, and all of them say it with
+`PlansFullText`: "You have 5 of 5 plans. Supporters can keep up to 60." and the Patreon link, which
+goes away at the highest number. Until the account has loaded the page doesn't guess: the server
+refuses with `plans_full` and the same words come up as a toast (`toastPlansFull`).
 
 The popover is portalled to `<body>` like `CountStepper`'s pad. The planner box is
 `overflow-hidden` and an `@container`, which clips even a fixed-position child, and a new
@@ -293,7 +340,8 @@ device**; an account is what puts a plan on every device, and what the account-o
 ### The device store (`services/guestPlanStore.ts`)
 
 One `localStorage` key, `guestPlan.v1`: `{ version, savedAt, stats, banners, purchases,
-stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
+stepUpSelections, campaignNotes }` (and `guestPlanNotePass` beside it after copying a plan with
+long notes, "How long a note may be"). Four rules, each with a failure behind it.
 
 - **Ids, never objects.** A planned row in state carries the whole banner. Stored, that
   object would keep the dates it had on the day of the save:
@@ -306,7 +354,8 @@ stepUpSelections, campaignNotes }`. Four rules, each with a failure behind it.
 
   So the store holds the PATCH shape (`toBannerPayload` and friends) and
   `guestPlanToState()` rebuilds the rows against the payload that was just fetched. A row
-  whose banner, product, campaign or step-up has left the catalogue is dropped on its own, and a
+  whose banner, product, campaign or step-up has left the catalogue is dropped on its own (a paid
+  banner an editor only hid is still in it, in `banner_step_up_hidden_data`), and a
   rank that no longer exists reads as no rank. That also protects the sign-in import:
   one id the server does not know would 400 the whole body.
 - **Stats are read over the defaults**, key by key and type-checked, so a stat added after
@@ -367,7 +416,7 @@ On the first provider mount **with** a token, `importGuestPlan()` runs on the ra
 |---|---|---|---|---|
 | is empty (no rows or purchases, one plan) | into its plan | the guest's | the guest's | merged per campaign (`mergeCampaignNotes`) |
 | has data | a NEW plan, "From this device", not opened | the account's are kept | merged per banner (`mergeStepUpSelections`) | merged per campaign |
-| has data and `PLAN_CAP` plans | left on the device, one notice per tab session | kept | kept | kept |
+| has data and no room for another plan | left on the device, one notice per tab session | kept | kept | kept |
 
 A merge never replaces anything of the account's. For a new plan the notes merge into the ones
 the `planCreate` answer carries, since those are the block being written to; the ones in
@@ -390,12 +439,8 @@ the account's carats back.
   same body is not retried on every load; the next guest edit rewrites the entry without
   the flag.
 
-**Transitional, one release:** before 2026-10 the plan was in memory and "Sign in to save"
-stashed it in sessionStorage (`guestPlanMigration.v1`, `services/guestMigration.ts`).
-Nothing writes that stash now, but the import still reads one, for someone who was on a
-provider's consent screen while the deploy landed. Delete the stash functions and their
-tests after that release. `DEFAULT_GUEST_STATS`, `statsAreDirty`, `mergeStepUpSelections` and
-`mergeCampaignNotes` in the same file stay.
+`services/guestMigration.ts` holds `DEFAULT_GUEST_STATS`, `statsAreDirty` and the two merges,
+`mergeStepUpSelections` and `mergeCampaignNotes`.
 
 ---
 
@@ -498,7 +543,8 @@ when the builder first mounts.
 `useRef`**. The authorization code is single-use, so StrictMode's double mount would
 otherwise replay a spent code and show an error to a user who actually signed in fine.
 
-**Neither sign-in page stops someone who is signed in** (`status === "ready"`). A browser
+**Neither sign-in page stops someone who is signed in** (`status` is `"ready"`, or `"error"`:
+the account check got no answer, so the token still counts). A browser
 reloads a tab left on `/auth/callback`, and its spent code fails; that person goes to `/app`,
 and only someone signed out sees "Sign in failed". `/login` moves on the same way, to
 `returnTo` when it has one. Both wait for `status`, since a dead token still needs the form,

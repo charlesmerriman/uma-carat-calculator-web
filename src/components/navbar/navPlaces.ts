@@ -32,9 +32,9 @@ export interface NavPlace {
 	/** Whether `pathname` is one of the place's pages. */
 	isOpen: (pathname: string) => boolean
 	/**
-	 * A place only some readers get. Rankings is early access for now (owner,
-	 * 2026-10-27); the Admin panel is a staff account with Admin mode switched on
-	 * (notes/admin-mode-plan.md).
+	 * A place only some readers get. The Admin panel is a staff account with Admin
+	 * mode switched on (notes/admin-mode-plan.md). Nothing is "earlyAccess" today
+	 * (Rankings was until 2026-12-02); it stays for the next one.
 	 */
 	gate?: "earlyAccess" | "admin"
 	/**

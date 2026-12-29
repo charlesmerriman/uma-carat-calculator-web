@@ -103,6 +103,17 @@ export interface SiteAdmin {
 	unlock: "none" | "locked" | "open"
 }
 
+/** The limits this page asks about. The server sends a few more, for lists it counts itself. */
+export interface AccountLimits {
+	/** Characters in a planner note: a banner's, a campaign's. */
+	note_length: number
+	/** Characters in a note on a PvP team or a veteran. */
+	pvp_note_length: number
+	comment_length: number
+	/** How many pull plans the account may keep. */
+	plans: number
+}
+
 export interface Account {
 	/** The generated handle ("user_a3f9c1"). Never a real name — see the API. */
 	username: string
@@ -161,6 +172,13 @@ export interface Account {
 	 * serializer. A variant already held is never taken away.
 	 */
 	oshi_variants: boolean
+	/**
+	 * The limits a pledge raises, resolved by the server (backend
+	 * benefits.LIMITS), and the most any account gets of each. Read them
+	 * through useLimit. An older API leaves out some or all of them.
+	 */
+	limits?: Partial<AccountLimits>
+	highest_limits?: Partial<AccountLimits>
 	/**
 	 * Whether the ad script should show this account no ads: supporters on
 	 * any paid tier, creators and staff (backend benefits.ad_free_for). The provider

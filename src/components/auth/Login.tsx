@@ -48,9 +48,11 @@ export const Login: React.FC = () => {
 		}
 	}
 
-	// Nothing to do here for someone already signed in. Waits for the server's
-	// answer ("ready"), because a dead token still needs this form.
-	if (arrivedSignedIn && status === "ready") return <Navigate to={returnTo ?? "/app"} replace />
+	// Nothing to do here for someone already signed in. Waits for the account
+	// check, because a dead token still needs this form: the server refuses it and
+	// `status` turns "anonymous". "error" is no answer at all (no connection, say),
+	// so the token still counts, as in OAuthCallback.
+	if (arrivedSignedIn && (status === "ready" || status === "error")) return <Navigate to={returnTo ?? "/app"} replace />
 
 	const buttonBase =
 		"flex w-full items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-semibold " +

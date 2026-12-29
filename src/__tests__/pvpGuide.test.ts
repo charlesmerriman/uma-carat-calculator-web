@@ -144,7 +144,7 @@ describe("splitHighlights", () => {
 	})
 })
 
-describe("((Uma name)) mentions (Henry's ask, review items 6 and C)", () => {
+describe("((Uma name)) mentions (the team's ask, review items 6 and C)", () => {
 	it("reads an outfit's own brackets as part of her name", () => {
 		expect(splitNoteText("Run ((Oguri Cap (Christmas))) and ((Copano Rickey)).")).toEqual([
 			{ kind: "text", text: "Run " },
@@ -334,8 +334,8 @@ describe("guideSkillsByCategory", () => {
 		])
 	})
 
-	it("orders Henry's groups after Acceleration and shows only groups with skills", () => {
-		const henry = {
+	it("orders the team's groups after Acceleration and shows only groups with skills", () => {
+		const guide = {
 			skill_recommendations: [
 				row(5, "front", "speed", null),
 				row(6, "front", "late", null),
@@ -344,7 +344,7 @@ describe("guideSkillsByCategory", () => {
 			],
 		} as unknown as PvpGuide
 		// No "other" (Core skills) row, so no Core skills group.
-		expect(guideSkillsByCategory(henry).map((group) => group.category)).toEqual(["acceleration", "early_mid", "late", "speed"])
+		expect(guideSkillsByCategory(guide).map((group) => group.category)).toEqual(["acceleration", "early_mid", "late", "speed"])
 	})
 
 	it("lists the positions with skills, without everyone", () => {
@@ -381,7 +381,7 @@ describe("the All style tab", () => {
 })
 
 describe("the style ranking", () => {
-	it("reads Henry's ranking as steps, with the gap before each", () => {
+	it("reads the team's ranking as steps, with the gap before each", () => {
 		expect(parseStyleRanking("Pace>>End>Late>Front")).toEqual([
 			{ style: "pace", label: "Pace", gap: null },
 			{ style: "end", label: "End", gap: ">>" },
@@ -478,7 +478,7 @@ describe("team comps and style colours", () => {
 		expect(parseTeamComp("1 Front Runner + 2 Pace Chaser")).toEqual([["front"], ["pace"], ["pace"]])
 	})
 
-	it("counts a debuffer as a place of its own (Henry, 2026-11-17)", () => {
+	it("counts a debuffer as a place of its own (the team, 2026-11-17)", () => {
 		expect(parseTeamComp("1 Front + 2 Debuffer")).toEqual([["front"], ["debuffer"], ["debuffer"]])
 		expect(parseTeamComp("3 Debuffers")).toEqual([["debuffer"], ["debuffer"], ["debuffer"]])
 		expect(parseTeamComp("1 End/Debuffer + 2 Pace")).toEqual([["end", "debuffer"], ["pace"], ["pace"]])
@@ -490,7 +490,7 @@ describe("team comps and style colours", () => {
 	})
 
 	it("leaves a comp it cannot count as words alone", () => {
-		expect(parseTeamComp("Henry's Team")).toBeNull()
+		expect(parseTeamComp("Example Team")).toBeNull()
 		expect(parseTeamComp("2 Front + 2 Pace")).toBeNull()
 		expect(parseTeamComp("1 Blaze + 2 Pace")).toBeNull()
 		expect(parseTeamComp("")).toBeNull()
