@@ -1,15 +1,15 @@
 /**
  * One banner on the Pull plans tab (mocks 07-pull.png, 20-pull-light.png):
- * the date block, the kind badge, the name over its status, a planners bar
- * scaled to the list's leader, planners as a share of everyone planning
- * (never a count: owner, 2026-10-28), and the typical (median) figure with
+ * the date block, the kind badge, the name over its status,
+ * planners as a share of everyone planning (never a count: owner,
+ * 2026-10-28), and the typical (median) figure with
  * the average beside it.
  *
  * A step-up's figures are ladder STEPS, never pulls (rules file step-up.md),
  * and the row says so in both places it shows one. A Stamp Banner's are pulls,
  * on a row of type step_up: the unit is what tells the three apart. Under 47.5rem of
- * container the date block, the bar and the typical column go; the dates
- * move into the sub line and a hairline under the name carries the bar.
+ * container the date block and the typical column go, and the dates move into
+ * the sub line.
  *
  * OPENED (step 4, mock 07-pull.png's first row): how planners spread what
  * they plan over five buckets, and the banners its planners also plan, each
@@ -31,7 +31,6 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatShare } from "../../utils/guideRankings"
 import { spreadLabel } from "../../utils/pullPlanRankings"
 import { timelineFocusHref } from "../../utils/timelineFocus"
-import { Bar } from "./kit/Bar"
 import { Detail, DetailBlock } from "./kit/Detail"
 import { Movement, type MovementValue } from "./kit/Movement"
 import { StatusPill, type Status } from "./kit/StatusPill"
@@ -48,12 +47,10 @@ function statusOf(row: PlannedBannerRank): Status {
 	return row.status
 }
 
-export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
+export function PullPlanRow({ row, faces, timelineOf, movement }: {
 	row: PlannedBannerRank
 	/** Rank movement by planners over the week; only drawn in the planners order. */
 	movement?: MovementValue
-	/** share / the list's leader. */
-	fill: number
 	/** The umas or cards on the banner, framed (PullPlans facesOf); null for a step-up. */
 	faces?: ReactNode
 	/** A banner's Timeline card (its BannerTimeline id), for the "also planning" chips. */
@@ -72,7 +69,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 				{row.end_date && <span className="text-xs tabular-nums text-gray-400">to {formatDate(row.end_date)}</span>}
 			</span>
 			{/* Left in its fixed column, so whatever follows starts at one edge on every row. */}
-			<span className={`${kind.className} self-center justify-self-start rounded-[5px] px-1.5 py-1 text-[9px] font-bold uppercase leading-none tracking-wider`}>
+			<span className={`tag ${kind.className} justify-self-start`}>
 				{kindLabel}
 			</span>
 			<span className="hidden items-center gap-1 @min-[47.5rem]:flex">{faces}</span>
@@ -89,9 +86,7 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 						typical {figure(row.median)} {row.unit}
 					</span>
 				</span>
-				<Bar fill={fill} hairline className="mt-1 @min-[47.5rem]:hidden" />
 			</span>
-			<Bar fill={fill} className="hidden @min-[47.5rem]:block" />
 			<span className="flex flex-col items-end whitespace-nowrap text-right text-xs tabular-nums text-gray-400">
 				<b className="font-display text-[17px] font-bold text-gray-100">{formatShare(row.share)}</b>
 				of planners
@@ -115,12 +110,10 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 	// row is its own grid, so an `auto` column would size to that row alone. The dates' room fits
 	// "2026/12/26" in the widest theme's display face (Winning Live ran it into the badge at
 	// 5.9rem). Under 47.5rem the dates and faces go; the badge keeps its column so names line up.
-	// The two figure columns after the bar are fixed too (planners 5.75rem, typical 8.5rem), so
-	// every bar ends on one edge (owner, 2026-11-25: "pull plan bars need to end on one edge
-	// too"); `auto` sized them to "1%" or "typical · avg 168.9" row by row. The phone's planners
-	// column is fixed for the same reason: the hairline under the name ends where it starts.
+	// The two figure columns are fixed too (planners 5.75rem, typical 8.5rem), so the names have
+	// one width on every row.
 	const grid =
-		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_5.75rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1.5fr)_minmax(0,1fr)_5.75rem_8.5rem_14px]"
+		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_5.75rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1fr)_5.75rem_8.5rem_14px]"
 	if (!opens) return <div className={grid}>{head}</div>
 	return (
 		<div>
@@ -141,13 +134,12 @@ export function PullPlanRow({ row, fill, faces, timelineOf, movement }: {
 									{row.also.map((other) => {
 										const timeline = timelineOf(other.type, other.id)
 										const label = `${other.name} · ${formatShare(other.share)}`
-										const chip = "rounded-full border border-brand/40 px-2.5 py-0.5 text-[13px] tabular-nums text-brand"
 										return timeline ? (
-											<Link key={`${other.type}-${other.id}`} to={timelineFocusHref({ kind: "banner", id: timeline })} className={`${chip} transition hover:bg-brand/15`}>
+											<Link key={`${other.type}-${other.id}`} to={timelineFocusHref({ kind: "banner", id: timeline })} className="chip tabular-nums">
 												{label}
 											</Link>
 										) : (
-											<span key={`${other.type}-${other.id}`} className={chip}>
+											<span key={`${other.type}-${other.id}`} className="tag tabular-nums">
 												{label}
 											</span>
 										)

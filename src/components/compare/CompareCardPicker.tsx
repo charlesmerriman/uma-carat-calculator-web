@@ -48,19 +48,16 @@ export function CompareCardPicker({ cards, skillsById, onPick, onClose }: {
 			recommended={NO_PICKS}
 			blockReason={anyCard}
 			tabs={
-				// `enc-page` holds the colours the switch is drawn in.
-				<div className="enc-page">
-					<div>
-						<Switch
-							label="Where"
-							options={WHERE_OPTIONS}
-							value={where}
-							onChange={(next) => {
-								setWhere(next)
-								rememberedWhere = next
-							}}
-						/>
-					</div>
+				<div>
+					<Switch
+						label="Where"
+						options={WHERE_OPTIONS}
+						value={where}
+						onChange={(next) => {
+							setWhere(next)
+							rememberedWhere = next
+						}}
+					/>
 				</div>
 			}
 			pageLinks

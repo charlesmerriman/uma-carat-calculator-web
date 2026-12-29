@@ -94,7 +94,7 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 			<button
 				ref={setButton}
 				type="button"
-				className="enc-bands-toggle"
+				className="btn btn-sm"
 				aria-label={`Every value (${scaling.heading})`}
 				{...getReferenceProps()}
 			>
@@ -106,7 +106,7 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 					<FloatingFocusManager context={context} modal={false} initialFocus={-1}>
 						<div
 							ref={setPanel}
-							className="enc-bands"
+							className="popup enc-bands"
 							style={{ ...floatingStyles, ...accent }}
 							aria-label={title}
 							{...getFloatingProps()}
@@ -115,7 +115,7 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 								<p className="enc-bands__title">{title}</p>
 								<table className="enc-scale">
 									<thead>
-										<tr><th scope="col">{scaling.heading}</th><th scope="col">{column}</th></tr>
+										<tr><th scope="col" className="col-name">{scaling.heading}</th><th scope="col" className="col-name">{column}</th></tr>
 									</thead>
 									<tbody>
 										{scaling.rows.map((row) => (

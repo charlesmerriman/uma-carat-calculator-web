@@ -4,7 +4,7 @@
  * page's Rankings view (gallery posts), so the two read the same (mocks
  * 09-pvp.png and 17-pvp-page.png):
  *
- *   UmaBuildList   umas by teams with her, the bar split by running style
+ *   UmaBuildList   umas by teams with her, her share
  *   CardBuildList  cards by member decks, the type chip and borrows under
  *                  the name
  *   TrioList       the exact three-uma teams built most
@@ -29,11 +29,8 @@ import { CardTypeChip } from "./kit/CardTypeChip"
 import { Panel } from "./kit/Panel"
 import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
-import { StyleLegend } from "./kit/StyleLegend"
-import { stylePart } from "./kit/stylePart"
-import { MEMBER_STYLES, knownUmas, stylesOf, type UmaBuildRow } from "./teamCounts"
+import { knownUmas, type UmaBuildRow } from "./teamCounts"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
-import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
 
 export function UmaBuildList({ label, hint, counts, catalogue, sub, detail, moves }: {
 	label: string
@@ -48,8 +45,6 @@ export function UmaBuildList({ label, hint, counts, catalogue, sub, detail, move
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const umas = knownUmas(counts, catalogue)
-	const leader = umas[0]?.share ?? 0
-	const used = MEMBER_STYLES.filter((style) => umas.some((row) => (row.styles[style] ?? 0) > 0))
 	return (
 		<RankedList
 			label={label}
@@ -58,7 +53,6 @@ export function UmaBuildList({ label, hint, counts, catalogue, sub, detail, move
 			items={umas}
 			itemKey={(row) => row.uma}
 			empty="No uma to show."
-			footnote={<StyleLegend entries={used.map((style) => [style, null])} />}
 			render={(row, index) => {
 				const uma = catalogue.umasById.get(row.uma)
 				return (
@@ -68,8 +62,6 @@ export function UmaBuildList({ label, hint, counts, catalogue, sub, detail, move
 						name={uma?.name ?? "Unknown uma"}
 						movement={moves?.get(row.uma)}
 						sub={sub?.(row.uma)}
-						fill={leader > 0 ? row.share / leader : 0}
-						parts={stylesOf(row).map(([style, share]) => stylePart(style, share))}
 						count={formatShare(row.share)}
 						detail={detail?.(row)}
 						href={hrefs.uma(row.uma)}
@@ -92,7 +84,6 @@ export function CardBuildList({ label, hint, counts, catalogue, sub, moves }: {
 }) {
 	const hrefs = useEncyclopediaHrefs()
 	const cards = counts.cards.filter((row) => catalogue.cardsById.has(row.card))
-	const leader = cards[0]?.share ?? 0
 	return (
 		<RankedList
 			label={label}
@@ -116,9 +107,6 @@ export function CardBuildList({ label, hint, counts, catalogue, sub, moves }: {
 								{row.borrowed > 0 && <span>{formatShare(row.borrowed)} borrowed</span>}
 							</>
 						}
-						fill={leader > 0 ? row.share / leader : 0}
-						// The type's hue, the same as the chip's dot.
-						barColor={card?.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined}
 						count={formatShare(row.share)}
 						href={hrefs.card(row.card)}
 						hover={hoverCardProps("card", row.card)}

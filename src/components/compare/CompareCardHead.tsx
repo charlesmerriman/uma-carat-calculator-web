@@ -10,7 +10,7 @@
  * compare.css shows one, so only that one is ever read out or tabbed to.
  */
 
-import { ChevronDown, Copy, X } from "lucide-react"
+import { Copy, X } from "lucide-react"
 import type { CatalogueSupportCard } from "../../types/pvpTeam"
 import { COMPARE_LIMIT_BREAKS } from "../../utils/compareCards"
 import { cardHref } from "../../utils/encyclopediaRoutes"
@@ -44,15 +44,14 @@ export function CompareCardHead({ card, gameId, limitBreak, onLimitBreak, unique
 				<Switch label={`Limit break, ${card.name}`} options={SWITCH_OPTIONS} value={limitBreak} onChange={onLimitBreak} oneStop />
 			</span>
 			<span className="cmp-lb cmp-lb--menu">
-				<select aria-label={`Limit break, ${card.name}`} value={limitBreak} onChange={(event) => onLimitBreak(Number(event.target.value))}>
+				<select className="field" aria-label={`Limit break, ${card.name}`} value={limitBreak} onChange={(event) => onLimitBreak(Number(event.target.value))}>
 					{COMPARE_LIMIT_BREAKS.map((word, value) => <option key={word} value={value}>{word}</option>)}
 				</select>
-				<ChevronDown aria-hidden="true" />
 			</span>
 			{/* Always there, to hold the switch's line in the column's grid (compare.css). */}
 			<span className="cmp-unique">
 				{unique !== null && (
-					<button type="button" aria-pressed={unique} aria-label={`Unique, ${card.name}`} title="Unique effect" onClick={() => onUnique(!unique)}>
+					<button type="button" className="chip" aria-pressed={unique} aria-label={`Unique, ${card.name}`} title="Unique effect" onClick={() => onUnique(!unique)}>
 						Unique
 					</button>
 				)}

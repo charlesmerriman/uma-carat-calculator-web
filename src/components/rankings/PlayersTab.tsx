@@ -11,7 +11,7 @@
  * 2026-11-25 polish, notes/rankings-polish-plan.md, canvas shot 12): the
  * hero (the most picked favourite on her colours, the tab's three shares
  * beside her), the two ranks as stacked distribution bars, favourites as a wall of
- * portraits, income options as labelled bars ("starts off" beside the ones a
+ * portraits, income options as labelled shares ("starts off" beside the ones a
  * new account starts without), the typical budget by class (medians from the
  * server, never one person's), and the selectors: the campaign on sale (else
  * the next one) in front, later and past campaigns behind their own buttons.
@@ -29,11 +29,11 @@ import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatal
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { EncyclopediaName } from "../EncyclopediaLinks"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { formatShare } from "../../utils/guideRankings"
 import { useReportUpdated } from "./rankingsUpdated"
 import { formatDate, parseApiDate } from "../../utils/dateFormat"
-import { Bar } from "./kit/Bar"
 import { CardArt } from "./kit/CardArt"
 import { DistBar } from "./kit/DistBar"
 import { OptionRows } from "./kit/OptionRows"
@@ -134,7 +134,6 @@ function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; 
 								label: row.label,
 								// Switching it on was a choice: worth saying beside the share.
 								note: row.default_on === false ? "starts off" : undefined,
-								value: row.share,
 								share: formatShare(row.share),
 							}))}
 						/>
@@ -143,7 +142,7 @@ function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; 
 				<div className="flex min-w-0 flex-col gap-3.5">
 					<Panel title="Favorite umas" hint="How many players picked her as a favorite. The first favorite is the account picture.">
 						{favourites.length === 0 ? (
-							<p className="px-1 text-[13px] text-gray-400">Nobody has picked a favorite yet.</p>
+							<EmptyBox>Nobody has picked a favorite yet.</EmptyBox>
 						) : (
 							<Wall label="Favorite umas, most picked first" entries={favourites} colours={pairs} />
 						)}
@@ -170,19 +169,15 @@ type Selector = PlayersRankingsPayload["selectors"][number]
 
 /**
  * The typical budget per Team Trials class (mock 11-players.png): the middle
- * player's carats held and pulls planned, as two figures and a bar of the
- * carats scaled to the richest class. Medians from the server.
+ * player's carats held and pulls planned. Medians from the server.
  */
 function Budget({ rows }: { rows: NonNullable<PlayersRankingsPayload["budget"]> }) {
-	const top = Math.max(0, ...rows.map((row) => row.carats ?? 0))
 	return (
 		<Panel title="Typical budget by class" hint="The middle player's carats held and pulls planned.">
 			<ul className="flex flex-col gap-1">
 				{rows.map((row) => (
-					// The figures' column is fixed, so every bar ends on one edge (an `auto` column sized per row).
-					<li key={row.name} className="grid grid-cols-[5rem_minmax(0,1fr)_12.5rem] items-center gap-2.5 py-0.5 @max-[30rem]:grid-cols-[5rem_minmax(0,1fr)]">
+					<li key={row.name} className="flex items-baseline justify-between gap-2.5 py-0.5">
 						<span className="text-sm text-gray-100">{row.name}</span>
-						<Bar fill={top ? (row.carats ?? 0) / top : 0} className="@max-[30rem]:hidden" />
 						<span className="whitespace-nowrap text-right text-xs tabular-nums text-gray-400">
 							<b className="font-display text-[15px] font-bold text-gray-100">{(row.carats ?? 0).toLocaleString()}</b> carats
 							{row.pulls !== null && (
@@ -229,10 +224,10 @@ function Selectors({ selectors, catalogue }: { selectors: Selector[]; catalogue:
 			hint={front.length > 0 ? `${campaigns.join(", ")}${ends ? ` · ends ${formatDate(ends)}` : ""}` : undefined}
 		>
 			{front.length === 0 && past.length === 0 ? (
-				<p className="px-1 text-xs text-gray-400">Nobody plans to buy a campaign selector yet.</p>
+				<EmptyBox>Nobody plans to buy a campaign selector yet.</EmptyBox>
 			) : (
 				<>
-					{front.length === 0 && <p className="px-1 text-xs text-gray-400">Nobody plans to buy a selector from a campaign ahead yet.</p>}
+					{front.length === 0 && <EmptyBox>Nobody plans to buy a selector from a campaign ahead yet.</EmptyBox>}
 					{front.map((selector) => (
 						<div key={`${selector.campaign}-${selector.label}`} className="flex flex-col gap-1.5">
 							<span className="px-1 text-xs font-semibold text-gray-100">

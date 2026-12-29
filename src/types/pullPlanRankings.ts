@@ -58,7 +58,7 @@ export interface PullPlanRankingsPayload extends LimitedTag {
 	/**
 	 * A limited answer only: what the band reads from every banner. `ahead`,
 	 * banners not ended; `most_planned`, the one ahead planned most; `leader`,
-	 * the largest share under the filters (the bars' scale).
+	 * the largest share under the filters (nothing draws it since the rows lost their bars).
 	 */
 	band?: { ahead: number; most_planned: PlannedBannerRank | null; leader: number }
 }

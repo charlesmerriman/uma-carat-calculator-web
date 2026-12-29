@@ -22,7 +22,7 @@ import {
 	type ComparedCard,
 } from "../../utils/compareCards"
 import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
-import { PAGE_CONTAINER } from "../../utils/encyclopedia"
+import { LIST_CONTAINER } from "../../utils/encyclopedia"
 import { CARD_PAGE_STALE_MS, uniqueWords } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
@@ -33,8 +33,8 @@ import { CompareTable } from "./CompareTable"
 import "./compare.css"
 
 export const ComparePage = () => (
-	<EncyclopediaFrame>
-		<div className={PAGE_CONTAINER}>
+	<EncyclopediaFrame column="80rem">
+		<div className={LIST_CONTAINER}>
 			<Page>
 				<CompareBody />
 			</Page>

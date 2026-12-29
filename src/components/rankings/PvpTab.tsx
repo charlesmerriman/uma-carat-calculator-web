@@ -10,8 +10,8 @@
  * the 2026-11-25 polish, notes/rankings-polish-plan.md, canvas shot 08):
  * the event strip, the hero (the uma built most, on her colours, with the
  * best win rate, the uma that beats players most and the gallery's posts
- * beside her), then two ranked lists on the kit (umas with a
- * stacked style bar, cards in their decks), "What wins" with how much to
+ * beside her), then two ranked lists on the kit (umas by teams,
+ * cards in their decks), "What wins" with how much to
  * trust each rate, and "Your team". An opened uma row reads her build rate,
  * her share of the gallery's posts and her CM Runs win rate together.
  * "Trios players build most" reads the server's exact three-uma teams. The
@@ -39,6 +39,7 @@ import { useGalleryRankings } from "../../hooks/useGalleryRankings"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { STYLE_LABELS, defaultPvpEvent, findEvent, raceEventsInOrder } from "../../utils/pvpGuide"
 import { PVP_EVENT_PARAM, formatPvpEvent, parsePvpEvent, refForRaceEvent, splitEventName } from "../../utils/pvpEvent"
@@ -46,7 +47,6 @@ import { formatShare } from "../../utils/guideRankings"
 import { winRates } from "../../utils/runResults"
 import { movement } from "../../utils/rankingsMovement"
 import { useReportUpdated } from "./rankingsUpdated"
-import { Bar } from "./kit/Bar"
 import { Detail, DetailBlock } from "./kit/Detail"
 import { Marks } from "./kit/Marks"
 import { RankingsLimited } from "./kit/limited"
@@ -54,7 +54,6 @@ import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
 import { RankHero } from "./kit/RankHero"
 import { StyleLegend } from "./kit/StyleLegend"
-import { stylePart } from "./kit/stylePart"
 import { CardBuildList, TrioList, UmaBuildList } from "./TeamLists"
 import { knownUmas, stylesOf, type UmaBuildRow } from "./teamCounts"
 import { EventStrip } from "./EventStrip"
@@ -87,7 +86,7 @@ export function PvpTab() {
 		setSearchParams(params)
 	}
 
-	if (!event || !anchor) return <p className={PANEL_NOTE}>No PvP events are listed yet.</p>
+	if (!event || !anchor) return <EmptyBox>No PvP events are listed yet.</EmptyBox>
 	return (
 		<div className="flex flex-col gap-[1.125rem]">
 			<EventStrip events={events} anchor={anchor} chosen={event} now={now} onPick={pick} />
@@ -145,7 +144,6 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 		return (
 			<Detail>
 				<DetailBlock heading="By strategy">
-					<Bar fill={1} parts={styles.map(([style, share]) => stylePart(style, share))} />
 					<StyleLegend entries={styles.map(([style, share]) => [style, formatShare(share)])} />
 				</DetailBlock>
 				{posted && (
@@ -212,12 +210,12 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 			/>
 
 			{built.umas.length === 0 ? (
-				<p className={PANEL_NOTE}>Nobody has saved a team for this event yet.</p>
+				<EmptyBox>Nobody has saved a team for this event yet.</EmptyBox>
 			) : (
 				<div className={GRID}>
 					<UmaBuildList
 						label="Umas players build"
-						hint="Share of teams with her. The bar is split by running style."
+						hint="Share of teams with her."
 						counts={built}
 						catalogue={catalogue}
 						detail={umaDetail}
@@ -251,8 +249,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 /**
  * Win rates from CM Runs, ranked from 100 races up; thinner rows (from the
  * server's floor) sit under them, muted, with no place. The server ranks them. Each rate carries
- * its confidence marks. The bar is the running green, scaled to the best
- * ranked rate.
+ * its confidence marks.
  */
 function WhatWins({ runs, umas, catalogue, previous }: {
 	runs: PvpRankingsPayload["runs"]
@@ -267,7 +264,6 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 	const rates = winRates(runs)
 	const ranked = rates.ranked.filter(known)
 	const unranked = rates.unranked.filter(known)
-	const leader = ranked[0]?.rate ?? unranked[0]?.rate ?? 0
 	// Only a ranked row has a place to move from.
 	const moves = movement(rates.ranked.map((entry) => `${entry.uma}-${entry.style}`), previous)
 	const row = (entry: WinRateRow, place: number | null) => {
@@ -289,8 +285,6 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 				}
 				// Its own line: at the end of the sub it was cut off on a phone.
 				note={placeText(entry) || undefined}
-				fill={leader > 0 ? Math.min(1, entry.rate / leader) : 0}
-				tone="win"
 				count={formatShare(entry.rate)}
 				share={<Marks marks={entry.marks} />}
 				href={hrefs.uma(entry.uma)}
@@ -326,14 +320,12 @@ function placeText(entry: WinRateRow): string {
  * "What beats players" (notes/cm-runs-plan-2.md, mock 05): each uma's share
  * of the event's named losses, the losses where the player said which uma
  * won. Shares only, most first, as the server sends them; nothing until the
- * event has 20 named losses, and a row from 5. The bar is the loss red,
- * scaled to the top row.
+ * event has 20 named losses, and a row from 5.
  */
 function WhatBeatsPlayers({ rows, catalogue }: { rows: BeatenByRow[]; catalogue: PvpCatalogueIndex }) {
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
 	const known = rows.filter((row) => catalogue.umasById.has(row.uma))
-	const leader = known[0]?.share ?? 0
 	return (
 		<RankedList
 			label="What beats players"
@@ -349,8 +341,6 @@ function WhatBeatsPlayers({ rows, catalogue }: { rows: BeatenByRow[]; catalogue:
 						place={index + 1}
 						art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-14" />}
 						name={uma?.name ?? "Unknown uma"}
-						fill={leader > 0 ? Math.min(1, row.share / leader) : 0}
-						tone="loss"
 						count={formatShare(row.share)}
 						href={hrefs.uma(row.uma)}
 						hover={hoverCardProps("uma", row.uma)}

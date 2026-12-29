@@ -47,6 +47,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 import { ExternalLink, Loader2, PinOff, Search, X } from "lucide-react"
 import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRankingsSeen } from "../../services/rankingsPinStore"
 import { movedCount } from "../../utils/rankingsWindow"
+import { EmptyBox } from "../EmptyBox"
 import { Lens } from "./kit/Lens"
 import { RankRow } from "./kit/RankRow"
 import { SupporterLink } from "./kit/SupporterLink"
@@ -134,10 +135,10 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 						// rk-vars: the kit's colour variables (rankings.css), since the window floats outside the
 						// page; rk-window: the page's soft surface, with the deeper shadow and hairline it needs
 						// to stand off whatever page it floats over.
-						className={`rk-vars rk-window fixed inset-x-2 top-2 z-50 max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-[1.125rem] desktop-nav:inset-auto desktop-nav:left-4 desktop-nav:top-[calc(50%+2rem)] desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-7rem)] desktop-nav:w-[23rem] desktop-nav:-translate-y-1/2 ${windowShown}`}
+						className={`rk-vars rk-window fields-on-card fixed inset-x-2 top-2 z-50 max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-[1.125rem] desktop-nav:inset-auto desktop-nav:left-4 desktop-nav:top-[calc(50%+2rem)] desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-7rem)] desktop-nav:w-[23rem] desktop-nav:-translate-y-1/2 ${windowShown}`}
 					>
 						<header className="flex items-center gap-1 border-b border-edge py-2 pl-2.5 pr-2">
-							<div className="flex gap-0.5" role="group" aria-label="Rankings section">
+							<div className="switch-tray" role="group" aria-label="Rankings section">
 								{shown.map((option) => {
 									const OptionIcon = option.icon
 									const on = option.id === section
@@ -149,9 +150,8 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 											aria-label={option.label}
 											title={option.label}
 											onClick={() => pinRankings(option.id)}
-											className={`flex h-[30px] w-8 items-center justify-center rounded-lg transition ${on ? "bg-brand/15 text-brand" : "text-gray-400 hover:bg-gray-700 hover:text-gray-100"}`}
 										>
-											<OptionIcon className="h-4 w-4" aria-hidden="true" />
+											<OptionIcon className="block h-4 w-4" aria-hidden="true" />
 										</button>
 									)
 								})}
@@ -208,25 +208,25 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 				)}
 			</div>
 			{changing && (
-				<div className="flex flex-col gap-1.5 rounded-[10px] border border-edge bg-gray-900/70 p-2">
+				<div className="fields-on-page flex flex-col gap-2 rounded-[10px] border border-edge bg-gray-900 p-2">
 					{list.settings.map((setting) => (
 						<div key={setting.label} className="flex flex-col gap-1">
-							<span className="text-[10px] uppercase tracking-wider text-gray-400">{setting.label}</span>
+							<span className="field-label">{setting.label}</span>
 							<Lens label={setting.label} options={setting.options} value={setting.value} onChange={setting.onChange} />
 						</div>
 					))}
 				</div>
 			)}
 			{list.search && list.status === "ready" && (
-				<label className="relative">
-					<Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+				<label className="field-search">
+					<Search aria-hidden="true" />
 					<input
 						type="search"
 						aria-label={list.search}
 						placeholder={list.search}
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
-						className="w-full rounded-full border border-gray-600 bg-gray-900/70 py-[5px] pl-8 pr-3 text-xs text-gray-100 placeholder-gray-400 focus:border-brand focus:outline-none"
+						className="field"
 					/>
 				</label>
 			)}
@@ -241,12 +241,12 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 						{list.status === "refused" ? "This list isn't open to you yet." : "The rankings didn't load. Reload the page to try again."}
 					</p>
 				) : rows.length === 0 ? (
-					<p className="px-1 py-2 text-xs text-gray-400">{needle ? "Nothing by that name." : "Nothing to rank yet."}</p>
+					<EmptyBox>{needle ? "Nothing by that name." : "Nothing to rank yet."}</EmptyBox>
 				) : (
 					<ol className="flex flex-col divide-y divide-edge">
 						{rows.map(({ row, place }) => (
 							<li key={row.id}>
-								<RankRow compact place={place} art={row.art} name={row.name} movement={row.movement} fill={row.fill} count={row.count} share={row.share} href={row.href} hover={row.hover} />
+								<RankRow compact place={place} art={row.art} name={row.name} movement={row.movement} count={row.count} share={row.share} href={row.href} hover={row.hover} />
 							</li>
 						))}
 					</ol>

@@ -33,7 +33,7 @@ import { useCardEffects } from "../../services/encyclopediaQueries"
 import { useEntryDates } from "../../hooks/useEntryDates"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, RarityTag, TileLink, TranslationCredit } from "./pieces"
 import {
-	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, PAGE_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES, TYPE_OPTIONS,
+	CARD_SORT_OPTIONS, EFFECT_AT_OPTIONS, LIST_CONTAINER, RARITY_OPTIONS, REVERSED_VALUES, TYPE_OPTIONS,
 	countLine, effectReading, effectValue, filterCards, listWhere, ownedMatches, sortByEffect,
 	sortList, values,
 	type CardSortOrder, type EffectAt,
@@ -45,7 +45,7 @@ import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/l
 const GOLD_VALUES = values(TYPE_FILTERS)
 
 export const CardListPage = () => (
-	<EncyclopediaFrame>
+	<EncyclopediaFrame column="80rem">
 		<CardListBody />
 	</EncyclopediaFrame>
 )
@@ -180,7 +180,7 @@ const CardListBody = () => {
 	}
 
 	return (
-		<div className={PAGE_CONTAINER}>
+		<div className={LIST_CONTAINER}>
 			<Toolbar
 				scope="cards"
 				search={<SearchBox label="Search support cards" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
@@ -195,7 +195,7 @@ const CardListBody = () => {
 				}
 				more={
 					<>
-						<EffectFilter picks={effectPicks} onChange={setEffectPicks} match={effectMatch} onMatch={setEffectMatch} />
+						<EffectFilter selectClass="field" picks={effectPicks} onChange={setEffectPicks} match={effectMatch} onMatch={setEffectMatch} />
 						{goldPicks.length > 0 && <PickChips label="Gold skill" options={goldPicks} picks={golds} onChange={setGolds} />}
 						{yearPicks.length > 0 && <PickChips label="Released" options={yearPicks} picks={years} onChange={setYears} />}
 					</>
@@ -203,6 +203,7 @@ const CardListBody = () => {
 				sort={
 					<>
 						<SortControl
+						selectClass="field"
 							options={CARD_SORT_OPTIONS}
 							value={sort}
 							onChange={setSort}
@@ -210,7 +211,7 @@ const CardListBody = () => {
 							onReverse={() => setReversed(reversed ? "0" : "1")}
 						>
 							{byEffect && effectData && effectType && (
-								<EffectSortSelect options={effectOptions} value={String(effectType.type)} onChange={setEffectPick} />
+								<EffectSortSelect selectClass="field" options={effectOptions} value={String(effectType.type)} onChange={setEffectPick} />
 							)}
 						</SortControl>
 						{byEffect && showOwned && <Chips label="At" options={EFFECT_AT_OPTIONS} value={effectAt} onChange={setEffectAt} />}
