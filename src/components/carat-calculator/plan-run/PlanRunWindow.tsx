@@ -7,16 +7,28 @@ import { projectBannerResources } from "../../../hooks/useBannerResources"
 import { useCalculatorData } from "../../../services/CalculatorContext"
 import { plannedBannerTimeline } from "../../../utils/bannerHelpers"
 import { formatDate } from "../../../utils/dateFormat"
-import { percentText, planOdds, readRun, type PlanOdds } from "../../../utils/planLuck"
-import { freeCaratsAtEnd, isScoutRow, planRows, plannedAsPlayed, playRow, type PlanRow } from "../../../utils/planRun"
+import { cardsOf, percentText, planOdds, readRun, type PlanOdds } from "../../../utils/planLuck"
+import { copiesCame, freeCaratsAtEnd, isScoutRow, planRows, plannedAsPlayed, playRow, type PlanRow } from "../../../utils/planRun"
 import { GalleryModal } from "../../pvp/gallery/GalleryModal"
 import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../../pvp/gallery/galleryStyles"
+import { Ceremony } from "../sim-show/Ceremony"
+import { CountUp } from "../sim-show/CountUp"
+import { Rosette } from "../sim-show/Rosette"
+import { ShowCanvas } from "../sim-show/ShowCanvas"
+import { SimpleSwitch } from "../sim-show/SimpleSwitch"
+import { CEREMONY_MS } from "../sim-show/revealTimes"
+import { useSimple, wantsLessMotion } from "../sim-show/simulatorView"
+import { FINISH_MS, turnTimes } from "../sim-show/turnTimes"
+import { useShow } from "../sim-show/useShow"
+import "../sim-show/simShow.css"
 import { RunArt } from "./RunArt"
 import { ResultArt, RunCards, ScoutArt } from "./RunCards"
 import { RunLine } from "./RunLine"
+import { RunParade } from "./RunParade"
 import { SharePlanRunButton } from "./SharePlanRunButton"
 import { PLAN_RESULTS } from "./planResults"
-import { extremesOf, isUmaRow, type FinishedRun } from "./planRunView"
+import { extremesOf, faceOf, isUmaRow, type FinishedRun } from "./planRunView"
+import { RESULT_WEATHER } from "./resultWeather"
 
 /**
  * "Simulate" on the planner: the whole plan run once, and how lucky that was
@@ -29,13 +41,11 @@ import { extremesOf, isUmaRow, type FinishedRun } from "./planRunView"
  *
  * The plan is read once, at the press, and so are its odds, which every "Run
  * again" shares. Loaded on demand through loadPlanRun.
+ *
+ * TWO WAYS TO WATCH IT (sim-show/): the whole run is made at the press, and the
+ * show only walks through it. `shown` is how many banners have had their turn.
+ * Simple, less motion, Skip and a click anywhere all just set it to all of them.
  */
-
-/** A banner's turn while the run plays, and the longest a whole plan may take. */
-const TURN_MS = 450
-const WHOLE_RUN_MS = 6000
-
-const wantsLessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
 export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }: {
 	/** The projection's rows, in the plan's order, and the instant they are from. */
@@ -59,17 +69,43 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		},
 	}))
 	const { rows, plannedCarats, play } = plan
+	const simple = useSimple()
 	const [odds, setOdds] = useState<PlanOdds | null>(null)
 	const [run, setRun] = useState<FinishedRun | null>(null)
-	const [shown, setShown] = useState(0)
+	const [turnsShown, setShown] = useState(0)
+	/** Which run this is, so a new one's line and cards start clean and never run backwards. */
+	const [turn, setTurn] = useState(0)
+	/** The finish's own moment, after the last banner. Cut short, or never begun, it is null. */
+	const [finale, setFinale] = useState<"playing" | "over" | null>(null)
+	const shown = simple ? rows.length : turnsShown
 	/** The run, once its last banner has played. */
 	const finished = run && shown >= rows.length ? run : null
+	const extremes = run && odds ? extremesOf(run.plays, odds) : null
+	const times = run && extremes
+		? turnTimes(run.plays.map(({ finish }, index) => (index === extremes.best ? "best" : cardsOf(finish).some((card) => copiesCame(card) > 0) ? "came" : "none")))
+		: []
+
+	const toEnd = () => {
+		setShown(rows.length)
+		setFinale(null)
+	}
+	// Seen in Simple is seen: turning back never plays the run again.
+	if (simple && run && (turnsShown < rows.length || finale !== null)) toEnd()
+	useShow(run && !finished ? times[shown] : null, shown, (skipped) => {
+		if (skipped) return toEnd()
+		setShown(shown + 1)
+		if (shown + 1 === rows.length) setFinale("playing")
+	})
+	const isLegend = finished?.reading.result === "protagonist"
+	useShow(finished && finale === "playing" && !simple ? (isLegend ? CEREMONY_MS : FINISH_MS) : null, turn, (skipped) => setFinale(skipped ? null : "over"))
 
 	const topRef = useRef<HTMLDivElement>(null)
 
 	const runAgain = (withOdds: PlanOdds) => {
 		setRun(play(rows, withOdds))
-		setShown(wantsLessMotion() ? rows.length : 0)
+		setShown(simple || wantsLessMotion() ? rows.length : 0)
+		setFinale(null)
+		setTurn(turn + 1)
 		// The button stays in reach at the end of a long plan, where the new run can't be seen.
 		// Only the window's own scroller: scrollIntoView moves the dialog too, and its title out of sight.
 		const scroller = topRef.current?.parentElement
@@ -87,31 +123,62 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		return () => closed.abort()
 	}, [rows, play])
 
-	useEffect(() => {
-		if (!run || shown >= rows.length) return
-		const turn = setTimeout(() => setShown(shown + 1), Math.min(TURN_MS, WHOLE_RUN_MS / rows.length))
-		return () => clearTimeout(turn)
-	}, [run, shown, rows.length])
-
 	const title = `Simulated: ${planName ?? "Your plan"}`
 	const result = finished && PLAN_RESULTS[finished.reading.result]
 	const place = finished && percentText(finished.reading.place)
-	const extremes = run && odds ? extremesOf(run.plays, odds) : null
 	const current = rows[Math.min(shown, rows.length - 1)]
+	/** The finish drew itself in: the name, the figure and the weather. */
+	const isLively = finale !== null && !simple
+	const best = finished && extremes?.best != null ? finished.plays[extremes.best] : null
+	const bestCard = best && faceOf(best)
+	const overlay = isLively && finished && result && place && (
+		<>
+			{isLegend && finale === "playing" && best && bestCard && (
+				<Ceremony
+					at={0}
+					uma={isUmaRow(best.row)}
+					face={<RunArt row={best.row} id={bestCard.id} />}
+					name={result.name}
+					note={`${place.lead} ${place.percent} of runs`}
+				/>
+			)}
+			<ShowCanvas key={turn} bursts={RESULT_WEATHER[finished.reading.result]} className="z-[11]" />
+		</>
+	)
 
 	return (
-		<GalleryModal wide title={title} onClose={onClose}>
+		<GalleryModal wide title={title} onClose={onClose} action={<SimpleSwitch />} overlay={overlay}>
 			<div ref={topRef} className="flex flex-col gap-5">
 				{finished && result && place ? (
-					<Header art={<ResultArt run={finished} best={extremes?.best ?? null} sizes={{ uma: "w-full", support: UPRIGHT }} className="text-base sm:text-xl" />}>
+					<Header
+						lively={isLively}
+						art={
+							<span className="sim-prize">
+								<ResultArt run={finished} best={extremes?.best ?? null} sizes={{ uma: "w-24 sm:w-36", support: UPRIGHT }} className="text-base sm:text-xl" />
+								{PRIZED.has(finished.reading.result) && <Rosette tails={false} className="sim-mark" />}
+							</span>
+						}
+					>
 						<h3 className="font-display text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">{result.name}</h3>
 						<p className="mt-1.5 text-sm text-gray-300 sm:text-base">{result.line(finished.reading)}</p>
 						<p className="mt-3 text-base font-semibold text-gray-100 sm:text-lg">
 							{place.lead}{" "}
-							<span className="font-display text-xl font-bold tabular-nums text-brand sm:text-2xl">{place.percent}</span>{" "}
+							{isLively
+								? <CountUp key={turn} text={place.percent} ms={FINISH_MS} className={PERCENT} />
+								: <span className={PERCENT}>{place.percent}</span>}{" "}
 							<span className="whitespace-nowrap">of runs</span>
 						</p>
 					</Header>
+				) : run && current ? (
+					<RunParade key={turn} plays={run.plays} shown={shown} turnMs={times[shown]}>
+						<h3 className="font-display truncate text-xl leading-tight font-bold tracking-tight text-gray-50 sm:text-2xl">
+							{current.run.first?.name ?? current.banner.banner_step_up?.name}
+						</h3>
+						<p className="mt-0.5 flex justify-center gap-3 text-sm tabular-nums text-gray-300">
+							<span>{startDay(current)}</span>
+							<span className="font-semibold text-gray-100">{shown + 1} of {rows.length}</span>
+						</p>
+					</RunParade>
 				) : current && (
 					<Header art={isScoutRow(current) ? <ScoutArt row={current} className="w-full text-3xl sm:text-5xl" /> : <CardArt row={current} id={current.run.first?.id} />}>
 						<h3 className="font-display line-clamp-3 text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">
@@ -123,17 +190,16 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 				)}
 				{run && odds && extremes ? (
 					<>
-						<RunLine plays={run.plays} odds={odds} extremes={extremes} shown={shown} />
-						{finished && (
-							<div className="grid grid-cols-3 gap-2 sm:gap-3">
-								<Fact label="Cards" value={`${finished.reading.came} of ${odds.cardCount}`} note={`${odds.averageCards.toFixed(1)} average`} />
-								<Fact label="Pulls" value={finished.reading.pulls} note={planned(rows.reduce((sum, row) => sum + row.run.pulls.length, 0))} />
-								{finished.caratsLeft !== null && plannedCarats !== null && (
-									<Fact label="Carats left" value={finished.caratsLeft} note={planned(plannedCarats)} short={finished.caratsLeft < 0} />
-								)}
-							</div>
-						)}
-						<RunCards plays={run.plays} shown={shown} />
+						<RunLine key={turn} plays={run.plays} odds={odds} extremes={extremes} shown={shown} glide={finished ? 250 : times[shown]} />
+						{/* Counting along with the run, so the boxes are there from the start and nothing under them moves at the end. */}
+						<div className="grid grid-cols-3 gap-2 sm:gap-3">
+							<Fact label="Cards" value={`${cameBy(run, shown)} of ${odds.cardCount}`} note={`${odds.averageCards.toFixed(1)} average`} />
+							<Fact label="Pulls" value={pullsBy(run, shown)} note={planned(rows.reduce((sum, row) => sum + row.run.pulls.length, 0))} />
+							{run.caratsLeft !== null && plannedCarats !== null && (
+								<Fact label="Carats left" value={finished ? run.caratsLeft : "–"} note={planned(plannedCarats)} short={finished !== null && run.caratsLeft < 0} />
+							)}
+						</div>
+						<RunCards key={`cards-${turn}`} plays={run.plays} shown={shown} faceDown={!simple} />
 					</>
 				) : (
 					// The line's own height, for the moment the odds take.
@@ -154,7 +220,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 						<SharePlanRunButton run={finished} odds={odds} extremes={extremes} planName={planName} />
 					</>
 				) : (
-					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11 min-w-24`} disabled={!run} onClick={() => setShown(rows.length)}>
+					<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11 min-w-24`} disabled={!run} onClick={toEnd}>
 						Skip
 					</button>
 				)}
@@ -162,6 +228,14 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		</GalleryModal>
 	)
 }
+
+/** The results that come with a prize. */
+const PRIZED = new Set(["protagonist", "favorite"])
+
+/** The chased cards that had come, and the pulls made, once this many banners have had their turn. At the end they are the reading's own. */
+const cameBy = (run: FinishedRun, shown: number) =>
+	run.plays.slice(0, shown).flatMap(({ finish }) => cardsOf(finish)).filter((card) => copiesCame(card) > 0).length
+const pullsBy = (run: FinishedRun, shown: number) => run.plays.slice(0, shown).reduce((sum, { pulls }) => sum + pulls.length, 0)
 
 const planned = (count: number) => `${count.toLocaleString()} planned`
 
@@ -171,15 +245,16 @@ const startDay = ({ banner }: PlanRow) => {
 }
 
 /** The top of the window, one height whoever is in it, so the line under it stays put. */
-function Header({ art, children }: { art: ReactNode; children: ReactNode }) {
+function Header({ art, lively = false, children }: { art: ReactNode; lively?: boolean; children: ReactNode }) {
 	return (
-		<div className="flex min-h-32 items-center gap-4 pt-3 sm:min-h-42 sm:gap-6">
+		<div data-lively={lively ? "" : undefined} className="sim-result flex min-h-46 items-center gap-4 sm:gap-6">
 			<div className="w-24 shrink-0 sm:w-36">{art}</div>
 			<div className="min-w-0">{children}</div>
 		</div>
 	)
 }
 
+const PERCENT = "font-display text-xl font-bold tabular-nums text-brand sm:text-2xl"
 const UPRIGHT = "w-20 sm:w-28"
 
 function CardArt({ row, id }: { row: PlanRow; id: number | undefined }) {

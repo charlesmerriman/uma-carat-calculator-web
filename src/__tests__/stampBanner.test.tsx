@@ -2,6 +2,7 @@
  * Stamp Banners (utils/stampBanner.ts): the money and the odds against the
  * known figures, then the same rule against walking every path, then the row.
  */
+import { useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +10,7 @@ import { BannerArt } from '../components/carat-calculator/BannerArt'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { BannerTypeBadge } from '../components/carat-calculator/BannerTypeBadge'
 import { StampList } from '../components/selectors/StampList'
+import { NumberField } from '../components/NumberField'
 import { formatStepUpChip } from '../components/timeline/timelineShared'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { projectBannerResources } from '../hooks/useBannerResources'
@@ -26,6 +28,7 @@ import {
   pullsToFinish,
   stampChances,
   stampChanceText,
+  wholeStampPulls,
 } from '../utils/stampBanner'
 
 vi.mock('react-select', () => ({ default: () => null }))
@@ -328,5 +331,29 @@ describe('the row', () => {
     const [field] = screen.getAllByLabelText('Number of pulls')
     fireEvent.keyDown(field, { key: 'ArrowUp' })
     expect(setUserPlannedBannerData).toHaveBeenCalledWith([expect.objectContaining({ number_of_pulls: 135 })])
+  })
+
+  it('counts a typed number as whole 5-pulls, and says so once the box is left', () => {
+    const onChange = vi.fn()
+    const Box = () => {
+      const [pulls, setPulls] = useState(0)
+      return <NumberField value={pulls} step={5} lot={5} ariaLabel="pulls" onChange={(next) => { onChange(next); setPulls(next) }} />
+    }
+    render(<Box />)
+    const box = screen.getByLabelText('pulls')
+    fireEvent.change(box, { target: { value: '1' } })
+    fireEvent.change(box, { target: { value: '13' } })
+    // Still what was typed, so the rest of a number can follow.
+    expect(box).toHaveValue('13')
+    expect(onChange.mock.calls).toEqual([[5], [15]])
+    fireEvent.blur(box)
+    expect(box).toHaveValue('15')
+    fireEvent.change(box, { target: { value: '13' } })
+    fireEvent.keyDown(box, { key: 'ArrowDown' })
+    expect(box).toHaveValue('10')
+  })
+
+  it('brings a number from another paid banner up to a whole 5-pull', () => {
+    expect([0, 1, 5, 13].map(wholeStampPulls)).toEqual([0, 5, 5, 15])
   })
 })

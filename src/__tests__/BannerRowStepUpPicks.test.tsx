@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
+import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
 import { ownedCopiesOf } from '../test/ownedCopies'
@@ -136,7 +137,12 @@ describe('a step-up row', () => {
 })
 
 describe("a step-up row's simulator", () => {
-  afterEach(() => { vi.restoreAllMocks() })
+  // What a run gives, read off at once. The show over the same run is simulatorShow.test.tsx's.
+  beforeEach(() => { setSimple(true) })
+  afterEach(() => {
+    setSimple(false)
+    vi.restoreAllMocks()
+  })
   /** Both layouts are drawn, and either note button opens both of the row's option panels. */
   const options = () => fireEvent.click(document.querySelector('.lucide-sliders-horizontal')!.closest('button')!)
   const open = async () => {
