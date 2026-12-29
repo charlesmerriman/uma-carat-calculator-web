@@ -6,8 +6,8 @@ import { STAMP_SHEETS, averageStampCost, stampChances, stampChanceText } from ".
 /**
  * What stands in the odds' place on a Stamp Banner: the chance of each
  * guaranteed SSR, and what the pulls cost on average. The frame is
- * MLBChanceDisplay's (a band of the phone card, a box in the table), without
- * its bars: these are "at least" chances, which don't add up to a whole.
+ * MLBChanceDisplay's (a band of the phone card, a box in the table). These are
+ * "at least" chances, which don't add up to a whole.
  */
 export const StampChances = ({ pulls, pool, constants }: {
 	/** The pulls that are charged, so the chances and the cost agree. */
