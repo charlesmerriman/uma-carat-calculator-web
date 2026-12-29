@@ -52,11 +52,11 @@ export function HintBookShops({ stats, onChange }: { stats: UserStats; onChange:
 				ref={setButton}
 				type="button"
 				aria-label={`Shops cleared: ${cleared} of ${HINT_BOOK_SHOPS.length}`}
-				className="flex shrink-0 items-center gap-1 rounded-md border border-gray-600 bg-gray-700 py-1 pl-2 pr-1 text-xs tabular-nums text-gray-100 outline-none hover:border-gray-500 focus-visible:border-gray-400"
+				className="btn btn-sm tabular-nums"
 				{...getReferenceProps()}
 			>
 				{cleared} of {HINT_BOOK_SHOPS.length}
-				<ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+				<ChevronDown aria-hidden="true" />
 			</button>
 			{open && (
 				<FloatingPortal>
@@ -65,10 +65,10 @@ export function HintBookShops({ stats, onChange }: { stats: UserStats; onChange:
 							ref={setPanel}
 							style={floatingStyles}
 							aria-labelledby={heading}
-							className="z-50 rounded-lg border border-gray-600 bg-gray-800 p-3 text-sm text-gray-200 shadow-xl"
+							className="popup z-50 p-3 text-sm"
 							{...getFloatingProps()}
 						>
-							<p id={heading} className="mb-1 text-xs font-semibold text-gray-300">Shops cleared</p>
+							<p id={heading} className="field-label mb-1">Shops cleared</p>
 							{HINT_BOOK_SHOPS.map((shop) => (
 								<label key={shop.stat} className="flex cursor-pointer items-center justify-between gap-6 py-1.5">
 									{shop.label}

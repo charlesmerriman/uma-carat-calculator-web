@@ -14,6 +14,19 @@ import type { CSSObjectWithLabel, StylesConfig } from "react-select"
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyOptionStyles = StylesConfig<any, false>
 
+/** A closed select as a .field (pieces.css), written out because react-select's control takes no class. */
+export const fieldControl = (provided: CSSObjectWithLabel, state: { isFocused: boolean }): CSSObjectWithLabel => ({
+	...provided,
+	minHeight: "var(--field-h)",
+	border: `1px solid var(--color-${state.isFocused ? "brand" : "gray-600"})`,
+	borderRadius: "var(--radius-md)",
+	boxShadow: state.isFocused ? "0 0 0 1px var(--color-brand)" : "none",
+	backgroundColor: "var(--field-fill)",
+	fontSize: "0.875rem",
+	fontWeight: 600,
+	"&:hover": { borderColor: `var(--color-${state.isFocused ? "brand" : "gray-500"})` },
+})
+
 /**
  * Compact react-select styles for use in the banner row.
  * Reduces height, font size, and padding to fit the narrow layout.
