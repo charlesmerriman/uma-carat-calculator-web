@@ -39,27 +39,22 @@ const DRAWER_CLASSES: Record<PanelSide, { root: string; sheet: string }> = {
 	},
 }
 
-const HEADING = "flex items-center gap-1.5 text-sm font-semibold text-gray-100"
 const ICON_BUTTON =
 	"flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 
 interface PanelChrome {
 	side: PanelSide
 	title: string
-	icon: ReactNode
 	children: ReactNode
 }
 
 /** The docked column. The caller renders it only while it is open. */
-export function DockedPanel({ side, title, icon, onCollapse, children }: PanelChrome & { onCollapse: () => void }) {
+export function DockedPanel({ side, title, onCollapse, children }: PanelChrome & { onCollapse: () => void }) {
 	const CollapseIcon = side === "left" ? PanelLeftClose : PanelRightClose
 	return (
 		<aside aria-label={title} className={`card-panel self-start ${DOCK_CLASSES[side]}`}>
 			<header className="flex items-center justify-between border-b border-gray-700 py-1.5 pl-3 pr-1.5">
-				<h2 className={HEADING}>
-					{icon}
-					{title}
-				</h2>
+				<h2 className="card-heading">{title}</h2>
 				<button type="button" aria-label={`Hide ${title.toLowerCase()}`} title={`Hide ${title.toLowerCase()}`} onClick={onCollapse} className={ICON_BUTTON}>
 					<CollapseIcon className="h-4 w-4" />
 				</button>
@@ -70,7 +65,7 @@ export function DockedPanel({ side, title, icon, onCollapse, children }: PanelCh
 }
 
 /** The retracted panel, sliding in from its side. */
-export function SideDrawer({ side, title, icon, open, onClose, children }: PanelChrome & { open: boolean; onClose: () => void }) {
+export function SideDrawer({ side, title, open, onClose, children }: PanelChrome & { open: boolean; onClose: () => void }) {
 	useEffect(() => {
 		if (!open) return
 		const closeOnEscape = (keydown: KeyboardEvent) => {
@@ -84,7 +79,7 @@ export function SideDrawer({ side, title, icon, open, onClose, children }: Panel
 	const classes = DRAWER_CLASSES[side]
 	return createPortal(
 		<div className={`fixed inset-0 z-60 ${classes.root}`}>
-			<div className="absolute inset-0 bg-gray-950/60" onMouseDown={onClose} aria-hidden="true" />
+			<div className="popup-backdrop absolute inset-0" onMouseDown={onClose} aria-hidden="true" />
 			<section
 				role="dialog"
 				aria-modal="true"
@@ -92,10 +87,7 @@ export function SideDrawer({ side, title, icon, open, onClose, children }: Panel
 				className={`absolute inset-y-0 flex w-[min(20rem,88vw)] flex-col border-edge bg-gray-800 shadow-2xl ${classes.sheet}`}
 			>
 				<header className="flex items-center justify-between border-b border-gray-700 py-1.5 pl-3 pr-1.5">
-					<h2 className={HEADING}>
-						{icon}
-						{title}
-					</h2>
+					<h2 className="card-heading">{title}</h2>
 					<button type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose} className={ICON_BUTTON}>
 						<X className="h-4 w-4" />
 					</button>

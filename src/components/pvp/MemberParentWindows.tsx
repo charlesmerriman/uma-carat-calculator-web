@@ -25,7 +25,7 @@ const Window: ParentSkin["Window"] = ({ title, wide = false, onClose, children, 
 	}, [onClose])
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="fixed inset-0 z-[10000] popup-backdrop flex items-center justify-center p-4"
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
@@ -34,18 +34,18 @@ const Window: ParentSkin["Window"] = ({ title, wide = false, onClose, children, 
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}
-				className={`flex w-full flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl ${
+				className={`popup flex w-full flex-col ${
 					// The list window keeps one height, so a search that finds little doesn't move the box.
 					wide ? "h-[min(48rem,calc(100dvh-2rem))] max-w-4xl" : "max-h-[calc(100dvh-2rem)] max-w-xl"
 				}`}
 			>
-				<header className="flex items-center gap-3 border-b border-gray-700 px-4 py-3">
-					<h2 className="min-w-0 flex-1 truncate text-base font-semibold text-gray-100">{title}</h2>
+				<header className="popup__head">
+					<h2 className="popup__title min-w-0 flex-1 truncate">{title}</h2>
 					<button
 						type="button"
 						aria-label="Close"
 						onClick={onClose}
-						className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+						className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 					>
 						<X className="h-5 w-5" />
 					</button>
@@ -62,11 +62,9 @@ const Button: ParentSkin["Button"] = ({ children, onClick, go = false, icon: Ico
 	<button
 		type="button"
 		onClick={onClick}
-		className={`flex h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition ${
-			go ? "border-brand/60 bg-brand/10 text-brand hover:bg-brand/20" : "border-gray-600 text-gray-300 hover:bg-gray-700 hover:text-gray-100"
-		}`}
+		className={`btn ${go ? "btn-main" : ""}`}
 	>
-		{Icon && <Icon className="h-4 w-4" />}
+		{Icon && <Icon />}
 		{children}
 	</button>
 )
@@ -85,10 +83,10 @@ const SITE_SKIN: ParentSkin = {
 	Window,
 	Button,
 	Portrait,
-	Chip: ({ children }) => <span className="rounded border border-gray-600 px-1.5 py-px text-[10px] font-medium text-gray-300">{children}</span>,
+	Chip: ({ children }) => <span className="tag">{children}</span>,
 	SearchBox: PickerSearch,
 	classes: {
-		tabs: "pvp-kin-tabs",
+		tabs: "switch-tray pvp-kin-tabs",
 		bar: "pvp-kin-bar",
 		filters: "",
 		scroll: "pvp-kin-scroll",

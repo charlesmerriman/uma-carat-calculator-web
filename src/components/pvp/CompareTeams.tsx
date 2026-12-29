@@ -79,7 +79,7 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 				{others.length > 1 ? (
 					// A closed menu can only cut a long name (Safari wraps none), so the
 					// name is drawn as text and the menu lies over it, unseen.
-					<span className="relative flex min-w-0 items-center gap-1.5 rounded-lg border border-gray-500 bg-(--card-fill) py-1.5 pr-2 pl-2.5 transition hover:border-gray-400 has-focus-visible:border-brand">
+					<span className="relative flex min-w-0 items-center gap-1.5 rounded-md border border-gray-600 bg-(--field-fill) py-1.5 pr-2 pl-2.5 transition hover:border-gray-500 has-focus-visible:border-brand">
 						<span aria-hidden="true" className="min-w-0 flex-1 text-sm font-bold text-gray-50 [overflow-wrap:anywhere]">{other.label}</span>
 						<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
 						<select
@@ -111,7 +111,7 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 					</ul>
 					{skills && (skills.left.length > 0 || skills.right.length > 0) && (
 						<section aria-label="Recommended skills" className="border-t border-gray-700 pt-4">
-							<h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-brand">Recommended skills</h3>
+							<h3 className="card-heading mb-3">Recommended skills</h3>
 							<div className={SIDES}>
 								<SkillList skills={skills.left} label={team.label} />
 								<SkillList skills={skills.right} label={other.label} />

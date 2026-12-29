@@ -160,12 +160,11 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					aria-expanded={open}
 					aria-controls={BODY_ID}
 					onClick={onToggle}
-					className="flex min-h-9 w-full items-center justify-between gap-3 text-left text-sm font-semibold text-gray-100 hover:text-brand"
+					className="card-heading flex min-h-9 w-full items-center justify-between gap-3 text-left hover:text-brand"
 				>
 					<span className="flex items-center gap-2">
-						<FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
 						Fill from replays
-						{!open && read && <span className="text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
+						{!open && read && <span className="font-sans text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
 					</span>
 					<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 				</button>
@@ -244,7 +243,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 
 					{/* Nothing to save or clear until files are read. */}
 					{read && (
-						<div className="flex justify-end gap-2">
+						<div className="btn-row justify-end">
 							<button type="button" className="btn" onClick={onClear}>
 								Clear
 							</button>

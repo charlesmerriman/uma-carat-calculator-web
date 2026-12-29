@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { Check, Columns3, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Sparkles, Star, Trash2 } from "lucide-react"
+import { Check, Columns3, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Trash2 } from "lucide-react"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { usePvpGuide } from "../../hooks/usePvpGuide"
@@ -84,9 +84,6 @@ const NO_MEMBERS: PvpTeamMember[] = []
  * skill's name searched. The grid's own pickers live in TeamEditor.
  */
 type SkillSearchTarget = { position: number; query: string; tab: "uma" | "support" }
-
-const PICKS_BUTTON =
-	"flex items-center gap-1.5 rounded-md border border-gray-600 px-2.5 py-1.5 text-sm font-medium text-gray-200 transition hover:border-brand hover:text-brand"
 
 /**
  * Whether a docked side panel is open, remembered per browser. A convenience
@@ -415,8 +412,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 			}}
 		/>
 	)
-	const picksIcon = <Star className="h-4 w-4 fill-highlight text-highlight" aria-hidden="true" />
-	const skillsIcon = <Sparkles className="h-4 w-4 text-brand" aria-hidden="true" />
 
 	return (
 		// Guide picks docks on the left from xl, Recommended skills on the
@@ -424,15 +419,15 @@ function ReadyBuilder({ event, teamsState, index }: {
 		<CardDragProvider cardsById={index.cardsById} umasById={index.umasById} onDrop={dropCardOnSlot} onDropUma={dropUmaOnSpot}>
 			<div className={`mx-auto grid w-full max-w-4xl items-start gap-4 ${gridLayout(picksDocked, skillsDocked)}`}>
 				{picksDocked && (
-					<DockedPanel side="left" title="Guide picks" icon={picksIcon} onCollapse={() => dockPicks(false)}>
+					<DockedPanel side="left" title="Guide picks" onCollapse={() => dockPicks(false)}>
 						{picksBody(true)}
 					</DockedPanel>
 				)}
-				<SideDrawer side="left" title="Guide picks" icon={picksIcon} open={picksDrawer} onClose={closePicks}>
+				<SideDrawer side="left" title="Guide picks" open={picksDrawer} onClose={closePicks}>
 					{/* No dragging here: the drawer covers the slots a card would land on. */}
 					{picksBody(false)}
 				</SideDrawer>
-				<SideDrawer side="right" title="Recommended skills" icon={skillsIcon} open={skillsDrawer} onClose={closeSkills}>
+				<SideDrawer side="right" title="Recommended skills" open={skillsDrawer} onClose={closeSkills}>
 					{skillsBody}
 				</SideDrawer>
 
@@ -462,12 +457,12 @@ function ReadyBuilder({ event, teamsState, index }: {
 						leading={
 							<>
 								{/* Below xl: opens the drawer. From xl: only while the column is collapsed. */}
-								<button type="button" aria-expanded={picksDrawer} onClick={() => setPicksDrawer(true)} className={`${PICKS_BUTTON} xl:hidden`}>
+								<button type="button" aria-expanded={picksDrawer} onClick={() => setPicksDrawer(true)} className="btn xl:hidden">
 									<PanelLeftOpen className="h-4 w-4" />
 									Guide picks
 								</button>
 								{!picksDocked && (
-									<button type="button" onClick={() => dockPicks(true)} className={`${PICKS_BUTTON} hidden xl:flex`}>
+									<button type="button" onClick={() => dockPicks(true)} className="btn hidden xl:inline-flex">
 										<PanelLeftOpen className="h-4 w-4" />
 										Guide picks
 									</button>
@@ -477,12 +472,12 @@ function ReadyBuilder({ event, teamsState, index }: {
 						trailing={
 							<>
 								{/* The same pair for the skills panel, at 2xl. */}
-								<button type="button" aria-expanded={skillsDrawer} onClick={() => setSkillsDrawer(true)} className={`${PICKS_BUTTON} 2xl:hidden`}>
+								<button type="button" aria-expanded={skillsDrawer} onClick={() => setSkillsDrawer(true)} className="btn 2xl:hidden">
 									Skills
 									<PanelRightOpen className="h-4 w-4" />
 								</button>
 								{!skillsDocked && (
-									<button type="button" onClick={() => dockSkills(true)} className={`${PICKS_BUTTON} hidden 2xl:flex`}>
+									<button type="button" onClick={() => dockSkills(true)} className="btn hidden 2xl:inline-flex">
 										Skills
 										<PanelRightOpen className="h-4 w-4" />
 									</button>
@@ -595,7 +590,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 				</div>
 
 				{skillsDocked && (
-					<DockedPanel side="right" title="Recommended skills" icon={skillsIcon} onCollapse={() => dockSkills(false)}>
+					<DockedPanel side="right" title="Recommended skills" onCollapse={() => dockSkills(false)}>
 						{skillsBody}
 					</DockedPanel>
 				)}
@@ -710,28 +705,26 @@ function SkillSearchPicker({ target, onTab, index, event, member, releaseFor, me
 	}
 	const tabs = (
 		<div className="flex flex-col gap-2">
-			<div className="flex gap-1 rounded-lg bg-gray-900/70 p-1" role="group" aria-label="Search for">
+			<div className="switch-tray flex" role="group" aria-label="Search for">
 				{(["uma", "support"] as const).map((tab) => (
 					<button
 						key={tab}
 						type="button"
 						aria-pressed={target.tab === tab}
 						onClick={() => onTab(tab)}
-						className={`flex-1 rounded-md px-3 py-1 text-sm font-medium transition ${
-							target.tab === tab ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:text-gray-100"
-						}`}
+						className="min-w-0 flex-1 truncate"
 					>
 						{tab === "uma" ? "Umas" : `Support cards${umaName ? ` for ${umaName}` : ""}`}
 					</button>
 				))}
 			</div>
 			{target.tab === "support" && member && (
-				<label className="flex items-center gap-2 text-xs text-gray-400">
+				<label className="field-label flex items-center gap-2">
 					Put it in
 					<select
 						value={cardSlot}
 						onChange={(change) => setChosenSlot(Number(change.target.value))}
-						className="min-w-0 flex-1 rounded-md border border-gray-600 bg-gray-800 px-2 py-1 text-sm text-gray-100 outline-none focus:border-brand"
+						className="field flex-1"
 					>
 						{[1, 2, 3, 4, 5, PVP_BORROW_SLOT].map((slot) => (
 							<option key={slot} value={slot}>
@@ -849,7 +842,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 				<p className="px-2 text-sm text-gray-400">Pick an uma below to start your first team for this event.</p>
 			) : (
 				<>
-					<div className="flex flex-wrap gap-1 rounded-lg bg-gray-900/70 p-1" role="group" aria-label="Your teams for this event">
+					<div className="switch-tray flex-wrap" role="group" aria-label="Your teams for this event">
 						{teams.map((team, index) => (
 							<button
 								key={team.key}
@@ -860,11 +853,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 									setRenaming(false)
 									setConfirmingDelete(false)
 								}}
-								className={`flex max-w-[18rem] items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition ${
-									team === selected
-										? "bg-gray-700 text-brand shadow-sm"
-										: "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-								}`}
+								className="flex min-h-9 max-w-[18rem] items-center gap-2"
 							>
 								<span className="min-w-0 truncate">{teamLabel(team, index)}</span>
 								<TeamFaces members={team.members} umasById={umasById} oshiIds={oshiIds} />
@@ -876,9 +865,9 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 						disabled={atCap}
 						title={atCap ? capReason : undefined}
 						onClick={onCreate}
-						className="flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm text-gray-300 transition hover:bg-gray-700 hover:text-brand disabled:cursor-not-allowed disabled:opacity-40"
+						className="btn"
 					>
-						<Plus className="h-4 w-4" />
+						<Plus aria-hidden="true" />
 						New team
 					</button>
 				</>
@@ -901,7 +890,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 							Delete {teamLabel(selected, selectedIndex)}?
 							<button
 								type="button"
-								className="rounded-md border border-highlight/60 px-2 py-1 text-highlight transition hover:bg-highlight/10"
+								className="btn btn-danger"
 								onClick={() => {
 									onDelete()
 									setConfirmingDelete(false)
@@ -911,7 +900,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 							</button>
 							<button
 								type="button"
-								className="rounded-md border border-gray-600 px-2 py-1 transition hover:bg-gray-700"
+								className="btn"
 								onClick={() => setConfirmingDelete(false)}
 							>
 								Keep
@@ -969,7 +958,7 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 			disabled={blocked !== null}
 			title={blocked ?? undefined}
 			onClick={onPublish}
-			className="flex items-center gap-1.5 rounded-md border border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-100 transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+			className="btn"
 		>
 			<Send className="h-4 w-4" aria-hidden="true" />
 			{team.post ? "Update post" : "Post to gallery"}
@@ -981,7 +970,7 @@ function GalleryPostBar({ team, eventHref, saving, onPublish }: {
 				<>
 					<Link
 						to={`${eventHref}&view=gallery&post=${team.post}`}
-						className="flex items-center gap-1.5 rounded-md bg-brand/15 px-2.5 py-1 font-medium text-brand transition hover:bg-brand/25"
+						className="btn text-brand"
 					>
 						<LayoutGrid className="h-4 w-4" aria-hidden="true" />
 						Posted
@@ -1025,7 +1014,7 @@ function RenameField({ initial, placeholder, onDone }: {
 				onKeyDown={(keydown) => {
 					if (keydown.key === "Escape") onDone(null)
 				}}
-				className="w-44 rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100 outline-none focus:border-brand"
+				className="field w-44"
 			/>
 			<IconButton label="Save name" submit>
 				<Check className="h-4 w-4" />
@@ -1049,7 +1038,7 @@ function IconButton({ label, onClick, submit = false, disabledReason = null, chi
 			title={disabledReason ?? label}
 			disabled={disabledReason !== null}
 			onClick={onClick}
-			className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition enabled:hover:bg-gray-700 enabled:hover:text-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+			className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition enabled:hover:bg-gray-700 enabled:hover:text-gray-100 disabled:cursor-not-allowed disabled:text-gray-600"
 		>
 			{children}
 		</button>
@@ -1057,5 +1046,5 @@ function IconButton({ label, onClick, submit = false, disabledReason = null, chi
 }
 
 function Notice({ children }: { children: ReactNode }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }

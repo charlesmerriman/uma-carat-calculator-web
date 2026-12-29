@@ -35,7 +35,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { motion, useReducedMotion } from "framer-motion"
-import { Clock3, Loader2, Swords, Users, X } from "lucide-react"
+import { Clock3, Loader2, Swords, X } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { focusTeamDrawerButton } from "../../services/TeamDrawerContext"
@@ -110,11 +110,10 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 			// Phone: pinned to the top and as tall as its content, up to the
 			// window. It was `inset-2`, the whole screen, so a team of three
 			// empty slots sat over a blank half-page under "Go to PvP".
-			className="fixed inset-x-2 top-2 z-50 flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-xl border border-edge bg-gray-900 shadow-2xl desktop-nav:inset-auto desktop-nav:right-4 desktop-nav:top-[calc(50%+2rem)] desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-7rem)] desktop-nav:w-[24rem] desktop-nav:-translate-y-1/2"
+			className="popup fixed inset-x-2 top-2 z-50 flex max-h-[calc(100dvh-1rem)] flex-col bg-gray-900 desktop-nav:inset-auto desktop-nav:right-4 desktop-nav:top-[calc(50%+2rem)] desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-7rem)] desktop-nav:w-[24rem] desktop-nav:-translate-y-1/2"
 		>
-			<header className="flex items-center gap-2 border-b border-gray-700 px-3 py-2">
-				<h2 ref={headingRef} tabIndex={-1} className="flex flex-1 items-center gap-1.5 text-sm font-semibold text-gray-100 outline-none">
-					<Users className="h-4 w-4 text-brand" aria-hidden="true" />
+			<header className="popup__head px-3 py-2">
+				<h2 ref={headingRef} tabIndex={-1} className="popup__title flex-1 outline-none">
 					Your PvP team
 				</h2>
 				{status === "ready" && <SaveStatus mode={mode} saveState={saveState} hasTeam={choice.kind === "team"} />}
@@ -174,9 +173,9 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 							</span>
 							<Link
 								to={pvpEventHref(refForRaceEvent(choice.event))}
-								className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-100 transition hover:border-brand hover:text-brand"
+								className="btn"
 							>
-								<Swords className="h-3.5 w-3.5" aria-hidden="true" />
+								<Swords aria-hidden="true" />
 								Go to PvP
 							</Link>
 						</div>
@@ -193,7 +192,7 @@ function EventDates({ event, now }: { event: RaceEvent; now: Date }) {
 		<p className="flex flex-wrap items-center gap-1.5 text-xs text-gray-400">
 			{formatDate(event.start_date)} through {formatDate(event.end_date)}
 			{event.is_predicted && <PredictedBadge />}
-			<span className="ml-auto flex items-center gap-1 rounded-full border border-gray-600 bg-gray-800 px-2 py-0.5 text-[11px] font-semibold text-gray-100">
+			<span className="tag ml-auto">
 				{getCountdownLabel(event.start_date, event.end_date, now)}
 				<Clock3 className="h-3 w-3 text-brand" aria-hidden="true" />
 			</span>
@@ -236,7 +235,7 @@ function EventSelect({ teams, events, now, autoEvent, onPin }: {
 			<select
 				value={pinned && offered ? pinned.key : AUTO}
 				onChange={(change) => onPin(change.target.value === AUTO ? null : change.target.value)}
-				className="w-full rounded-md border border-gray-600 bg-gray-800 px-2 py-1.5 text-sm font-semibold text-gray-100 outline-none focus:border-brand"
+				className="field w-full"
 			>
 				<option value={AUTO}>{autoEvent ? `Next event (auto): ${shortEventName(autoEvent)}` : "Next event (auto)"}</option>
 				{groups.map((group) => (
@@ -254,5 +253,5 @@ function EventSelect({ teams, events, now, autoEvent, onPin }: {
 }
 
 function Notice({ children }: { children: ReactNode }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }
