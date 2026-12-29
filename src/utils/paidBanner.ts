@@ -81,6 +81,16 @@ export const paidBadge = (kind: PaidKind): string => WORDS[kind].badge
 /** What a list or a search result calls it. */
 export const paidName = (banner: HasKind | null | undefined): string => WORDS[paidKind(banner)].name
 
+/**
+ * The kinds a list of paid banners holds, in the order they are always named.
+ * What the staging area's type filter offers, and whether an open list has to
+ * say each option's type at all (with one kind in it, no).
+ */
+export const paidKindsIn = (banners: HasKind[]): PaidKind[] => {
+	const held = new Set(banners.map(paidKind))
+	return (Object.keys(WORDS) as PaidKind[]).filter((kind) => held.has(kind))
+}
+
 export const paidUnit = (banner: HasKind | null | undefined): PaidUnit => WORDS[paidKind(banner)].unit
 
 /** "1 step", "3 scouts", "130 pulls". */

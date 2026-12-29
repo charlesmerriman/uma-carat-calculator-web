@@ -1055,10 +1055,20 @@ The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,5
 -500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
 date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
 
-**The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
-each listing that pool's step-ups and scouts by date. A new row holds no banner to say which
-button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
-never saved: an unpicked row isn't either.
+**The calculator has one button for all of them**, "New Paid Banner", and the row it stages asks
+what it is for (`StagedBannerRow`, with `PaidBannerChoice`):
+
+1. **Uma or support.** No list is offered until one is pressed. The answer is `initialPaidPool`,
+   read through `plannedPaidPool`, where a picked banner's own `card_type` wins, so a row that
+   arrives with its banner (Community plans' "Add to my plan") has answered. It is never saved: a
+   row with no banner isn't either.
+2. **Which type**, if they want: All, Step-up, Paid scouts, Stamp Banner. Only types the list holds
+   (`paidKindsIn`), and nothing at all when it holds one. It narrows the list and changes nothing
+   on the row. Under All, and in a planned row's list, each option names its type.
+
+Changing the first answer goes through `choosePaidPool`: the banner goes, and the count with it,
+since it was steps, scouts or pulls of that banner. The count can't be typed before there is a
+banner, for the same reason. A planned row has neither control: its list is its banner's pool.
 
 ### Stamp Banners
 

@@ -331,6 +331,7 @@ carried on the `BannerRowType` tag, never inferred from which FK is set (see
 | Type badge + glyph (desktop) | `BannerTypeBadge` |
 | Type glyph alone (mobile card) | `BannerTypeIcon`, same module |
 | Small pill on the share picture | `BannerTypeChip`, same module |
+| A staged paid row's uma/support and type buttons | `PaidBannerChoice`, `.paid-choice` in `App.css` |
 | Fill + ink per kind (badge, chip AND mobile tile) | `--color-type-*` tokens in `index.css`, applied by `.banner-type-tab--*` / `.banner-type-chip--*` / `.banner-type-tile--*` in `App.css` |
 | Mobile tile classes | `TYPE_STYLES` in `MobileBannerCard` |
 | The "New … Banner" button | `ADD_BANNER_BUTTONS` in `CaratCalculator` |
@@ -343,6 +344,15 @@ values with white ink; light themes swap in pastel fills with deep same-hue ink,
 and colorblind mode redraws them blue / red in both modes. Everything drawn on the mobile
 strip (the banner select, the note and delete buttons) reads `--tile-*` variables that
 `.banner-type-tile` declares per mode, because white-on-dark alphas vanish on a pastel.
+
+**A paid row's glyph is its banner's type**: a staircase, a ticket or a stamp. With no banner yet it
+is none of them, so a staged one starts as a coin and becomes a horseshoe or a support card with a
+solid diamond in it once uma or support is chosen (`unpicked` with `paidPool`). The diamond, not the
+purple, is the difference: colorblind mode draws Support and paid rows in one red. The three buttons
+wear the same glyphs, the coin on the paid one.
+
+**The Uma and Support buttons are the larger ones**, since most rows are ordinary banners: 3 to 2 on
+one line from `lg`, and below it the two share a line with a slimmer paid one under them.
 
 Adding a fourth kind means touching each row of that table once. It used to mean finding
 six hand-copied ternaries, any of which failed silently by rendering another kind's

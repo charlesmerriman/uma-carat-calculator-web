@@ -2,7 +2,7 @@ import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { Trash2 } from "lucide-react"
 import { BannerTypeIcon, rowLabel } from "./BannerTypeBadge"
-import type { PaidKind } from "../../utils/paidBanner"
+import type { PaidKind, PaidPool } from "../../utils/paidBanner"
 import type { BannerRowType } from "../../utils/bannerHelpers"
 import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcons"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
@@ -49,6 +49,11 @@ interface MobileBannerCardProps {
 	 */
 	nameBelow?: boolean
 	bannerSelect: ReactNode
+	/**
+	 * A staged paid row's questions: uma or support beside the picture, then which
+	 * kind, above the select. While `asking`, the first is all there is.
+	 */
+	paidChoice?: { pool: ReactNode; filter: ReactNode; asking: boolean }
 	dates: ReactNode
 	/**
 	 * The row's pull ceiling ("Max Pulls", or "Max Steps" on a step-up), shown
@@ -111,6 +116,8 @@ interface MobileBannerCardProps {
 	staged?: boolean
 	/** Which paid banner a StepUp row holds, which the tile names. */
 	paid?: PaidKind
+	/** Which cards an `unpicked` paid row is for, which its icon draws. Undefined until it is chosen. */
+	paidPool?: PaidPool
 	/** No banner picked yet: a paid row is then none of the three. */
 	unpicked?: boolean
 }
@@ -197,6 +204,7 @@ export const MobileBannerCard = ({
 	imagesHref,
 	nameBelow = false,
 	bannerSelect,
+	paidChoice,
 	dates,
 	maxCount,
 	stats,
@@ -211,6 +219,7 @@ export const MobileBannerCard = ({
 	removeLabel,
 	staged = false,
 	paid = "step_up",
+	paidPool,
 	unpicked = false,
 }: MobileBannerCardProps) => {
 	return (
@@ -225,16 +234,16 @@ export const MobileBannerCard = ({
 					<span className="text-xs font-bold tracking-wide">
 						{rowLabel(bannerType, paid, unpicked)}
 					</span>
-					<BannerTypeIcon type={bannerType} paid={paid} unpicked={unpicked} className="h-5 w-5 opacity-90" />
+					<BannerTypeIcon type={bannerType} paid={paid} unpicked={unpicked} paidPool={paidPool} className="h-5 w-5 opacity-90" />
 				</div>
 
 				{/* What is right of the kind. `nameBelow` wraps it on a narrow card: the
 				    pictures and the two buttons, then the select from the pictures' left
 				    edge to the buttons' right one. From @xl it all fits on one line. */}
-				<div className={`flex min-w-0 flex-1 ${nameBelow ? "@max-xl:flex-wrap" : ""}`}>
+				<div className={`flex min-w-0 flex-1 ${paidChoice ? "flex-wrap" : nameBelow ? "@max-xl:flex-wrap" : ""}`}>
 					{/* Tight gutters: every pixel here comes off the banner name, which is
 					    the row's primary identifier and the first thing to ellipsis. */}
-					<div className={`relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2 ${nameBelow ? "@max-xl:mr-auto" : ""}`}>
+					<div className={`relative flex min-w-0 shrink-0 items-center gap-0.5 overflow-hidden px-1 py-2 ${nameBelow ? "@max-xl:mr-auto" : ""} ${paidChoice ? "empty:pr-0" : ""}`}>
 						<Thumbnails
 							href={imagesHref}
 							slot={imagesSlot}
@@ -243,9 +252,22 @@ export const MobileBannerCard = ({
 						/>
 					</div>
 
-					<div className={`flex min-w-0 flex-1 items-center py-2 pr-1 ${nameBelow ? "@max-xl:order-last @max-xl:basis-full @max-xl:pt-0 @max-xl:pl-1" : ""}`}>
-						{bannerSelect}
-					</div>
+					{paidChoice ? (
+						<>
+							<div className="flex min-w-0 flex-1 items-center py-2 pr-1">{paidChoice.pool}</div>
+							{/* Under both: the kind, then the select. Side by side once there is room. */}
+							{!paidChoice.asking && (
+								<div className="order-last flex min-w-0 basis-full flex-col gap-1.5 px-1 pb-2 @xl:flex-row @xl:items-center">
+									{paidChoice.filter}
+									<div className="min-w-0 flex-1">{bannerSelect}</div>
+								</div>
+							)}
+						</>
+					) : (
+						<div className={`flex min-w-0 flex-1 items-center py-2 pr-1 ${nameBelow ? "@max-xl:order-last @max-xl:basis-full @max-xl:pt-0 @max-xl:pl-1" : ""}`}>
+							{bannerSelect}
+						</div>
+					)}
 
 					{noteButton}
 

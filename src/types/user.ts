@@ -252,7 +252,10 @@ interface BasePlannedBanner {
 	 * FK when there is one.
 	 */
 	initialBannerType?: "Uma" | "Support" | "StepUp"
-	/** Which cards a staged paid row is for, until it picks a banner. Read it through `plannedPaidPool()`. */
+	/**
+	 * Which cards a staged paid row is for, until it picks a banner. Absent until the
+	 * staging area's question is answered. Read it through `plannedPaidPool()`.
+	 */
 	initialPaidPool?: BannerStepUp["card_type"]
 }
 
