@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { SiteContentContext } from '../services/SiteContentContext'
 import { buildSiteContentValue } from '../services/siteContent'
 import type { Account, Oshi } from '../types/account'
-import type { DailyLegendRaceRelease, LegendRaceEvent } from '../types'
+import type { DailyLegendRaceRelease, LegendRace, LegendRaceEvent } from '../types'
 import type { SiteContent } from '../types/siteContent'
 
 /**
@@ -72,17 +72,16 @@ let startMarks: number[] | undefined
 
 vi.mock('../services/CalculatorContext', async () => {
   const { useState } = await import('react')
-  return {
-    useCalculatorData: () => {
-      const [marks, setMarks] = useState<number[] | null>(startMarks ?? null)
-      return {
-        dailyLegendRaceData: releases,
-        legendRaceEventData: legendEvents,
-        userLegendRaceMarkData: marks,
-        setUserLegendRaceMarkData: setMarks,
-      }
-    },
+  const useCalculatorData = () => {
+    const [marks, setMarks] = useState<number[] | null>(startMarks ?? null)
+    return {
+      dailyLegendRaceData: releases,
+      legendRaceEventData: legendEvents,
+      userLegendRaceMarkData: marks,
+      setUserLegendRaceMarkData: setMarks,
+    }
   }
+  return { useCalculatorData, useCalculatorDataSafe: useCalculatorData }
 })
 
 // The page reads the account through useAccount, and its tiles' rainbow frame
@@ -97,6 +96,7 @@ vi.mock('../services/AuthContext', async () => {
 })
 
 const { DailyLegendRaces } = await import('../components/legend-races/DailyLegendRaces')
+const { LegendRaceEventRow } = await import('../components/timeline/LegendRaceEventRow')
 const { LegendRaceNote } = await import('../components/timeline/LegendRaceNote')
 
 const CONTENT: SiteContent = {
@@ -406,9 +406,39 @@ describe('LegendRaceNote (on a Timeline banner card)', () => {
     expect(screen.getByRole('link').textContent).toBe('2 umas joined daily legend races')
   })
 
+  it('says how many of them are marked, and nothing with none', () => {
+    startMarks = [20, 999]
+    renderNote(NEXT.start_date)
+    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races1 marked')
+  })
+
   it('adds the date for a batch that lands after its banner opens', () => {
     renderNote('2099-12-19T22:00:00Z')
     expect(screen.getByRole('link').textContent).toMatch(/^2 umas join daily legend races \d{4}\/\d+\/\d+$/)
+  })
+})
+
+describe('LegendRaceEventRow (a limited event on the Timeline)', () => {
+  it('flags the marked uma by her name, and only her', () => {
+    startMarks = [20]
+    const race = (id: number, umaId: number, name: string): LegendRace => ({
+      id, uma_id: umaId, game_id: null, name, portrait: null, image: null, image_is_logo: false,
+      start_date: null, end_date: null, carat_amount: 250, ssr_shard_amount: 0, sr_shard_amount: 1,
+    })
+    render(
+      <MemoryRouter>
+        <LegendRaceEventRow
+          event={{
+            id: 1, name: '16th Legend Race', image: null, is_predicted: false, start_date: null, end_date: null,
+            carat_amount: 500, ssr_shard_amount: 0, sr_shard_amount: 2,
+            races: [race(1, 20, 'Hishi Amazon'), race(2, 21, 'Mejiro Dober')],
+          }}
+        />
+      </MemoryRouter>
+    )
+    expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
+      'Hishi Amazon marked', 'Mejiro Dober',
+    ])
   })
 })
 

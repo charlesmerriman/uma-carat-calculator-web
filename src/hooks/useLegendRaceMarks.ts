@@ -8,7 +8,7 @@
  */
 
 import { useCallback, useMemo } from "react"
-import { useCalculatorData } from "../services/CalculatorContext"
+import { useCalculatorDataSafe } from "../services/CalculatorContext"
 
 export interface LegendRaceMarks {
 	marked: ReadonlySet<number>
@@ -17,7 +17,10 @@ export interface LegendRaceMarks {
 }
 
 export function useLegendRaceMarks(): LegendRaceMarks {
-	const { userLegendRaceMarkData, setUserLegendRaceMarkData } = useCalculatorData()
+	// Safe: a Timeline piece is also drawn on its own, outside the provider.
+	const calculator = useCalculatorDataSafe()
+	const userLegendRaceMarkData = calculator?.userLegendRaceMarkData
+	const setUserLegendRaceMarkData = calculator?.setUserLegendRaceMarkData
 	const marked = useMemo(() => new Set(userLegendRaceMarkData ?? []), [userLegendRaceMarkData])
 	const toggle = useCallback(
 		(umaId: number) =>

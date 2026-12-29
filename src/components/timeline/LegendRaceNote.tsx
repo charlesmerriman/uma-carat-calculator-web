@@ -1,9 +1,11 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Trophy } from "lucide-react"
+import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { formatDate } from "../../utils/dateFormat"
 import { legendRacesReleaseHref } from "../../utils/dailyLegendRaces"
 import type { DatedRelease } from "../../utils/dailyLegendRaces"
+import { MarkFlag } from "../legend-races/MarkFlag"
 
 /**
  * "11 umas join daily legend races", on the card of the banner a batch
@@ -22,6 +24,8 @@ import type { DatedRelease } from "../../utils/dailyLegendRaces"
  * shown, the Timeline lists banners from months ago, and "join" on one of
  * those reads as still to come. Judged against `now`, the same instant rule
  * the Legend Races page splits its two lists on (splitByToday).
+ *
+ * A flag and a number say how many of them the player marked there.
  */
 export const LegendRaceNote = ({
 	release,
@@ -44,6 +48,7 @@ export const LegendRaceNote = ({
 			? `${count} ${count === 1 ? "uma" : "umas"} ${verb} daily legend races`
 			: "Daily legend races"
 	const adminTarget = useAdminTarget("dailylegendracerelease", release.id)
+	const { marked } = useLegendRaceMarks()
 
 	return (
 		<Link
@@ -62,6 +67,7 @@ export const LegendRaceNote = ({
 				{label}
 				{!sameDay && ` ${formatDate(release.start_date)}`}
 			</span>
+			<MarkFlag count={release.umas.filter((uma) => marked.has(uma.id)).length} size={size} />
 			<ArrowUpRight aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5"}`} />
 		</Link>
 	)

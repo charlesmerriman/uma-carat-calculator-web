@@ -636,6 +636,9 @@ row is, because the two are read together (the owner, 2026-12-02):
   phone only when the race has no picture, 2026-12-14). It is the link to her page; a click
   opens her card, and so does a tap (`hoverCardProps` with `tap`), as a tap on the story rows'
   free rewards does.
+- **A flag beside her name** when the player marked her on the Legend Races page (`MarkFlag`,
+  `useLegendRaceMarks`): the event pays her Star Pieces too. The batch pill (`LegendRaceNote`) and the compact
+  view's line carry the flag with how many. Shown only, never a button, and it adds no element with nothing marked.
 - **The pill is `inline-flex`.** An `xs` pill sets no `display`, and an icon inside an inline
   one drops onto a line above its words, which is how the first version's "Legend Race" pill
   broke.
