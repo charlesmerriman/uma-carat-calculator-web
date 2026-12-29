@@ -5,7 +5,7 @@
  */
 
 import type { AnniversaryEvent, AnniversaryEventProduct, BannerStepUp, UserStepUpSelection } from "../types"
-import { isScout } from "./paidBanner"
+import { hasLadder } from "./paidBanner"
 import { hasCustomSelection, selectionsForStepUp } from "./stepUpSelection"
 
 /** A purchase as a post or the player's own list holds it. */
@@ -51,7 +51,7 @@ export function postedCampaigns(
 			return purchase ? [{ product, purchase }] : []
 		})
 		const picked = stepUps
-			.filter((stepUp) => stepUp.anniversary_event === event.id && !isScout(stepUp))
+			.filter((stepUp) => stepUp.anniversary_event === event.id && hasLadder(stepUp))
 			.map((stepUp) => ({ stepUp, picks: selectionsForStepUp(picks ?? [], stepUp.id) }))
 			.filter((entry) => hasCustomSelection(entry.picks))
 		if (lines.length === 0 && picked.length === 0) continue

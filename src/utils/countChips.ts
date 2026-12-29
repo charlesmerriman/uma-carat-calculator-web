@@ -1,3 +1,4 @@
+import { PULLS_PER_STAMP_ROLL } from "./stampBanner"
 import type { BannerRowType } from "./bannerHelpers"
 import { freePullsPerDay } from "./freePulls"
 import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
@@ -223,6 +224,30 @@ export function buildScoutChips(limit: number): CountChipSet {
 			? [{ label: `Limit ${limit}`, title: `Every scout this banner sells (${limit})`, next: () => limit }]
 			: [],
 		hint: "↑↓ ±1",
+	}
+}
+
+/**
+ * The pad for a Stamp Banner: pulls, five at a time, since a 5-pull is the least
+ * that rolls a stamp. `toFinish` is how many finish it 99% of the time
+ * (pullsToFinish). `limit` as on a scout.
+ */
+export function buildStampChips(limit: number, toFinish: number): CountChipSet {
+	const by = PULLS_PER_STAMP_ROLL
+	return {
+		deltas: [
+			{ label: `−${by * 2}`, title: `Two 5-pulls fewer (${by * 2} pulls)`, next: (current) => Math.max(0, current - by * 2) },
+			{ label: `−${by}`, title: `One 5-pull fewer (${by} pulls)`, next: (current) => Math.max(0, current - by) },
+			{ label: `+${by}`, title: `One 5-pull more (${by} pulls)`, next: (current) => current + by },
+			{ label: `+${by * 2}`, title: `Two 5-pulls more (${by * 2} pulls)`, next: (current) => current + by * 2 },
+		],
+		presets: Number.isFinite(limit)
+			? [
+					{ label: `99% (${toFinish})`, title: `The fewest pulls with a 99% chance of all three SSR (${toFinish})`, next: () => toFinish },
+					{ label: `Limit ${limit}`, title: `The most pulls this banner can take (${limit})`, next: () => limit },
+			  ]
+			: [],
+		hint: `↑↓ ±${by} · Shift ±${by * 2}`,
 	}
 }
 

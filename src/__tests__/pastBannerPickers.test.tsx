@@ -68,6 +68,7 @@ const pickers: Record<string, (stats: UserStats) => React.ReactNode> = {
       stepUpBannerData={[]}
       userPlannedBannerData={[]}
       stagedBanners={[EMPTY_ROW]}
+      constants={DEFAULT_CONSTANTS}
     />
   ),
   'the uncap estimate': () => <UncapCrystalsPanel />,

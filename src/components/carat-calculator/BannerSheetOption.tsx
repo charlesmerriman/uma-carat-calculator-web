@@ -12,7 +12,7 @@ import { ExtraCardsBadge } from "./ExtraCardsBadge"
 /**
  * What a row's dropdown is called: the empty field's words, and the title of
  * the sheet it opens in on touch (PickerSelect's `sheetTitle`). A paid row
- * lists step-ups and guaranteed scouts together, one pool at a time.
+ * lists step-ups, scouts and Stamp Banners together, one pool at a time.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function bannerSelectWords(type: BannerRowType, paidPool?: PaidPool): { placeholder: string; sheetTitle: string } {

@@ -31,7 +31,8 @@ import { pvpEventHref, refForRaceEvent, shortEventName } from "./pvpEvent"
 import { timelineFocusHref } from "./timelineFocus"
 import type { AnniversaryEvent, BannerStepUp, BannerSupport, BannerUma, RaceEvent, Scenario } from "../types"
 import { allRateUps } from "./bannerHelpers"
-import { isScout } from "./paidBanner"
+import { paidKind, paidName } from "./paidBanner"
+import type { PaidKind } from "./paidBanner"
 import type { CatalogueSkill, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
 import { cardLine } from "./encyclopedia"
 import { COMPARE_PATH, UMA_LIST_PATH, cardHref, umaHref } from "./encyclopediaRoutes"
@@ -225,6 +226,9 @@ function encyclopediaEntries(
 	return entries
 }
 
+/** What each paid banner answers to besides its name. */
+const PAID_KEYWORDS: Record<PaidKind, string> = { step_up: "step up", scout: "paid scout", stamp: "paid stamp banner stamps" }
+
 export function buildSearchEntries(sources: SearchSources, now: Date): SearchEntry[] {
 	const entries = pageEntries()
 
@@ -238,8 +242,8 @@ export function buildSearchEntries(sources: SearchSources, now: Date): SearchEnt
 			id: `step-up-${stepUp.id}`,
 			kind: "banner",
 			title: stepUp.name,
-			keywords: isScout(stepUp) ? `paid scout ${stepUp.groups ?? ""}` : "step up",
-			...onBanner(isScout(stepUp) ? "Paid scouts" : "Step-up banner", stepUp),
+			keywords: PAID_KEYWORDS[paidKind(stepUp)] + (stepUp.groups ? ` ${stepUp.groups}` : ""),
+			...onBanner(paidKind(stepUp) === "step_up" ? "Step-up banner" : paidName(stepUp), stepUp),
 		})
 	}
 	for (const event of sources.events) {

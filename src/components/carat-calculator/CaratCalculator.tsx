@@ -508,6 +508,7 @@ export const CaratCalculator: React.FC = () => {
 																stepUpBannerData={stepUpBannerData}
 																userPlannedBannerData={userPlannedBannerData}
 																stagedBanners={stagedBanners}
+																constants={calculationConstants}
 															/>
 														</motion.div>
 													))}

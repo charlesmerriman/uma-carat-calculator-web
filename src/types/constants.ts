@@ -105,6 +105,10 @@ export interface CalculationConstants {
 	step_up_max_rounds: number
 	/** Paid carats for one guaranteed scout: a 10-pull with a guaranteed ★3 or SSR. */
 	paid_scout_cost: number
+	/** Paid carats for one pull on a Stamp Banner, the same on a 5-pull and on a guaranteed 10-pull. */
+	stamp_pull_cost: number
+	/** The chance of 1, 2, 3, 4 and 5 stamps from one roll, in percent. They add up to 100. */
+	stamp_odds: number[]
 
 	// Rate-up rates
 	/**

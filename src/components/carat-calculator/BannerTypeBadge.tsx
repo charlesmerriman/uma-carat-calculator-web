@@ -1,4 +1,6 @@
 import type { BannerRowType } from "../../utils/bannerHelpers"
+import { paidBadge } from "../../utils/paidBanner"
+import type { PaidKind } from "../../utils/paidBanner"
 
 /**
  * The glyph on a row's type badge. Exported separately from the badge because
@@ -15,14 +17,14 @@ import type { BannerRowType } from "../../utils/bannerHelpers"
  */
 export const BannerTypeIcon = ({
 	type,
-	scout = false,
+	paid = "step_up",
 	unpicked = false,
 	className,
 }: {
 	type: BannerRowType
-	/** A StepUp row holding a guaranteed scout. */
-	scout?: boolean
-	/** A StepUp row with no banner yet, so neither a step-up nor a scout. */
+	/** Which paid banner a StepUp row holds. */
+	paid?: PaidKind
+	/** A StepUp row with no banner yet, so none of the three. */
 	unpicked?: boolean
 	className?: string
 }) => {
@@ -48,7 +50,18 @@ export const BannerTypeIcon = ({
 		)
 	}
 
-	if (scout) {
+	if (paid === "stamp") {
+		// A stamp and the line it leaves.
+		return (
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+				<path d="M9 14c1-3-1-4-1-7a4 4 0 0 1 8 0c0 3-2 4-1 7" />
+				<path d="M4 18v-2a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2z" />
+				<path d="M4 22h16" />
+			</svg>
+		)
+	}
+
+	if (paid === "scout") {
 		// A ticket with its stub, for a scout: bought once, one card for certain.
 		return (
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -59,7 +72,7 @@ export const BannerTypeIcon = ({
 	}
 
 	if (unpicked) {
-		// A coin, for a paid row that could still be either.
+		// A coin, for a paid row that could still be any of them.
 		return (
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
 				<circle cx="12" cy="12" r="9" />
@@ -94,19 +107,19 @@ const CHIP_CLASS: Record<BannerRowType, string> = {
 	StepUp: "banner-type-chip--step-up",
 }
 
-const LABEL: Record<BannerRowType, string> = {
+const LABEL: Record<Exclude<BannerRowType, "StepUp">, string> = {
 	Uma: "UMA",
 	Support: "SUPPORT",
-	StepUp: "STEP UP",
 }
 
 /**
- * The badge's word. A guaranteed scout is a StepUp row (same colour, same
- * rules for its number), but nobody climbs it, so it is named for what it is.
- * A paid row with no banner yet says what its button said.
+ * The badge's word. Every paid banner is a StepUp row (same colour, same money),
+ * but nobody climbs a scout or a Stamp Banner, so each is named for what it is
+ * (paidBadge). A paid row with no banner yet says what its button said.
  */
-const rowLabel = (type: BannerRowType, scout: boolean, unpicked = false): string =>
-	scout ? "SCOUT" : unpicked && type === "StepUp" ? "PAID" : LABEL[type]
+// eslint-disable-next-line react-refresh/only-export-components
+export const rowLabel = (type: BannerRowType, paid: PaidKind, unpicked = false): string =>
+	type !== "StepUp" ? LABEL[type] : unpicked ? "PAID" : paidBadge(paid)
 
 /**
  * The square type badge at the left of a desktop table row.
@@ -119,10 +132,10 @@ const rowLabel = (type: BannerRowType, scout: boolean, unpicked = false): string
  * Width comes from .banner-grid's first track; this is a table cell, not a
  * free-standing element.
  */
-export const BannerTypeBadge = ({ type, scout = false, unpicked = false }: { type: BannerRowType; scout?: boolean; unpicked?: boolean }) => (
+export const BannerTypeBadge = ({ type, paid = "step_up", unpicked = false }: { type: BannerRowType; paid?: PaidKind; unpicked?: boolean }) => (
 	<div className={`banner-type-tab ${TAB_CLASS[type]}`}>
-		<span className="text-xs font-bold tracking-wide">{rowLabel(type, scout, unpicked)}</span>
-		<BannerTypeIcon type={type} scout={scout} unpicked={unpicked} className="w-5 h-5 opacity-90" />
+		<span className="text-xs font-bold tracking-wide">{rowLabel(type, paid, unpicked)}</span>
+		<BannerTypeIcon type={type} paid={paid} unpicked={unpicked} className="w-5 h-5 opacity-90" />
 	</div>
 )
 
@@ -132,9 +145,9 @@ export const BannerTypeBadge = ({ type, scout = false, unpicked = false }: { typ
  * a column. Same fill and ink as the badge, so a theme or colorblind mode
  * redraws both.
  */
-export const BannerTypeChip = ({ type, scout = false }: { type: BannerRowType; scout?: boolean }) => (
+export const BannerTypeChip = ({ type, paid = "step_up" }: { type: BannerRowType; paid?: PaidKind }) => (
 	<span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs leading-none font-bold tracking-wider ${CHIP_CLASS[type]}`}>
-		<BannerTypeIcon type={type} scout={scout} className="h-3.5 w-3.5 opacity-90" />
-		{rowLabel(type, scout)}
+		<BannerTypeIcon type={type} paid={paid} className="h-3.5 w-3.5 opacity-90" />
+		{rowLabel(type, paid)}
 	</span>
 )

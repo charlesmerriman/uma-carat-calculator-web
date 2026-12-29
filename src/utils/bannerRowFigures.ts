@@ -2,12 +2,13 @@ import type { UserPlannedBanner } from "../types"
 import type { BannerResources, PullSources } from "../hooks/bannerResources"
 import {
 	countedFreePulls,
+	getPaidCountStatus,
 	getPullCountStatus,
 	getReservedStatus,
-	getStepCountStatus,
 	plannedBannerTimeline,
 } from "./bannerHelpers"
-import { getScoutCountStatus, isScout } from "./paidBanner"
+import { paidKind } from "./paidBanner"
+import type { PaidKind } from "./paidBanner"
 import { endedBefore } from "./projectionAnchor"
 import { pullsAlreadyMade } from "./rowOptions"
 import type { PullCountStatus, ReservedFunding } from "./bannerHelpers"
@@ -87,6 +88,48 @@ function pullSplitStat(
 	}
 }
 
+/** The first box on a paid row: how far up the ladder it gets, or what it costs. */
+function paidFirstStat(kind: PaidKind, resources: BannerResources): BannerRowStat {
+	switch (kind) {
+		case "step_up":
+			return {
+				label: "Step #",
+				// "5x2-3" is two completed banners plus three steps into a third.
+				value: resources.stepLabel ?? "0",
+				title: "How far up the ladder this plan reaches. 5xN means N completed banners; a trailing -r is r steps into the next one",
+			}
+		case "scout":
+			return {
+				label: "Cost",
+				value: resources.paidCaratsSpent.toLocaleString(),
+				title: "Paid carats these scouts cost",
+			}
+		case "stamp":
+			// The most, since a finished banner stops early. The strip has the average.
+			return {
+				label: "Max Cost",
+				value: resources.paidCaratsSpent.toLocaleString(),
+				title: "Paid carats set aside for these pulls. You keep what is left if the third sheet fills sooner",
+			}
+	}
+}
+
+/** The last box on a paid row. */
+const PAID_MOST: Record<PaidKind, Pick<BannerRowStat, "label" | "title">> = {
+	step_up: {
+		label: "Max Steps",
+		title: "The most steps you could climb here before your paid carats or the campaign's banners run out",
+	},
+	scout: {
+		label: "Max Scouts",
+		title: "The most scouts you could buy here before your paid carats or the scouts on sale run out",
+	},
+	stamp: {
+		label: "Max Pulls",
+		title: "The most pulls your paid carats could buy here. The banner never takes more than 170",
+	},
+}
+
 /**
  * A carat estimate as it is SHOWN: down to the nearest ten. Flooring rather
  * than rounding to nearest avoids overstating: rounding 145 up to 150 would
@@ -139,35 +182,22 @@ export function bannerRowFigures(
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const plannedCount = plannedBanner.number_of_pulls
 	const alreadyMade = isStepUp ? 0 : pullsAlreadyMade(plannedBanner)
-	const scout = isStepUp && isScout(plannedBanner.banner_step_up)
-	const countStatus = scout
-		? getScoutCountStatus(plannedCount, stepUpperBound)
-		: isStepUp
-		? getStepCountStatus(plannedCount, stepUpperBound)
+	const kind = paidKind(plannedBanner.banner_step_up)
+	const countStatus = isStepUp
+		? getPaidCountStatus(kind, plannedCount, stepUpperBound)
 		: getPullCountStatus(plannedCount, pullUpperBound, alreadyMade)
 
 	const freePulls = countedFreePulls(plannedBanner, now)
 
 	// Labels follow the source spreadsheet ("Carat Est.", "Free/Tickets/Paid"), so
 	// players coming from the sheet read the same words; `title` is the long form.
-	// Two boxes say something different on a step-up row, which is how the sheet's
+	// Two boxes say something different on a paid row, which is how the sheet's
 	// header swaps (Max Pulls to Max Steps, Misc Pulls to Step #) land per row
 	// without touching the shared header. Plain strings, never NumberFlow (web
 	// #156 tried it and lagged 20-row plans; reverted 2026-10-22).
 	const stats: BannerRowStat[] = [
-		scout
-			? {
-					label: "Cost",
-					value: resources.paidCaratsSpent.toLocaleString(),
-					title: "Paid carats these scouts cost",
-				}
-			: isStepUp
-			? {
-					label: "Step #",
-					// "5x2-3" is two completed banners plus three steps into a third.
-					value: resources.stepLabel ?? "0",
-					title: "How far up the ladder this plan reaches. 5xN means N completed banners; a trailing -r is r steps into the next one",
-				}
+		isStepUp
+			? paidFirstStat(kind, resources)
 			: pullSplitStat(pullSources, { free: freePulls, tickets: ticketPulls, paid: paidPulls }),
 		{
 			label: "Carat Est.",
@@ -181,18 +211,8 @@ export function bannerRowFigures(
 			title: "Estimated paid (purchased) carats available for this banner",
 			valueClass: "text-brand",
 		},
-		scout
-			? {
-					label: "Max Scouts",
-					value: String(maxPossibleSteps),
-					title: "The most scouts you could buy here before your paid carats or the scouts on sale run out",
-				}
-			: isStepUp
-			? {
-					label: "Max Steps",
-					value: String(maxPossibleSteps),
-					title: "The most steps you could climb here before your paid carats or the campaign's banners run out",
-				}
+		isStepUp
+			? { ...PAID_MOST[kind], value: String(maxPossibleSteps) }
 			: {
 					label: "Max Pulls",
 					value: String(maxPossiblePulls),
