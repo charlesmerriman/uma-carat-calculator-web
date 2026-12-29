@@ -231,7 +231,7 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget) onClose()
 			}}
@@ -241,26 +241,26 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 				role="dialog"
 				aria-modal="true"
 				aria-label={`Choose ${isUma ? "an uma" : "a support card"}`}
-				className="flex h-[min(44rem,calc(100vh-2rem))] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-edge bg-gray-800 shadow-2xl"
+				className="popup flex h-[min(44rem,calc(100vh-2rem))] w-full max-w-4xl flex-col"
 			>
-				<header className="flex flex-wrap items-center gap-3 border-b border-gray-700 bg-gray-800/80 px-4 py-3">
+				<header className="popup__head flex-wrap gap-3">
 					<div className="min-w-0 flex-1">
-						<h5 className="text-base font-semibold text-gray-100">
+						<h5 className="popup__title">
 							Choose {isUma ? "an Uma" : "a support card"}
 						</h5>
 						<p className="text-xs text-gray-400" aria-live="polite">{count}</p>
 					</div>
 					{/* On a phone, a row of its own under the title and the button. */}
 					<div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto">
-						<label className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
-							<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+						<label className="field-search min-w-0 flex-1 sm:w-64 sm:flex-none">
+							<Search aria-hidden="true" />
 							<input
 								autoFocus
 								type="search"
 								value={search}
 								onChange={(event) => setSearch(event.target.value)}
 								placeholder={isUma ? "Search umas…" : "Search cards…"}
-								className="pvp-field w-full rounded border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 outline-none placeholder:text-gray-500 focus:border-brand"
+								className="field"
 							/>
 						</label>
 						<PickerFiltersButton filters={filters} />
@@ -268,10 +268,10 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 					<button
 						type="button"
 						aria-label="Close card picker"
-						className="flex h-9 w-9 items-center justify-center rounded-md border border-gray-600 text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+						className="btn btn-icon"
 						onClick={onClose}
 					>
-						<X className="h-5 w-5" />
+						<X aria-hidden="true" />
 					</button>
 				</header>
 

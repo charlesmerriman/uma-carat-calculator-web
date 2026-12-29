@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ChevronDown, Gift, NotebookPen, Ticket, Package } from "lucide-react"
+import { ChevronDown, Gift, NotebookPen } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
@@ -134,7 +134,7 @@ export const CampaignCard = ({
 		return (
 			<section
 				ref={focusRef}
-				className={`card-panel overflow-hidden ${FOCUS_SCROLL_MARGIN} ${locked ? "opacity-60" : ""}`}
+				className={`card-panel overflow-hidden ${FOCUS_SCROLL_MARGIN}`}
 			>
 				<button
 					type="button"
@@ -142,7 +142,7 @@ export const CampaignCard = ({
 					onClick={() => setOpen(true)}
 					className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left transition hover:bg-gray-700/30"
 				>
-					<h3 className="text-base font-semibold text-gray-100">{event.name}</h3>
+					<h3 className="card-heading">{event.name}</h3>
 					{event.is_predicted && <PredictedBadge />}
 					<span className="text-sm text-gray-400">{dates}</span>
 					{note && (
@@ -186,7 +186,7 @@ export const CampaignCard = ({
 	return (
 		<section
 			ref={focusRef}
-			className={`card-panel relative overflow-hidden ${FOCUS_SCROLL_MARGIN} ${locked ? "opacity-60" : ""}`}
+			className={`card-panel relative overflow-hidden ${FOCUS_SCROLL_MARGIN}`}
 		>
 			{/* WHY 49rem IS A CONSTANT AND NOT `max-content`
 			    Every card is its own grid, so an intrinsic track sizes each one to its
@@ -204,7 +204,7 @@ export const CampaignCard = ({
 			<div className="grid lg:grid-cols-[minmax(11.5rem,0.6fr)_minmax(16rem,1fr)_minmax(20rem,49rem)]">
 				<header className="flex min-w-0 flex-col justify-center border-b border-gray-700 bg-gray-900/35 px-4 py-4 lg:border-b-0 lg:border-r">
 					<div className="flex flex-wrap items-center gap-2">
-						<h3 className="text-base font-semibold text-gray-100">{event.name}</h3>
+						<h3 className="card-heading">{event.name}</h3>
 						{event.is_predicted && <PredictedBadge />}
 						{/* Hide sits where a folded card's chevron is, at the card's
 						    top right, so opening and hiding happen in one spot
@@ -229,11 +229,8 @@ export const CampaignCard = ({
 				<div className="min-w-0 border-b border-gray-700 px-4 py-3 lg:border-b-0 lg:border-r">
 				{packs.length > 0 && (
 					<div className="min-w-0">
-						<h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-brand">
-							<Package className="h-4 w-4 shrink-0" />
-							Discounted carat packs
-						</h4>
-						<div className="grid grid-cols-[minmax(0,1fr)_3.75rem_4rem] gap-2 border-b border-gray-700 pb-1 text-[0.65rem] font-semibold uppercase tracking-wide text-gray-500">
+						<h4 className="card-heading mb-2">Discounted carat packs</h4>
+						<div className="grid grid-cols-[minmax(0,1fr)_3.75rem_4rem] gap-2 col-name border-b border-gray-700 pb-1">
 							<span>Pack</span><span className="text-right">Price</span><span className="text-right">Qty</span>
 						</div>
 						<ul className="divide-y divide-gray-700/80">
@@ -270,7 +267,7 @@ export const CampaignCard = ({
 											value={line.quantity}
 											disabled={locked}
 											ariaLabel={`Quantity of ${line.product.name}`}
-											className="w-full rounded border border-gray-600 bg-gray-900 px-2 py-1 text-right text-sm text-gray-100 disabled:cursor-not-allowed"
+											className="field w-full px-2 text-right"
 											onChange={(quantity) => onQuantityChange(line, quantity)}
 										/>
 									</CountStepper>
@@ -289,10 +286,7 @@ export const CampaignCard = ({
 				<div className="min-w-0 px-4 py-3">
 				{selectors.length > 0 && (
 					<div className="min-w-0">
-						<h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-brand">
-							<Ticket className="h-4 w-4 shrink-0" />
-							Selectors
-						</h4>
+						<h4 className="card-heading mb-2">Selectors</h4>
 						{/* The sheet's shape: the tickets are ONE narrow column, and
 						    everything to the right of it is the cards they take. Stacked
 						    below lg, where the card is one column and the tiles would
