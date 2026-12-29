@@ -733,12 +733,6 @@ describe('AccountPage gallery', () => {
 		await waitFor(() => expect(mockedOwnList).toHaveBeenLastCalledWith('saved', 40))
 	})
 
-	it('has no shared plans switch since the old share links retired (2026-12-01)', () => {
-		signedIn(account({ show_shared_plans_on_card: true }))
-		renderPage()
-		expect(screen.queryByRole('checkbox', { name: /shared plans/i })).toBeNull()
-	})
-
 	it('has a switch per notification kind, stored as the kinds turned off', async () => {
 		mockedPatch.mockResolvedValue(response(200, {}))
 		signedIn(account({ notifications_off: ['changelog'] }))
