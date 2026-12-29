@@ -250,7 +250,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	return (
 		<div className={`relative flex shrink-0 ${className}`}>
 			<button ref={buttonRef} type="button" aria-expanded={open} onClick={toggle} title="Share picture" className={buttonClassName}>
-				<ImageDown aria-hidden="true" />
+				<ImageDown className="h-4 w-4" aria-hidden="true" />
 				{/* Icon only on a phone, where the row is already full; the
 				    accessible name is the same at every width. */}
 				<span className={labelOnPhone ? "" : "sr-only sm:not-sr-only"}>Share picture</span>
