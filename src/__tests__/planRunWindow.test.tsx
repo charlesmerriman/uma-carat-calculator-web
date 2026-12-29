@@ -10,7 +10,7 @@ import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { projectBannerResources } from '../hooks/useBannerResources'
 import { CalculatorContext } from '../services/CalculatorContext'
 import { ownedCopiesOf } from '../test/ownedCopies'
-import { inputOf, scoutRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
+import { inputOf, scoutRow, stampRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
 import { seeded } from '../test/seededRuns'
 import type { CalculatorContextType, UserPlannedBanner, UserStats } from '../types'
 
@@ -138,6 +138,22 @@ describe('the Simulate window', () => {
     expect(screen.getByText(/^[12] of 2$/)).toBeInTheDocument()
   })
 
+  it('leaves a Stamp Banner out of the run and out of every number in it', async () => {
+    const { untouched } = show([umaRow(1, 100), stampRow(2, 130), umaRow(3, 200)])
+    await open()
+    expect(screen.getByText('1 of 2')).toBeInTheDocument()
+    press('Skip')
+    expect(screen.getByText(/^[012] of 2$/)).toBeInTheDocument()
+    expect(screen.queryByText('Paid 2')).not.toBeInTheDocument()
+    const [pulls, plannedPulls] = figures('Pulls')
+    const [left, plannedLeft] = figures('Carats left')
+    expect(plannedPulls).toBe(300)
+    expect(pulls).toBeLessThan(300)
+    // The stamps' paid carats are gone from both lines, so the pulls not made are the whole difference.
+    expect(left - plannedLeft).toBe((300 - pulls) * 150)
+    untouched()
+  })
+
   it('has a face, or the box of a card that never came, for every card', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.9999)
     show([umaRow(1, 100), umaRow(2, 100, { second_card: 2002 }, 2)])
@@ -149,7 +165,10 @@ describe('the Simulate window', () => {
   })
 })
 
-it('has no button on a plan with nothing to be lucky on', () => {
-  show([scoutRow(1, 3), umaRow(2, 0)])
+it.each([
+  ['scouts and an empty row', [scoutRow(1, 3), umaRow(2, 0)]],
+  ['Stamp Banners alone', [stampRow(1, 130), stampRow(2, 50)]],
+])('has no button on a plan with nothing to be lucky on: %s', (_, banners) => {
+  show(banners)
   expect(screen.queryByRole('button', { name: 'Simulate' })).not.toBeInTheDocument()
 })

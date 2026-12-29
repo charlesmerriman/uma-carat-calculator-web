@@ -840,7 +840,9 @@ projection charges them (`projectionWalkOrder`, `isCharged`), each through `rowR
 - `planRun.test.ts` holds each kind of row's table to its odds strip, and `planLuck.test.ts` holds the percentage to thousands of played
   runs and to that example. Change the strip's maths, or what a row stops at, and those are where it shows.
 - It is worked out once per opening (about 0.25 s for 60 rows, 1 s on a slow phone), a row at a time so the page keeps answering.
-- A row whose paid kind has no rules in `simulateRow.ts` is left out of the run.
+- **A Stamp Banner is left out of the run**, like any paid kind without rules in `simulateRow.ts`, and so out of every count the window
+  shows: the banners, the pulls and the "planned" under them are the run's own rows, never the plan's totals. "Carats left" stays the
+  whole plan's on both lines, and is no different for it: a Stamp Banner takes paid carats alone. A plan of nothing else has no button.
 
 ## Step-up banners
 

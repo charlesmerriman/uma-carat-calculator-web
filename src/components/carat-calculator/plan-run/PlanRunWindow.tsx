@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { Dices } from "lucide-react"
 import type { BannerResources } from "../../../hooks/bannerResources"
@@ -63,9 +63,13 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 	/** The run, once its last banner has played. */
 	const finished = run && shown >= rows.length ? run : null
 
-	const start = (withOdds: PlanOdds) => {
+	const topRef = useRef<HTMLDivElement>(null)
+
+	const runAgain = (withOdds: PlanOdds) => {
 		setRun(play(rows, withOdds))
 		setShown(wantsLessMotion() ? rows.length : 0)
+		// The button stays in reach at the end of a long plan, where the new run can't be seen.
+		topRef.current?.scrollIntoView({ block: "start" })
 	}
 
 	useEffect(() => {
@@ -93,7 +97,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 
 	return (
 		<GalleryModal wide title={title} onClose={onClose}>
-			<div className="flex flex-col gap-5">
+			<div ref={topRef} className="flex flex-col gap-5">
 				{finished && result && place ? (
 					<Header art={<ResultArt run={finished} best={extremes?.best ?? null} />}>
 						<h3 className="font-display text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">{result.name}</h3>
@@ -138,7 +142,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 			</p>
 			<div className="sticky -bottom-4 -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
 				{finished && odds ? (
-					<button type="button" className={`${PRIMARY_BUTTON} h-11`} onClick={() => start(odds)}>
+					<button type="button" className={`${PRIMARY_BUTTON} h-11`} onClick={() => runAgain(odds)}>
 						<Dices className="h-4 w-4" aria-hidden="true" />
 						Run again
 					</button>

@@ -37,6 +37,8 @@ const paidRow = (day: number, count: number, banner: Partial<BannerStepUp>): Use
 })
 export const stepUpRow = (day: number, steps: number) => paidRow(day, steps, {})
 export const scoutRow = (day: number, scouts: number) => paidRow(day, scouts, { kind: 'scout' })
+/** A Stamp Banner, whose number is pulls. The simulator has no rules for one. */
+export const stampRow = (day: number, pulls: number) => paidRow(day, pulls, { kind: 'stamp', banner_count: 1, max_steps: 170 })
 
 export const resourcesOf = (over: Partial<BannerResources> = {}): BannerResources => ({ ...EMPTY_BANNER_RESOURCES, ...over })
 

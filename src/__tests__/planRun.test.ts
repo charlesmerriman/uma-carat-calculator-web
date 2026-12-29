@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONSTANTS as C } from '../constants/gameConstants'
 import { EMPTY_BANNER_RESOURCES, type BannerResources } from '../hooks/bannerResources'
 import { ownedCopiesOf } from '../test/ownedCopies'
-import { inputOf, resourcesOf, scoutRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
+import { inputOf, resourcesOf, scoutRow, stampRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
 import { expectToMatch, seeded, tally } from '../test/seededRuns'
 import type { UserPlannedBanner } from '../types'
 import { canSimulatePlan } from '../utils/canSimulatePlan'
@@ -135,11 +135,10 @@ describe('the rows of a run', () => {
     expect(planRows(inputOf(banners)).map(({ index }) => index)).toEqual([1, 0])
   })
 
-  it('leave out a paid kind the simulator has no rules for, and keep the rest', () => {
-    const odd = scoutRow(2, 3)
-    odd.banner_step_up = { ...odd.banner_step_up!, kind: 'something new' as 'scout' }
-    const banners = [umaRow(1, 100), odd]
-    expect(planRows(inputOf(banners, { resources: [resourcesOf(), resourcesOf({ chargeableSteps: 3 })] })).map(({ index }) => index)).toEqual([0])
+  it('leave out a Stamp Banner, which the simulator has no rules for, and keep the rest', () => {
+    const banners = [umaRow(1, 100), stampRow(2, 130), umaRow(3, 50)]
+    const rows = planRows(inputOf(banners, { resources: [resourcesOf(), resourcesOf({ chargeableSteps: 130 }), resourcesOf()] }))
+    expect(rows.map(({ index }) => index)).toEqual([0, 2])
   })
 
   it('a scout gives its cards and no luck', () => {
@@ -158,6 +157,9 @@ describe('the rows of a run', () => {
       [[stepUpRow(1, 5)], [resourcesOf({ chargeableSteps: 5 })]],
       [[stepUpRow(1, 5)], [resourcesOf({ chargeableSteps: 0 })]],
       [[scoutRow(1, 3)], [resourcesOf({ chargeableSteps: 3 })]],
+      [[stampRow(1, 130)], [resourcesOf({ chargeableSteps: 130 })]],
+      [[stampRow(1, 130), scoutRow(2, 3)], [resourcesOf({ chargeableSteps: 130 }), resourcesOf({ chargeableSteps: 3 })]],
+      [[stampRow(1, 130), umaRow(2, 10)], [resourcesOf({ chargeableSteps: 130 }), resourcesOf()]],
       [[scoutRow(1, 3), supportRow(2, 10)], [resourcesOf({ chargeableSteps: 3 }), resourcesOf()]],
       [[], []],
     ]
@@ -167,7 +169,7 @@ describe('the rows of a run', () => {
       expect(button).toBe(planRows(input).some(({ worth }) => worth > 0))
       return button
     })
-    expect(answers).toEqual([true, false, false, true, false, false, true, false])
+    expect(answers).toEqual([true, false, false, true, false, false, false, false, true, true, false])
   })
 })
 
