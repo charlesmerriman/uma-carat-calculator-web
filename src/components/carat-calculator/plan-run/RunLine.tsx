@@ -92,7 +92,8 @@ export function RunLine({ plays, odds, extremes, shown = plays.length, big = fal
 				<span className={`text-center font-semibold text-gray-100 ${scoreText}`}>
 					{now === 0 ? "On the average" : `${Math.abs(now).toLocaleString()} pulls ${now > 0 ? "ahead of" : "behind"} average`}
 				</span>
-				<span>{to && formatDate(to)}</span>
+				{/* Said once when every banner starts on one day; its place is kept, so the middle stays put. */}
+				<span>{to && to !== from && formatDate(to)}</span>
 			</div>
 		</div>
 	)
