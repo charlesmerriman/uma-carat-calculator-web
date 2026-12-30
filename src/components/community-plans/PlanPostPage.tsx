@@ -117,7 +117,7 @@ function PlanArticle({ post, onTakenDown }: { post: PlanPost; onTakenDown: () =>
 						extra={
 							<>
 								{post.is_mine && <YouChip />}
-								<span className="text-xs text-gray-400">
+								<span className="text-sm text-gray-400">
 									<time dateTime={post.published_at}>{formatDate(post.published_at)}</time>
 									{" · "}
 									{plural(post.stats.views, "view", "views")}

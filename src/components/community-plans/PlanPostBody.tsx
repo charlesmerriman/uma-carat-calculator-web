@@ -80,8 +80,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 					<h2 id={aboutId} className="section-heading">
 						About this plan
 					</h2>
-					{/* Capped at the line length it had on a 1280px page: any longer is hard to read. */}
-					<p className="mt-1.5 max-w-[75.75rem] whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
+					<p className="mt-1.5 whitespace-pre-line break-words text-base leading-relaxed text-gray-200">{post.strategy}</p>
 				</section>
 			)}
 
@@ -90,7 +89,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 			{post.income && <PostedIncome income={post.income} authorName={posterName(post.poster)} />}
 
 			<section className={SECTION} aria-label="Banners">
-				<p className="text-sm text-gray-300">
+				<p className="text-base text-gray-300">
 					{plural(rowCount, "banner", "banners")} · {planTotalsLine(pulls, steps, scouts)}
 				</p>
 				<StagedRows post={post} />
@@ -98,7 +97,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 
 			<Actions post={post} onTakenDown={onTakenDown} />
 
-			{/* The same cap as About this plan, on the whole thread, so the box and its button end where the comments do. */}
+			{/* Capped: comments are smaller text, and a full page line of it is hard to read. The box and its button end where the comments do. */}
 			<div className="max-w-[77.875rem]">
 				<GalleryComments source={postThread(post.public_id)} linked={linked} placeholder="Leave some feedback on this plan" />
 			</div>
@@ -118,7 +117,7 @@ function StagedRows({ post }: { post: PlanPost }) {
 		if (where === "ended") return null
 		if (where !== "available") {
 			return (
-				<span className="text-xs font-semibold text-gray-300">{where === "planned" ? "Already in calculator" : "Already staged"}</span>
+				<span className="text-right text-sm font-semibold text-gray-300">{where === "planned" ? "Already in calculator" : "Already staged"}</span>
 			)
 		}
 		// Hidden since it was posted: it still shows, and nobody new can plan it.
