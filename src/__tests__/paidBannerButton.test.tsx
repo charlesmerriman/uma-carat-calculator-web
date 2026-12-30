@@ -6,7 +6,7 @@
  * applies no CSS, so both are here. `both()` checks they agree and hands back one.
  */
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
@@ -311,5 +311,32 @@ describe('the add buttons', () => {
     // Two presses to the list.
     fireEvent.click(pool('Support'))
     expect(both(pickers())).toHaveTextContent('Select a paid support banner…')
+  })
+
+  it('never draws the row stretched when the answer makes it taller', async () => {
+    // jsdom lays nothing out, and Framer Motion reads this one method: a row is
+    // 64px until its list is there, then 84.
+    const measured = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const height = this.querySelector('[aria-label="Uma or support"]') && pickers().length > 0 ? 84 : 64
+      return new DOMRect(0, 0, 1000, height)
+    })
+    try {
+      render(<TestQueryProvider><MemoryRouter><Calculator /></MemoryRouter></TestQueryProvider>)
+      fireEvent.click(screen.getByRole('button', { name: 'New Paid Banner' }))
+      const row = document.querySelector('.banner-grid--staged.staged-surface')!.parentElement!
+      const frame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+      // Its entrance first, so what is read below is the answer's doing.
+      await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)))
+
+      fireEvent.click(pool('Uma'))
+      const drawn = [row.style.transform]
+      for (let i = 0; i < 4; i++) {
+        await frame()
+        drawn.push(row.style.transform)
+      }
+      expect(drawn.filter((transform) => transform.includes('scale'))).toEqual([])
+    } finally {
+      measured.mockRestore()
+    }
   })
 })
