@@ -7,8 +7,9 @@
  * so the tab keeps it across a trip to a card's page, and the address carries a
  * copy of it (EncyclopediaScreenTabs). The numbers are GET
  * /encyclopedia/card-effects, read exactly as the card list's "By effect" sort
- * reads them. The conditions behind an "up to" are in the unique effects under
- * the table, from each card's own page.
+ * reads them. Under them, what a training gives with each card on it
+ * (CompareTraining, notes/card-compare-plan-2.md). The conditions behind an
+ * "up to" are in the unique effects at the end, from each card's own page.
  */
 
 import { useMemo, useState, type CSSProperties } from "react"
@@ -30,6 +31,7 @@ import { EmptyNote, Page, PageSkeleton, Section, TranslationCredit } from "../en
 import { CompareCardHead, CompareCardPin } from "./CompareCardHead"
 import { CompareCardPicker } from "./CompareCardPicker"
 import { CompareTable } from "./CompareTable"
+import { CompareTraining } from "./CompareTraining"
 import "./compare.css"
 
 export const ComparePage = () => (
@@ -112,6 +114,16 @@ const CompareBody = () => {
 					/>
 				)}
 			</div>
+			{/* Not from an API older than it: a page can be open during a deploy. */}
+			{columns.length > 0 && data.trainings && data.trainings.length > 0 && (
+				<CompareTraining
+					columns={columns.map(({ card, limitBreak, unique, row }) => ({
+						name: card.name, accent: typeColour(card), type: card.card_type ?? null, limitBreak, unique, row,
+					}))}
+					scenarios={data.trainings}
+					places={columns.length + (full ? 0 : 1)}
+				/>
+			)}
 			<UniqueEffects compared={compared} />
 			{picking && (
 				<CompareCardPicker

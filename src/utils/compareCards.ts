@@ -16,6 +16,7 @@
 import type { CardEffectsData, CardEffectsRow } from "../types/encyclopedia"
 import { effectReading, effectValue } from "./encyclopedia"
 import type { AddressFilter } from "./listAddress"
+import { FACILITY_LEVELS, MOODS, TRAININGS } from "./trainingGains"
 
 /** One card at every limit break, and as many columns as a phone has room for. */
 export const MAX_COMPARED = 5
@@ -27,9 +28,23 @@ const MLB = 4
 /** Where the tab keeps the comparison (hooks/useRememberedFilter.ts). */
 export const COMPARE_KEY = "compare:cards"
 
-/** The comparison in the address (hooks/useListAddress.ts), "?cards=30028:4,30028:2". */
+/** And the Training table's choices. */
+export const COMPARE_TRAINING_KEYS = {
+	training: "compare:training", scenario: "compare:scenario", level: "compare:level", mood: "compare:mood",
+} as const
+
+/**
+ * The comparison in the address (hooks/useListAddress.ts),
+ * "?cards=30028:4,30028:2&training=wit&scenario=1&level=3&mood=good". A choice
+ * at its default isn't written. A scenario is the game's id; the page reads one
+ * it doesn't know as the one running.
+ */
 export const COMPARE_ADDRESS: readonly AddressFilter[] = [
 	{ param: "cards", key: COMPARE_KEY, allow: /^[1-9]\d{0,8}:[0-4](:off)?$/, many: true, repeats: true, most: MAX_COMPARED },
+	{ param: "training", key: COMPARE_TRAINING_KEYS.training, fallback: "speed", allow: TRAININGS },
+	{ param: "scenario", key: COMPARE_TRAINING_KEYS.scenario, allow: /^[1-9]\d{0,3}$/ },
+	{ param: "level", key: COMPARE_TRAINING_KEYS.level, fallback: "1", allow: FACILITY_LEVELS },
+	{ param: "mood", key: COMPARE_TRAINING_KEYS.mood, fallback: "great", allow: MOODS },
 ]
 
 export interface ComparedCard {

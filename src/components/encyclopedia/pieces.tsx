@@ -253,8 +253,9 @@ export function Stars({ count }: { count: number | null }) {
  * A titled card. Leave a section out when it has nothing: never draw it
  * empty. `count` sits small beside the title; `aside` (a switch) on its right.
  */
-export function Section({ id, title, count, aside, children, admin }: {
+export function Section({ id, title, count, aside, children, admin, className = "" }: {
 	id?: string
+	className?: string
 	title: string
 	count?: number | string
 	aside?: ReactNode
@@ -263,7 +264,7 @@ export function Section({ id, title, count, aside, children, admin }: {
 	admin?: AdminTargetProps | AdminLockedProps
 }) {
 	return (
-		<section {...admin} id={id} className="enc-section">
+		<section {...admin} id={id} className={`enc-section ${className}`.trim()}>
 			<div className="enc-section__head">
 				<h2 className="enc-section__title">
 					{title}

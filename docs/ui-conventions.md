@@ -3673,7 +3673,23 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   limit break, `off` for the unique. It is a remembered filter, `compare:cards`, so the tab keeps it
   and the address carries a copy, as a list's filters. Its line in the spec has `repeats`, since a card may be there twice.
 - **`CompareTable` knows columns and rows of ready text**, nothing about cards: another kind of thing
-  to compare is another maker of columns and rows.
+  to compare is another maker of columns and rows. `CompareRows` is its rows alone, for a table with
+  heads of its own.
+- **The Training table (`CompareTraining`, 2026-12-30, `notes/card-compare-plan-2.md`) is what a training
+  gives with each card alone on it**, one training at a time, in the effects table's columns: it takes the
+  number of `places` and `.cmp-panel`'s sides so the two line up. The sum is `utils/trainingGains.ts`
+  (the formula and the game screens it matches are at its top), each effect read through `effectReading`.
+  Gains are before an uma's growth.
+  - The base numbers are `trainings` in `GET /encyclopedia/card-effects`; from an API without the key there
+    is no table. The API decides which scenarios there are, so a new one needs no web change.
+  - Its choices are remembered filters in the address after the cards
+    (`&training=wit&scenario=1&level=3&mood=good`), a default one unwritten. **The scenario's default is the
+    one running on Global by the API's dates** (`runningScenario`), and picking that one clears the choice, so a
+    link without `scenario` opens on whichever runs that day.
+  - **"up to" is only where the condition changes the number**: worked out with the unique's varying parts and
+    without them. A unique the training itself settles (5% a facility level, Friendship Training only, not on its
+    own type) comes with its rule (`unique.training`) and is worked out, since its most would be a number that
+    training never gives.
 - **It wears the card page's pieces**: the limit break `Switch`, and the unique effect plate
   (`.enc-unique`) with its card on it. `oneStop` makes the switch one Tab stop with the arrow keys
   picking, since there is one per column. Under 64rem a column has no room for it and a dropdown
