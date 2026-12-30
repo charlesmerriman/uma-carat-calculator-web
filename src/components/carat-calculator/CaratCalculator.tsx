@@ -161,6 +161,22 @@ export const CaratCalculator: React.FC = () => {
 	// Above the rows or below them (the default), remembered per device.
 	const forecastPosition = useForecastPosition()
 
+	// What each list's rows glide for (their `layoutDependency`). Without one Framer
+	// Motion measures both lists on every edit, and a staged paid row, which grows
+	// when uma or support is pressed, was drawn squashed to its old height and
+	// stretched back while the rows below slid over the heading between them. So an
+	// edit to a staged row is in neither; one added or removed is.
+	// The two `Gone` counts are for a removed row: its gap closes only once it has
+	// faded, a render after the list itself changed.
+	const [stagedGone, setStagedGone] = useState(0)
+	const [plannedGone, setPlannedGone] = useState(0)
+	const stagedIds = stagedBanners.map((banner) => banner.tempId).join()
+	const stagedPlaces = `${stagedIds}|${stagedGone}`
+	const plannedPlaces = useMemo(
+		() => [plannerRows, stagedIds, forecastPosition.position, plannedGone],
+		[plannerRows, stagedIds, forecastPosition.position, plannedGone]
+	)
+
 	// The row wearing .row-arrival, a one-off brand flash, by its index in
 	// userPlannedBannerData. Two things flash a row: confirming it from staging
 	// (so the eye can follow it to wherever the date sort put it) and clicking
@@ -493,11 +509,12 @@ export const CaratCalculator: React.FC = () => {
 											    rows have to read as one list, gapped as cards on mobile and
 											    ruled as table rows once the grid kicks in. */}
 											<div className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
-												<AnimatePresence initial={false}>
+												<AnimatePresence initial={false} onExitComplete={() => setStagedGone((count) => count + 1)}>
 													{stagedBanners.map((banner) => (
 														<motion.div
 															key={banner.tempId}
 															layout
+															layoutDependency={stagedPlaces}
 															initial={{ opacity: 0, y: -6 }}
 															animate={{ opacity: 1, y: 0 }}
 															exit={{ opacity: 0, y: -6 }}
@@ -563,13 +580,14 @@ export const CaratCalculator: React.FC = () => {
 											</EmptyBox>
 										)}
 										<div className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
-											<AnimatePresence initial={false}>
+											<AnimatePresence initial={false} onExitComplete={() => setPlannedGone((count) => count + 1)}>
 												{plannerRows.map((plannerRow) => {
 													if (plannerRow.kind === "band") {
 														return (
 															<motion.div
 																key={plannerRow.key}
 																layout
+																layoutDependency={plannedPlaces}
 																initial={{ opacity: 0, y: -6 }}
 																animate={{ opacity: 1, y: 0 }}
 																exit={{ opacity: 0, y: -6 }}
@@ -591,6 +609,7 @@ export const CaratCalculator: React.FC = () => {
 														<motion.div
 															key={rowKey}
 															layout
+															layoutDependency={plannedPlaces}
 															initial={{ opacity: 0, y: -6 }}
 															animate={{ opacity: 1, y: 0 }}
 															exit={{ opacity: 0, y: -6 }}
