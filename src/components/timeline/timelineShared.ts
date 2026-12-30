@@ -723,6 +723,11 @@ export function bannerWindowHasFreePulls(banner: BannerTimelineForViewing): bool
 	)
 }
 
+/** Does a paid banner of any of these kinds run in this window? `?? []` as the cards read it: an old payload has no list. */
+export function bannerWindowHasPaid(banner: BannerTimelineForViewing, kinds: readonly PaidKind[]): boolean {
+	return (banner.banner_step_ups ?? []).some((paid) => kinds.includes(paidKind(paid)))
+}
+
 /**
  * Fold a scenario and a campaign that land on the same UTC day into one row.
  *

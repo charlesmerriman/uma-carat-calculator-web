@@ -463,8 +463,12 @@ are pure functions in `timelineFilter.ts`; `timelineFilter.test.ts` is their tab
 - **Events sit under their banner's card, and get a card of their own when that banner is
   filtered away** (`EventStripCard`, row kind `"events"`, key `ev-<start>`), where each line gives
   its own start and end days because there is no banner above to run with.
-- **"Show only" (Recommended, Free pulls) narrows to banners.** Both together mean both. Neither
-  can hold with Banners off: the last one moved wins.
+- **"Show only" (Recommended, Free pulls, Paid banners) narrows to banners.** Several together
+  mean all of them. None can hold with Banners off: the last one moved wins.
+- **Paid banners is a parent over its kinds** (Step-ups, Paid scouts, Stamp Banners, whichever the
+  data has), as Banners is over its types. The kinds are "any of these" (`isPaidOnly`,
+  `bannerWindowHasPaid`), so a second kind adds cards where a second "Show only" takes them away;
+  `onlyWidens` is what tells the list which it was.
 - **Holding the place:** a change that only adds, or only touches event kinds, keeps the row the
   reader is on where it is. A change that takes rows away starts the list again, as the dropdown
   did.

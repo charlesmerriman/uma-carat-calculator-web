@@ -1924,6 +1924,62 @@ describe('Timeline filter', () => {
       expect(box('Banners').checked).toBe(true)
       expect(showing()).toHaveTextContent('Showing 2 of 2')
     })
+
+    describe('Paid banners', () => {
+      const paid = (id: number, kind?: 'step_up' | 'scout' | 'stamp') =>
+        ({ id, kind, name: `Paid ${id}`, card_type: 'uma' as const, banner_count: 1 })
+
+      /** One without any, one step-up (from before the API sent a kind), one scout, one with a scout and stamps. */
+      function paidBanners() {
+        const [plain, stepUp, scout, two] = ['Plain', 'Step', 'Scout', 'Two'].map((name, i) =>
+          categorised(i + 1, 'standard', [`${name} Uma`]))
+        stepUp.banner_step_ups = [paid(1)]
+        scout.banner_step_ups = [paid(2, 'scout')]
+        two.banner_step_ups = [paid(3, 'scout'), paid(4, 'stamp')]
+        return [plain, stepUp, scout, two]
+      }
+
+      it('lists the kinds the data has, and shows the cards with any ticked one', () => {
+        events = paidBanners()
+        renderTimeline()
+        openFilter()
+        expect(boxLabels()).toEqual(['Banners', 'Paid banners', 'Step-ups', 'Paid scouts', 'Stamp Banners'])
+
+        tick('Paid banners')
+        expect(showing()).toHaveTextContent('Showing 3 of 3')
+        expect(screen.queryByAltText('Plain Uma')).not.toBeInTheDocument()
+
+        tick('Paid scouts')
+        expect(box('Paid banners').indeterminate).toBe(true)
+        expect(showing()).toHaveTextContent('Showing 2 of 2')
+        expect(screen.queryByAltText('Scout Uma')).not.toBeInTheDocument()
+
+        tick('Step-ups')
+        expect(showing()).toHaveTextContent('Showing 1 of 1')
+        expect(screen.getByAltText('Two Uma')).toBeInTheDocument()
+
+        tick('Stamp Banners')
+        expect(showing()).toHaveTextContent('Showing 4 of 4')
+      })
+
+      it('must hold beside the other Show only boxes', () => {
+        events = paidBanners()
+        const [plain, stepUp] = events as ReturnType<typeof paidBanners>
+        plain.banner_umas[0].is_recommended = true
+        stepUp.banner_umas[0].is_recommended = true
+        renderTimeline()
+        tick('Paid banners', 'Recommended')
+        expect(showing()).toHaveTextContent('Showing 1 of 1')
+        expect(screen.getByAltText('Step Uma')).toBeInTheDocument()
+      })
+
+      it('is one box by its own name when there is one kind', () => {
+        events = paidBanners().slice(0, 2)
+        renderTimeline()
+        openFilter()
+        expect(boxLabels()).toEqual(['Banners', 'Step-ups'])
+      })
+    })
   })
 
   describe('event types', () => {

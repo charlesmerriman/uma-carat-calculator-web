@@ -6,9 +6,10 @@
  *   - WHICH KINDS (`choices`): a checkbox per banner type, race event, scenarios,
  *     campaigns, and per event type (story events, login gifts and so on). Any
  *     number at once.
- *   - SHOW ONLY (`only`): recommended banners, banners with free pulls. A fact
- *     about a banner, true of any type of banner, so it cuts the list down to
- *     the banners that have it and nothing else, whatever is ticked above.
+ *   - SHOW ONLY (`only`): recommended banners, banners with free pulls, banners
+ *     with a paid banner beside them. A fact about a banner, true of any type of
+ *     banner, so it cuts the list down to the banners that have it and nothing
+ *     else, whatever is ticked above.
  *
  * ONLY WHAT DIFFERS FROM THE DEFAULT IS HELD. The default is the admin's: which
  * events the Timeline shows by itself is decided there, per kind and per event,
@@ -24,6 +25,7 @@ import type { BannerCategory, LegendRaceEvent, RaceEvent, StoryEvent } from "../
 import { nameMatches } from "../../utils/searchText"
 import { LEGEND_RACES_LABEL, storyEventFilterLabel, storyEventKindKey, storyEventMatchesSearch, storyEventOrder } from "../../utils/storyEvents"
 import type { CharacterNicknameMap } from "../../utils/characterNicknames"
+import type { PaidKind } from "../../utils/paidBanner"
 import {
 	CATEGORY_LABELS,
 	CATEGORY_ORDER,
@@ -32,6 +34,7 @@ import {
 	RACE_LABELS,
 	RACE_ORDER,
 	bannerWindowHasFreePulls,
+	bannerWindowHasPaid,
 	bannerWindowHasRecommended,
 	type BannerWindowGroup,
 	type TimelineMarker,
@@ -39,7 +42,8 @@ import {
 } from "./timelineShared"
 
 export type TickState = "on" | "off" | "some"
-export type ShowOnly = "recommended" | "free_pulls"
+/** Paid banners are three boxes, one per kind, under a "Paid banners" of their own. */
+export type ShowOnly = "recommended" | "free_pulls" | PaidKind
 
 /**
  * One checkbox. `key` is namespaced by what it filters, since a banner type, a
@@ -71,7 +75,12 @@ const LEGEND_RACE_KEY = eventKey("legend_race")
 export const SHOW_ONLY_LABELS: Record<ShowOnly, string> = {
 	recommended: "Recommended",
 	free_pulls: "Free pulls",
+	step_up: "Step-ups",
+	scout: "Paid scouts",
+	stamp: "Stamp Banners",
 }
+
+export const isPaidOnly = (which: ShowOnly): which is PaidKind => which !== "recommended" && which !== "free_pulls"
 
 /**
  * The boxes to offer: only kinds the data can draw something for, so none can
@@ -161,11 +170,27 @@ export function tickBoxes(filter: TimelineFilter, options: readonly FilterOption
 	return combinedState(bannerBoxes(options), next) === "off" ? { ...next, only: [] } : next
 }
 
-export function toggleOnly(filter: TimelineFilter, options: readonly FilterOption[], which: ShowOnly): TimelineFilter {
-	if (filter.only.includes(which)) return { ...filter, only: filter.only.filter((one) => one !== which) }
+export function setOnly(filter: TimelineFilter, options: readonly FilterOption[], boxes: readonly ShowOnly[], on: boolean): TimelineFilter {
+	const others = filter.only.filter((one) => !boxes.includes(one))
+	if (!on) return { ...filter, only: others }
 	const banners = bannerBoxes(options)
 	const next = combinedState(banners, filter) === "off" ? setTicks(filter, banners, true) : filter
-	return { ...next, only: [...next.only, which] }
+	return { ...next, only: [...others, ...boxes] }
+}
+
+/**
+ * Whether going from one set of "Show only" boxes to another can only add cards,
+ * so the reader's place can be kept. Clearing Recommended or Free pulls does. The
+ * paid kinds are "any of these", so among them it is a second kind that adds, and
+ * clearing one of two that takes away.
+ */
+export function onlyWidens(before: readonly ShowOnly[], after: readonly ShowOnly[]): boolean {
+	const paidBefore = before.filter(isPaidOnly)
+	const paidAfter = after.filter(isPaidOnly)
+	return (
+		after.every((which) => isPaidOnly(which) || before.includes(which)) &&
+		(paidAfter.length === 0 || (paidBefore.length > 0 && paidBefore.every((kind) => paidAfter.includes(kind))))
+	)
 }
 
 export const bannerBoxes = (options: readonly FilterOption[]) => options.filter((option) => option.group === "banner")
@@ -209,14 +234,17 @@ export function filterEvents(filter: TimelineFilter, shownEvents: readonly Story
 /**
  * Whether a banner card stays. Judged on the whole window: it stays when ANY of
  * its banners is of a ticked type, so a revival keeps the ordinary banner beside
- * it. Each "Show only" must hold too, so both together mean a card with a
- * recommended banner and free pulls.
+ * it. Each "Show only" must hold too, so Recommended and Free pulls together mean
+ * a card with both. The paid kinds count as one question between them: a card with
+ * a step-up OR a stamp banner, since hardly any card holds every kind.
  */
 export function showsWindow(filter: TimelineFilter, group: BannerWindowGroup): boolean {
+	const paidKinds = filter.only.filter(isPaidOnly)
 	return (
 		group.banners.some((banner) => showsCategory(filter, banner.banner_category)) &&
 		(!filter.only.includes("recommended") || group.banners.some(bannerWindowHasRecommended)) &&
-		(!filter.only.includes("free_pulls") || group.banners.some(bannerWindowHasFreePulls))
+		(!filter.only.includes("free_pulls") || group.banners.some(bannerWindowHasFreePulls)) &&
+		(paidKinds.length === 0 || group.banners.some((banner) => bannerWindowHasPaid(banner, paidKinds)))
 	)
 }
 
