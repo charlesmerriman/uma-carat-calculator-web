@@ -67,7 +67,18 @@
    (--tl-column, timeline.css), because the gutter is inside its rows: the CARDS
    end up exactly on the column, under the title and the logo. */
 .page-container {
-	@apply justify-center w-full bg-gray-900 lg:max-w-(--tl-column) mx-auto;
+	@apply justify-center w-full bg-gray-900 mx-auto;
+}
+
+/* Its backdrop stops at the page column, not at the list's own wider box: on a
+   theme with a drawn page (Tracen's stripes) the extra gutter showed as a second
+   edge outside the cards. A gradient of one colour, because a plain background
+   can't be narrower than its box. */
+@media (min-width: 64rem) {
+	.page-container {
+		max-width: var(--tl-column);
+		background: linear-gradient(var(--color-gray-900) 0 0) center / min(100%, var(--container-page-wide)) no-repeat;
+	}
 }
 
 /* THE CARD. Every raised box on a page wears this one class: the planner's

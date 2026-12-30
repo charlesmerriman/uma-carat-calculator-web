@@ -1484,7 +1484,7 @@ the left of the bar, which is outside the scroller.
 Since 2026-09-13 the desktop navbar is a plain bar on every page, and the branding
 cell has no indent of its own. Its gutter is `px-4` (`px-5` until 2026-12-30), the same 1rem every
 page keeps on either side. Since 2026-10-09 the bar's three columns stop at `96rem`,
-the same cap as `.page-container`. The border and background still span the window. On a
+the same cap as the pages. The border and background still span the window. On a
 wide screen the wordmark and the account controls used to sit at the window's edges, and
 cropping a recording to 16:9 cut both off (asked for while filming). Below
 1568px (`96rem` plus the two `px-4` gutters) the cap never engages. It is one cap for the
