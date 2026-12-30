@@ -2496,6 +2496,13 @@
 		grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
 		gap: 0.625rem 0.75rem;
 	}
+	/* Three across on a wide page, never four: a fourth makes every plate
+	   narrower than it is on a small desktop and cuts off more of the umas' names. */
+	@media (min-width: 82rem) {
+		.enc-skills--plates {
+			grid-template-columns: repeat(auto-fill, minmax(23.75rem, 1fr));
+		}
+	}
 	.enc-skills--plates .enc-skill {
 		/* Tall enough for a centred face's ears to clear the top (".enc-skill__face" below). */
 		min-height: 4.75rem;
