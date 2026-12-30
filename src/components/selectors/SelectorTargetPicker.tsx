@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { ImagePlus, Pencil, Search, X } from "lucide-react"
+import { ImagePlus, Images, Pencil, Search, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useSelectorFilters } from "../../hooks/useSelectorFilters"
 import { formatTicketPrice } from "../../utils/formatCurrency"
@@ -24,7 +24,8 @@ interface SelectorTargetPickerProps {
 	targetUma: number | null
 	targetSupport: number | null
 	disabled: boolean
-	onChange: (target: { uma: number | null; support: number | null }) => void
+	/** Null for a ticket nobody claimed at an ended campaign: its cards can be seen, none picked. */
+	onChange: ((target: { uma: number | null; support: number | null }) => void) | null
 }
 
 /**
@@ -76,7 +77,7 @@ export const SelectorTargetPicker = ({
 	const hrefs = useEncyclopediaHrefs({ load: isOpen || selected !== null })
 
 	const choose = (option: EligibleCard) => {
-		onChange({
+		onChange?.({
 			uma: isUma ? option.value : null,
 			support: isUma ? null : option.value,
 		})
@@ -84,9 +85,10 @@ export const SelectorTargetPicker = ({
 	}
 
 	const clear = () =>
-		onChange({ uma: null, support: null })
+		onChange?.({ uma: null, support: null })
 
-	const canPick = !disabled && options.length > 0
+	const canOpen = !disabled && options.length > 0
+	const viewOnly = onChange === null
 
 	// The two pools keep their own aspect ratios at a shared height, and the
 	// width is on the WRAPPER so the caption can never widen the tile past its
@@ -99,13 +101,15 @@ export const SelectorTargetPicker = ({
 		? `${product.name}: ${selected.label}. Choose a different card.`
 		: options.length === 0
 			? `${product.name}: no eligible cards`
+			: viewOnly
+			? `See the cards for ${product.name}`
 			: `Choose ${poolNoun} for ${product.name}`
 
 	return (
 		<div className={`relative ${tileWidthClass} shrink-0`}>
 			<button
 				type="button"
-				disabled={!canPick}
+				disabled={!canOpen}
 				aria-haspopup="dialog"
 				aria-expanded={isOpen}
 				aria-label={label}
@@ -117,8 +121,10 @@ export const SelectorTargetPicker = ({
 					className={`relative flex h-32 w-full items-center justify-center ${selected?.portrait ? "" : "overflow-hidden"} rounded-md border-2 bg-gray-900/40 transition ${
 						selected
 							? "border-gray-600"
+							: viewOnly
+							? "border-gray-600 text-gray-400"
 							: "border-dashed border-gray-500 text-gray-500"
-					} ${canPick ? "group-hover:border-brand group-hover:bg-gray-900/70" : ""}`}
+					} ${canOpen ? "group-hover:border-brand group-hover:bg-gray-900/70" : ""}`}
 				>
 					{selected?.portrait ? (
 						<FramedUma src={selected.portrait} layers={selected.portrait_layers} oshi={oshiIds.has(selected.value)} className="h-28" />
@@ -132,6 +138,8 @@ export const SelectorTargetPicker = ({
 							decoding="async"
 							className="h-full w-full object-contain"
 						/>
+					) : viewOnly ? (
+						<Images className="h-7 w-7" />
 					) : (
 						<ImagePlus className="h-7 w-7" />
 					)}
@@ -146,7 +154,7 @@ export const SelectorTargetPicker = ({
 					{/* The "this is a button" cue for anyone who cannot hover. Only
 					    on a filled tile — an empty one already says so with its
 					    dashed frame and its plus. */}
-					{selected && canPick && (
+					{selected && canOpen && (
 						<span className="pointer-events-none absolute bottom-0 right-0 flex h-5 w-5 items-center justify-center rounded-tl-md bg-gray-950/85 text-gray-300 group-hover:text-brand">
 							<Pencil className="h-3 w-3" />
 						</span>
@@ -155,11 +163,11 @@ export const SelectorTargetPicker = ({
 
 				<span
 					className={`mt-1 block truncate text-center text-[0.65rem] leading-tight ${
-						selected ? "text-gray-300" : "text-gray-500"
+						selected || viewOnly ? "text-gray-300" : "text-gray-500"
 					}`}
 				>
 					{selected?.label ??
-						(options.length === 0 ? "No eligible cards" : `Choose ${poolNoun}`)}
+						(options.length === 0 ? "No eligible cards" : viewOnly ? "See cards" : `Choose ${poolNoun}`)}
 				</span>
 			</button>
 
@@ -194,7 +202,8 @@ export const SelectorTargetPicker = ({
 					isUma={isUma}
 					options={options}
 					selectedId={selectedId}
-					onChoose={choose}
+					title={viewOnly ? product.name : `Choose ${isUma ? "an Uma" : "a support card"}`}
+					onChoose={viewOnly ? null : choose}
 					onClose={() => setIsOpen(false)}
 				/>
 			)}
@@ -207,11 +216,13 @@ export const SelectorTargetPicker = ({
  * search and filters each time, and the catalogue its filters read is asked for
  * only then (hooks/useSelectorFilters.ts).
  */
-function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }: {
+function SelectorPickerDialog({ title, isUma, options, selectedId, onChoose, onClose }: {
+	title: string
 	isUma: boolean
 	options: EligibleCard[]
 	selectedId: number | null
-	onChoose: (option: EligibleCard) => void
+	/** Null when the cards are only there to be seen. */
+	onChoose: ((option: EligibleCard) => void) | null
 	onClose: () => void
 }) {
 	const { search, setSearch, filters, matching, count } = useSelectorFilters(isUma ? "uma" : "support", options)
@@ -240,13 +251,13 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 			<section
 				role="dialog"
 				aria-modal="true"
-				aria-label={`Choose ${isUma ? "an uma" : "a support card"}`}
+				aria-label={title}
 				className="popup flex h-[min(44rem,calc(100vh-2rem))] w-full max-w-4xl flex-col"
 			>
 				<header className="popup__head flex-wrap gap-3">
 					<div className="min-w-0 flex-1">
 						<h5 className="popup__title">
-							Choose {isUma ? "an Uma" : "a support card"}
+							{title}
 						</h5>
 						<p className="text-xs text-gray-400" aria-live="polite">{count}</p>
 					</div>
@@ -288,18 +299,9 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 							{matching.map((entry) => {
 								const { option } = entry
 								const isSelected = option.value === selectedId
-								return (
-									<button
-										key={option.value}
-										type="button"
-										aria-pressed={isSelected}
-										className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
-											isSelected
-												? "border-brand bg-brand/10"
-												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
-										}`}
-										onClick={() => onChoose(option)}
-									>
+								const tile = "group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center"
+								const card = (
+									<>
 										{option.portrait ? (
 											<FramedUma src={option.portrait} layers={option.portrait_layers} oshi={oshiIds.has(option.value)} className="w-28" />
 										) : option.frame ? (
@@ -317,6 +319,25 @@ function SelectorPickerDialog({ isUma, options, selectedId, onChoose, onClose }:
 											{option.label}
 										</span>
 										<PickerFact fact={filters.fact(entry)} />
+									</>
+								)
+								// Nothing to press, so no button and no hover.
+								if (!onChoose) {
+									return <div key={option.value} className={`${tile} border-gray-600 bg-gray-700/50`}>{card}</div>
+								}
+								return (
+									<button
+										key={option.value}
+										type="button"
+										aria-pressed={isSelected}
+										className={`${tile} transition ${
+											isSelected
+												? "border-brand bg-brand/10"
+												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
+										}`}
+										onClick={() => onChoose(option)}
+									>
+										{card}
 									</button>
 								)
 							})}

@@ -7,7 +7,7 @@
 
 import type { CSSProperties } from "react"
 import type { AptitudeKey, CatalogueSupportCard, CatalogueUma, PvpCatalogue } from "../types/pvpTeam"
-import type { CardEffectsData, CardEffectsRow } from "../types/encyclopedia"
+import type { CardEffectsData, CardEffectsRow, UniqueUnlock } from "../types/encyclopedia"
 import type { StoryEvent } from "../types/storyEvent"
 import type { Status } from "../components/rankings/kit/StatusPill"
 import { CARD_TYPE_LABELS } from "./cardTypes"
@@ -18,7 +18,7 @@ import { matchesPick } from "./listFilters"
 import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 
 /** The lists' and Compare's width, their screen header's too: from 82rem it leaves the letters at its left (.enc-index) their room. */
-export const LIST_WIDTH = "max-w-page min-[82rem]:max-w-[min(var(--container-page),calc(100%-7.5rem))]"
+export const LIST_WIDTH = "max-w-page-wide min-[82rem]:max-w-[min(var(--container-page-wide),calc(100%-7.5rem))]"
 /** The lists' and Compare's column. */
 export const LIST_CONTAINER = `mx-auto my-3 flex w-[calc(100%-1rem)] ${LIST_WIDTH} flex-col gap-4 sm:w-[calc(100%-2rem)]`
 /** A detail page's: narrower, since it is as wide as its big card. */
@@ -595,6 +595,23 @@ export interface EffectReading {
 	unsure: boolean
 	/** True when part of the value depends on a condition or a scale (the unique's), so it is the most the card gives. */
 	varies: boolean
+	/** True when the unique's part is counted on an assumed unlock level: it may not be there yet at this limit break. */
+	estimated: boolean
+}
+
+/** The level a unique effect unlocks at, or null while nobody knows it (a card Global doesn't have yet). */
+export function unlockLevel(unique: UniqueUnlock): number | null {
+	return unique.level_latest === undefined ? unique.level : null
+}
+
+/**
+ * Whether `row`'s unique effect counts at `limitBreak` only by assumption: past
+ * the assumed level, short of the latest it may be. An SSR assumed at 30 may
+ * turn out 40, so at 0LB and 1LB, and from 2LB on it is there either way.
+ */
+export function unlockIsAssumed(row: CardEffectsRow, limitBreak: number): boolean {
+	const cap = row.caps[limitBreak] ?? 0
+	return row.unique?.level_latest !== undefined && row.unique.level <= cap && cap < row.unique.level_latest
 }
 
 /**
@@ -610,12 +627,13 @@ export function effectReading(row: CardEffectsRow, type: number, limitBreak: num
 	const unique = row.unique && row.unique.level <= (row.caps[limitBreak] ?? 0) ? row.unique : null
 	const extra = unique?.values[String(type)]
 	const unsure = Boolean(unique?.conditional)
-	if (extra === undefined) return own === null ? null : { value: own, unsure, varies: false }
+	if (extra === undefined) return own === null ? null : { value: own, unsure, varies: false, estimated: false }
+	const estimated = unlockIsAssumed(row, limitBreak)
 	const varies = Boolean(unique?.varies?.includes(type))
 	if (own !== null && MULTIPLIED_TYPES.has(type)) {
-		return { value: Math.floor((100 + own) * (1 + extra / 100) - 100), unsure, varies }
+		return { value: Math.floor((100 + own) * (1 + extra / 100) - 100), unsure, varies, estimated }
 	}
-	return { value: (own ?? 0) + extra, unsure, varies }
+	return { value: (own ?? 0) + extra, unsure, varies, estimated }
 }
 
 /**

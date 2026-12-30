@@ -54,6 +54,19 @@ describe("the table", () => {
 		expect(table(column(old, 4))).toContainEqual(["Training Effectiveness", "20%"])
 	})
 
+	it("marks a number counted on an assumed unlock level, and not with the unique off", () => {
+		const ahead = { ...KITASAN, unique: { ...KITASAN.unique!, level_latest: 40 } }
+		const marks = (...columns: ReturnType<typeof column>[]) => compareRows(columns, DATA).map((row) => [row.label, ...row.cells.map((cell) => cell?.estimated)])
+		expect(marks(column(ahead, 0), column(ahead, 0, false), column(ahead, 2))).toEqual([
+			["Friendship Bonus", false, false, false],
+			["Power Bonus", undefined, undefined, false],
+			["Training Effectiveness", true, false, false],
+			["Specialty Priority", true, undefined, false],
+		])
+		// The numbers are the ones a known level 30 gives.
+		expect(table(column(ahead, 0))).toEqual(table(column(KITASAN, 0)))
+	})
+
 	it("keeps the same rows whatever the limit breaks and switches", () => {
 		const names = (limitBreak: number, unique: boolean) => table(column(KITASAN, limitBreak, unique), column(TOP_ROAD, limitBreak, unique)).map(([name]) => name)
 		expect(names(4, true)).toEqual(["Friendship Bonus", "Speed Bonus", "Power Bonus", "Training Effectiveness", "Specialty Priority"])
@@ -113,13 +126,25 @@ describe("the address", () => {
 	it("keeps two copies of a card, readable as it goes", () => {
 		const search = written("30028:4,30028:4,30086:4:off")
 		expect(search).toBe("?cards=30028:4,30028:4,30086:4:off")
-		expect(readListAddress(search, COMPARE_ADDRESS)).toEqual({ "compare:cards": "30028:4,30028:4,30086:4:off" })
+		expect(readListAddress(search, COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "30028:4,30028:4,30086:4:off" })
 	})
 
 	it("drops the broken pieces and a sixth card", () => {
-		expect(readListAddress("?cards=30028:4,30028:9,<b>,30086:4", COMPARE_ADDRESS)).toEqual({ "compare:cards": "30028:4,30086:4" })
-		expect(readListAddress("?cards=1:4,1:4,1:4,1:4,1:4,2:4", COMPARE_ADDRESS)).toEqual({ "compare:cards": "1:4,1:4,1:4,1:4,1:4" })
+		expect(readListAddress("?cards=30028:4,30028:9,<b>,30086:4", COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "30028:4,30086:4" })
+		expect(readListAddress("?cards=1:4,1:4,1:4,1:4,1:4,2:4", COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "1:4,1:4,1:4,1:4,1:4" })
 		expect(readListAddress("?cards=pizza", COMPARE_ADDRESS)).toBeNull()
 		expect(written("")).toBe("")
+	})
+
+	it("keeps the Training table's choices after the cards, a default one unwritten and a broken one dropped", () => {
+		const held: Record<string, string> = {
+			"compare:mood": "good", "compare:level": "3", "compare:scenario": "1", "compare:training": "wit", "compare:cards": "30028:4",
+		}
+		const search = writeListAddress("", COMPARE_ADDRESS, (key) => held[key])
+		expect(search).toBe("?cards=30028:4&training=wit&scenario=1&level=3&mood=good")
+		expect(readListAddress(search, COMPARE_ADDRESS)).toEqual(held)
+		expect(readListAddress("?cards=30028:4&training=speed&scenario=<b>&level=6&mood=sleepy", COMPARE_ADDRESS)).toEqual({
+			"compare:cards": "30028:4", "compare:training": "", "compare:scenario": "", "compare:level": "", "compare:mood": "",
+		})
 	})
 })

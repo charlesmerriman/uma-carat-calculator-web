@@ -758,10 +758,11 @@ chased to MLB.
 
 ### The pull simulator
 
-**Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
+**Simulate**, at the right of the drawer's Odds title and in the phone card's row options,
 opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
-row has pulls planned and a rate-up card. A paid banner has the button too: at the right of the
-drawer's "This banner" title, and in the phone card's row options ("On a paid banner", below).
+row has pulls planned and a rate-up card. A phone's odds can be hidden, so nothing there holds the
+button but the options. A paid banner has it too: in the same place on a phone, and at the right of the
+drawer's "This banner" title ("On a paid banner", below).
 
 **One entry point for every kind of row, `utils/simulateRow.ts`.** `rowRun(input)` turns a planned row
 into plain data: `pulls`, its pulls in order, each as its list of outcomes; `first`, `second` and
@@ -797,6 +798,8 @@ exchanges from the pulls made.
   because the strip has none for it.
 - **Nothing is stored or sent.** The run is component state, gone when the window closes. It
   never enters the plan or the pull history, and the title says "Simulated".
+- **Its buttons never move**: they are `GalleryModal`'s `footer`, which makes the window its full height from the
+  start and keeps the scrollbar's room free. The whole plan's window is the same.
 - The window is a file of its own (`loadPullSimulator`), fetched on the press. How it plays is "The simulators' show", below.
 
 **On a paid banner** the run is of the steps or scouts the row is charged for (`chargeableSteps`), and nothing is
@@ -1087,6 +1090,14 @@ step-up. Never test "not a scout" when you mean a step-up.
 The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,500, leave
 -500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
 date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
+
+**A paid banner's end is its own, and only the API knows how** (`predictions.paid_banner_dates`):
+some stay open after the ordinary banner they opened with. The nested `banner_timeline.end_date` is
+already this banner's, so nothing here asks which it was. In the game the November 2025 Stamp Banner ran
+46 days beside a 9 day banner: it is counted to day 30, where it was counted to day 9. A step-up has no
+such limit, so it is counted to its own end. Rows are charged in order of their start, which is always
+the window's, so an end of its own never moves a row. Two banners with the same `banner_timeline.id` can
+therefore have different ends: never look a paid banner's dates up by its window's id.
 
 **The calculator has one button for all of them**, "New Paid Banner", and the row it stages asks
 what it is for (`StagedBannerRow`, with `PaidBannerChoice`):

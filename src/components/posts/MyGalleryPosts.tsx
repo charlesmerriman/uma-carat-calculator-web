@@ -14,7 +14,8 @@
  *
  * POSTED: every team and plan the person has posted, with its umas (a team)
  * or its totals (a plan), its numbers, whether it is live or waiting for a
- * moderator, and the ways to open, share or take it down. A plan also carries
+ * moderator, and the ways to share or take it down. Pressing a card, in any
+ * tab, opens its post. A plan also carries
  * its level control (PostLevelControl): the only place to move an OLDER post
  * of a plan, since the dialog updates a plan's newest.
  *
@@ -133,10 +134,10 @@ function YourPosts() {
 			) : (
 				<ul className="flex flex-col gap-3">
 					{posts.data.map((post) => (
-						<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
+						<li key={post.public_id} className={POST_CARD}>
 							<div className="flex flex-wrap items-center gap-2">
 								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-								<span className="card-heading min-w-0 flex-1 break-words">{postPlace(post).label}</span>
+								<PostTitle post={post} />
 								{post.hidden ? (
 									<span className="tag tag-tint text-highlight">
 										Hidden while we review it
@@ -150,10 +151,7 @@ function YourPosts() {
 							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
 							<PostSummary post={post} pictures={pictures} />
 							<PostNumbers post={post} />
-							<div className="btn-row">
-								<Link to={postPlace(post).href} className="btn">
-									Open
-								</Link>
+							<div className={`btn-row ${ABOVE_CARD}`}>
 								<button type="button" onClick={() => void share(post.public_id)} className="btn">
 									<Link2 aria-hidden="true" />
 									Copy link
@@ -189,6 +187,29 @@ function YourPosts() {
 	)
 }
 
+/** A post's card. `relative`: PostTitle's link is stretched over it. */
+const POST_CARD = "card-panel relative flex flex-col gap-2 p-3 transition-colors hover:border-gray-500"
+/** Above that link, so a button keeps its own press. An uma is too, but only
+ * under a mouse, where she has a hover card: a tap on her opens the post. */
+const ABOVE_CARD = "relative z-[1] self-start"
+
+/**
+ * The card's heading, and the way in: a link stretched over the whole card, the
+ * Pull Plan Library's idiom (PlanFeedRow), so a middle click works as on any link.
+ */
+function PostTitle({ post, note }: { post: AnyGalleryPost | OwnListRow; note?: string }) {
+	const { href, label } = postPlace(post)
+	return (
+		<Link
+			to={href}
+			className="card-heading min-w-0 flex-1 break-words outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand"
+		>
+			{label}
+			{note}
+		</Link>
+	)
+}
+
 type Pictures = ReturnType<typeof useUmaPictures>
 
 /** A team's or guide's umas, or a plan's banners and totals. */
@@ -205,7 +226,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost | OwnListRow; pi
 				{umas.map((member, at) => {
 					const uma = pictures.get(member.id)
 					return (
-						<li key={at} className="flex w-16 flex-col items-center gap-0.5 text-center" {...hoverCardProps("uma", member.id)}>
+						<li key={at} className="flex w-16 flex-col items-center gap-0.5 text-center pointer-fine:relative pointer-fine:z-[1]" {...hoverCardProps("uma", member.id)}>
 							<UmaPortrait uma={uma} className="w-12" />
 							<span className="w-full truncate text-[11px] text-gray-300">{uma?.name ?? ""}</span>
 							{member.style && <span className="text-[11px] text-gray-500">{member.style}</span>}
@@ -251,8 +272,8 @@ function PostNumbers({ post }: { post: AnyGalleryPost | OwnListRow }) {
 }
 
 /**
- * Saved or Upvoted: someone's posts, each with its author's name, Open, Copy
- * link and Remove. Remove takes the save back (Saved) or the upvote back
+ * Saved or Upvoted: someone's posts, each with its author's name, Copy link
+ * and Remove. Remove takes the save back (Saved) or the upvote back
  * (Upvoted, the owner's call, 2026-12-15), and the post leaves the list.
  */
 function OwnList({ list }: { list: "saved" | "upvoted" }) {
@@ -314,22 +335,16 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 		<>
 			<ul className="flex flex-col gap-3">
 				{shown.map((post) => (
-					<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
+					<li key={post.public_id} className={POST_CARD}>
 						<div className="flex flex-wrap items-center gap-2">
 							{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-							<span className="card-heading min-w-0 flex-1 break-words">
-								{postPlace(post).label}
-								{isPlanPost(post) && post.visibility === "link" && " · link only"}
-							</span>
+							<PostTitle post={post} note={isPlanPost(post) && post.visibility === "link" ? " · link only" : undefined} />
 						</div>
 						{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
 						<Byline post={post} />
 						<PostSummary post={post} pictures={pictures} />
 						<PostNumbers post={post} />
-						<div className="btn-row">
-							<Link to={postPlace(post).href} className="btn">
-								Open
-							</Link>
+						<div className={`btn-row ${ABOVE_CARD}`}>
 							<button type="button" onClick={() => void share(post.public_id)} className="btn">
 								<Link2 aria-hidden="true" />
 								Copy link

@@ -1092,8 +1092,11 @@ export const Timeline = () => {
 				    five stacked full-width controls on a phone, about 290px before the
 				    first card, and from md the three-column band squeezed into 820px,
 				    where "Show past events" wrapped onto two lines. The band now waits
-				    for lg, where its three columns have room. */}
-				<div className="mx-auto grid w-full max-w-[96rem] grid-cols-1 items-stretch gap-2 px-3 py-3 lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-3 lg:px-2">
+				    for lg, where its three columns have room.
+
+				    From sm its ends stand on the cards' edges (--tl-gutter and
+				    --tl-column, timeline.css). */}
+				<div className="mx-auto grid w-full max-w-(--tl-column) grid-cols-1 items-stretch gap-2 px-3 py-3 sm:px-(--tl-gutter) lg:grid-cols-[1fr_auto_1fr] lg:items-center lg:gap-3">
 					<div className="grid w-full grid-cols-2 gap-2 justify-self-start sm:flex sm:flex-wrap lg:w-auto">
 						{/* Desktop only — on a phone this band scrolls away, so the floating
 						    button at the foot of the component is the only arrow there. On

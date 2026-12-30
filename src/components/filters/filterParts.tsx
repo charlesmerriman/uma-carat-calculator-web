@@ -345,6 +345,9 @@ export function EffectSortSelect({ options, value, onChange, selectClass }: {
 	)
 }
 
+/** On a number that counts a unique effect whose unlock level nobody knows yet (utils/encyclopedia.ts, unlockIsAssumed). */
+export const EstimateMark = () => <abbr title="We can't tell yet when its unique effect unlocks, so it may give less.">est.</abbr>
+
 /** "Friendship Bonus 35%": what a card gives for the effect the list is sorted by, on its tile. */
 export function EffectFact({ type, reading }: { type: CardEffectsData["types"][number]; reading: EffectReading }) {
 	return (
@@ -352,6 +355,7 @@ export function EffectFact({ type, reading }: { type: CardEffectsData["types"][n
 			{type.name} {effectValue(reading.value, type.format)}
 			{/* The unique has a part nobody has decoded yet, so it may give more. */}
 			{reading.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}
+			{reading.estimated && <EstimateMark />}
 		</>
 	)
 }

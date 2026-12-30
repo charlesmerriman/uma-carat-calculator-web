@@ -338,13 +338,25 @@ describe('the pull simulator', () => {
   /** Every pull gives this number: 0 is the first card, 0.02 an SSR off the rate-up, 0.9 nothing. */
   const roll = (value: number) => vi.spyOn(Math, 'random').mockReturnValue(value)
 
-  it('is in the drawer, and on the phone card once its odds are shown', () => {
+  // The phone card is drawn first, and its odds start hidden.
+  it("is in the phone card's options, odds hidden or shown, and once in the drawer", async () => {
     renderRow(kitasan)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' })[0])
-    expect(screen.getAllByRole('button', { name: 'Simulate' })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Show odds' }))
+    const optionsButton = screen.getAllByRole('button', { name: 'Row options and note' })[0]
+    fireEvent.click(optionsButton)
+    const phone = within(optionsButton.closest<HTMLElement>('.card-panel')!)
+    expect(phone.getByRole('button', { name: 'Show odds' })).toBeInTheDocument()
+    expect(phone.getAllByRole('button', { name: 'Simulate' })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Simulate' })).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Hide odds' }))
+
+    // Its odds, options open or not, say only when half the players have her.
+    fireEvent.click(phone.getByRole('button', { name: 'Show odds' }))
+    fireEvent.click(phone.getByRole('button', { name: 'Odds for Kitasan Black' }))
+    expect(phone.getByText('Half by pull 93')).toBeInTheDocument()
+    expect(phone.getAllByRole('button', { name: 'Simulate' })).toHaveLength(1)
+    fireEvent.click(phone.getByRole('button', { name: 'Hide odds' }))
+
+    fireEvent.click(phone.getByRole('button', { name: 'Simulate' }))
+    expect(await screen.findByRole('dialog', { name: /^Simulated: / })).toBeInTheDocument()
   })
 
   it('is not offered on a row with no pulls', () => {

@@ -169,6 +169,14 @@ describe("the support card's card", () => {
 		expect(screen.getByRole("link", { name: /Professor of Curvature/ })).toBeInTheDocument()
 	})
 
+	it("says the unique effect's level only once it is known", () => {
+		const { rerender } = render(shell(<CardHoverCard card={KITASAN} page={KITASAN} href="/app/cards/30028" ownedLimitBreak={null} />))
+		expect(screen.getByText("Unique effect · from Lv 30")).toBeInTheDocument()
+		const ahead = { ...KITASAN, unique_effect: { ...KITASAN.unique_effect!, level_latest: 40 } }
+		rerender(shell(<CardHoverCard card={ahead} page={ahead} href="/app/cards/30028" ownedLimitBreak={null} />))
+		expect(screen.getByText("Unique effect")).toBeInTheDocument()
+	})
+
 	it("says what a unique effect needs, after the parts it covers", () => {
 		// Yamanin Zephyr's shape: a gauge-gated part beside an always-on one.
 		const gated = {

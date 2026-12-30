@@ -36,7 +36,7 @@ const VIEW_PARAM = "view"
 /**
  * The column, and the colour variables the kit reads (`rk-vars`, rankings.css).
  */
-const CONTAINER = "rk-vars mx-auto mb-3 mt-5 flex w-[calc(100%-1rem)] max-w-page flex-col gap-[1.125rem] sm:w-[calc(100%-2rem)]"
+const CONTAINER = "rk-vars mx-auto mb-3 mt-5 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-[1.125rem] sm:w-[calc(100%-2rem)]"
 
 export const RankingsPage = () => {
 	const [searchParams, setSearchParams] = useSearchParams()
@@ -64,7 +64,7 @@ export const RankingsPage = () => {
 		{/* Outside the column, so the anchor adds no gap to its flex stack. */}
 		<div ref={topRef} aria-hidden="true" />
 		{/* On a phone it sits over the Filters button, which holds the same corner (kit/FilterSheet.tsx). */}
-		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" className="max-lg:bottom-[10rem]! max-lg:[.ad-free-member_&]:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]!" />
+		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="96rem" className="max-lg:bottom-[10rem]! max-lg:[.ad-free-member_&]:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]!" />
 		{/* The shared screen header (components/ScreenHeader.tsx): one pinned row of the
 		    tabs on a phone; on a computer the masthead, then a slim pinned row once it
 		    scrolls away. Outside the column: what pins has to be a child of the whole
@@ -74,7 +74,7 @@ export const RankingsPage = () => {
 			title="Rankings"
 			icon={ListOrdered}
 			label="Rankings"
-			column="max-w-page"
+			column="max-w-page-wide"
 			tabs={shown.map((entry) => ({ id: entry.id, label: entry.label, icon: entry.icon, badge: badges[entry.id] }))}
 			active={view}
 			onSelect={open}

@@ -1,4 +1,5 @@
-import { useRef } from "react"
+import { useRef, useState } from "react"
+import { History } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useSelectorPlanner } from "../../hooks/useSelectorPlanner"
@@ -78,15 +79,23 @@ export const Selectors = () => {
 	const focusCampaignId = parseCampaignFocus(searchParams.get(SELECTORS_CAMPAIGN_PARAM))
 	const focusCardRef = useRef<HTMLElement | null>(null)
 
-	// Where the target ended up, or -1 for one this page doesn't hold. That is
-	// a real case rather than a defensive one: the planner drops campaigns whose
-	// last banner has closed, so a link followed from the Timeline's PAST view
-	// points at a campaign that is deliberately not here. It degrades to the
-	// ordinary page, the same way a malformed timeline focus does.
+	// Upcoming or ended campaigns, as on the Timeline: the reader's own choice,
+	// else the list holding the campaign a link named (one followed from the
+	// Timeline's past events names an ended one), else the upcoming ones. Null
+	// until they choose, so the link decides without an effect.
+	const [showPastOverride, setShowPastOverride] = useState<boolean | null>(null)
+	const focusHasEnded = plan.pastCampaigns.some((campaign) => campaign.event.id === focusCampaignId)
+	// With nothing past there is no button to come back with.
+	const showPast = plan.pastCampaigns.length > 0 && (showPastOverride ?? focusHasEnded)
+	const shown = showPast ? plan.pastCampaigns : plan.campaigns
+
+	// Where the target ended up, or -1 for a campaign that doesn't exist, which
+	// degrades to the ordinary page. Only until the reader switches lists: coming
+	// back to the target's list is not following the link again.
 	const focusIndex =
-		focusCampaignId === null
+		focusCampaignId === null || showPastOverride !== null
 			? -1
-			: plan.campaigns.findIndex((campaign) => campaign.event.id === focusCampaignId)
+			: shown.findIndex((campaign) => campaign.event.id === focusCampaignId)
 
 	// Keyed on the resolved index, not the raw id: the campaigns arrive after
 	// mount, so the id is known one commit before the card it names exists.
@@ -95,7 +104,7 @@ export const Selectors = () => {
 	// Nothing below the last card to scroll against — see FOCUS_TAILROOM. Every
 	// campaign renders at once here, so unlike the Timeline there are no further
 	// rows to reveal instead.
-	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === plan.campaigns.length - 1
+	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === shown.length - 1
 
 	if (!userStatsData) return null
 
@@ -156,7 +165,7 @@ export const Selectors = () => {
 
 	/**
 	 * Write, replace or (with "") remove one campaign's note. Every other note in
-	 * the list is kept, the ended campaigns' this page doesn't show included: the
+	 * the list is kept, the campaigns' in the other list included: the
 	 * save sends the whole list, and one left out is deleted on the server.
 	 */
 	const handleNoteChange = (campaignId: number, note: string): void => {
@@ -257,20 +266,34 @@ export const Selectors = () => {
 				</div>
 			</header>
 
-			{plan.campaigns.length === 0 ? (
-				<EmptyBox>No campaigns have been added yet.</EmptyBox>
+			{(plan.pastCampaigns.length > 0 || shown.length > 0) && (
+				<div className="-mb-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+					{plan.pastCampaigns.length > 0 && (
+						<button type="button" className="btn" onClick={() => setShowPastOverride(!showPast)}>
+							<History className="text-brand" aria-hidden="true" />
+							{showPast ? "Show current/future selectors" : "Show past selectors"}
+						</button>
+					)}
+					{/* Said once here; each campaign card used to repeat it. An
+					    ended campaign's can't be ticked. */}
+					{!showPast && shown.length > 0 && (
+						<p className="text-sm text-gray-400">
+							Tick a selector in a campaign to choose the card it takes.
+						</p>
+					)}
+				</div>
+			)}
+
+			{shown.length === 0 ? (
+				<EmptyBox>{plan.pastCampaigns.length > 0 ? "No upcoming campaigns." : "No campaigns have been added yet."}</EmptyBox>
 			) : (
 				<div className="flex flex-col gap-4">
-					{/* Said once here; each campaign card used to repeat it. */}
-					<p className="-mb-1 text-sm text-gray-400">
-						Tick a selector in a campaign to choose the card it takes.
-					</p>
-					{plan.campaigns.map((campaign, index) => (
+					{shown.map((campaign, index) => (
 						<CampaignCard
 							key={campaign.event.id}
 							campaign={campaign}
 							focusRef={index === focusIndex ? focusCardRef : undefined}
-							// The soonest campaign and a deep link's start open at
+							// The first campaign and a deep link's start open at
 							// every width; see CampaignCard for the rest.
 							defaultOpen={index === 0 || index === focusIndex}
 							umaBannerData={umaBannerData}

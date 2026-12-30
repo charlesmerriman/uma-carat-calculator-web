@@ -21,6 +21,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { CompareCell, CompareRow } from "../../utils/compareCards"
+import { EstimateMark } from "../filters/filterParts"
 
 export interface CompareColumn {
 	/** Its place: a column keeps its controls, and the keyboard its place, when what it shows changes. */
@@ -54,14 +55,19 @@ export function CompareTable({ label, columns, rows, add }: {
 				{columns.map((column, index) => <div key={column.key} role="columnheader" className="cmp-fx cmp-head" style={accents[index]}>{column.head}</div>)}
 				{add && <div role="cell" className="cmp-next">{add}</div>}
 			</div>
-			{rows.map((row) => (
-				<div key={row.key} role="row" className="cmp-grid cmp-row">
-					<span role="rowheader" className="cmp-row__name">{row.label}</span>
-					{row.cells.map((cell, index) => <Cell key={index} cell={cell} />)}
-				</div>
-			))}
+			<CompareRows rows={rows} />
 		</div>
 	)
+}
+
+/** The rows alone, for a table with heads of its own (CompareTraining). */
+export function CompareRows({ rows }: { rows: CompareRow[] }) {
+	return rows.map((row) => (
+		<div key={row.key} role="row" className="cmp-grid cmp-row">
+			<span role="rowheader" className="cmp-row__name">{row.label}</span>
+			{row.cells.map((cell, index) => <Cell key={index} cell={cell} />)}
+		</div>
+	))
 }
 
 function Cell({ cell }: { cell: CompareCell | null }) {
@@ -69,7 +75,13 @@ function Cell({ cell }: { cell: CompareCell | null }) {
 		<span role="cell" className="cmp-cell">
 			{cell === null ? "–" : (
 				<>
-					{cell.upTo && <span className="cmp-cell__upto">up to </span>}
+					{(cell.estimated || cell.upTo) && (
+						<span className="cmp-cell__upto">
+							{cell.estimated && <EstimateMark />}
+							{cell.estimated && " "}
+							{cell.upTo && "up to "}
+						</span>
+					)}
 					<b>
 						{cell.text}
 						{cell.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}

@@ -7,7 +7,7 @@ import type { AnniversaryEvent, UserStats } from '../types'
 /**
  * The receiving end of a timeline campaign strip's "Plan purchases" link.
  *
- * The page lists every upcoming campaign, so landing without a resolved target
+ * The page lists many campaigns, so landing without a resolved target
  * means landing at the top of a stack of near-identical cards — which is what
  * the `?campaign=` parameter exists to prevent. These tests pin the resolution,
  * not the styling.
@@ -107,9 +107,8 @@ describe('Selectors campaign deep links', () => {
   })
 
   it('renders the ordinary page for a campaign it does not hold', () => {
-    // Real case, not defensive: the planner drops campaigns whose last banner
-    // has closed, so a link followed from the Timeline's PAST view points at a
-    // campaign that deliberately is not here.
+    // An ended campaign is not this case: its link opens the past ones
+    // (pastSelectors.test.tsx).
     renderSelectors('/app/selectors?campaign=999')
 
     expect(scrollIntoView).not.toHaveBeenCalled()

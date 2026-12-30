@@ -8,6 +8,8 @@ import { AnniversaryEventStrip } from "./AnniversaryEventStrip"
 import { LegendRaceNote } from "./LegendRaceNote"
 import { StoryEventStrip } from "./StoryEventStrip"
 import { RateUpRow } from "./RateUpRow"
+import { PaidPictureShelf } from "../PaidPictureShelf"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { timelineNamedRateUps, timelineSupportTiles } from "../../utils/bannerHelpers"
 import { CopyTimelineLink } from "./CopyTimelineLink"
 import { BannerSection } from "./BannerSection"
@@ -88,6 +90,14 @@ export function BannerWindowCard({
 	// in this group carries any — flattening is how the group reaches them
 	// without BannerWindowGroup having to hoist a second field.
 	const stepUps = group.banners.flatMap((banner) => banner.banner_step_ups ?? [])
+	// The ones with their pictures from the game entered are drawn beneath the card,
+	// from their full records (the group carries a summary of each). The campaign
+	// strip then counts only the rest, so none is announced twice.
+	const data = useCalculatorDataSafe()
+	const pictured = (data?.stepUpBannerData ?? []).filter(
+		(banner) => (banner.game_banners?.length ?? 0) > 0 && stepUps.some((stepUp) => stepUp.id === banner.id)
+	)
+	const unpictured = stepUps.filter((stepUp) => !pictured.some((banner) => banner.id === stepUp.id))
 	const isGrouped = group.banners.length > 1
 	// Usually one section per banner. The two halves of a staggered release
 	// fuse into one — see buildWindowSections.
@@ -107,7 +117,7 @@ export function BannerWindowCard({
 	const rateUpBanners = sections.flatMap((section) =>
 		section.supportWindow.banner_supports.filter((banner) => timelineNamedRateUps(banner).length > 0)
 	)
-	const hasStrip = storyEvents.length > 0 || rateUpBanners.length > 0 || legendRaceEvents.length > 0
+	const hasStrip = pictured.length > 0 || storyEvents.length > 0 || rateUpBanners.length > 0 || legendRaceEvents.length > 0
 
 	// How each side of a staggered release differs from the window in the
 	// header, e.g. "Support banner starts 2026/10/27". A side that matches the
@@ -135,14 +145,15 @@ export function BannerWindowCard({
 			focusRef={legendTarget === null ? focusRef : undefined}
 			isFocused={legendTarget === null && isFocused}
 			panelClassName={`${attachedEvent ? "rounded-t-none" : ""} ${hasStrip ? "rounded-b-none" : ""}`}
-			before={attachedEvent && <AnniversaryEventStrip event={attachedEvent} stepUps={stepUps} />}
+			before={attachedEvent && <AnniversaryEventStrip event={attachedEvent} stepUps={unpictured} />}
 			// Outside the panel, so the art row above can't grow.
-			// The rate-up rows come first in the strip, above the story events.
+			// The paid banners come first in the strip, then the rate-up rows, then the story events.
 			after={
 				hasStrip && (
 					<StoryEventStrip
 						events={storyEvents}
 						lead={[
+							...(pictured.length > 0 ? [<PaidPictureShelf key="paid" banners={pictured} />] : []),
 							...rateUpBanners.map((banner) => (
 								<RateUpRow key={banner.id} banner={banner} label={rateUpBanners.length > 1 ? banner.name : null} />
 							)),

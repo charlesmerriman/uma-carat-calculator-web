@@ -253,7 +253,14 @@ export interface BannerStepUp {
 	id: number
 	/** Absent only while an older API is still running, when every one is a step-up. */
 	kind?: "step_up" | "scout" | "stamp"
+	/** The window it opened with. Its `end_date` and `is_predicted` are this banner's own, which may be later. */
 	banner_timeline: BannerTimeline
+	/**
+	 * True when its end isn't its window's. Only for saying so (PaidPictureShelf):
+	 * the end itself is always `banner_timeline.end_date`. An API older than the
+	 * field leaves it out.
+	 */
+	own_end?: boolean
 	/** FK id: the campaign itself arrives in `anniversary_event_data`. Null on a scout or Stamp Banner sold alone. */
 	anniversary_event: number | null
 	name: string
@@ -280,6 +287,24 @@ export interface BannerStepUp {
 	image: string | null
 	admin_comments: string
 	order: number
+	/**
+	 * What the game sells under this one row, in order: 8 for a batch of 8
+	 * scouts, 1 for a step-up. Only in the catalogue's own list: a planned row's
+	 * nested copy leaves it out, and so does an API older than the field.
+	 */
+	game_banners?: PaidGameBanner[]
+}
+
+/** One paid banner as the game sells it, to look at (PaidPictureShelf). The planner never reads it. */
+export interface PaidGameBanner {
+	id: number
+	game_id: number
+	/** What tells it from the others: "Mile", "Medium 2", "2024 releases", "Step-Up". */
+	label: string
+	/** The game's own 696 x 256 picture. */
+	image: string | null
+	/** The umas or cards a scout can give, by the game's ids. Empty on the other kinds. */
+	card_game_ids: number[]
 }
 
 /**

@@ -179,11 +179,11 @@ describe("effectReading and sortByEffect", () => {
 	const spe = card({ level: 30, values: { "19": 40, "15": 2 }, conditional: false }, { "19": [20, 25, 30, 35, 35], "15": [5, 5, 8, 10, 10] })
 
 	it("multiplies a unique Specialty Priority with the card's own: 35 and 40 give 89, not 75", () => {
-		expect(effectReading(spe, 19, 4)).toEqual({ value: 89, unsure: false, varies: false })
+		expect(effectReading(spe, 19, 4)).toEqual({ value: 89, unsure: false, varies: false, estimated: false })
 	})
 
 	it("adds any other unique value, once unlocked at that limit break's cap", () => {
-		expect(effectReading(spe, 15, 4)).toEqual({ value: 12, unsure: false, varies: false })
+		expect(effectReading(spe, 15, 4)).toEqual({ value: 12, unsure: false, varies: false, estimated: false })
 		const late = card({ level: 45, values: { "15": 2 }, conditional: false }, { "15": [5, 5, 8, 10, 10] })
 		expect(effectReading(late, 15, 2)?.value).toBe(8) // cap 40, unique not yet
 		expect(effectReading(late, 15, 3)?.value).toBe(12) // cap 45, unique on
@@ -191,8 +191,17 @@ describe("effectReading and sortByEffect", () => {
 
 	it("says when the unique has a part nobody decoded, and is null for an effect the card lacks", () => {
 		const unsure = card({ level: 30, values: {}, conditional: true }, { "15": [5, 5, 8, 10, 10] })
-		expect(effectReading(unsure, 15, 4)).toEqual({ value: 10, unsure: true, varies: false })
+		expect(effectReading(unsure, 15, 4)).toEqual({ value: 10, unsure: true, varies: false, estimated: false })
 		expect(effectReading(unsure, 19, 4)).toBeNull()
+	})
+
+	it("is an estimate where an unknown unlock level could still take the unique's part away", () => {
+		// Not on Global yet: assumed at 30, 40 at the latest. 2LB's cap is 40.
+		const ahead = card({ level: 30, level_latest: 40, values: { "15": 2 }, conditional: false }, { "15": [5, 5, 8, 10, 10], "19": [20, 25, 30, 35, 35] })
+		expect([0, 1, 2, 3, 4].map((limitBreak) => effectReading(ahead, 15, limitBreak)))
+			.toMatchObject([{ value: 7, estimated: true }, { value: 7, estimated: true }, { value: 10, estimated: false }, { value: 12, estimated: false }, { value: 12, estimated: false }])
+		// Its own effects are known.
+		expect(effectReading(ahead, 19, 0)).toMatchObject({ value: 20, estimated: false })
 	})
 
 	it("sorts highest first, unread cards after, cards without the effect last", () => {

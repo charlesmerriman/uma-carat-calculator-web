@@ -25,6 +25,8 @@
      tl-anchor         the wrapper around a card that a deep link scrolls to
                        (and a Legend Race event's bars beneath a card, which
                        a ?focus=legend- link lands on)
+     tl-gutter         the room on either side of a card (--tl-gutter, section 4),
+                       on every kind of card's wrapper
      tl-card           a card's panel (banner window, race event, marker)
      tl-icon-box       the 40px icon square in a card's header
      tl-title          a card's title
@@ -50,6 +52,9 @@
                        that strip (LegendRaceEventRow); its height is in
                        section 4. data-kind is which picture the game gave:
                        "banner" or "logo"
+     tl-paid           one paid banner's picture and name, a key that opens
+                       its panel (tl-paid-panel) under its row (PaidPictureShelf,
+                       also on the Selectors page); sizes in section 4
      tl-stage          the "Stage banner" button; data-status is its state:
                        "available", "planned", "staged", "expired"
      tl-stat           a boxed course fact; tl-stat-label and tl-stat-value
@@ -200,6 +205,19 @@
    ===================================================================== */
 
 :root {
+	/* THE GUTTER: the room between the screen's edge and everything in the list
+	   (the cards, the month headings, the wash behind "Running now") and the
+	   row of controls over it. The one place it is set. From sm it is the 1rem
+	   every other page keeps (`w-[calc(100%-2rem)] max-w-page-wide`), so the
+	   cards start under the title.
+
+	   Those pages leave the room outside their column. Here it is inside the
+	   rows, so --tl-column, the list's widest, is the page column plus the
+	   gutter twice. Cap the list at the page column alone and every card sits
+	   a gutter inside the title on a wide screen. */
+	--tl-gutter: 0.5rem;
+	--tl-column: calc(var(--container-page-wide) + 2 * var(--tl-gutter));
+
 	/* The art's ceiling below xl: just above the widest the art gets in the
 	   ordinary three-column row, so ordinary rows are untouched and only the
 	   single-column layouts clamp. */
@@ -240,6 +258,11 @@
 	   which were unreadable at the 56px it had first (owner, 2026-12-02). */
 	--tl-legend-art-h: 6rem;
 
+	/* A face in a pressed paid banner's panel. The card is 7/8 of the uma, so
+	   both rows of faces are about as tall (see the tile caps above). */
+	--tl-paid-uma: 3.5rem;
+	--tl-paid-card: 3rem;
+
 	/* THE COMPACT VIEW'S ROW (CompactCard). The tiles set the height of a
 	   line: an uma is a seventh taller than her frame (her ears, a sixth of the
 	   tile), a support card is 4:3, so a card 7/8 of the uma's width is as tall
@@ -275,6 +298,7 @@
 
 @media (min-width: 40rem) {
 	:root {
+		--tl-gutter: 1rem;
 		--tl-mini-uma: 3.375rem;
 		--tl-mini-act-w: 5rem;
 		--tl-mini-run-min: 2.25rem;
@@ -296,6 +320,8 @@
 @media (min-width: 48rem) {
 	:root {
 		--tl-legend-art-h: 7rem;
+		--tl-paid-uma: 4rem;
+		--tl-paid-card: 3.5rem;
 	}
 }
 
@@ -308,6 +334,13 @@
 }
 
 @layer components {
+	/* On the card's wrapper, never the list: the wrapper is what a deep link
+	   scrolls to. Not on `tl-anchor` itself, which a Legend Race event inside
+	   a card wears too. */
+	.tl-gutter {
+		padding-inline: var(--tl-gutter);
+	}
+
 	/* ── The art ─────────────────────────────────────────────────────────
 	   BOUNDED BY ITS WIDTH, AND THE HEIGHT FOLLOWS. Every asset is 16:9.
 
@@ -600,6 +633,107 @@
 		height: var(--tl-legend-art-h);
 	}
 
+	/* ── The paid banners' pictures (PaidPictureShelf) ─────────────────────────
+
+	   The first row beneath a banner's card, and a campaign's scouts on the
+	   Selectors page: four pictures across, two on a phone. How many is
+	   `data-columns` and not a breakpoint here, because the component splits
+	   them into rows (a pressed one opens under its own). */
+	.tl-paid-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 0.5rem;
+	}
+	.tl-paid-row[data-columns="4"] {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		column-gap: 0.75rem;
+	}
+
+	/* One picture with its name: a raised key, like a .btn, and pressed in the
+	   paid banners' purple. */
+	.tl-paid {
+		display: flex;
+		width: 100%;
+		flex-direction: column;
+		align-items: stretch;
+		border: 1px solid var(--btn-line);
+		border-radius: 0.5rem;
+		background-color: var(--color-gray-800);
+		box-shadow: var(--btn-seat);
+		text-align: left;
+		cursor: pointer;
+		transition: border-color 150ms, background-color 150ms;
+	}
+	.tl-paid:hover,
+	.tl-paid[aria-expanded="true"] {
+		border-color: var(--color-step-up-border);
+	}
+	.tl-paid[aria-expanded="true"] {
+		background-color: color-mix(in srgb, var(--color-step-up) 10%, var(--color-gray-800));
+	}
+	.tl-paid:active {
+		box-shadow: var(--btn-seat-down);
+	}
+	.tl-paid:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	/* The game's picture is cut out (its corners are see-through), so it stands on a wash. */
+	.tl-paid-art {
+		display: block;
+		padding: 0.25rem 0.125rem 0;
+		border-start-start-radius: 0.4375rem;
+		border-start-end-radius: 0.4375rem;
+		background-color: color-mix(in srgb, var(--color-step-up) 5%, transparent);
+	}
+	.tl-paid-art > * {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 696 / 256;
+	}
+
+	/* A pressed one's own part, the full width under its row. On a phone the
+	   price and Stage share the first line and the faces take the next. */
+	.tl-paid-panel {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		margin-top: 0.5rem;
+		padding: 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--color-step-up-border) 50%, transparent);
+		border-radius: 0.5rem;
+	}
+	.tl-paid-faces {
+		display: flex;
+		order: 1;
+		width: 100%;
+		flex-wrap: wrap;
+		align-items: center;
+		/* The row gap is the room a layered uma's ears take above her frame. */
+		gap: 0.375rem 0.25rem;
+	}
+	.tl-paid-uma {
+		width: var(--tl-paid-uma);
+	}
+	.tl-paid-card {
+		width: var(--tl-paid-card);
+	}
+	@media (min-width: 48rem) {
+		.tl-paid-art {
+			padding: 0.375rem 0.5rem 0;
+		}
+		.tl-paid-panel {
+			flex-wrap: nowrap;
+			padding: 0.75rem 1rem;
+		}
+		.tl-paid-faces {
+			order: 0;
+			width: auto;
+			flex: 1;
+		}
+	}
+
 	/* ── The month heading ───────────────────────────────────────────────
 	   "December 2026" before the first card of each month: a label and a rule
 	   running to the card column's right edge. The box is the same on every
@@ -615,7 +749,7 @@
 		align-items: center;
 		width: 100%;
 		margin: 1rem 0 0.125rem;
-		padding: 0 0.5rem;
+		padding: 0 var(--tl-gutter);
 	}
 
 	.tl-month-label {
@@ -722,7 +856,7 @@
 		position: absolute;
 		z-index: 1;
 		top: 1px;
-		right: calc(0.5rem + 1px + var(--tl-mini-toggle-w) - var(--tl-mini-toggle-size));
+		right: calc(var(--tl-gutter) + 1px + var(--tl-mini-toggle-w) - var(--tl-mini-toggle-size));
 	}
 
 	/* An open card is never shorter than the row it replaced, not even for a
@@ -1254,7 +1388,7 @@
 	content: "";
 	position: absolute;
 	z-index: -1;
-	inset: 0 0.125rem;
+	inset: 0 calc(var(--tl-gutter) - 0.375rem);
 	border: 0 solid var(--color-gray-600);
 	border-inline-width: 1px;
 	background-color: var(--color-gray-800);

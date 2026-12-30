@@ -153,7 +153,7 @@ const StepUpRow = ({
 					</span>
 				)}
 			</span>
-			<ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />
+			{!disabled && <ChevronRight className="h-4 w-4 shrink-0 text-gray-500" />}
 		</button>
 	)
 }

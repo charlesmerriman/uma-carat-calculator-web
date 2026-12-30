@@ -129,10 +129,10 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `num-tile`, `num-label`, `num-value` | A number with its name over it, to the left. Leave `num-tile` off where the numbers already stand in a box | `<div className="num-tile"><span className="num-label">Total spend</span><span className="num-value">$40</span></div>` |
 | `col-name` | A table's column name | `<th className="col-name">Pulls</th>` |
 | `<EmptyBox>` (`components/EmptyBox`) | A list with nothing in it. One that failed to load says so and offers Retry instead | `<EmptyBox>No updates yet.</EmptyBox>` |
-| `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>` |
+| `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>`. `footer` is for buttons pressed again and again while the content grows: full height from the start, the bar never moves |
 | `popup-backdrop`, `popup`, `popup__head`, `popup__title` | The same look for a window that can't be a `<dialog>` (one that shows toasts over itself, as `OshiPicker` does) | see `account/OshiPicker.tsx` |
 | `card-panel` | A card (`App.css`; "`.card-panel`" below) | `<section className="card-panel p-5">…</section>` |
-| `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth; a rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |
+| `max-w-page-wide`, `max-w-read` | The page widths: 1536px for a page, the top bar's own width, so its edges sit under the logo; 768px for a column of words. There is no third (a 1280px one went on 2026-12-30: its pages started further in than the logo). On a wide page, long text and art are capped where they are drawn. A rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |
 
 **A field is always a different tone from what it stands on, by itself.** `.field` paints
 `--field-fill`. On the bare page that is the card's tone; `.card-panel`, `.popup`, every
@@ -688,8 +688,9 @@ falls back to `MobileBannerCard`.
 
 The ceiling was **1214px (75.875rem)** while the calculator sat in `.page-container`'s
 `lg:max-w-7xl` (1280px, minus `mx-4` = 32, the panel border = 2, and `mx-4` again = 32);
-a 76rem value did exactly this, missing by 2px. The calculator has since moved to its own
-`max-w-[96rem]` canvas (`CaratCalculator.tsx`), so today the ceiling is 1470px (91.875rem).
+a 76rem value did exactly this, missing by 2px. The calculator has since moved to the wide
+pages' `max-w-page-wide` canvas (1536px, `CaratCalculator.tsx`), whose own gutter is outside that
+width, so today the ceiling is 1502px (93.875rem): 1536 less the border and the sheet's `mx-4`.
 
 Raising the token is still the wrong lever even below the ceiling: it is the minimum
 width at which cards become the spreadsheet, so every increase makes the table yield to
@@ -1254,8 +1255,8 @@ training), **Umas** and **Support cards** (what they own, `RosterGrids.tsx`), **
 history** (`CmHistoryTab.tsx`) and **Pulls** (`pulls/PullsTab.tsx`). Each tab is a card with its count (veterans; owned of the
 Global umas or cards, with a bar; events with runs logged; banners recorded), five across, or
 three and two on a phone. "Import from the game"
-sits in the header: one import fills every tab but CM history. The page is `max-w-7xl` (1280px) since the
-redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mockup's link).
+sits in the header: one import fills every tab but CM history. The page was redesigned
+on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
 
 - **CM history** (`CmHistoryTab.tsx`, `GET /pvp-runs`): read only. One card per event with
   runs logged, newest first (win rate, tickets used, each round's best ticket and the Finals
@@ -1470,12 +1471,30 @@ search against the places, so from 64rem to 74rem the button reads just "Sign in
 
 ### The wordmark sits on the bar's gutter, capped at the page column
 
-Since 2026-09-13 the desktop navbar is a plain `px-5` bar on every page, and the branding
-cell has no indent of its own. Since 2026-10-09 the bar's three columns stop at `96rem`,
-the same cap as `.page-container`. The border and background still span the window. On a
+**On a wide page the wordmark, the page's title and its content share one left edge.** Nothing
+measures anything for it: the bar and the page each stop at `page-wide` with a 1rem gutter, so they
+land on the same line. A wide page therefore uses the whole formula, `mx-auto w-[calc(100%-1rem)]
+sm:w-[calc(100%-2rem)] max-w-page-wide`, and hands `max-w-page-wide` to its `ScreenHeader`. A gutter
+INSIDE the capped box (`max-w-page-wide` around an `sm:mx-4`) looks the same on a laptop and
+costs 32px on a wide screen, which is how the Calculator sat 16px off the wordmark until 2026-12-30. The
+Timeline's gutter has to be inside its rows, so its list is that much wider instead
+(`--tl-gutter`, `timeline.md`).
+
+**The scrollbar's room is kept in both places.** On the desktop `/app` shell the bar is outside the
+scroller, so a scrollbar that takes up width (Windows, Linux) used to put the page half its width to
+the left of the bar. The scroller now has `scrollbar-gutter: stable`, and the bar ends in an empty
+box that always has a scrollbar of its own (`<Navbar aboveScroller />`, `ApplicationViews.tsx`), so
+both lose the same width and nothing is measured. Home and the info pages scroll the document, bar
+included, so they render a plain `<Navbar />`. Not `stable both-edges`: it leaves a gap at the left
+of every pinned bar.
+
+Since 2026-09-13 the desktop navbar is a plain bar on every page, and the branding
+cell has no indent of its own. Its gutter is `px-4` (`px-5` until 2026-12-30), the same 1rem every
+page keeps on either side. Since 2026-10-09 the bar's three columns stop at `96rem`,
+the same cap as the pages. The border and background still span the window. On a
 wide screen the wordmark and the account controls used to sit at the window's edges, and
 cropping a recording to 16:9 cut both off (asked for while filming). Below
-1576px (`96rem` plus the two `px-5` gutters) the cap never engages. It is one cap for the
+1568px (`96rem` plus the two `px-4` gutters) the cap never engages. It is one cap for the
 whole bar and depends on no page, so the rule below still holds.
 
 Until 2026-09-13 the wordmark was indented per page by a calc
@@ -3673,7 +3692,23 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   limit break, `off` for the unique. It is a remembered filter, `compare:cards`, so the tab keeps it
   and the address carries a copy, as a list's filters. Its line in the spec has `repeats`, since a card may be there twice.
 - **`CompareTable` knows columns and rows of ready text**, nothing about cards: another kind of thing
-  to compare is another maker of columns and rows.
+  to compare is another maker of columns and rows. `CompareRows` is its rows alone, for a table with
+  heads of its own.
+- **The Training table (`CompareTraining`, 2026-12-30, `notes/card-compare-plan-2.md`) is what a training
+  gives with each card alone on it**, one training at a time, in the effects table's columns: it takes the
+  number of `places` and `.cmp-panel`'s sides so the two line up. The sum is `utils/trainingGains.ts`
+  (the formula and the game screens it matches are at its top), each effect read through `effectReading`.
+  Gains are before an uma's growth.
+  - The base numbers are `trainings` in `GET /encyclopedia/card-effects`; from an API without the key there
+    is no table. The API decides which scenarios there are, so a new one needs no web change.
+  - Its choices are remembered filters in the address after the cards
+    (`&training=wit&scenario=1&level=3&mood=good`), a default one unwritten. **The scenario's default is the
+    one running on Global by the API's dates** (`runningScenario`), and picking that one clears the choice, so a
+    link without `scenario` opens on whichever runs that day.
+  - **"up to" is only where the condition changes the number**: worked out with the unique's varying parts and
+    without them. A unique the training itself settles (5% a facility level, Friendship Training only, not on its
+    own type) comes with its rule (`unique.training`) and is worked out, since its most would be a number that
+    training never gives.
 - **It wears the card page's pieces**: the limit break `Switch`, and the unique effect plate
   (`.enc-unique`) with its card on it. `oneStop` makes the switch one Tab stop with the arrow keys
   picking, since there is one per column. Under 64rem a column has no room for it and a dropdown
@@ -3682,6 +3717,8 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   it, in the pinned row too. From 64rem Copy and Remove sit at the two sides of Unique, so Unique
   stays on the line in a full table, which has no Copy. There are always five places from 48rem, so
   the page looks the same with one card as with five.
+- **A card's art stops growing at 11.175rem** (2026-12-30), and a wider column only widens the plate
+  round it (`.cmp-head`'s sides). Bigger art would push the numbers down the page.
 - **No row says which card is better, or which number is best**: a bigger one may be conditional.
   Bars under the numbers were built and taken out before release (the owner, 2026-12-27).
 - **On a phone each effect's name sits over its numbers**, and nothing scrolls sideways: a pinned row
@@ -3886,9 +3923,11 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   Each row's thumbnail resolves
   **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
   planner row uses, so a step-up looks the same in both places. A step-up with a different
-  card on a later climb shows and names them all. The campaign's guaranteed scouts are a
-  read-only list under it (`ScoutList.tsx`): name, groups and how many are sold. Its Stamp
-  Banners are another (`StampList.tsx`), with what the sheets give; both draw `PaidBannerList`.
+  card on a later climb shows and names them all. The campaign's guaranteed scouts are
+  under it (`ScoutList.tsx`): each by its own picture, with its cards and a Stage button
+  (`PaidPictureShelf`, "The paid banners' own pictures" in `timeline.md`), or a read-only line for a
+  batch with no pictures entered. Its Stamp Banners are another list (`StampList.tsx`), with what
+  the sheets give.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card
@@ -3904,6 +3943,23 @@ so it never passes as a choice the user made. It is virtual until they edit some
 Because that leaves all ten slots full from the outset, a candidate tile that cannot be
 picked carries a `title` saying why; "full" is now the state a first-time user meets.
 → `frontend/docs/resource-projection-logic.md` ("The default selection")
+
+### Past selectors
+
+"Show past selectors", above the list, trades the upcoming campaigns for the ended ones, the
+latest first, as the Timeline's button does for its events. It is not remembered, it isn't drawn
+while nothing has ended, and a `?campaign=` link to an ended campaign opens that list itself.
+
+- **An ended campaign is in no total.** `useSelectorPlanner` returns it in `pastCampaigns`, apart
+  from `campaigns`, which alone feeds the tiles, the cumulative figures and the share picture. Its
+  type has no cumulative fields.
+- **"Ended" is said once, by the name.** Quantities and claimed tickets are plain text and a tick,
+  never faded controls, and "Carats not counted" is left out.
+- **A claimed ticket's card can still be changed.** A ticket outlives its campaign, nothing stores
+  an expiry for one, the API judges a pick on the cutoff alone, and the planner banks the ticket
+  whatever the date. A pick moves no carats, but it decides which reserved copy the ticket pays for.
+- **A ticket nobody claimed** has a "See cards" tile: the picker with nothing to press
+  (`SelectorTargetPicker` with `onChange={null}`).
 
 ### The selector block is the source sheet's shape
 

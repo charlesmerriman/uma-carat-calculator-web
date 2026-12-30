@@ -19,7 +19,12 @@ import { useSiteSearch } from "../../hooks/useSiteSearch"
 import { useNavbarHeight } from "../../hooks/useNavbarHeight"
 import { useNavbarReveal } from "../../hooks/useNavbarReveal"
 
-export const Navbar = () => {
+interface NavbarProps {
+	/** The bar sits above a page that scrolls on its own (the /app shell), so on desktop it keeps the scrollbar's room too. */
+	aboveScroller?: boolean
+}
+
+export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 	const navbarRef = useRef<HTMLDivElement>(null)
 	useNavbarHeight(navbarRef)
 	// On a phone, the wordmark row returns when the reader scrolls up.
@@ -283,12 +288,13 @@ export const Navbar = () => {
 			    stop at 96rem, the same cap as .page-container. Without the cap the
 			    wordmark and the account controls rode out to the window's edges on
 			    wide screens, where a 16:9 recording crop cut both off. Below
-			    96rem + the px-5 gutters (1576px) the cap never engages and the bar
-			    is the plain edge-to-edge one. One cap for the whole bar, not a
-			    per-page inset: see ui-conventions ("The wordmark sits on the bar's
-			    gutter, capped at the page column"). */}
-			<nav className="site-navbar hidden border-b border-gray-700 bg-gray-900 px-5 desktop-nav:block">
-				<div className="mx-auto grid h-16 max-w-page-wide grid-cols-[1fr_auto_1fr] items-center">
+			    96rem + the px-4 gutters (1568px) the cap never engages and the bar
+			    is the plain edge-to-edge one. px-4 is the room the pages keep on
+			    either side from sm, so the wordmark and a page start together. One
+			    cap for the whole bar, not a per-page inset: see ui-conventions
+			    ("The wordmark sits on the bar's gutter, capped at the page column"). */}
+			<nav className="site-navbar hidden border-b border-gray-700 bg-gray-900 px-4 desktop-nav:flex">
+				<div className="mx-auto grid h-16 min-w-0 max-w-page-wide flex-1 grid-cols-[1fr_auto_1fr] items-center">
 					{/* Left: Branding, on the bar's left gutter on every page. Until
 					    2026-09-13 it was indented per page to line the wordmark up with the
 					    canvas below (a calc in App.css plus a measured scrollbar); the
@@ -347,6 +353,15 @@ export const Navbar = () => {
 						)}
 					</div>
 				</div>
+				{/* The scrollbar's room. On the desktop /app shell the bar sits outside
+				    the page's scroller, so a scrollbar that takes up width made the page
+				    narrower than the bar and put it half a scrollbar left of the wordmark.
+				    This empty box always has a scrollbar of its own, so it is exactly as
+				    wide as the browser's, and 0 wide where scrollbars float over the page.
+				    No height, so the menus still hang below the bar unclipped. */}
+				{aboveScroller && (
+					<div aria-hidden="true" data-scrollbar-room="" className="invisible hidden h-0 flex-none overflow-y-scroll app-shell:block" />
+				)}
 			</nav>
 			</div>
 		</div>

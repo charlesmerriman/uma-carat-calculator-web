@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ChevronDown, Gift, NotebookPen } from "lucide-react"
+import { Check, ChevronDown, Gift, NotebookPen } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
@@ -13,7 +13,7 @@ import { StepUpSelectionStrip } from "./StepUpSelectionStrip"
 import { ScoutList } from "./ScoutList"
 import { StampList } from "./StampList"
 import { paidKind } from "../../utils/paidBanner"
-import type { PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
+import type { PastCampaign, PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import type { RefObject } from "react"
@@ -28,7 +28,7 @@ import type {
 const PaidOut = () => <span className="block text-xs text-gray-400">Carats not counted</span>
 
 interface CampaignCardProps {
-	campaign: PlannedCampaign
+	campaign: PlannedCampaign | PastCampaign
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	/** Every step-up in the catalogue; the card filters to its own campaign. */
@@ -51,7 +51,7 @@ interface CampaignCardProps {
 	 */
 	focusRef?: RefObject<HTMLElement | null>
 	/**
-	 * Open regardless of the screen: the soonest campaign, and the one a deep
+	 * Open regardless of the screen: the list's first campaign, and the one a deep
 	 * link names. Every other card starts open only where the card is three
 	 * columns wide (lg); below that it starts folded. See the state below.
 	 */
@@ -93,9 +93,14 @@ export const CampaignCard = ({
 	)
 	// Not remembered like the card itself: the note reads without it.
 	const [editingNote, setEditingNote] = useState(false)
-	// Passed campaigns are removed before this component receives them. Undated
-	// campaigns stay visible but can't be projected, so they remain read-only.
-	const locked = isUndated
+	// An ended campaign sells nothing any more, so what was planned at it is
+	// plain words and numbers. The card a ticket takes can still be changed: the
+	// ticket outlives its campaign, and the planner counts it whatever the date
+	// (useBannerResources banks it up front).
+	const { hasEnded } = campaign
+	// Undated campaigns stay visible but can't be projected, so they are
+	// read-only, picks included.
+	const locked = isUndated || hasEnded
 
 	// A step-up belongs to the campaign selling it, so this is a plain filter
 	// rather than anything the planner hook has to know about.
@@ -115,6 +120,9 @@ export const CampaignCard = ({
 	// so "claimed" is just a non-zero row, and the tile strip renders exactly
 	// these in exactly this order.
 	const claimedSelectors = selectors.filter((line) => line.quantity > 0)
+	// An ended campaign draws a tile for every ticket: one nobody claimed can't be
+	// ticked any more, and its tile is the way to see the cards it could take.
+	const tiles = hasEnded ? selectors : claimedSelectors
 
 	// The purchase window, not the whole campaign: an anniversary's Part 1 is a
 	// run-up of login rewards that sells nothing, and the paid packs and
@@ -144,6 +152,7 @@ export const CampaignCard = ({
 				>
 					<h3 className="card-heading">{event.name}</h3>
 					{event.is_predicted && <PredictedBadge />}
+					{hasEnded && <span className="tag">Ended</span>}
 					<span className="text-sm text-gray-400">{dates}</span>
 					{note && (
 						<NotebookPen role="img" aria-label="Has a note" className="h-4 w-4 shrink-0 text-gray-300" />
@@ -153,13 +162,13 @@ export const CampaignCard = ({
 							<span className="text-gray-200">
 								{campaign.paidCarats.toLocaleString()} paid carats
 								{/* Folded, its lines can't say it. */}
-								{campaign.paidOutCarats > 0 &&
+								{!hasEnded && campaign.paidOutCarats > 0 &&
 									(campaign.paidOutCarats === campaign.paidCarats
 										? ", not counted"
 										: `, ${campaign.paidOutCarats.toLocaleString()} not counted`)}
 								{" "}· {formatUsd(campaign.usd)}
 							</span>
-						) : (
+						) : hasEnded ? null : (
 							<span className="text-gray-500">Nothing planned yet</span>
 						)}
 						<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
@@ -206,6 +215,7 @@ export const CampaignCard = ({
 					<div className="flex flex-wrap items-center gap-2">
 						<h3 className="card-heading">{event.name}</h3>
 						{event.is_predicted && <PredictedBadge />}
+						{hasEnded && <span className="tag">Ended</span>}
 						{/* Hide sits where a folded card's chevron is, at the card's
 						    top right, so opening and hiding happen in one spot
 						    (the team, 2026-11-04). Below lg the header spans the card,
@@ -246,7 +256,7 @@ export const CampaignCard = ({
 										{opensLater(line.product.opens_at) && (
 											<span className="block text-xs text-gray-400">from {formatDate(line.product.opens_at)}</span>
 										)}
-										{line.isPaidOut && <PaidOut />}
+										{!hasEnded && line.isPaidOut && <PaidOut />}
 									</span>
 									<span className="text-right text-xs text-gray-400">
 										{formatUsd(line.product.usd_cost)}
@@ -257,20 +267,24 @@ export const CampaignCard = ({
 									    on that same focus. onQuantityChange clamps to
 									    max_quantity, and NumberField re-syncs to the clamped
 									    value. */}
-									<CountStepper
-										value={line.quantity}
-										onChange={(quantity) => onQuantityChange(line, quantity)}
-										chips={buildQuantityChips(line.product.max_quantity)}
-										label="Quantity"
-									>
-										<NumberField
+									{hasEnded ? (
+										<span className="text-right text-sm tabular-nums text-gray-100">{line.quantity}</span>
+									) : (
+										<CountStepper
 											value={line.quantity}
-											disabled={locked}
-											ariaLabel={`Quantity of ${line.product.name}`}
-											className="field w-full px-2 text-right"
 											onChange={(quantity) => onQuantityChange(line, quantity)}
-										/>
-									</CountStepper>
+											chips={buildQuantityChips(line.product.max_quantity)}
+											label="Quantity"
+										>
+											<NumberField
+												value={line.quantity}
+												disabled={locked}
+												ariaLabel={`Quantity of ${line.product.name}`}
+												className="field w-full px-2 text-right"
+												onChange={(quantity) => onQuantityChange(line, quantity)}
+											/>
+										</CountStepper>
+									)}
 								</li>
 							))}
 						</ul>
@@ -293,7 +307,14 @@ export const CampaignCard = ({
 						    rather have the full width than share it with the list. */}
 						<div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:gap-4">
 							<ul className="min-w-0 shrink-0 lg:w-40">
-								{selectors.map((line) => (
+								{selectors.map((line) => hasEnded ? (
+									<li key={line.product.id} className="flex items-center gap-2 py-1.5 text-sm text-gray-200">
+										<span className="flex h-4 w-4 shrink-0 items-center justify-center">
+											{line.quantity > 0 && <Check role="img" aria-label="Planned" className="h-4 w-4 text-brand" />}
+										</span>
+										<span className="min-w-0 truncate">{line.product.name}</span>
+									</li>
+								) : (
 									<li key={line.product.id} className="min-w-0">
 										{/* The whole row toggles, not just the box — a 16px
 										    checkbox is a poor target on a phone, and the
@@ -328,7 +349,7 @@ export const CampaignCard = ({
 							    said once above the campaign list (Selectors.tsx), not
 							    once per campaign. */}
 							<div className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-2">
-								{claimedSelectors.map((line) => (
+								{tiles.map((line) => (
 									<SelectorTargetPicker
 										key={line.product.id}
 										product={line.product}
@@ -336,8 +357,8 @@ export const CampaignCard = ({
 										supportBannerData={supportBannerData}
 										targetUma={line.purchase?.target_uma ?? null}
 										targetSupport={line.purchase?.target_support ?? null}
-										disabled={locked}
-										onChange={(target) => onTargetChange(line, target)}
+										disabled={isUndated}
+										onChange={line.quantity > 0 ? (target) => onTargetChange(line, target) : null}
 									/>
 								))}
 							</div>
@@ -405,13 +426,15 @@ export const CampaignCard = ({
 						{editingNote ? "Done" : note ? "Edit note" : "Add note"}
 					</button>
 				)}
-				<span className="ml-auto text-xs text-gray-500">
-					Cumulative: {campaign.cumulativePaidCarats.toLocaleString()} paid
-					{campaign.cumulativeFreeCarats > 0
-						? ` + ${campaign.cumulativeFreeCarats.toLocaleString()} free`
-						: ""}{" "}
-					· {formatUsd(campaign.cumulativeUsd)}
-				</span>
+				{!campaign.hasEnded && (
+					<span className="ml-auto text-xs text-gray-500">
+						Cumulative: {campaign.cumulativePaidCarats.toLocaleString()} paid
+						{campaign.cumulativeFreeCarats > 0
+							? ` + ${campaign.cumulativeFreeCarats.toLocaleString()} free`
+							: ""}{" "}
+						· {formatUsd(campaign.cumulativeUsd)}
+					</span>
+				)}
 			</footer>
 		</section>
 	)

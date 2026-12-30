@@ -30,7 +30,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | One uma or support card | `FeaturedTile.tsx` |
 | A Champions Meeting or League of Heroes event | `RaceEventCard.tsx`, `CourseDetails.tsx`, `RaceRewards.tsx` |
 | A scenario launch or a campaign opening | `EventMarkerCard.tsx` |
-| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
+| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx`, `components/PaidPictureShelf.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
 | The spot where Admin mode's JP dates go (empty for a player) | `JpDates.tsx` |
@@ -41,9 +41,16 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 
 The page is fluid between these points. Nothing else switches.
 
+**The gutter is one number, `--tl-gutter`** (`timeline.css`, section 4): 0.5rem on a phone, 1rem from
+`sm`, like every other page. The cards' wrappers (`tl-gutter`), the month headings, the opened row's
+arrow, the "Running now" wash and, from `sm`, the control bar's row all read it. It is inside
+the rows, so the list is capped at `--tl-column`, the page column plus the gutter twice, and on a wide
+screen the cards end on the title's and the wordmark's edges. The wash alone reaches 6px past
+the cards, so it frames them.
+
 | From | Tailwind's name | What changes |
 |---|---|---|
-| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, tags and buttons right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
+| 40rem (640px) | `sm` | The gutter goes from 8px to 16px. A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, tags and buttons right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
 | 48rem (768px) | `md` | A marker pair (campaign and scenario) sits side by side with a rule between. A story event's row lays out sideways. The control bar's buttons lose their 40px minimum height. |
 | 64rem (1024px) | `lg` | A compact row becomes one line (art, dates, umas, support cards, arrow), its art as tall as the line. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
 | 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. In a compact row each name moves beside its own face and the Stage button to the end of its box. |
@@ -564,6 +571,36 @@ step-up banners exist until you press one of the calculator's Paid buttons. Beca
 step-up's FK points at the campaign **Part** it runs in, the chip lands on exactly one
 card per campaign with no filtering.
 
+A paid banner whose pictures are entered is left out of the chip, because the row beneath the card
+draws it (next). So the chip shows for a banner still waiting for its pictures, and with an API that
+doesn't send `game_banners`. The compact view keeps the chip's words for all of them (`StepUpTag`).
+
+### The paid banners' own pictures, first beneath the card
+
+`PaidPictureShelf` draws the window's paid banners as the game does: one picture for each banner the
+game sells (`BannerStepUp.game_banners`), umas on the left half and support cards on the right, four
+across and two on a phone. It is the first row of the strip beneath the card, outside the panel, so
+the art and the feature panels never change size. A Stamp Banner outside any campaign is drawn too,
+which the campaign strip never could.
+
+- **Which goes where is `utils/paidShelf.ts`**, pure and tested: step-ups, then the Stamp Banner,
+  then scouts. Up to a row's worth is paired (uma, card, uma, card) with no gaps, and one kind alone
+  takes the full width. Past the first row they fold behind "11 more" (a phone folds from the third
+  row, since the button costs as much as the second).
+- **Rows, not one list**, because a pressed picture's panel opens under its own row. That is why the
+  column count is asked for in code (`useShelfColumns`); the sizes are `.tl-paid-*` in `timeline.css`.
+- **Pressing one** shows its price (from the API's constants), every uma or card a scout can give
+  (`card_game_ids`, looked up in the calculator's own data; an id it doesn't have is skipped) and a
+  Stage button. A step-up links to its ten picks instead. A banner that stays open after its window
+  (`own_end`) also says "Until 2028/12/16", with "Estimated" only when the window itself is confirmed.
+  It stays under its card in past events: a card's place is its window's, whatever its paid banners do.
+- **Stage on a scout stages the batch's ONE row** with 1 scout, and each press after makes it one
+  more, up to `banner_count` (`stageOneMore` in `useStageBanner.ts`). The row doesn't know which.
+- **No picture yet** draws a plain tile with the paid icon. The pictures are the game's, so their
+  words are Japanese until Global has its own.
+
+The Selectors page draws the same component for a campaign's scouts.
+
 ### SR and R rate-ups: a tile, a row under the card, or nothing
 
 A support banner sends its SSRs as `support_cards` and its SRs and Rs as `other_rate_ups`, each
@@ -871,7 +908,7 @@ the same UTC day and renders as `EventMarkerPairCard`.
   reader's place with when a filter is lifted. The past/future toggle judges a pair by
   its scenario's instant (`timelineRowStart`), so halves a few hours apart can't split.
 - **The marker cards share the banner card's boxes class for class**: the outer `my-3
-  w-full px-2` wrapper carries the ref and scroll margin, the `card-panel` inside it is
+  w-full tl-gutter` wrapper carries the ref and scroll margin, the `card-panel` inside it is
   padded `p-2 sm:p-3` and carries the ring. That is what lines the panel edges up down
   the list. Art is centred in a lone card and for a pair's scenario; a pair's campaign follows
   the banner art (`data-place="row"`): hard left from `xl`, centred below (owner, 2026-11-20).
@@ -907,9 +944,10 @@ from seeing a campaign to planning what you'd spend at it.
 - **A plain `#hash` would not do**, even though this page renders every campaign at once
   with no windowing: the browser acts on a hash only for a document it is loading, not for
   a client-side route change, so the element it names does not exist when it would look.
-- **The target legitimately may not be here.** `useSelectorPlanner` drops campaigns whose
-  last banner has closed, so a link followed from the Timeline's *past* view resolves to
-  nothing. It degrades to the ordinary page, like a malformed timeline focus.
+- **The target may have ended.** A link followed from the Timeline's *past* view names a
+  campaign whose last banner has closed, so the page opens on its past campaigns
+  (`ui-conventions.md`, "Past selectors"). An id no campaign has degrades to the ordinary
+  page, like a malformed timeline focus.
 - **Keyed on the resolved INDEX, not the raw id** — campaigns arrive after mount, so the
   id is known one commit before the card it names exists.
 - Both pages share `hooks/useFocusScroll` (the instant scroll plus settle loop) and its

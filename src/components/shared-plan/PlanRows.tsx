@@ -130,7 +130,8 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 						{target.type === "StepUp" ? planned : `${planned} pulls`} · your max {max}
 					</p>
 				)}
-				{note && <p className="mt-1 whitespace-pre-line wrap-anywhere text-xs text-gray-300"><PlayerNote text={note} /></p>}
+				{/* Capped at the line length it had on a 1280px page, as About this plan is. */}
+				{note && <p className="mt-1 max-w-[45.375rem] whitespace-pre-line wrap-anywhere text-xs text-gray-300"><PlayerNote text={note} /></p>}
 			</div>
 			{planned !== null && (
 				<>

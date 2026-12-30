@@ -80,7 +80,7 @@ export const SkillsPage = () => {
 	const oldLink = parseSkillParam(searchParams.get(SKILL_PARAM))
 	if (oldLink !== null) return <Navigate to={skillHref(oldLink)} replace />
 	return (
-		<EncyclopediaFrame column="80rem">
+		<EncyclopediaFrame column="96rem">
 			<SkillsPageBody />
 		</EncyclopediaFrame>
 	)

@@ -7,8 +7,9 @@
  * so the tab keeps it across a trip to a card's page, and the address carries a
  * copy of it (EncyclopediaScreenTabs). The numbers are GET
  * /encyclopedia/card-effects, read exactly as the card list's "By effect" sort
- * reads them. The conditions behind an "up to" are in the unique effects under
- * the table, from each card's own page.
+ * reads them. Under them, what a training gives with each card on it
+ * (CompareTraining, notes/card-compare-plan-2.md). The conditions behind an
+ * "up to" are in the unique effects at the end, from each card's own page.
  */
 
 import { useMemo, useState, type CSSProperties } from "react"
@@ -22,7 +23,7 @@ import {
 	type ComparedCard,
 } from "../../utils/compareCards"
 import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
-import { LIST_CONTAINER } from "../../utils/encyclopedia"
+import { LIST_CONTAINER, unlockLevel } from "../../utils/encyclopedia"
 import { CARD_PAGE_STALE_MS, uniqueWords } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
@@ -30,10 +31,11 @@ import { EmptyNote, Page, PageSkeleton, Section, TranslationCredit } from "../en
 import { CompareCardHead, CompareCardPin } from "./CompareCardHead"
 import { CompareCardPicker } from "./CompareCardPicker"
 import { CompareTable } from "./CompareTable"
+import { CompareTraining } from "./CompareTraining"
 import "./compare.css"
 
 export const ComparePage = () => (
-	<EncyclopediaFrame column="80rem">
+	<EncyclopediaFrame column="96rem">
 		<div className={LIST_CONTAINER}>
 			<Page>
 				<CompareBody />
@@ -112,6 +114,16 @@ const CompareBody = () => {
 					/>
 				)}
 			</div>
+			{/* Not from an API older than it: a page can be open during a deploy. */}
+			{columns.length > 0 && data.trainings && data.trainings.length > 0 && (
+				<CompareTraining
+					columns={columns.map(({ card, limitBreak, unique, row }) => ({
+						name: card.name, accent: typeColour(card), type: card.card_type ?? null, limitBreak, unique, row,
+					}))}
+					scenarios={data.trainings}
+					places={columns.length + (full ? 0 : 1)}
+				/>
+			)}
 			<UniqueEffects compared={compared} />
 			{picking && (
 				<CompareCardPicker
@@ -134,7 +146,7 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 	const pages = useCardPages(cards.map(([gameId]) => gameId), { staleTime: CARD_PAGE_STALE_MS })
 	const uniques = cards.flatMap(([gameId, card], index) => {
 		const unique = pages[index].data?.unique_effect
-		return unique ? [{ gameId, card, level: unique.level, ...uniqueWords(unique) }] : []
+		return unique ? [{ gameId, card, level: unlockLevel(unique), ...uniqueWords(unique) }] : []
 	})
 	const failed = pages.some((page) => page.isError)
 	if (uniques.length === 0 && !failed) return null
@@ -149,7 +161,7 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 								<b>{card.name}</b>
 								<span className="enc-unique__text">{text}</span>
 							</span>
-							<span className="enc-unique__level">From level {level}</span>
+							{level !== null && <span className="enc-unique__level">From level {level}</span>}
 						</li>
 					))}
 				</ul>

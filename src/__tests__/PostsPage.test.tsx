@@ -86,7 +86,7 @@ describe('PostsPage', () => {
 		expect(await screen.findByText('Libra Cup')).toBeInTheDocument()
 		expect(screen.getByText('Hidden while we review it')).toBeInTheDocument()
 		expect(screen.getByText('212 views')).toBeInTheDocument()
-		expect(screen.getByRole('link', { name: 'Open' })).toHaveAttribute(
+		expect(screen.getByRole('link', { name: 'Libra Cup' })).toHaveAttribute(
 			'href', '/app/pvp?event=cm-19&view=gallery&post=k3Df8aQ2',
 		)
 		fireEvent.click(screen.getByRole('button', { name: 'Take down' }))
