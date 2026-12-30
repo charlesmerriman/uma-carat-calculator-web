@@ -83,6 +83,9 @@ function Place({ place, muted, compact }: { place: number | null; muted: boolean
 	)
 }
 
+const GRID =
+	"grid w-full grid-cols-[1.6rem_auto_minmax(0,1fr)_var(--rk-count)_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[40rem]:grid-cols-[2rem_auto_minmax(0,1fr)_var(--rk-count)_14px]"
+
 export function RankRow(props: RankRowProps) {
 	const { place, art, name, sub, note, movement, count, share, detail, compact = false, muted = false, href = null, hover } = props
 	const [open, setOpen] = useState(false)
@@ -146,8 +149,9 @@ export function RankRow(props: RankRowProps) {
 	// The count column is a FIXED width, so every name in a list has the same room and breaks
 	// alike. Each row is its own grid: an `auto` column would be sized row by row. Its width is
 	// `--rk-count` (rankings.css): what "176 decks" needs in the theme's display face, measured.
-	const grid =
-		"grid w-full grid-cols-[1.6rem_auto_minmax(0,1fr)_var(--rk-count)_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[40rem]:grid-cols-[2rem_auto_minmax(0,1fr)_var(--rk-count)_14px]"
+	// A list of bare percentages takes the narrow one, or a phone cuts names beside empty space.
+	const shareOnly = share === undefined && typeof count === "string" && count.endsWith("%")
+	const grid = `${shareOnly ? "[--rk-count:var(--rk-share)] " : ""}${GRID}`
 
 	if (!detail) {
 		return href ? (

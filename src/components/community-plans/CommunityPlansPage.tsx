@@ -35,7 +35,7 @@
  * change; a refusal would show as the list's error state.
  */
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { Loader2, SlidersHorizontal } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -163,7 +163,12 @@ function Library() {
 			</header>
 			{posting && activePlan && <PostPlanDialog plan={activePlan} onClose={() => setPosting(false)} />}
 
-			<SortBar view={view} count={feed.data?.count} onChange={changeView} />
+			<SortBar view={view} count={feed.data?.count} onChange={changeView}>
+				<button type="button" onClick={() => setSheetOpen(true)} className="btn lg:hidden">
+					<SlidersHorizontal aria-hidden="true" />
+					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
+				</button>
+			</SortBar>
 
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-start">
 				{/* 17rem: a range option names its scenario ("Up to ..."), which has
@@ -172,10 +177,6 @@ function Library() {
 					<h2 className="card-heading mb-3">Filters</h2>
 					{feed.data && <PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />}
 				</aside>
-				<button type="button" onClick={() => setSheetOpen(true)} className="btn self-start lg:hidden">
-					<SlidersHorizontal aria-hidden="true" />
-					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
-				</button>
 				{sheetOpen && feed.data && (
 					<GalleryModal title="Filters" onClose={() => setSheetOpen(false)}>
 						<PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />
@@ -207,34 +208,39 @@ function Library() {
 	)
 }
 
-function SortBar({ view, count, onChange }: {
+function SortBar({ view, count, onChange, children }: {
 	view: PlanView
 	count: number | undefined
 	onChange: (next: { sort: PlanSort; window?: PlanWindow }) => void
+	/** The phone's Filters button: it shares a line with the count. */
+	children: ReactNode
 }) {
 	return (
-		<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
-			{/* On a phone "Top" takes its own line, so the four windows fit on one
-			    (canvas r4-10); from `sm` it sits beside them. */}
-			<span className="w-full text-sm text-gray-400 sm:mr-1 sm:w-auto">Top</span>
-			<span className="switch-tray">
-				{WINDOWS.map((choice) => {
-					const selected = view.sort === "top" && view.window === choice.value
-					return (
-						<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })}>
-							{choice.label}
-						</button>
-					)
-				})}
-			</span>
-			<span className="mx-2 hidden h-5 w-px bg-gray-700 sm:block" aria-hidden="true" />
-			<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className="btn">
-				New
-			</button>
+		<div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+			<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
+				{/* On a phone "Top" takes its own line, so the four windows fit on one
+				    (canvas r4-10); from `sm` it sits beside them. */}
+				<span className="w-full text-sm text-gray-400 sm:mr-1 sm:w-auto">Top</span>
+				<span className="switch-tray">
+					{WINDOWS.map((choice) => {
+						const selected = view.sort === "top" && view.window === choice.value
+						return (
+							<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })}>
+								{choice.label}
+							</button>
+						)
+					})}
+				</span>
+				<span className="mx-2 hidden h-5 w-px bg-gray-700 sm:block" aria-hidden="true" />
+				<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className="btn">
+					New
+				</button>
+			</nav>
+			{children}
 			{count !== undefined && (
 				<span className="ml-auto text-sm text-gray-400">{count === 1 ? "1 plan" : `${count.toLocaleString()} plans`}</span>
 			)}
-		</nav>
+		</div>
 	)
 }
 

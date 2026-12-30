@@ -280,7 +280,8 @@ function FamilyGroup({ title, skills, quiet = false }: { title: string; skills: 
 	if (skills.length === 0) return null
 	return (
 		<div className="enc-group">
-			<SubHeading>{quiet ? <><span className="sr-only">{title}</span>{"\u00a0"}</> : title}</SubHeading>
+			{/* A quiet name holds its line only where the columns stand side by side. */}
+			{quiet ? <h3 className="enc-sub enc-sub--blank"><span className="sr-only">{title}</span>{"\u00a0"}</h3> : <SubHeading>{title}</SubHeading>}
 			<SkillList skills={skills} className="enc-ladder" />
 		</div>
 	)
