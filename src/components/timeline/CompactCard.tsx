@@ -65,7 +65,7 @@ export function CompactCard({
 	foot?: ReactNode
 }) {
 	return (
-		<div ref={focusRef} className={`tl-anchor tl-mini-anchor w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+		<div ref={focusRef} className={`tl-anchor tl-mini-anchor w-full tl-gutter ${FOCUS_SCROLL_MARGIN}`}>
 			<div
 				{...adminTarget}
 				className={`tl-card tl-mini card-panel ${panelClassName} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}

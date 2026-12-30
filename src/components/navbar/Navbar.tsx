@@ -283,11 +283,12 @@ export const Navbar = () => {
 			    stop at 96rem, the same cap as .page-container. Without the cap the
 			    wordmark and the account controls rode out to the window's edges on
 			    wide screens, where a 16:9 recording crop cut both off. Below
-			    96rem + the px-5 gutters (1576px) the cap never engages and the bar
-			    is the plain edge-to-edge one. One cap for the whole bar, not a
-			    per-page inset: see ui-conventions ("The wordmark sits on the bar's
-			    gutter, capped at the page column"). */}
-			<nav className="site-navbar hidden border-b border-gray-700 bg-gray-900 px-5 desktop-nav:block">
+			    96rem + the px-4 gutters (1568px) the cap never engages and the bar
+			    is the plain edge-to-edge one. px-4 is the room the pages keep on
+			    either side from sm, so the wordmark and a page start together. One
+			    cap for the whole bar, not a per-page inset: see ui-conventions
+			    ("The wordmark sits on the bar's gutter, capped at the page column"). */}
+			<nav className="site-navbar hidden border-b border-gray-700 bg-gray-900 px-4 desktop-nav:block">
 				<div className="mx-auto grid h-16 max-w-page-wide grid-cols-[1fr_auto_1fr] items-center">
 					{/* Left: Branding, on the bar's left gutter on every page. Until
 					    2026-09-13 it was indented per page to line the wordmark up with the

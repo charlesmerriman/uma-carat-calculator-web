@@ -25,6 +25,8 @@
      tl-anchor         the wrapper around a card that a deep link scrolls to
                        (and a Legend Race event's bars beneath a card, which
                        a ?focus=legend- link lands on)
+     tl-gutter         the room on either side of a card (--tl-gutter, section 4),
+                       on every kind of card's wrapper
      tl-card           a card's panel (banner window, race event, marker)
      tl-icon-box       the 40px icon square in a card's header
      tl-title          a card's title
@@ -203,6 +205,19 @@
    ===================================================================== */
 
 :root {
+	/* THE GUTTER: the room between the screen's edge and everything in the list
+	   (the cards, the month headings, the wash behind "Running now") and the
+	   row of controls over it. The one place it is set. From sm it is the 1rem
+	   every other page keeps (`w-[calc(100%-2rem)] max-w-page-wide`), so the
+	   cards start under the title.
+
+	   Those pages leave the room outside their column. Here it is inside the
+	   rows, so --tl-column, the list's widest, is the page column plus the
+	   gutter twice. Cap the list at the page column alone and every card sits
+	   a gutter inside the title on a wide screen. */
+	--tl-gutter: 0.5rem;
+	--tl-column: calc(var(--container-page-wide) + 2 * var(--tl-gutter));
+
 	/* The art's ceiling below xl: just above the widest the art gets in the
 	   ordinary three-column row, so ordinary rows are untouched and only the
 	   single-column layouts clamp. */
@@ -283,6 +298,7 @@
 
 @media (min-width: 40rem) {
 	:root {
+		--tl-gutter: 1rem;
 		--tl-mini-uma: 3.375rem;
 		--tl-mini-act-w: 5rem;
 		--tl-mini-run-min: 2.25rem;
@@ -318,6 +334,13 @@
 }
 
 @layer components {
+	/* On the card's wrapper, never the list: the wrapper is what a deep link
+	   scrolls to. Not on `tl-anchor` itself, which a Legend Race event inside
+	   a card wears too. */
+	.tl-gutter {
+		padding-inline: var(--tl-gutter);
+	}
+
 	/* ── The art ─────────────────────────────────────────────────────────
 	   BOUNDED BY ITS WIDTH, AND THE HEIGHT FOLLOWS. Every asset is 16:9.
 
@@ -726,7 +749,7 @@
 		align-items: center;
 		width: 100%;
 		margin: 1rem 0 0.125rem;
-		padding: 0 0.5rem;
+		padding: 0 var(--tl-gutter);
 	}
 
 	.tl-month-label {
@@ -833,7 +856,7 @@
 		position: absolute;
 		z-index: 1;
 		top: 1px;
-		right: calc(0.5rem + 1px + var(--tl-mini-toggle-w) - var(--tl-mini-toggle-size));
+		right: calc(var(--tl-gutter) + 1px + var(--tl-mini-toggle-w) - var(--tl-mini-toggle-size));
 	}
 
 	/* An open card is never shorter than the row it replaced, not even for a
@@ -1365,7 +1388,7 @@
 	content: "";
 	position: absolute;
 	z-index: -1;
-	inset: 0 0.125rem;
+	inset: 0 calc(var(--tl-gutter) - 0.375rem);
 	border: 0 solid var(--color-gray-600);
 	border-inline-width: 1px;
 	background-color: var(--color-gray-800);

@@ -30,9 +30,7 @@ export function CalculatorTabs() {
 			title="Calculator"
 			icon={CalculatorIcon}
 			label="Calculator"
-			// 94rem: the calculator's panels sit 1rem inside a 96rem box (CaratCalculator,
-			// `max-w-[96rem]` then `sm:mx-4`), so this keeps the header on their edges.
-			column="max-w-[94rem]"
+			column="max-w-page-wide"
 			tabs={CALCULATOR_TABS.map((tab) => ({ ...tab, icon: ICONS[tab.to], ownHeading: OWN_HEADING.has(tab.to) }))}
 		/>
 	)

@@ -14,7 +14,7 @@ import type { TimelineFocusProps, TimelineRow } from "./timelineShared"
 export function EventStripCard({ row, focusRef }: { row: Extract<TimelineRow, { kind: "events" }> } & TimelineFocusProps) {
 	const margins = useIsOpenedRow() ? "tl-mini-anchor" : "my-3"
 	return (
-		<div ref={focusRef} className={`tl-anchor ${margins} w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+		<div ref={focusRef} className={`tl-anchor ${margins} w-full tl-gutter ${FOCUS_SCROLL_MARGIN}`}>
 			<CollapseRow />
 			<StoryEventStrip
 				withoutBanner

@@ -321,11 +321,11 @@ export const CaratCalculator: React.FC = () => {
 					} : undefined}
 				/>
 			)}
-			{/* The calculator gets a wider desktop canvas without changing Timeline's
-			    shared .page-container. Income & Resources and the banner sheet share
-			    this same width so their edges stay aligned. */}
-			<div className="mx-auto w-full max-w-page-wide">
-				<div className="flex mx-2 flex-col items-center sm:mx-4">
+			{/* The wide pages' own width (Selectors, the Library), so the panels start
+			    under the title and the logo. Income & Resources and the banner sheet
+			    share it, so their edges stay aligned. */}
+			<div className="mx-auto w-[calc(100%-1rem)] max-w-page-wide sm:w-[calc(100%-2rem)]">
+				<div className="flex flex-col items-center">
 					{/* Income inputs first, then the banner sheet they feed. IncomeForm
 				    owns its own collapse state — it is a zero-prop panel like every
 				    other one here, reading everything from the calculator context. */}

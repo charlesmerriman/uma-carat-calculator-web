@@ -13,8 +13,8 @@ import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps 
  * Two boxes, and they are not styling choices; they are what lines the
  * panel edges up down the list:
  *
- *   - the outer wrapper carries the gutter, the ref and the scroll margin. A
- *     deep link scrolls to IT, so anything attached above the panel (`before`:
+ *   - the outer wrapper carries the gutter (`tl-gutter`), the ref and the
+ *     scroll margin. A deep link scrolls to IT, so anything attached above the panel (`before`:
  *     a campaign strip) is on screen too. It is `tl-anchor`: timeline.css
  *     (section 5) widens its scroll margin so the card lands BELOW the sticky
  *     control bar, and below its month heading when it has one.
@@ -50,7 +50,7 @@ export function TimelineCard({
 }) {
 	const margins = useIsOpenedRow() ? "tl-mini-anchor" : "my-3"
 	return (
-		<div ref={focusRef} className={`tl-anchor ${margins} w-full px-2 ${FOCUS_SCROLL_MARGIN}`}>
+		<div ref={focusRef} className={`tl-anchor ${margins} w-full tl-gutter ${FOCUS_SCROLL_MARGIN}`}>
 			<CollapseRow />
 			{before}
 			<div
