@@ -137,7 +137,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 					at={0}
 					uma={isUmaRow(best.row)}
 					face={<RunArt row={best.row} id={bestCard.id} />}
-					name={result.name}
+					name={result}
 					note={`${place.lead} ${place.percent} of runs`}
 				/>
 			)}
@@ -172,8 +172,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 							</span>
 						}
 					>
-						<h3 className="font-display text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">{result.name}</h3>
-						<p className="mt-1.5 text-sm text-gray-300 sm:text-base">{result.line(finished.reading)}</p>
+						<h3 className="font-display text-2xl leading-tight font-bold tracking-tight text-gray-50 sm:text-4xl">{result}</h3>
 						<p className="mt-3 text-base font-semibold text-gray-100 sm:text-lg">
 							{place.lead}{" "}
 							{isLively
@@ -221,7 +220,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 			</div>
 			{/* The result, said once it is there. The turns before it are not. */}
 			<p role="status" className="sr-only">
-				{result && place && `${result.name}. ${place.lead} ${place.percent} of runs.`}
+				{result && place && `${result}. ${place.lead} ${place.percent} of runs.`}
 			</p>
 		</GalleryModal>
 	)

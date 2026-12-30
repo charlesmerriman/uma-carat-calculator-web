@@ -68,7 +68,7 @@ const turns = async (count: number, ms = 800) => {
 const figures = (label: string) =>
   [...screen.getAllByText(label)[0].parentElement!.children].slice(1).map((line) => Number(line.textContent!.replace(/[^\d.-]/g, '')))
 const resultName = () => screen.getByRole('heading', { level: 3 }).textContent!
-const NAMES = Object.values(PLAN_RESULTS).map(({ name }) => name)
+const NAMES = Object.values(PLAN_RESULTS)
 
 describe('the Simulate window', () => {
   beforeEach(() => {
