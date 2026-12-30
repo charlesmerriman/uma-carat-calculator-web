@@ -67,15 +67,18 @@ export interface CardOnTraining {
  * and an uma's growth, are here to be tested against the game's screens.
  */
 export function trainingGain(base: number, cards: readonly CardOnTraining[], mood: number, growth = 0): number {
+	// Only the friendships there are: a hundred over a hundred for every other card would
+	// take the product past what a number holds to the unit. It is exact for up to two.
+	const friendships = cards.map((card) => card.friendship).filter((friendship) => friendship > 0)
 	const sum = (of: keyof CardOnTraining) => cards.reduce((total, card) => total + card[of], 0)
 	const top =
 		(base + sum("bonus")) *
 		(10_000 + mood * (100 + sum("moodEffect"))) *
 		(100 + sum("effectiveness")) *
-		cards.reduce((product, card) => product * (100 + card.friendship), 1) *
+		friendships.reduce((product, friendship) => product * (100 + friendship), 1) *
 		(100 + 5 * cards.length) *
 		(100 + growth)
-	return Math.floor(top / (10_000 * 100 * 100 ** cards.length * 100 * 100))
+	return Math.floor(top / (10_000 * 100 * 100 ** friendships.length * 100 * 100))
 }
 
 /** One of the page's columns: `row` is the card's effects, `type` its training ("friend" and "group" have none). */
