@@ -1107,7 +1107,8 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					<Faces runners={run.runners} shared={shared} className="w-7" />
 				</span>
 				{/* The carats sit under the squares on a phone, where the row has no room beside them. */}
-				<span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+				{/* min-w-fit: the squares keep their room, so on a phone a wide font's "1,000 pts" takes a second line and not theirs. */}
+				<span className="flex min-w-fit flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 					<span className="flex gap-1.25 sm:gap-1.5">
 						{RACES.map((race) => (
 							<Pip key={race} race={race} run={run} shared={shared} />
@@ -1115,7 +1116,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					</span>
 					{earned && <span className="text-[11px] font-semibold whitespace-nowrap text-gray-200 sm:text-[13px]">{ticketCaratsText(earned)}</span>}
 				</span>
-				<span className="min-w-10 text-right font-display text-xl font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
+				<span className="min-w-10 text-right font-display text-xl leading-tight font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
 						<>
 							{pointsText(ticketPoints)}
@@ -2603,7 +2604,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 											<span className="truncate text-[13px] font-semibold text-gray-100 sm:text-sm" title={uma?.name}>
 												{uma?.name ?? "Unknown uma"}
 											</span>
-											<span className="font-display text-base font-bold text-gray-50 sm:text-[17px]">
+											<span className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
 												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : formatRate(tally)}
 											</span>
 										</div>

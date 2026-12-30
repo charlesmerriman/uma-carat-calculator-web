@@ -580,9 +580,9 @@
 		);
 	}
 
-	/* The small switch (pieces.css) lights the button with aria-pressed. In
-	   these rows the picked one is a tab, or the chapter the reader is in. */
-	.switch-tray > button:is([aria-selected="true"], [aria-checked="true"], [aria-current]) {
+	/* The small switch (pieces.css) lights a pressed button, a radio or a tab.
+	   A jump link marks the chapter the reader is in, with aria-current. */
+	.pvp-jump > button[aria-current] {
 		background-color: var(--card-fill);
 		box-shadow: 0 0 0 1px var(--color-gray-600);
 		color: var(--color-brand);
