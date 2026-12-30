@@ -38,10 +38,13 @@
 		   "176 decks" at 17px in the display face: 78 to 81px in Outfit and Nunito (measured
 		   2026-11-25). */
 		--rk-count: 5.5rem;
+		/* The same column where a row counts in percent alone: "100%". */
+		--rk-share: 3rem;
 	}
 	/* Unbounded is about 40% wider (index.css): "176 decks" measured 109px. */
 	[data-theme="winning-live"] .rk-vars {
 		--rk-count: 7.25rem;
+		--rk-share: 4rem;
 	}
 	.rk-vars,
 	.rk-paint {
@@ -117,6 +120,16 @@
 		}
 		.enc-hero--rank .enc-hero__facts {
 			gap: 0.6rem 1.5rem;
+		}
+		/* Nothing ranked yet, so no art: a shallow band, with the title under it and not on it. */
+		.enc-hero.rk-hero--empty {
+			--field: 4rem;
+		}
+		.rk-hero--empty .enc-hero__artbox {
+			display: none;
+		}
+		.rk-hero--empty .enc-hero__body {
+			padding-top: 5.5rem;
 		}
 	}
 	@media (min-width: 64rem) {

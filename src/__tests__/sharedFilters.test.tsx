@@ -158,12 +158,13 @@ describe("what the header holds and what the panel holds", () => {
 		remember("shared:owned", "owned")
 		open("/app/umas")
 		await count("1 uma")
-		// jsdom lays nothing out: the bar sits on the screen bar's line, the card up under it.
+		// jsdom lays nothing out: the bar sits one pixel over the screen bar's line, as
+		// .enc-finder's `top` puts it, and the card up under it.
 		instantFrames()
 		const box = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect
 		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
 			if (this.hasAttribute("data-screen-bar-line")) return box(66, 34)
-			if (this.classList.contains("enc-finder")) return box(100, 60)
+			if (this.classList.contains("enc-finder")) return box(99, 60)
 			if (this.classList.contains("enc-toolbar")) return box(-200, 200)
 			return box(0, 0)
 		})

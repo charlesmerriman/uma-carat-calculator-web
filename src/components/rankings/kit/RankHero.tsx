@@ -66,7 +66,7 @@ export function RankHero({ title, top, figures }: {
 			<Hero
 				level={2}
 				shape={top?.shape === "card" ? "card" : "uma"}
-				className={`enc-hero--rank rk-hero--${top?.shape ?? "uma"}`}
+				className={`enc-hero--rank rk-hero--${top?.shape ?? "uma"}${top ? "" : " rk-hero--empty"}`}
 				entry={top?.place}
 				eyebrow={top ? title : ""}
 				name={top?.name ?? title}
