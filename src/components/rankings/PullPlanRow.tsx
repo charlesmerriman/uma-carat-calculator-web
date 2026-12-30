@@ -75,7 +75,7 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 			<span className="hidden items-center gap-1 @min-[47.5rem]:flex">{faces}</span>
 			<span className="flex min-w-0 flex-col gap-0.5">
 				<span className="flex min-w-0 items-center gap-1.5">
-					<span className="line-clamp-2 min-w-0 text-[15px] font-bold leading-tight text-balance text-gray-100" title={row.name}>{row.name}</span>
+					<span className="line-clamp-2 min-w-0 wrap-anywhere text-[15px] font-bold leading-tight text-balance text-gray-100" title={row.name}>{row.name}</span>
 					<Movement value={movement} />
 				</span>
 				<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums text-gray-400">
@@ -111,10 +111,10 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 	// row is its own grid, so an `auto` column would size to that row alone. The dates' room fits
 	// "2026/12/26" in the widest theme's display face (Winning Live ran it into the badge at
 	// 5.9rem). Under 47.5rem the dates and faces go; the badge keeps its column so names line up.
-	// The two figure columns are fixed too (planners 5.75rem, typical 8.5rem), so the names have
-	// one width on every row.
+	// The two figure columns are fixed too (planners 5.75rem, or 4.25rem on a phone, where a
+	// long name needs the room; typical 8.5rem), so the names have one width on every row.
 	const grid =
-		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_5.75rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1fr)_5.75rem_8.5rem_14px]"
+		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_4.25rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1fr)_5.75rem_8.5rem_14px]"
 	if (!opens) return <div className={grid}>{head}</div>
 	return (
 		<div>
