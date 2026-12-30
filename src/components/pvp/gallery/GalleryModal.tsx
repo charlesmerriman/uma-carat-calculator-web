@@ -21,10 +21,8 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { X } from "lucide-react"
 
-export function GalleryModal({ title, onClose, wide = false, anchored = false, action, overlay, children }: {
+export function GalleryModal({ title, onClose, wide = false, action, overlay, footer, children }: {
 	title: string
-	/** Hangs from the top of the screen, so a window that grows as it is used grows downwards and nothing in it jumps. */
-	anchored?: boolean
 	/** Beside Close: a control for the whole window (the simulators' Simple switch). */
 	action?: ReactNode
 	/**
@@ -32,6 +30,12 @@ export function GalleryModal({ title, onClose, wide = false, anchored = false, a
 	 * reach above it. The dialog is its containing block. It must not take the pointer.
 	 */
 	overlay?: ReactNode
+	/**
+	 * Buttons pressed again and again while the content grows (the simulators').
+	 * They stay in one place: the window is its full height from the start, the bar
+	 * is below the scroller instead of in it, and the scrollbar's room is kept free.
+	 */
+	footer?: ReactNode
 	/** For a list whose rows carry their own buttons. */
 	wide?: boolean
 	onClose: () => void
@@ -77,9 +81,9 @@ export function GalleryModal({ title, onClose, wide = false, anchored = false, a
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
-			className={`${anchored ? "mx-auto mt-4 mb-auto" : "m-auto"} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-lg"} popup p-0`}
+			className={`m-auto ${footer ? "h-[calc(100dvh-2rem)]" : ""} max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] ${wide ? "max-w-2xl" : "max-w-lg"} popup p-0`}
 		>
-			<div className="flex max-h-[calc(100dvh-2rem)] flex-col">
+			<div className={`flex ${footer ? "h-full" : "max-h-[calc(100dvh-2rem)]"} flex-col`}>
 				<header className={`popup__head ${overlay ? "relative z-20 bg-gray-800" : ""}`}>
 					<h2 ref={headingRef} tabIndex={-1} className="popup__title min-w-0 flex-1 outline-none">
 						{title}
@@ -94,7 +98,9 @@ export function GalleryModal({ title, onClose, wide = false, anchored = false, a
 						<X className="h-5 w-5" />
 					</button>
 				</header>
-				<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
+				{/* Sideways is hidden with a footer: a card flying in reaches past the edge for a moment, and would bring up a second scrollbar. */}
+				<div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 ${footer ? "overflow-x-hidden [scrollbar-gutter:stable]" : ""}`}>{children}</div>
+				{footer && <div className="flex min-h-17 shrink-0 gap-2 border-t border-gray-700 px-4 py-3">{footer}</div>}
 			</div>
 			{overlay}
 		</dialog>

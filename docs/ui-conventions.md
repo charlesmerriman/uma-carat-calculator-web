@@ -129,7 +129,7 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `num-tile`, `num-label`, `num-value` | A number with its name over it, to the left. Leave `num-tile` off where the numbers already stand in a box | `<div className="num-tile"><span className="num-label">Total spend</span><span className="num-value">$40</span></div>` |
 | `col-name` | A table's column name | `<th className="col-name">Pulls</th>` |
 | `<EmptyBox>` (`components/EmptyBox`) | A list with nothing in it. One that failed to load says so and offers Retry instead | `<EmptyBox>No updates yet.</EmptyBox>` |
-| `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>` |
+| `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>`. `footer` is for buttons pressed again and again while the content grows: full height from the start, the bar never moves |
 | `popup-backdrop`, `popup`, `popup__head`, `popup__title` | The same look for a window that can't be a `<dialog>` (one that shows toasts over itself, as `OshiPicker` does) | see `account/OshiPicker.tsx` |
 | `card-panel` | A card (`App.css`; "`.card-panel`" below) | `<section className="card-panel p-5">…</section>` |
 | `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth; a rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |

@@ -669,9 +669,13 @@ export const BannerRow = ({
 					copiesInHand: fundedReservedCopies + ownedPrimary,
 				})
 			: null
-	/** The odds panel's last line on the phone card, the right end of the Odds title in the drawer. */
-	const renderOddsActions = (buttonClass: string) =>
-		halfBy !== null || canSimulate ? (
+	/**
+	 * The odds panel's last line on the phone card, the right end of the Odds title in
+	 * the drawer. Only the drawer's has Simulate: a phone's odds can be hidden, so there
+	 * the button is in the row's options, one place for every kind of row.
+	 */
+	const renderOddsActions = (withSimulate: boolean) =>
+		halfBy !== null || (withSimulate && canSimulate) ? (
 			<div className="flex items-center gap-3">
 				{halfBy !== null && (
 					<span
@@ -681,7 +685,7 @@ export const BannerRow = ({
 						Half by pull {halfBy}
 					</span>
 				)}
-				{renderSimulateButton(buttonClass)}
+				{withSimulate && renderSimulateButton("btn-sm")}
 			</div>
 		) : undefined
 
@@ -719,7 +723,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
-				action={layout === "inline" ? renderOddsActions("min-h-11") : undefined}
+				action={layout === "inline" ? renderOddsActions(false) : undefined}
 				className={className}
 			/>
 		) : null
@@ -1063,7 +1067,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
-				asideAction={desktop ? renderOddsActions("btn-sm") : undefined}
+				asideAction={desktop ? renderOddsActions(true) : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}
@@ -1083,11 +1087,11 @@ export const BannerRow = ({
 						: undefined
 				}
 				recordHref={recordHref}
-				// A paid row has no odds picker, so its button is here.
+				// In the drawer only a paid row's is here: it has no Odds title to hold it.
 				simulateButton={
-					isStepUp
-						? renderSimulateButton(desktop ? "btn-sm" : "min-h-11 basis-full @card-wide:basis-auto")
-						: undefined
+					desktop
+						? isStepUp && renderSimulateButton("btn-sm")
+						: renderSimulateButton("min-h-11 basis-full @card-wide:basis-auto")
 				}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
