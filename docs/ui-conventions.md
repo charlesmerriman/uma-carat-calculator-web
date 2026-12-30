@@ -688,8 +688,9 @@ falls back to `MobileBannerCard`.
 
 The ceiling was **1214px (75.875rem)** while the calculator sat in `.page-container`'s
 `lg:max-w-7xl` (1280px, minus `mx-4` = 32, the panel border = 2, and `mx-4` again = 32);
-a 76rem value did exactly this, missing by 2px. The calculator has since moved to its own
-`max-w-[96rem]` canvas (`CaratCalculator.tsx`), so today the ceiling is 1470px (91.875rem).
+a 76rem value did exactly this, missing by 2px. The calculator has since moved to the wide
+pages' `max-w-page-wide` canvas (1536px, `CaratCalculator.tsx`), whose own gutter is outside that
+width, so today the ceiling is 1502px (93.875rem): 1536 less the border and the sheet's `mx-4`.
 
 Raising the token is still the wrong lever even below the ceiling: it is the minimum
 width at which cards become the spreadsheet, so every increase makes the table yield to
@@ -1470,12 +1471,23 @@ search against the places, so from 64rem to 74rem the button reads just "Sign in
 
 ### The wordmark sits on the bar's gutter, capped at the page column
 
-Since 2026-09-13 the desktop navbar is a plain `px-5` bar on every page, and the branding
-cell has no indent of its own. Since 2026-10-09 the bar's three columns stop at `96rem`,
+**On a wide page the wordmark, the page's title and its content share one left edge.** Nothing
+measures anything for it: the bar and the page each stop at `page-wide` with a 1rem gutter, so they
+land on the same line. A wide page therefore uses the whole formula, `mx-auto w-[calc(100%-1rem)]
+sm:w-[calc(100%-2rem)] max-w-page-wide`, and hands `max-w-page-wide` to its `ScreenHeader`. A gutter
+INSIDE the capped box (`max-w-page-wide` around an `sm:mx-4`) looks the same on a laptop and
+costs 32px on a wide screen, which is how the Calculator sat 16px off the wordmark until 2026-12-30. The
+Timeline's gutter has to be inside its rows, so its list is that much wider instead
+(`--tl-gutter`, `timeline.md`). A scrollbar that takes up room still shifts an `/app` page half its width to
+the left of the bar, which is outside the scroller.
+
+Since 2026-09-13 the desktop navbar is a plain bar on every page, and the branding
+cell has no indent of its own. Its gutter is `px-4` (`px-5` until 2026-12-30), the same 1rem every
+page keeps on either side. Since 2026-10-09 the bar's three columns stop at `96rem`,
 the same cap as `.page-container`. The border and background still span the window. On a
 wide screen the wordmark and the account controls used to sit at the window's edges, and
 cropping a recording to 16:9 cut both off (asked for while filming). Below
-1576px (`96rem` plus the two `px-5` gutters) the cap never engages. It is one cap for the
+1568px (`96rem` plus the two `px-4` gutters) the cap never engages. It is one cap for the
 whole bar and depends on no page, so the rule below still holds.
 
 Until 2026-09-13 the wordmark was indented per page by a calc

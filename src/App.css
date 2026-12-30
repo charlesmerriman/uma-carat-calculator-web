@@ -63,10 +63,11 @@
 
 /* ===== CONTAINERS ===== */
 
-/* Page-level container used by Timeline. The calculator owns its own canvas
-   because its Income & Resources panel and banner sheet share a wider layout. */
+/* The Timeline's list. It is one gutter wider than the page column on each side
+   (--tl-column, timeline.css), because the gutter is inside its rows: the CARDS
+   end up exactly on the column, under the title and the logo. */
 .page-container {
-	@apply justify-center w-full bg-gray-900 lg:max-w-[96rem] mx-auto;
+	@apply justify-center w-full bg-gray-900 lg:max-w-(--tl-column) mx-auto;
 }
 
 /* THE CARD. Every raised box on a page wears this one class: the planner's

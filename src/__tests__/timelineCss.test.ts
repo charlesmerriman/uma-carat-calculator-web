@@ -137,6 +137,14 @@ describe("timeline.css", () => {
 		expect(below.body).toMatch(/border-top-width/)
 	})
 
+	it("sets everything on a card's edge from the one gutter", () => {
+		// A second copy of the number is how the cards, the headings and an opened
+		// row's arrow would stop sharing the title's edge at some width.
+		for (const selector of [/^\.tl-gutter$/, /^\.tl-month$/, /^\.tl-mini-toggle\[aria-expanded="true"\]$/, /^\.tl-running::before$/]) {
+			expect(matching(selector)[0].body, String(selector)).toMatch(/var\(--tl-gutter\)/)
+		}
+	})
+
 	it("keeps a compact row's arrow a fixed distance from the card's top, open or folded", () => {
 		// Centred in its line it moved with the line's height, which the open
 		// card can't know, so the way back was never where the reader tapped.

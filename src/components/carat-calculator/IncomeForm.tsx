@@ -490,7 +490,7 @@ export const IncomeForm = () => {
 
 	return (
 		// No width/background/padding of its own: this renders inside the
-		// calculator page's shared desktop canvas and its mx-2/sm:mx-4 gutter,
+		// calculator page's shared desktop canvas and the gutter outside it,
 		// which previously had to be duplicated here because the panel hung
 		// full-bleed off the navbar.
 		<div className="w-full">

@@ -41,9 +41,16 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 
 The page is fluid between these points. Nothing else switches.
 
+**The gutter is one number, `--tl-gutter`** (`timeline.css`, section 4): 0.5rem on a phone, 1rem from
+`sm`, like every other page. The cards' wrappers (`tl-gutter`), the month headings, the opened row's
+arrow, the "Running now" wash and, from `sm`, the control bar's row all read it. It is inside
+the rows, so the list is capped at `--tl-column`, the page column plus the gutter twice, and on a wide
+screen the cards end on the title's and the wordmark's edges. The wash alone reaches 6px past
+the cards, so it frames them.
+
 | From | Tailwind's name | What changes |
 |---|---|---|
-| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, tags and buttons right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
+| 40rem (640px) | `sm` | The gutter goes from 8px to 16px. A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, tags and buttons right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
 | 48rem (768px) | `md` | A marker pair (campaign and scenario) sits side by side with a rule between. A story event's row lays out sideways. The control bar's buttons lose their 40px minimum height. |
 | 64rem (1024px) | `lg` | A compact row becomes one line (art, dates, umas, support cards, arrow), its art as tall as the line. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
 | 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. In a compact row each name moves beside its own face and the Stage button to the end of its box. |
@@ -901,7 +908,7 @@ the same UTC day and renders as `EventMarkerPairCard`.
   reader's place with when a filter is lifted. The past/future toggle judges a pair by
   its scenario's instant (`timelineRowStart`), so halves a few hours apart can't split.
 - **The marker cards share the banner card's boxes class for class**: the outer `my-3
-  w-full px-2` wrapper carries the ref and scroll margin, the `card-panel` inside it is
+  w-full tl-gutter` wrapper carries the ref and scroll margin, the `card-panel` inside it is
   padded `p-2 sm:p-3` and carries the ring. That is what lines the panel edges up down
   the list. Art is centred in a lone card and for a pair's scenario; a pair's campaign follows
   the banner art (`data-place="row"`): hard left from `xl`, centred below (owner, 2026-11-20).
