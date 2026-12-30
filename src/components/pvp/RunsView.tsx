@@ -429,7 +429,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 				<span className="flex flex-wrap items-center gap-3">
 					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
 					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
-					{shape.rounds && <UmadumpButton reader="cmRuns" />}
+					{shape.rounds && <UmadumpButton reader="cmRuns" className="btn btn-sm" />}
 					{/* From the first race logged, a ticket's or the Finals'. */}
 					{runs.some((run) => run.races.length > 0) && (
 						<ShareRunsButton event={event} runs={runs} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
@@ -2675,7 +2675,8 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 						const tally = summarizeRuns(runsOf(runs, { day })).total
 						const dayPoints = tallyPoints(runsOf(runs, { day }))
 						return (
-							<div key={day} className="num-tile px-2 py-1.5">
+							// Little room at the sides: "100%" fills a quarter of the panel in the widest font.
+							<div key={day} className="num-tile px-1.5 py-1.5">
 								<div className="num-label">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
 								{shape.points ? (
 									<>
@@ -2684,8 +2685,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 									</>
 								) : (
 									<>
-										{/* A step smaller than the piece: "100%" has to fit a quarter of the panel in the widest font. */}
-										<div className={`num-value text-base ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
+										<div className={`num-value ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
 										<div className="text-[11px] text-gray-400">{tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"}</div>
 										{tally.raced > 0 && earned && earned.payouts[index] !== null && (
 											<div className="text-[11px] font-semibold text-gray-200">{caratsText(earned.payouts[index])}</div>
