@@ -35,10 +35,6 @@ export interface Place {
 /** Everything about a plan's luck that is the same for every run of it. */
 export interface PlanOdds {
 	all: Spread
-	/** The rows before `split`, and the rows from it: the plan's two halves by planned pulls. */
-	early: Spread
-	late: Spread
-	split: number
 	/** After each row, the scores eight runs in ten are between. */
 	band: { low: number; high: number }[]
 	/** Each row's endings, for how a row went against its own odds. */
@@ -130,21 +126,13 @@ const breathe = () => new Promise<void>((resolve) => setTimeout(resolve))
  * between rows and gives up when `signal` says the window has closed.
  */
 export async function planOdds(rows: PlanRow[], signal?: AbortSignal): Promise<PlanOdds | null> {
-	const planned = rows.map((row) => (row.worth > 0 ? row.run.pulls.length : 0))
-	const total = planned.reduce((sum, pulls) => sum + pulls, 0)
-	let seen = 0
-	let split = 0
-	while (split < rows.length && seen < total / 2) seen += planned[split++]
-
 	const endings: RowEnding[][] = []
 	const band: PlanOdds["band"] = []
 	let all = NOTHING_YET
-	let early = NOTHING_YET
-	let late = NOTHING_YET
 	let averageCards = 0
 	let cardCount = 0
 	let since = performance.now()
-	for (const [index, row] of rows.entries()) {
+	for (const row of rows) {
 		const ways = rowEndings(row)
 		endings.push(ways)
 		for (const ending of ways) {
@@ -152,9 +140,7 @@ export async function planOdds(rows: PlanRow[], signal?: AbortSignal): Promise<P
 			averageCards += ending.chance * cards.filter((card) => copiesCame(card) > 0).length
 		}
 		cardCount += (row.run.first ? 1 : 0) + (row.run.second ? 1 : 0)
-		if (index === split) early = all
 		all = addRow(all, row, ways)
-		if (index >= split) late = addRow(late, row, ways)
 		band.push({ low: scoreAt(all, 0.1), high: scoreAt(all, 0.9) })
 		if (performance.now() - since > TURN_MS) {
 			await breathe()
@@ -162,92 +148,24 @@ export async function planOdds(rows: PlanRow[], signal?: AbortSignal): Promise<P
 			since = performance.now()
 		}
 	}
-	if (split === rows.length) early = all
-	return { all, early, late, split, band, endings, averageCards, cardCount }
+	return { all, band, endings, averageCards, cardCount }
 }
-
-/** The named results, in no order: RESULT_RULES has the order they are tried in. */
-export type PlanResult =
-	| "protagonist" | "underdog"
-	| "exchange" | "popular"
-	| "flying" | "lateCharge"
-	| "favorite" | "good" | "average" | "heavy" | "rain"
 
 /** One run read against its plan's odds. */
 export interface PlanReading {
 	place: Place
 	score: number
-	result: PlanResult
-	/** Cards that came, of `PlanOdds.cardCount`, and those that came only over the exchange. */
+	/** Cards that came, of `PlanOdds.cardCount`. */
 	came: number
-	exchanged: number
-	/** Other ★3s and SSRs the ordinary banners gave. */
-	others: number
 	pulls: number
 }
 
-/** What the rules below read. */
-interface RunFacts extends Pick<PlanReading, "came" | "exchanged" | "others"> {
-	mid: number
-	early: number
-	late: number
-	usualOthers: number
-	/** Enough rows with luck in them for two halves to mean something. */
-	hasHalves: boolean
-}
-
-/** Rows a plan needs before its two halves are compared. */
-const ROWS_FOR_HALVES = 4
-
-/** The first that fits is the run's result; the last fits everything. */
-const RESULT_RULES: [PlanResult, (run: RunFacts) => boolean][] = [
-	["protagonist", ({ mid }) => mid >= 0.99],
-	["underdog", ({ mid }) => mid <= 0.01],
-	["exchange", ({ came, exchanged }) => exchanged >= 2 && exchanged * 3 >= came],
-	// One standard deviation over what the pulls made usually give.
-	["popular", ({ mid, others, usualOthers }) => mid < 0.4 && others >= 4 && others >= usualOthers + Math.sqrt(usualOthers)],
-	["flying", ({ hasHalves, early, late }) => hasHalves && early >= 0.8 && late <= 0.35],
-	["lateCharge", ({ hasHalves, early, late }) => hasHalves && late >= 0.8 && early <= 0.35],
-	["favorite", ({ mid }) => mid >= 0.85],
-	["good", ({ mid }) => mid >= 0.6],
-	["average", ({ mid }) => mid >= 0.4],
-	["heavy", ({ mid }) => mid >= 0.15],
-	["rain", () => true],
-]
-
-/** An ordinary row's ★3s and SSRs beside its own cards: the ones that came, and what its pulls usually give. */
-function othersOf({ row: { run }, pulls }: RowPlay): { came: number; usual: number } {
-	// A step-up's others are the player's own picks, and a scout's are what it is for.
-	if (run.rules.exchanges === false) return { came: 0, usual: 0 }
-	const isOther = (result: unknown) =>
-		result === "other" || (typeof result === "number" && result !== run.first?.id && result !== run.second?.id)
-	return {
-		came: pulls.filter(isOther).length,
-		usual: run.pulls.slice(0, pulls.length)
-			.reduce((sum, outcomes) => sum + outcomes.reduce((s, { result, chance }) => s + (isOther(result) ? chance : 0), 0), 0),
-	}
-}
-
 export function readRun(odds: PlanOdds, plays: RowPlay[]): PlanReading {
-	const total = (some: RowPlay[]) => some.reduce((sum, { score }) => sum + score, 0)
-	const score = total(plays)
-	const place = placeOf(odds.all, score)
-	const cards = plays.flatMap(({ finish }) => cardsOf(finish)).filter((card) => copiesCame(card) > 0)
-	const others = plays.map(othersOf)
-	const facts: RunFacts = {
-		mid: place.mid,
-		early: placeOf(odds.early, total(plays.slice(0, odds.split))).mid,
-		late: placeOf(odds.late, total(plays.slice(odds.split))).mid,
-		hasHalves: plays.filter(({ row }) => row.worth > 0).length >= ROWS_FOR_HALVES,
-		came: cards.length,
-		exchanged: cards.filter((card) => card.pulled === 0).length,
-		others: others.reduce((sum, { came }) => sum + came, 0),
-		usualOthers: others.reduce((sum, { usual }) => sum + usual, 0),
-	}
-	const [result] = RESULT_RULES.find(([, fits]) => fits(facts))!
+	const score = plays.reduce((sum, play) => sum + play.score, 0)
 	return {
-		place, score, result,
-		came: facts.came, exchanged: facts.exchanged, others: facts.others,
+		place: placeOf(odds.all, score),
+		score,
+		came: plays.flatMap(({ finish }) => cardsOf(finish)).filter((card) => copiesCame(card) > 0).length,
 		pulls: plays.reduce((sum, { pulls }) => sum + pulls.length, 0),
 	}
 }

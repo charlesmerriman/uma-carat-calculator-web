@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { inputOf, resourcesOf, scoutRow, stepUpRow, supportRow, umaRow } from '../test/plannedRows'
 import { seeded } from '../test/seededRuns'
 import type { UserPlannedBanner } from '../types'
-import { percentText, placeOf, planOdds, readRun, rowPlace, type PlanOdds, type PlanResult } from '../utils/planLuck'
+import { RAREST, weatherOf } from '../components/carat-calculator/plan-run/resultWeather'
+import { percentText, placeOf, planOdds, readRun, rowPlace, type PlanOdds } from '../utils/planLuck'
 import { planRows, playRow, scoreOf, type PlanRow } from '../utils/planRun'
 
 const rowsOf = (banners: UserPlannedBanner[]): PlanRow[] =>
@@ -65,13 +66,15 @@ describe.each(PLANS)('%s, %i runs', (_, RUNS, banners) => {
     const scores: number[] = []
     let toldNinety = 0
     let came = 0
-    const results = new Map<PlanResult, number>()
+    let rarest = 0
+    let worst = 0
     for (let i = 0; i < RUNS; i++) {
       const reading = readRun(odds, rows.map((row) => playRow(row, random)))
       scores.push(reading.score)
       came += reading.came
       if (reading.place.below >= 0.9) toldNinety++
-      results.set(reading.result, (results.get(reading.result) ?? 0) + 1)
+      if (reading.place.mid >= RAREST) rarest++
+      if (reading.place.mid <= 0.01) worst++
     }
 
     // The biggest gap between the runs made and the worked-out share under each
@@ -91,50 +94,22 @@ describe.each(PLANS)('%s, %i runs', (_, RUNS, banners) => {
     expect(toldNinety / RUNS).toBeLessThan(0.112)
     expect(toldNinety / RUNS).toBeGreaterThan(0.085)
     expect(came / RUNS).toBeCloseTo(odds.averageCards, 1)
-    for (const often of results.values()) expect(often / RUNS).toBeLessThan(0.3)
-    expect((results.get('protagonist') ?? 0) / RUNS).toBeLessThan(0.013)
-    expect((results.get('underdog') ?? 0) / RUNS).toBeLessThan(0.013)
+    // The rarest weather is for one run in a hundred, either way.
+    expect(rarest / RUNS).toBeLessThan(0.013)
+    expect(worst / RUNS).toBeLessThan(0.013)
   }, 60_000)
 })
 
-describe('the results', () => {
-  /** Plays a plan where a `lucky` row's card comes on its first pull, and any other row's never does. */
-  const readingOf = async (banners: UserPlannedBanner[], lucky: boolean[]) => {
-    const rows = rowsOf(banners)
-    return readRun(await oddsOf(rows), rows.map((row, i) => {
-      let first = lucky[i]
-      return playRow(row, () => {
-        const roll = first ? 0 : 0.9999
-        first = false
-        return roll
-      })
-    }))
-  }
-  const four = [umaRow(1, 100), umaRow(2, 100), umaRow(3, 100), umaRow(4, 100)]
+describe('the weather over a result', () => {
+  const kinds = (luck: number) => [...new Set(weatherOf(luck).map(({ kind }) => kind))]
 
-  it('the two halves apart, either way round', async () => {
-    expect((await readingOf(four, [true, true, false, false])).result).toBe('flying')
-    expect((await readingOf(four, [false, false, true, true])).result).toBe('lateCharge')
-  })
-
-  it('all or nothing', async () => {
-    expect((await readingOf(four, [true, true, true, true])).result).toBe('protagonist')
-    // Never on a plan this small: 5% of runs get nothing at all.
-    expect((await readingOf(four, [false, false, false, false])).result).toBe('rain')
-    const ten = Array.from({ length: 10 }, (_, i) => umaRow(i + 1, 100))
-    expect((await readingOf(ten, ten.map(() => false))).result).toBe('underdog')
-  })
-
-  it('two cards from the exchange', async () => {
-    const two = [umaRow(1, 200), umaRow(2, 200)]
-    expect(await readingOf(two, [false, false])).toMatchObject({ result: 'exchange', came: 2, exchanged: 2 })
-  })
-
-  it("everyone else's cards", async () => {
-    const rows = rowsOf([umaRow(1, 100), umaRow(2, 100)])
-    // Between the featured card's 0.75% and the ★3s' 3%.
-    const reading = readRun(await oddsOf(rows), rows.map((row) => playRow(row, () => 0.01)))
-    expect(reading).toMatchObject({ result: 'popular', others: 200, came: 0 })
+  it('follows the luck: never confetti on an unlucky run, never rain on a lucky one', () => {
+    expect(kinds(0.9)).toEqual(['confetti'])
+    expect(kinds(0.7)).toEqual(['petals'])
+    expect(kinds(0.5)).toEqual([])
+    expect(kinds(0.3)).toEqual(['drizzle'])
+    expect(kinds(0.1)).toEqual(['rain'])
+    expect(kinds(0.005)).toEqual(['rain'])
   })
 })
 

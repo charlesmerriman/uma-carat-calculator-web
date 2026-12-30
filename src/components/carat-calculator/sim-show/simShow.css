@@ -508,12 +508,6 @@
 	.sim-result[data-lively] > :last-child > * {
 		animation: sim-rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 	}
-	.sim-result[data-lively] > :last-child > :nth-child(2) {
-		animation-delay: 0.12s;
-	}
-	.sim-result[data-lively] > :last-child > :nth-child(3) {
-		animation-delay: 0.2s;
-	}
 	/* A small thing turning up where its turn puts it: a tile's card, a face on the line. */
 	.sim-turn-in {
 		animation: sim-face-in 0.26s cubic-bezier(0.2, 0.9, 0.35, 1.25) backwards;

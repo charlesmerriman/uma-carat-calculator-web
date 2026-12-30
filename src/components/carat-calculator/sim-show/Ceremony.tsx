@@ -7,7 +7,7 @@ import { CEREMONY_LANDS_MS, CEREMONY_MS } from "./revealTimes"
 /**
  * The moment the player's own card comes. Still face down, she rises off her
  * place to the middle of the WINDOW, which goes dark round her; light runs in to
- * her; she spins and lands face up on a rosette, with her name; and she goes
+ * her; she spins and lands face up on a rosette, over her name; and she goes
  * back to where she lay.
  *
  * Only drawing: her place, her line and the count already hold her, and are what
@@ -19,7 +19,7 @@ export function Ceremony({ at, uma, face, name, note, from }: {
 	uma: boolean
 	face: ReactNode
 	name: string
-	note: string
+	note?: string
 	/** Nothing to leave: she comes up from below. */
 	from?: () => Element | null
 }) {
@@ -55,7 +55,7 @@ export function Ceremony({ at, uma, face, name, note, from }: {
 			</div>
 			<div className="sim-title" data-uma={uma ? "" : undefined}>
 				<p className="sim-name font-display">{name}</p>
-				<p className="sim-note">{note}</p>
+				{note && <p className="sim-note">{note}</p>}
 			</div>
 		</div>
 	)
