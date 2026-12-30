@@ -41,9 +41,9 @@ import type { UserPlannedBanner } from "../../types"
  * Another banner kind is one entry here.
  *
  * `short` is what a phone shows; `full` is the accessible name at every width.
- * The first two are the larger ones: most rows are ordinary banners. The paid
- * one is in the step-up purple, since it plans a different kind of thing (paid
- * carats only), and the row it stages asks whether it is for uma or support.
+ * All three are one size (the owner, 2026-12-30). The paid one is in the
+ * step-up purple, since it plans a different kind of thing (paid carats only),
+ * and the row it stages asks whether it is for uma or support.
  */
 const ADD_BANNER_BUTTONS: {
 	type: BannerRowType
@@ -57,22 +57,21 @@ const ADD_BANNER_BUTTONS: {
 		type: "Uma",
 		short: "Uma",
 		full: "New Uma Banner",
-		className: "py-2.5 bg-brand text-black hover:bg-brand/90",
+		className: "bg-brand text-black hover:bg-brand/90",
 		hook: "add-banner-button--uma",
 	},
 	{
 		type: "Support",
 		short: "Support",
 		full: "New Support Banner",
-		className: "py-2.5 border border-brand bg-transparent text-brand hover:bg-brand/10",
+		className: "border border-brand bg-transparent text-brand hover:bg-brand/10",
 		hook: "add-banner-button--support",
 	},
 	{
 		type: "StepUp",
-		short: "Paid Banner",
+		short: "Paid",
 		full: "New Paid Banner",
-		// A line of its own under the other two until all three fit side by side.
-		className: "step-up-add-button col-span-2 border bg-transparent py-1.5 lg:col-span-1 lg:py-2.5",
+		className: "step-up-add-button border bg-transparent",
 		hook: "add-banner-button--step-up",
 	},
 ]
@@ -374,29 +373,30 @@ export const CaratCalculator: React.FC = () => {
 									)
 								}
 							/>
-							{/* Add banner buttons: uma and support side by side with the paid
-							    one under them, until all three fit on a line. There it is the
-							    narrower one, two thirds of either where that holds its words. */}
+							{/* Add banner buttons: three across at every width, a third each.
+							    Their own width decides when the full names fit on one line. */}
 							<div className="flex w-full gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
-								<div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:gap-x-4 lg:grid-cols-[3fr_3fr_minmax(max-content,2fr)]">
+								<div className="@container grid min-w-0 flex-1 grid-cols-3 gap-2 sm:gap-4">
 								{ADD_BANNER_BUTTONS.map((button) => (
 										<button
 											key={button.full}
-											className={`add-banner-button ${button.hook} flex items-center justify-center gap-2 rounded-md px-2 font-medium transition ${button.className}`}
+											className={`add-banner-button ${button.hook} flex items-center justify-center gap-2 rounded-md px-2 py-2.5 leading-tight font-medium transition @max-[22rem]:gap-1 @max-[22rem]:px-1 @max-[19.5rem]:text-sm @max-[12.5rem]:px-0 @max-[12.5rem]:text-xs ${button.className}`}
 											onClick={() => handleAddBanner(button.type)}
 										>
-											{/* The row's own type icon; the paid one's is the neutral coin. */}
-											<BannerTypeIcon type={button.type} unpicked className="h-5 w-5 shrink-0" />
-											{/* Short visible label on a phone, full one from `sm:` — but
+											{/* The row's own type icon; the paid one's is the neutral coin.
+											    A guest's phone has Simulate and Share on this line too, and
+											    there "Support" only fits without its icon. */}
+											<BannerTypeIcon type={button.type} unpicked className="h-5 w-5 shrink-0 @max-[19.5rem]:hidden" />
+											{/* Short visible label on a phone, full one where it fits, but
 											    the full text is in the DOM at both widths, so the
 											    button's ACCESSIBLE NAME never changes with the viewport.
 											    A screen reader always hears "New Uma Banner", never a
 											    bare "Uma", and selectors that query by name keep working
 											    on a phone. */}
-											<span className="sm:hidden" aria-hidden="true">
+											<span className="@min-[42rem]:hidden" aria-hidden="true">
 												{button.short}
 											</span>
-											<span className="sr-only sm:not-sr-only">{button.full}</span>
+											<span className="sr-only @min-[42rem]:not-sr-only">{button.full}</span>
 										</button>
 								))}
 								</div>
