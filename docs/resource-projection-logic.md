@@ -76,7 +76,7 @@ running spend total — it just stops carrying income.
 | `utils/simulateRow.ts` | One made-up run of any planned row (`rowRun`, `simulateRow`), on the strip's own rates (see "The pull simulator") |
 | `utils/pullSimulator.ts` | What one pull can give on an ordinary banner, the rolls, and how a run ends |
 | `utils/planRun.ts` | One made-up run of the whole plan, and the table of every way a row can end (see "Simulating the whole plan") |
-| `utils/planLuck.ts` | How lucky that run was: its exact place among all the plan's runs, and the named result |
+| `utils/planLuck.ts` | How lucky that run was: its exact place among all the plan's runs |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |

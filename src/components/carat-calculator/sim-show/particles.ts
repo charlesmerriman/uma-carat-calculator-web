@@ -9,7 +9,7 @@
 
 import { CEREMONY_LANDS_MS } from "./revealTimes"
 
-export type BurstKind = "sparks" | "gather" | "confetti" | "drizzle" | "rain" | "streaks" | "petals"
+export type BurstKind = "sparks" | "gather" | "confetti" | "drizzle" | "rain" | "petals"
 
 export interface Burst {
 	kind: BurstKind
@@ -101,10 +101,6 @@ export function throwBurst(burst: Burst, width: number, height: number): Particl
 			case "petals":
 				return {
 					...base, x: a * width, y: -20 - b * height * 0.5, vx: 20 + c * 30, vy: 90 + d * 80, fall: 0, drag: 1, spin: 1 + b * 3, life: 2.2, size: 5 + c * 4, shape: "petal",
-				}
-			case "streaks":
-				return {
-					...base, x: width * (1 + a * 1.4), y: b * height, vx: -width * (2.2 + c * 1.6), vy: 0, fall: 0, drag: 1, turn: Math.PI, spin: 0, life: 1.2, size: 40 + d * 90, shape: "line",
 				}
 			case "drizzle":
 			case "rain": {

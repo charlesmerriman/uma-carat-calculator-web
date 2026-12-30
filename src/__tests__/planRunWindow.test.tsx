@@ -5,7 +5,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SimulatePlanButton } from '../components/carat-calculator/plan-run/SimulatePlanButton'
 import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
-import { PLAN_RESULTS } from '../components/carat-calculator/plan-run/planResults'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { projectBannerResources } from '../hooks/useBannerResources'
@@ -68,7 +67,7 @@ const turns = async (count: number, ms = 800) => {
 const figures = (label: string) =>
   [...screen.getAllByText(label)[0].parentElement!.children].slice(1).map((line) => Number(line.textContent!.replace(/[^\d.-]/g, '')))
 const resultName = () => screen.getByRole('heading', { level: 3 }).textContent!
-const NAMES = Object.values(PLAN_RESULTS)
+const RESULT = /^(Luckier than|Unluckier than|Same as) \d+(\.\d)?% of runs$/
 
 describe('the Simulate window', () => {
   beforeEach(() => {
@@ -92,8 +91,8 @@ describe('the Simulate window', () => {
     await turns(1)
     expect(resultName()).toBe('Card 201')
     await turns(2)
-    expect(NAMES).toContain(resultName())
-    expect(screen.getByRole('status')).toHaveTextContent(/^.+\. (Luckier than|Unluckier than|Same as) \d+(\.\d)?% of runs\.$/)
+    expect(resultName()).toMatch(RESULT)
+    expect(screen.getByRole('status')).toHaveTextContent(/^(Luckier than|Unluckier than|Same as) \d+(\.\d)?% of runs\.$/)
     const [pulls, plannedPulls] = figures('Pulls')
     const [left, plannedLeft] = figures('Carats left')
     expect(plannedPulls).toBe(400)
@@ -106,7 +105,7 @@ describe('the Simulate window', () => {
     const { untouched } = show([umaRow(1, 100), umaRow(2, 100)])
     await open()
     press('Skip')
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
     // A long plan is read to its end, where the button is; the new run starts at the top.
     const scroller = document.querySelector('dialog .overflow-y-auto')!
     scroller.scrollTop = 500
@@ -114,7 +113,7 @@ describe('the Simulate window', () => {
     expect(scroller.scrollTop).toBe(0)
     expect(resultName()).toBe('Uma 1001')
     await turns(2)
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
     untouched()
   })
 
@@ -132,7 +131,7 @@ describe('the Simulate window', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
     show([umaRow(1, 100), umaRow(2, 100)])
     await open()
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
   })
 
   it('has nothing to wait for in Simple, and never plays a run already seen', async () => {
@@ -140,7 +139,7 @@ describe('the Simulate window', () => {
     show([umaRow(1, 100), umaRow(2, 100)])
     await open()
     const name = resultName()
-    expect(NAMES).toContain(name)
+    expect(name).toMatch(RESULT)
     fireEvent.click(screen.getByRole('switch', { name: 'Simple' }))
     expect(resultName()).toBe(name)
     // The next run is the show's again.
@@ -154,11 +153,11 @@ describe('the Simulate window', () => {
     fireEvent.keyDown(document.body, { key: 'Tab' })
     expect(resultName()).toBe('Uma 1001')
     fireEvent.keyDown(document.body, { key: 'ArrowRight' })
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
     press('Run again')
     expect(resultName()).toBe('Uma 1001')
     fireEvent.click(screen.getByRole('dialog'))
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
   })
 
   it('counts the cards and the pulls along with the run', async () => {
@@ -177,7 +176,7 @@ describe('the Simulate window', () => {
     await open()
     // Each turn's own share is turnTimes', whose sum simulatorShow.test.tsx holds to the six seconds.
     await turns(56, 200)
-    expect(NAMES).toContain(resultName())
+    expect(resultName()).toMatch(RESULT)
   })
 
   it('shows a step-up and a batch of scouts for what they gave', async () => {
@@ -226,7 +225,8 @@ describe('the Simulate window', () => {
       await open()
       await share()
       expect(figures('Carats left')[1]).toBeLessThan(0)
-      expect(within(picture()).getByRole('heading', { hidden: true })).toHaveTextContent(`Simulated: ${resultName()}`)
+      expect(within(picture()).getByRole('heading', { hidden: true })).toHaveTextContent('Simulated pull plan')
+      expect(picture()).toHaveTextContent(resultName())
       expect(picture().textContent).not.toMatch(/carats?\b(?!calculator)|tickets?\b/i)
       expect(picture()).toHaveTextContent('Main plan. Try yours at')
       // The Stamp Banner is no part of the run, so it is in neither figure.
@@ -243,7 +243,7 @@ describe('the Simulate window', () => {
       await open()
       await share()
       press('Download')
-      expect(lastFile()).toMatch(/^simulated-[a-z-]+-main-plan-2098-12-29-\d{4}\.png$/)
+      expect(lastFile()).toMatch(/^simulated-main-plan-2098-12-29-\d{4}\.png$/)
       fireEvent.click(screen.getByRole('checkbox', { name: 'Plan name' }))
       expect(picture()).not.toHaveTextContent('Main plan')
       await act(async () => { await vi.advanceTimersByTimeAsync(400) })

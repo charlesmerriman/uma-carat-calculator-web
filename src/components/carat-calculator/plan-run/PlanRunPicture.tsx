@@ -1,6 +1,5 @@
 import { percentText, type PlanOdds } from "../../../utils/planLuck"
 import { PictureFooter, PictureHeadline, PictureMark } from "../../share/PictureParts"
-import { PLAN_RESULTS } from "./planResults"
 import type { FinishedRun, RunExtremes } from "./planRunView"
 import { ResultArt, RunCards } from "./RunCards"
 import { RunLine } from "./RunLine"
@@ -23,7 +22,6 @@ export function PlanRunPicture({ run, odds, extremes, planName, now }: {
 	planName: string | null
 	now: Date
 }) {
-	const result = PLAN_RESULTS[run.reading.result]
 	const place = percentText(run.reading.place)
 	const figures = [
 		["Cards", `${run.reading.came} of ${odds.cardCount}`],
@@ -34,9 +32,7 @@ export function PlanRunPicture({ run, odds, extremes, planName, now }: {
 		<div className="share-picture relative w-[960px] overflow-hidden text-gray-100">
 			<div className="share-picture-track" />
 			<header className="relative flex items-start justify-between gap-8 px-10 pt-9">
-				<div className="min-w-0">
-					<PictureHeadline>Simulated: {result}</PictureHeadline>
-				</div>
+				<PictureHeadline>Simulated pull plan</PictureHeadline>
 				<PictureMark />
 			</header>
 			<div className="relative mt-10 flex items-center gap-9 px-10">
