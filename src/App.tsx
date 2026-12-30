@@ -18,6 +18,7 @@ import { ApplicationViews } from "./views/ApplicationViews.js"
 import { Login } from "./components/auth/Login.js"
 import { OAuthCallback } from "./components/auth/OAuthCallback.js"
 import { AccountPage } from "./components/account/AccountPage.js"
+import { DeleteAccountPage } from "./components/account/DeleteAccountPage.js"
 import { CalculatorProvider } from "./services/CalculatorProvider.js"
 import { ErrorBoundary } from "./components/ErrorBoundary.js"
 import { ApiSourceBadge } from "./components/ApiSourceBadge.js"
@@ -108,6 +109,7 @@ function App() {
 								    and noindex, like /login: it describes one signed-in person, and
 								    a guest gets a sign-in card rather than a redirect. */}
 								<Route path="/account" element={<AccountPage />} />
+								<Route path="/account/delete" element={<DeleteAccountPage />} />
 								<Route path="/privacy-policy" element={<PrivacyPolicy />} />
 								<Route path="/terms" element={<Terms />} />
 								<Route path="/about" element={<About />} />

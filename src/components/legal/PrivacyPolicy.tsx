@@ -677,8 +677,8 @@ export const PrivacyPolicy: React.FC = () => {
 							which we take off when you ask.
 						</li>
 						<li>
-							<strong>Erasure</strong>: to have it deleted. The &quot;Delete account&quot;
-							button on the Account page does this immediately and completely. A Patreon
+							<strong>Erasure</strong>: to have it deleted. The Delete Account
+							page, linked from the Account page, does this immediately and completely. A Patreon
 							supporter entry is kept separately: email us to have it deleted.
 						</li>
 						<li>

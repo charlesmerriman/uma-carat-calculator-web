@@ -2,21 +2,17 @@ import { useEffect, useState } from "react"
 import type React from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowRight, ArrowUpRight, ImagePlus, LogOut, Trash2, X } from "lucide-react"
-import { Navbar } from "../navbar/Navbar"
-import { Footer } from "../footer/Footer"
-import { OguriSpinner } from "../OguriSpinner"
+import { ArrowRight, ArrowUpRight, ImagePlus, LogOut, X } from "lucide-react"
+import { AccountShell, type AccountSession } from "./AccountShell"
 import { Avatar } from "./Avatar"
 import { OshiPicker } from "./OshiPicker"
 import { CreatorChip } from "../pvp/gallery/GalleryBits"
 import { CollectionSummary } from "../collection/CollectionSummary"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { PROVIDERS } from "../../constants/providers"
-import { useAccount } from "../../services/AuthContext"
 import { SOCIAL_PROVIDERS, type SocialProvider } from "../../services/socialAuth"
 import { startAccountLink, unlinkProvider } from "../../services/accountLinking"
-import { accountDelete, accountPatch } from "../../services/accountFetchCalls"
-import { clearAuthToken } from "../../services/authToken"
+import { accountPatch } from "../../services/accountFetchCalls"
 import { ApiError } from "../../services/userServices"
 import { PATREON_URL } from "../../constants/links"
 import { formatDate } from "../../utils/dateFormat"
@@ -80,8 +76,6 @@ const BENEFIT_LABELS: Record<string, string> = {
 }
 
 const CARD = "card-panel p-5"
-/** What the person has to type before the delete button arms. */
-const DELETE_PHRASE = "delete"
 
 /** The most favorites any account covers (OSHI_SLOT_CAP in the API): with these, Patreon has no more to offer. */
 const MOST_OSHI_SLOTS = 7
@@ -110,69 +104,10 @@ async function patchErrorMessage(response: Response): Promise<string> {
 	return "Could not save your changes. Please try again."
 }
 
-const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-	// Same shell as Feedback and NotFound: flex-1 on <main> absorbs leftover
-	// viewport height so the footer keeps its band at the bottom of a short page.
-	<div className="flex min-h-dvh flex-col bg-gray-900">
-		<Navbar />
-		<main className="flex-1">
-			<div className="mx-auto max-w-read px-4 py-8">
-				<h1 className="page-title">Account</h1>
-				{children}
-			</div>
-		</main>
-		<Footer />
-	</div>
-)
-
-const GuestCard: React.FC = () => (
-	<div className={`${CARD} mt-6`}>
-		<h2 className="section-heading">You're not signed in</h2>
-		<p className="mt-2 text-sm leading-relaxed text-gray-400">
-			Sign in to manage the providers connected to your account and to be recognised as a
-			Patreon supporter. The calculator itself works without an account.
-		</p>
-		<div className="mt-4 flex flex-wrap gap-3">
-			<Link to="/login" className="btn btn-main">
-				Sign in
-			</Link>
-			<Link to="/app" className="btn">
-				Open the calculator
-			</Link>
-		</div>
-	</div>
-)
-
-const Loading: React.FC = () => (
-	<div className="flex min-h-[40vh] items-center justify-center" role="status" aria-live="polite">
-		<OguriSpinner />
-		<span className="sr-only">Loading your account…</span>
-	</div>
-)
-
-const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-	<div className={`${CARD} mt-6`}>
-		<h2 className="section-heading">Couldn't load your account</h2>
-		<p className="mt-2 text-sm text-gray-400">The server may be down. Please try again.</p>
-		<button type="button" onClick={onRetry} className="btn btn-main mt-4">
-			Retry
-		</button>
-	</div>
-)
-
-interface DetailsProps {
-	account: Account
-	refresh: () => void
-	signOut: () => Promise<void>
-}
-
-const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) => {
+const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut }) => {
 	// Which provider has an action in flight, so only that row shows it.
 	const [pending, setPending] = useState<SocialProvider | null>(null)
 	const [signingOut, setSigningOut] = useState(false)
-	const [deletePhrase, setDeletePhrase] = useState("")
-	const [deleting, setDeleting] = useState(false)
-	const deleteArmed = deletePhrase.trim().toLowerCase() === DELETE_PHRASE
 
 	// The display-name field is a draft of the stored value. Re-seeded when the
 	// account re-reads (after a save, or a refresh from elsewhere) so the field
@@ -359,29 +294,6 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 		window.location.assign("/")
 	}
 
-	const handleDelete = async (): Promise<void> => {
-		if (!deleteArmed) return
-		setDeleting(true)
-		try {
-			const response = await accountDelete()
-			if (response.status === 403) {
-				toast.error("Staff accounts are managed in the admin.")
-				return
-			}
-			if (!response.ok) throw new Error(`Account delete failed: ${response.status}`)
-			// The token now refers to nothing. Clearing it through the token
-			// module tells AuthProvider, and the full load below starts every
-			// provider over as a guest on the home page.
-			clearAuthToken()
-			window.location.assign("/")
-		} catch (err) {
-			console.error(err)
-			toast.error("Could not delete your account. Please try again.")
-		} finally {
-			setDeleting(false)
-		}
-	}
-
 	const benefitLabels = (supporter.benefits ?? [])
 		.filter((key) => key in BENEFIT_LABELS)
 		.map((key) => BENEFIT_LABELS[key])
@@ -445,7 +357,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			{/* Display name */}
 			<section className={`${CARD} mt-6`} aria-labelledby="display-name">
 				<h2 id="display-name" className="section-heading">
-					Display name
+					Display Name
 				</h2>
 				<p className="mt-1 text-sm text-gray-400">
 					The name you go by here. Names are unique, so one that someone else already uses
@@ -492,7 +404,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			{account.content_creator && (
 				<section className={`${CARD} mt-4`} aria-labelledby="content-creator">
 					<h2 id="content-creator" className="section-heading">
-						Content creator
+						Content Creator
 					</h2>
 					<form
 						className="field-row mt-4"
@@ -527,7 +439,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			    The server says how many are covered; the page does no tier maths. */}
 			<section className={`${CARD} mt-4`} aria-labelledby="oshis">
 				<h2 id="oshis" className="section-heading">
-					Your favorite uma musume
+					Your Favorite Uma Musume
 				</h2>
 				<p className="mt-1 text-sm leading-relaxed text-gray-400">
 					The first one is your picture in the menu and on this page.{" "}
@@ -639,7 +551,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 
 			{/* What they posted, saved and upvoted: a page of its own since 2026-12-29. */}
 			<Link to="/app/posts" className={`${CARD} group mt-4 flex items-center justify-between gap-3`}>
-				<span className="section-heading">Your posts</span>
+				<span className="section-heading">Your Posts</span>
 				<ArrowRight className="h-4 w-4 text-brand transition group-hover:translate-x-0.5" aria-hidden="true" />
 			</Link>
 
@@ -649,7 +561,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			{/* Sign-in methods */}
 			<section className={`${CARD} mt-4`} aria-labelledby="sign-in-methods">
 				<h2 id="sign-in-methods" className="section-heading">
-					Sign-in methods
+					Sign-In Methods
 				</h2>
 				<p className="mt-1 text-sm text-gray-400">
 					Connect more than one so you can sign in either way. Each provider can be
@@ -711,7 +623,7 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 			{/* Patreon supporter */}
 			<section className={`${CARD} mt-4`} aria-labelledby="supporter-status">
 				<h2 id="supporter-status" className="section-heading">
-					Patreon supporter
+					Patreon Supporter
 				</h2>
 				{supporter.is_supporter ? (
 					<>
@@ -859,58 +771,17 @@ const AccountDetails: React.FC<DetailsProps> = ({ account, refresh, signOut }) =
 				<p className="mt-1 text-sm text-gray-400">
 					Signing out only affects this browser. Your plan stays saved to your account.
 				</p>
-				<button
-					type="button"
-					onClick={() => void handleSignOut()}
-					disabled={signingOut}
-					className="btn mt-4"
-				>
-					<LogOut aria-hidden="true" />
-					{signingOut ? "Signing out…" : "Sign out"}
-				</button>
-			</section>
-
-			{/* Delete account. Irreversible, so the button arms only after the
-			    phrase is typed — there is no email on file to send a recovery
-			    link to, by design, which makes the confirmation the only guard. */}
-			<section className={`${CARD} mt-4 border-red-500/30`} aria-labelledby="delete-account">
-				<h2 id="delete-account" className="section-heading">
-					Delete account
-				</h2>
-				<p className="mt-1 text-sm leading-relaxed text-gray-400">
-					This permanently removes your saved plan, your connected sign-in methods, your
-					display name and your favorite umas. It can't be undone. A Patreon pledge is unaffected,
-					since it belongs to your Patreon account, not to this one.
-				</p>
-				<form
-					className="field-row mt-4"
-					onSubmit={(event) => {
-						event.preventDefault()
-						void handleDelete()
-					}}
-				>
-					<label className="field-label flex min-w-0 flex-1 flex-col gap-1">
-						<span>
-							Type <span className="font-mono text-gray-200">{DELETE_PHRASE}</span> to confirm
-						</span>
-						<input
-							type="text"
-							value={deletePhrase}
-							onChange={(event) => setDeletePhrase(event.target.value)}
-							autoComplete="off"
-							spellCheck={false}
-							className="field"
-						/>
-					</label>
-					<button
-						type="submit"
-						disabled={!deleteArmed || deleting}
-						className="btn btn-danger"
-					>
-						<Trash2 aria-hidden="true" />
-						{deleting ? "Deleting…" : "Delete my account"}
+				{/* Deleting is a page of its own (the team's ask, 2026-12-30): nobody
+				    here to change a setting should scroll past its box. */}
+				<div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+					<button type="button" onClick={() => void handleSignOut()} disabled={signingOut} className="btn">
+						<LogOut aria-hidden="true" />
+						{signingOut ? "Signing out…" : "Sign out"}
 					</button>
-				</form>
+					<Link to="/account/delete" className="rounded text-sm text-gray-400 hover:text-gray-100 hover:underline">
+						Delete account
+					</Link>
+				</div>
 			</section>
 		</>
 	)
@@ -923,8 +794,6 @@ export const AccountPage: React.FC = () => {
 		true
 	)
 
-	const { isLoggedIn, status, account, refresh, signOut } = useAccount()
-
 	// Their posts were a section here until 2026-12-29, its tab in `?posts=`. An
 	// old link goes on to the Your posts page, before the guest card below, so
 	// signing in from there brings a guest back to it.
@@ -935,17 +804,9 @@ export const AccountPage: React.FC = () => {
 		return <Navigate to={`/app/posts${tab}`} replace />
 	}
 
-	let body: React.ReactNode
-	if (!isLoggedIn) {
-		body = <GuestCard />
-	} else if (status === "error") {
-		body = <LoadError onRetry={refresh} />
-	} else if (account === null) {
-		// "loading", or a token that has not been checked yet.
-		body = <Loading />
-	} else {
-		body = <AccountDetails account={account} refresh={refresh} signOut={signOut} />
-	}
-
-	return <Shell>{body}</Shell>
+	return (
+		<AccountShell title="Account">
+			{(session) => <AccountDetails {...session} />}
+		</AccountShell>
+	)
 }
