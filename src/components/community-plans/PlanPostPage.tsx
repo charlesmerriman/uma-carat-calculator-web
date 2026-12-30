@@ -77,7 +77,7 @@ function PlanPostView({ publicId }: { publicId: string }) {
 	}
 
 	return (
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col gap-3 sm:w-[calc(100%-2rem)]">
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-3 sm:w-[calc(100%-2rem)]">
 			<Link
 				to={{ pathname: LIBRARY_PATH, search: list ?? "" }}
 				onClick={back}

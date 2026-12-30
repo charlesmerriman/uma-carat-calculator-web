@@ -205,7 +205,7 @@ export const DailyLegendRaces = () => {
 
 	return (
 		// No scroll anchoring: marking an uma does its own (LegendRaceReleaseCard's markInPlace).
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
 			<header>
 				{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 				    Inside the header rather than ahead of it, because the page root is a
@@ -325,7 +325,7 @@ export const DailyLegendRaces = () => {
 
 			{focusNeedsTailroom && <div aria-hidden="true" className={FOCUS_TAILROOM} />}
 
-			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" />
+			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="96rem" />
 		</div>
 	)
 }

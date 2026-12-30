@@ -23,8 +23,8 @@ import { useBackToTop } from "../../hooks/useBackToTop"
  * is the live scroller.
  */
 export function EncyclopediaFrame({ column = "72rem", children }: {
-	/** How wide the page is: a detail page's 72rem, or a list's 80. */
-	column?: "72rem" | "80rem"
+	/** How wide the page is: a detail page's 72rem, or a list's 96. */
+	column?: "72rem" | "96rem"
 	children: ReactNode
 }) {
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()

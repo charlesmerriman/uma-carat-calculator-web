@@ -80,7 +80,8 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 					<h2 id={aboutId} className="section-heading">
 						About this plan
 					</h2>
-					<p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
+					{/* Capped at the line length it had on a 1280px page: any longer is hard to read. */}
+					<p className="mt-1.5 max-w-[75.75rem] whitespace-pre-line break-words text-sm leading-relaxed text-gray-200">{post.strategy}</p>
 				</section>
 			)}
 
@@ -97,7 +98,10 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 
 			<Actions post={post} onTakenDown={onTakenDown} />
 
-			<GalleryComments source={postThread(post.public_id)} linked={linked} placeholder="Leave some feedback on this plan" />
+			{/* The same cap as About this plan, on the whole thread, so the box and its button end where the comments do. */}
+			<div className="max-w-[77.875rem]">
+				<GalleryComments source={postThread(post.public_id)} linked={linked} placeholder="Leave some feedback on this plan" />
+			</div>
 		</div>
 	)
 }

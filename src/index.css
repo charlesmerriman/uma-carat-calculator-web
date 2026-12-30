@@ -192,12 +192,12 @@ html:has([data-screen-tabs]) {
 	   the 2rem. */
 	--container-income-wide: 78.625rem;
 
-	/* THE PAGE WIDTHS, the whole set: `max-w-page-wide` for a page with a list
-	   beside filters or a wide table, `max-w-page` for one with a single body,
-	   `max-w-read` for a column of words. A page picks one; it doesn't bring a
-	   fourth. */
+	/* THE PAGE WIDTHS, the whole set: `max-w-page-wide` for a page, which lines
+	   its edges up with the top bar's, and `max-w-read` for a column of words.
+	   There was a 1280px one between them until 2026-12-30: a page on it started
+	   further in than the logo above it. On a wide page, long text and art that
+	   would grow too big are capped where they are drawn, not by a narrower page. */
 	--container-page-wide: 96rem; /* 1536px */
-	--container-page: 80rem; /* 1280px */
 	--container-read: 48rem; /* 768px */
 
 	/* Display face for the brand wordmark and for headings: every page's h1, the

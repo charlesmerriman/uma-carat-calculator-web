@@ -67,8 +67,8 @@ import { Wall } from "./kit/Wall"
 import { RankingsLimited } from "./kit/limited"
 
 const PANEL_NOTE = "rk-panel p-4 text-sm text-gray-300"
-/** Two lists side by side, never three: a third 27rem column doesn't fit the page's 80rem. */
-const GRID = "grid items-start gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]"
+/** Two lists side by side once both fit at 27rem, and never three: they come in pairs. */
+const GRID = "grid grid-cols-1 items-start gap-3.5 @min-[54.875rem]:grid-cols-2"
 const WAITING = "px-1 text-[13px] text-gray-400"
 
 export function TeamTrialsTab() {

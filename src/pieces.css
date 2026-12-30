@@ -19,8 +19,7 @@
    IN @layer components, like .card-panel in App.css: a Tailwind utility at
    the call site beats a piece, so `btn w-full` or `section-heading mt-8` does
    what it says. The page widths are the other half of the set: they are
-   `max-w-read`, `max-w-page` and `max-w-page-wide`, from --container-* in
-   index.css's @theme, since Tailwind has to generate those.
+   `max-w-read` and `max-w-page-wide`, from --container-* in index.css's @theme, since Tailwind has to generate those.
 
    Imported right after App.css, before the pages' own stylesheets, so a page
    that needs a small difference writes only the difference
