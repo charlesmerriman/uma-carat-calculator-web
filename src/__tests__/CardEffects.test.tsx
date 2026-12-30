@@ -109,6 +109,14 @@ describe("CardEffects", () => {
 		expect(unique).toHaveTextContent("Unlocks at level 30")
 	})
 
+	it("says no level, and locks nothing, while nobody knows it", () => {
+		const { container } = render(<CardEffects effects={EFFECTS} caps={CAPS} unique={{ ...UNIQUE, level_latest: 40 }} limitBreak={0} />)
+		const unique = container.querySelector(".enc-unique") as HTMLElement
+		fireEvent.click(screen.getByRole("button", { name: "5 levels down" }))
+		expect(unique).toHaveAttribute("data-locked", "false")
+		expect(unique).toHaveTextContent(/^Unique effectGuts Bonus and Initial Guts$/)
+	})
+
 	it("writes a unit only for a format that names one", () => {
 		expect([effectValue(16, "percent"), effectValue(2, "level"), effectValue(21, "number"), effectValue(5, "something new")])
 			.toEqual(["16%", "Lv 2", "21", "5"])

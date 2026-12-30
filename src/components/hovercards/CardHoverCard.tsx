@@ -18,7 +18,7 @@ import type { CatalogueSupportCard } from "../../types/pvpTeam"
 import { FramedCard } from "../FramedCard"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { formatDate } from "../../utils/dateFormat"
-import { colourStyle, RARITY_WORDS } from "../../utils/encyclopedia"
+import { colourStyle, RARITY_WORDS, unlockLevel } from "../../utils/encyclopedia"
 import { effectAt, effectColumns, uniqueWords } from "../../utils/hoverCards"
 import { CardFoot, CardHead, ChipRow, Label, Loading } from "./parts"
 
@@ -68,6 +68,7 @@ function CardBody({ page, ownedLimitBreak, links }: { page: CardPageData; ownedL
 	const columns = effectColumns(page.caps ?? [], ownedLimitBreak)
 	const effects = page.effects ?? []
 	const unique = page.unique_effect ?? null
+	const unlock = unique && unlockLevel(unique)
 	const skills = (source: string) => page.skills.filter((skill) => skill.source === source)
 	const hints = skills("hint")
 	return (
@@ -103,7 +104,7 @@ function CardBody({ page, ownedLimitBreak, links }: { page: CardPageData; ownedL
 			)}
 			{unique && (
 				<div className="skill-card__block">
-					<Label>{`Unique effect · from Lv ${unique.level}`}</Label>
+					<Label>{unlock === null ? "Unique effect" : `Unique effect · from Lv ${unlock}`}</Label>
 					<span className="skill-card__text">{uniqueWords(unique).text}</span>
 				</div>
 			)}

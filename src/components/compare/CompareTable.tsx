@@ -21,6 +21,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { CompareCell, CompareRow } from "../../utils/compareCards"
+import { EstimateMark } from "../filters/filterParts"
 
 export interface CompareColumn {
 	/** Its place: a column keeps its controls, and the keyboard its place, when what it shows changes. */
@@ -74,7 +75,13 @@ function Cell({ cell }: { cell: CompareCell | null }) {
 		<span role="cell" className="cmp-cell">
 			{cell === null ? "–" : (
 				<>
-					{cell.upTo && <span className="cmp-cell__upto">up to </span>}
+					{(cell.estimated || cell.upTo) && (
+						<span className="cmp-cell__upto">
+							{cell.estimated && <EstimateMark />}
+							{cell.estimated && " "}
+							{cell.upTo && "up to "}
+						</span>
+					)}
 					<b>
 						{cell.text}
 						{cell.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}
