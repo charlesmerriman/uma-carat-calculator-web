@@ -1091,6 +1091,14 @@ The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,5
 -500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
 date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
 
+**A paid banner's end is its own, and only the API knows how** (`predictions.paid_banner_dates`):
+some stay open after the ordinary banner they opened with. The nested `banner_timeline.end_date` is
+already this banner's, so nothing here asks which it was. In the game the November 2025 Stamp Banner ran
+46 days beside a 9 day banner: it is counted to day 30, where it was counted to day 9. A step-up has no
+such limit, so it is counted to its own end. Rows are charged in order of their start, which is always
+the window's, so an end of its own never moves a row. Two banners with the same `banner_timeline.id` can
+therefore have different ends: never look a paid banner's dates up by its window's id.
+
 **The calculator has one button for all of them**, "New Paid Banner", and the row it stages asks
 what it is for (`StagedBannerRow`, with `PaidBannerChoice`):
 

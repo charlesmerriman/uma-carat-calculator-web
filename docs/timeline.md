@@ -584,7 +584,9 @@ which the campaign strip never could.
   column count is asked for in code (`useShelfColumns`); the sizes are `.tl-paid-*` in `timeline.css`.
 - **Pressing one** shows its price (from the API's constants), every uma or card a scout can give
   (`card_game_ids`, looked up in the calculator's own data; an id it doesn't have is skipped) and a
-  Stage button. A step-up links to its ten picks instead.
+  Stage button. A step-up links to its ten picks instead. A banner that stays open after its window
+  (`own_end`) also says "Until 2028/12/16", with "Estimated" only when the window itself is confirmed.
+  It stays under its card in past events: a card's place is its window's, whatever its paid banners do.
 - **Stage on a scout stages the batch's ONE row** with 1 scout, and each press after makes it one
   more, up to `banner_count` (`stageOneMore` in `useStageBanner.ts`). The row doesn't know which.
 - **No picture yet** draws a plain tile with the paid icon. The pictures are the game's, so their

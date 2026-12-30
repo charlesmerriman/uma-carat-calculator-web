@@ -120,6 +120,22 @@ describe('PaidPictureShelf', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
+  it('says when a banner ends only if that is not when its window does', () => {
+    const until = (own_end: boolean | undefined, dates: Partial<BannerStepUp['banner_timeline']>) => {
+      cleanup()
+      const banner = paid({ kind: 'stamp', own_end, game_banners: pictures('Stamp Banner') })
+      draw([{ ...banner, banner_timeline: { ...banner.banner_timeline, end_date: '2099-03-05T12:00:00Z', ...dates } }])
+      press(/stamp banner/i)
+      return screen.queryByText(/^Until/)
+    }
+    expect(until(undefined, {})).toBeNull()
+    expect(until(false, {})).toBeNull()
+    expect(until(true, { is_predicted: true, global_start_date: null })).toHaveTextContent(/^Until 2099\/3\/5$/)
+    // The window's dates are confirmed and its own end isn't yet.
+    expect(until(true, { is_predicted: true, global_start_date: FUTURE })).toHaveTextContent(/^Until 2099\/3\/5\s*Estimated$/)
+    expect(until(true, { is_predicted: false, global_start_date: FUTURE })).toHaveTextContent(/^Until 2099\/3\/5$/)
+  })
+
   it('offers no Stage for a row already in the calculator', () => {
     draw([SCOUTS], [{ id: 9, number_of_pulls: 1, reserved_copies: 0, banner_step_up: SCOUTS } as UserPlannedBanner])
     press(/mile/i)

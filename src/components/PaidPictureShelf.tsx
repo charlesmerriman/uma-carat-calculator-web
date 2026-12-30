@@ -9,6 +9,7 @@ import { useShelfColumns } from "../hooks/useShelfColumns"
 import { useStageBanner } from "../hooks/useStageBanner"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { cardFrameArt } from "../utils/cardFrame"
+import { formatDate } from "../utils/dateFormat"
 import { guaranteedCardsText, isScout, paidKind, poolLabel } from "../utils/paidBanner"
 import { shelfFolds, shelfItems, shelfRows } from "../utils/paidShelf"
 import type { ShelfItem } from "../utils/paidShelf"
@@ -18,6 +19,7 @@ import { STEPS_PER_ROUND, cumulativeStepCost } from "../utils/stepUpLadder"
 import { BannerTypeIcon } from "./carat-calculator/BannerTypeBadge"
 import { FramedCard } from "./FramedCard"
 import { FramedUma } from "./FramedUma"
+import PredictedBadge from "./PredictedBadge"
 import { getBannerStatusLabel } from "./timeline/bannerCardStatus"
 
 /**
@@ -170,6 +172,22 @@ function priceLine(item: ShelfItem, constants: CalculationConstants): string {
 	}
 }
 
+/**
+ * "Until 2028/12/16", for a banner that stays open after the one it opened with:
+ * the dates above it on the page are that one's.
+ */
+function OwnEnd({ banner: { own_end, banner_timeline: dates } }: { banner: BannerStepUp }) {
+	if (!own_end) return null
+	return (
+		<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
+			Until {formatDate(dates.end_date)}
+			{/* The page already marks an estimated window. This is the end that is still
+			    estimated after the window's dates were confirmed. */}
+			{dates.is_predicted && dates.global_start_date !== null && <PredictedBadge />}
+		</span>
+	)
+}
+
 /** The pressed picture's own part: its price, the cards a scout can give, Stage. */
 function PicturePanel({ id, item }: { id: string; item: ShelfItem }) {
 	const { calculationConstants } = useCalculatorData()
@@ -179,6 +197,7 @@ function PicturePanel({ id, item }: { id: string; item: ShelfItem }) {
 			<div className="flex min-w-0 flex-1 flex-col md:flex-none">
 				<span className="text-sm leading-tight font-semibold text-gray-100">{game.label}</span>
 				<span className="text-xs text-gray-400">{priceLine(item, calculationConstants)}</span>
+				<OwnEnd banner={banner} />
 				{paidKind(banner) === "step_up" && banner.anniversary_event !== null && (
 					<Link
 						to={selectorsCampaignHref(banner.anniversary_event)}
