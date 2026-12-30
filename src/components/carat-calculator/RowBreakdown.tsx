@@ -266,8 +266,7 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 						role="tab"
 						aria-selected={item.key === balance}
 						onClick={() => setBalance(item.key)}
-						// The tray lights aria-pressed; these are tabs, so it is said here.
-						className="flex-1 px-1.5 text-center aria-selected:bg-(--card-fill) aria-selected:text-brand aria-selected:shadow-[0_0_0_1px_var(--color-gray-600)]"
+						className="flex-1 px-1.5 text-center"
 					>
 						{item.label}
 					</button>

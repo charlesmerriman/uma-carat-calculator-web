@@ -292,8 +292,8 @@ export const OddsCardsPanel = ({
 						disabled={second === null}
 						title={second ? `Take ${primary.name} to ${choice.label} first` : undefined}
 						onClick={() => onTargetChange(choice.copies)}
-						// The tray lights aria-pressed; these are radios, so it is said here.
-						className="enabled:aria-checked:bg-(--card-fill) enabled:aria-checked:text-brand enabled:aria-checked:shadow-[0_0_0_1px_var(--color-gray-600)]"
+						// Off until a second card is on, so no choice is lit until then.
+						className="disabled:bg-transparent disabled:shadow-none"
 					>
 						{choice.label}
 					</button>
