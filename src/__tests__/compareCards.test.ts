@@ -113,13 +113,25 @@ describe("the address", () => {
 	it("keeps two copies of a card, readable as it goes", () => {
 		const search = written("30028:4,30028:4,30086:4:off")
 		expect(search).toBe("?cards=30028:4,30028:4,30086:4:off")
-		expect(readListAddress(search, COMPARE_ADDRESS)).toEqual({ "compare:cards": "30028:4,30028:4,30086:4:off" })
+		expect(readListAddress(search, COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "30028:4,30028:4,30086:4:off" })
 	})
 
 	it("drops the broken pieces and a sixth card", () => {
-		expect(readListAddress("?cards=30028:4,30028:9,<b>,30086:4", COMPARE_ADDRESS)).toEqual({ "compare:cards": "30028:4,30086:4" })
-		expect(readListAddress("?cards=1:4,1:4,1:4,1:4,1:4,2:4", COMPARE_ADDRESS)).toEqual({ "compare:cards": "1:4,1:4,1:4,1:4,1:4" })
+		expect(readListAddress("?cards=30028:4,30028:9,<b>,30086:4", COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "30028:4,30086:4" })
+		expect(readListAddress("?cards=1:4,1:4,1:4,1:4,1:4,2:4", COMPARE_ADDRESS)).toMatchObject({ "compare:cards": "1:4,1:4,1:4,1:4,1:4" })
 		expect(readListAddress("?cards=pizza", COMPARE_ADDRESS)).toBeNull()
 		expect(written("")).toBe("")
+	})
+
+	it("keeps the Training table's choices after the cards, a default one unwritten and a broken one dropped", () => {
+		const held: Record<string, string> = {
+			"compare:mood": "good", "compare:level": "3", "compare:scenario": "1", "compare:training": "wit", "compare:cards": "30028:4",
+		}
+		const search = writeListAddress("", COMPARE_ADDRESS, (key) => held[key])
+		expect(search).toBe("?cards=30028:4&training=wit&scenario=1&level=3&mood=good")
+		expect(readListAddress(search, COMPARE_ADDRESS)).toEqual(held)
+		expect(readListAddress("?cards=30028:4&training=speed&scenario=<b>&level=6&mood=sleepy", COMPARE_ADDRESS)).toEqual({
+			"compare:cards": "30028:4", "compare:training": "", "compare:scenario": "", "compare:level": "", "compare:mood": "",
+		})
 	})
 })

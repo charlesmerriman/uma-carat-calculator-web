@@ -54,14 +54,19 @@ export function CompareTable({ label, columns, rows, add }: {
 				{columns.map((column, index) => <div key={column.key} role="columnheader" className="cmp-fx cmp-head" style={accents[index]}>{column.head}</div>)}
 				{add && <div role="cell" className="cmp-next">{add}</div>}
 			</div>
-			{rows.map((row) => (
-				<div key={row.key} role="row" className="cmp-grid cmp-row">
-					<span role="rowheader" className="cmp-row__name">{row.label}</span>
-					{row.cells.map((cell, index) => <Cell key={index} cell={cell} />)}
-				</div>
-			))}
+			<CompareRows rows={rows} />
 		</div>
 	)
+}
+
+/** The rows alone, for a table with heads of its own (CompareTraining). */
+export function CompareRows({ rows }: { rows: CompareRow[] }) {
+	return rows.map((row) => (
+		<div key={row.key} role="row" className="cmp-grid cmp-row">
+			<span role="rowheader" className="cmp-row__name">{row.label}</span>
+			{row.cells.map((cell, index) => <Cell key={index} cell={cell} />)}
+		</div>
+	))
 }
 
 function Cell({ cell }: { cell: CompareCell | null }) {

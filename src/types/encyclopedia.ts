@@ -208,6 +208,18 @@ export interface CardEffectsData {
 	/** Every effect type any card has, in type order, with the game's name. */
 	types: { type: number; name: string; format: string }[]
 	cards: Record<string, CardEffectsRow>
+	/** What each training gives before any card, by scenario in release order (absent from an older API). */
+	trainings?: TrainingScenario[]
+}
+
+export interface TrainingScenario {
+	/** The game's own id. */
+	id: number
+	name: string
+	/** When it came out on Global; null for the one there from launch. */
+	start: string | null
+	/** By training ("speed"), then by gain ("speed", "sp"): its value at facility levels 1 to 5. */
+	trainings: Record<string, Record<string, number[]>>
 }
 
 export interface CardEffectsRow {
@@ -218,7 +230,12 @@ export interface CardEffectsRow {
 	/**
 	 * The most the unique effect gives, by effect type. `varies` lists the types
 	 * whose value depends on a condition or a scale (absent from an older API);
-	 * `conditional` is true when a part nobody decoded was left out.
+	 * `conditional` is true when a part nobody decoded was left out. `training`
+	 * is on the few whose amount the training itself settles, by effect type
+	 * (utils/trainingGains.ts).
 	 */
-	unique: { level: number; values: Record<string, number>; varies?: number[]; conditional: boolean } | null
+	unique: {
+		level: number; values: Record<string, number>; varies?: number[]; conditional: boolean
+		training?: Record<string, { rule: "level" | "card" | "friendship" | "off_type"; value: number }>
+	} | null
 }
