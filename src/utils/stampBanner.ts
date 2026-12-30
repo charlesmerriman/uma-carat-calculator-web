@@ -117,6 +117,24 @@ export function stampChanceText(chance: number): string {
 	return percent < 99 ? `${percent.toFixed(1)}%` : `${Math.min(percent, 99.99).toFixed(2)}%`
 }
 
+/** A number of pulls worth planning, and its chance of all three SSRs as the odds strip writes it. */
+export interface StampGoal {
+	pulls: number
+	chance: string
+}
+
+/**
+ * What the pad offers: the first number of pulls that finishes the banner more
+ * often than not (105, 63.0%; 100 is 44.0%), and the first that nearly always
+ * does (130, 99.66%). Never the banner's limit: 170 is one stamp on every roll,
+ * and nobody should set carats aside for that (the team, 2026-12-30).
+ */
+export const stampGoals = (constants: CalculationConstants): StampGoal[] =>
+	[0.5, 0.99].map((chance) => {
+		const pulls = pullsToFinish(chance, constants)
+		return { pulls, chance: stampChanceText(stampChances(pulls, constants)[STAMP_SHEETS - 1]) }
+	})
+
 export interface StampStrategyInput {
 	/** Pulls the user planned. Not clamped by the caller. */
 	plannedPulls: number

@@ -1,4 +1,4 @@
-import { PULLS_PER_STAMP_ROLL } from "./stampBanner"
+import { PULLS_PER_STAMP_ROLL, type StampGoal } from "./stampBanner"
 import type { BannerRowType } from "./bannerHelpers"
 import { freePullsPerDay } from "./freePulls"
 import { PULLS_PER_PITY_COPY } from "./probabilityCalculations"
@@ -229,10 +229,10 @@ export function buildScoutChips(limit: number): CountChipSet {
 
 /**
  * The pad for a Stamp Banner: pulls, five at a time, since a 5-pull is the least
- * that rolls a stamp. `toFinish` is how many finish it 99% of the time
- * (pullsToFinish). `limit` as on a scout.
+ * that rolls a stamp, and the numbers worth stopping on (stampGoals). No limit
+ * chip, unlike the other paid banners: its limit is only the worst luck there is.
  */
-export function buildStampChips(limit: number, toFinish: number): CountChipSet {
+export function buildStampChips(goals: StampGoal[]): CountChipSet {
 	const by = PULLS_PER_STAMP_ROLL
 	return {
 		deltas: [
@@ -241,12 +241,11 @@ export function buildStampChips(limit: number, toFinish: number): CountChipSet {
 			{ label: `+${by}`, title: `One 5-pull more (${by} pulls)`, next: (current) => current + by },
 			{ label: `+${by * 2}`, title: `Two 5-pulls more (${by * 2} pulls)`, next: (current) => current + by * 2 },
 		],
-		presets: Number.isFinite(limit)
-			? [
-					{ label: `99% (${toFinish})`, title: `The fewest pulls with a 99% chance of all three SSR (${toFinish})`, next: () => toFinish },
-					{ label: `Limit ${limit}`, title: `The most pulls this banner can take (${limit})`, next: () => limit },
-			  ]
-			: [],
+		presets: goals.map(({ pulls, chance }) => ({
+			label: `${chance} (${pulls})`,
+			title: `${pulls} pulls get all three guaranteed cards ${chance} of the time`,
+			next: () => pulls,
+		})),
 		hint: `↑↓ ±${by} · Shift ±${by * 2}`,
 	}
 }

@@ -68,7 +68,7 @@ import type {
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
 import { guaranteedCardsText, hasLadder, paidKind, paidKindsIn, paidUnit, simulatedKind } from "../../utils/paidBanner"
-import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
+import { PULLS_PER_STAMP_ROLL, stampGoals, wholeStampPulls } from "../../utils/stampBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -1154,7 +1154,7 @@ export const BannerRow = ({
 	const countChips = paid === "scout"
 		? buildScoutChips(stepLimit)
 		: paid === "stamp"
-		? buildStampChips(stepLimit, pullsToFinish(0.99, constants))
+		? buildStampChips(stampGoals(constants))
 		: buildCountChips({
 				rowType: bannerType,
 				stepLimit,

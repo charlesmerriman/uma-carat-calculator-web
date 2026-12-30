@@ -49,7 +49,7 @@ import type {
 import { STEPS_PER_ROUND } from "../../utils/stepUpLadder"
 import { hasLadder, paidKind, paidKindsIn, paidUnit, poolLabel } from "../../utils/paidBanner"
 import type { PaidKind, PaidPool } from "../../utils/paidBanner"
-import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
+import { PULLS_PER_STAMP_ROLL, stampGoals, wholeStampPulls } from "../../utils/stampBanner"
 import { PULLS_PER_PITY_COPY } from "../../utils/probabilityCalculations"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
 import { FramedUma } from "../FramedUma"
@@ -397,7 +397,7 @@ export const StagedBannerRow = ({
 				paid === "scout"
 					? buildScoutChips(stepLimit)
 					: paid === "stamp"
-					? buildStampChips(stepLimit, pullsToFinish(0.99, constants))
+					? buildStampChips(stampGoals(constants))
 					: buildCountChips({
 							rowType: bannerType,
 							stepLimit,

@@ -28,6 +28,7 @@ import {
   pullsToFinish,
   stampChances,
   stampChanceText,
+  stampGoals,
   wholeStampPulls,
 } from '../utils/stampBanner'
 
@@ -142,6 +143,7 @@ describe('the short rule', () => {
   })
 
   it('finds the fewest pulls for a chance', () => {
+    expect(pullsToFinish(0.5, DEFAULT_CONSTANTS)).toBe(105)
     expect(pullsToFinish(0.99, DEFAULT_CONSTANTS)).toBe(130)
     expect(pullsToFinish(1, DEFAULT_CONSTANTS)).toBe(170)
   })
@@ -255,11 +257,10 @@ describe('the words and lists', () => {
     expect([0, 13, 130, 175].map((pulls) => getPaidCountStatus('stamp', pulls, 170))).toEqual(['neutral', 'neutral', 'ok', 'over'])
   })
 
-  it('moves by 5-pulls, with a preset for 99% and one for the most', () => {
-    const chips = buildStampChips(170, 130)
+  it('moves by 5-pulls, with a preset past half and one for 99%', () => {
+    const chips = buildStampChips(stampGoals(DEFAULT_CONSTANTS))
     expect(chips.deltas.map((chip) => chip.next(5))).toEqual([0, 0, 10, 15])
-    expect(chips.presets.map((chip) => [chip.label, chip.next(0)])).toEqual([['99% (130)', 130], ['Limit 170', 170]])
-    expect(buildStampChips(Infinity, 130).presets).toEqual([])
+    expect(chips.presets.map((chip) => [chip.label, chip.next(0)])).toEqual([['63.0% (105)', 105], ['99.66% (130)', 130]])
   })
 
   it('sorts after the scouts of its window', () => {
