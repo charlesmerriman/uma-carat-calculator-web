@@ -50,7 +50,7 @@ export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide 
 			) : (
 				<section className="card-panel mx-auto flex max-w-lg flex-col items-center gap-4 p-6 text-center" aria-labelledby="pvp-early-access">
 					<Swords className="h-8 w-8 text-brand" aria-hidden="true" />
-					<h2 id="pvp-early-access" className="section-heading">
+					<h2 id="pvp-early-access" className="section-heading text-left">
 						{title}
 					</h2>
 					<p className="text-sm leading-relaxed text-gray-300">{text}</p>
