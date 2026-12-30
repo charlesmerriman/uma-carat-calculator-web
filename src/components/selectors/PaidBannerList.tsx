@@ -6,7 +6,7 @@ import { poolLabel } from "../../utils/paidBanner"
  * One kind of paid banner on a campaign card, under its step-ups: each one's
  * picture, name, a line about it, and what it sells. Read-only, because only a
  * step-up has cards to pick. How much to buy is planned on the calculator.
- * ScoutList and StampList are the two.
+ * ScoutList draws the scouts with no picture entered as one.
  */
 export const PaidBannerList = ({ title, banners, detail, sells }: {
 	title: string

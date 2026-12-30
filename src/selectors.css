@@ -1,0 +1,106 @@
+/* ==========================================================================
+   THE SELECTORS PAGE (components/selectors/): what utilities can't say.
+
+   The page draws its campaigns as the Timeline draws its banners: a card with
+   its art, and a ribbon between years (notes/selectors-look-plan.md, the
+   owner's pick of 2026-12-30). Buttons, tags, fields and headings are the shared
+   pieces (pieces.css), the scouts' pictures the Timeline's (`tl-paid`).
+
+   Every colour is a theme token. In @layer components, so a utility at the
+   call site wins.
+   ========================================================================== */
+
+@layer components {
+	/* ---- A step-up's ten ----------------------------------------------------
+	   The box is a button as wide as ten faces look right at. Five to a line on
+	   a phone, ten from sm. */
+	.sel-tens {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.75rem;
+	}
+
+	.sel-ten {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		width: 100%;
+		max-width: 44rem;
+		/* Two beside each other end on one line, whatever their faces' shape. */
+		height: 100%;
+		padding: 0.625rem 0.75rem;
+		border: 1px solid var(--btn-line);
+		border-radius: var(--radius-lg);
+		background: var(--card-fill);
+		box-shadow: var(--btn-seat);
+		text-align: left;
+		transition: border-color 0.15s;
+	}
+
+	.sel-ten:hover:not(:disabled) {
+		border-color: var(--color-step-up-border);
+	}
+
+	.sel-ten:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+
+	.sel-ten:disabled {
+		border-color: var(--color-gray-600);
+		box-shadow: none;
+		cursor: default;
+	}
+
+	/* `isolate`: SsrGlow goes behind every face of the row, its neighbours' too. */
+	.sel-ten__row {
+		isolation: isolate;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		align-items: end;
+		gap: 0.75rem 0.5rem;
+		/* Room above for a layered uma's ears. */
+		padding: 0.5rem 0.25rem 0.125rem;
+	}
+
+	.sel-ten__empty {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		aspect-ratio: 1;
+		border: 1px dashed var(--color-gray-500);
+		border-radius: var(--radius-md);
+		font-size: 0.6875rem;
+	}
+
+	[data-pool="support"] > .sel-ten__empty {
+		aspect-ratio: 3 / 4;
+	}
+
+	/* Which climb a guaranteed card is of, when they differ. */
+	.sel-ten__round {
+		position: absolute;
+		z-index: 1;
+		bottom: 0;
+		left: 0;
+		padding: 0 0.375rem;
+		border-radius: 0 var(--radius-md) 0 var(--radius-md);
+		background: color-mix(in srgb, var(--color-gray-950) 85%, transparent);
+		font-size: 0.75rem;
+		font-weight: 700;
+		color: var(--color-gray-100);
+	}
+
+	@media (min-width: 40rem) {
+		.sel-ten__row {
+			grid-template-columns: repeat(10, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 72rem) {
+		.sel-tens[data-count="2"] {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+}

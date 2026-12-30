@@ -263,10 +263,10 @@ describe('the Share picture button on the Selectors page', () => {
   it("puts the player's name on it only when asked to", async () => {
     displayName = 'MooncakeMile'
     const picture = within(await openPicture())
-    expect(picture.getByText('My selectors and packs')).toBeInTheDocument()
+    expect(picture.getByText('My Selectors and Packs')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Show my name (MooncakeMile)' }))
-    expect(picture.getByText("MooncakeMile's selectors and packs")).toBeInTheDocument()
+    expect(picture.getByText("MooncakeMile's Selectors and Packs")).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled())
   })
 
