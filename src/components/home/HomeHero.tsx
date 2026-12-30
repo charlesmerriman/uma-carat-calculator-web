@@ -6,10 +6,10 @@
  * beside the pitch was dropped. No card: the cards below it carry the page's
  * content, and the hero is the page's title. Static, so it prerenders as is.
  *
- * It spans the content width on a desktop, the same 80rem the cards below it
- * use (the owner: the left-aligned two-line version "too left-leaning"). From
- * lg the headline is one line and the pitch and the buttons share the row
- * under it, one at each end. Narrower, both stack.
+ * It spans the content width on a desktop, as the cards below it do (the
+ * owner: the left-aligned two-line version "too left-leaning"). From lg the
+ * headline is one line and the pitch and the buttons share the row under it,
+ * one at each end. Narrower, both stack.
  */
 import { Link } from "react-router-dom"
 import { ArrowRight } from "lucide-react"

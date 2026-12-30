@@ -52,9 +52,8 @@ import { PostPlanDialog } from "./PostPlanDialog"
 import { PlanFeedHeading, PlanFeedRow } from "./PlanFeedRow"
 import { PlanFilters } from "./PlanFilters"
 
-// Wider than the other tabs' 80rem: the list beside the 17rem sidebar needs
-// 64rem (PlanFeedRow's `@5xl/plans`) to draw the banner pictures, which a
-// 1440 screen gives it at 96rem and an 80rem page never would.
+// The list beside the 17rem sidebar needs 64rem (PlanFeedRow's `@5xl/plans`) to
+// draw the banner pictures. This page's width gives it that from a 1440 screen.
 const CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]"
 
 /** Top's windows, in the sort bar's order. */

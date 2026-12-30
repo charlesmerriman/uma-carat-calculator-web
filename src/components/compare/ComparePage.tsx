@@ -35,7 +35,7 @@ import { CompareTraining } from "./CompareTraining"
 import "./compare.css"
 
 export const ComparePage = () => (
-	<EncyclopediaFrame column="80rem">
+	<EncyclopediaFrame column="96rem">
 		<div className={LIST_CONTAINER}>
 			<Page>
 				<CompareBody />

@@ -36,7 +36,7 @@ import { umaFacts } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 export const UmaListPage = () => (
-	<EncyclopediaFrame column="80rem">
+	<EncyclopediaFrame column="96rem">
 		<UmaListBody />
 	</EncyclopediaFrame>
 )

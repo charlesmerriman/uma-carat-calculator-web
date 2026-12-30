@@ -172,13 +172,17 @@ export const HomePage = () => {
 			    vertically centre a single screenful and leave no room below the fold
 			    for the sections that explain the tool to a first-time visitor. */}
 			<main className="flex-1">
-				{/* 80rem, down from 104rem (2026-10-18): at the old width the prose
-				    under "What this is" filled a third of the row and the rest was
-				    empty canvas. */}
-				<div className="mx-auto w-full max-w-page px-4 py-5 sm:px-6 lg:px-8 lg:py-5">
+				{/* The site's one page width, so the page starts under the logo. It was
+				    80rem from 2026-10-18 to 2026-12-30, because on a wider page the prose
+				    under "What this is" left the rest of its row empty. That prose is two
+				    columns on a wide page now, and the video below keeps its 80rem size.
+				    From 82rem the gutters are outside the cap, as on the other pages. */}
+				<div className="mx-auto w-full max-w-page-wide px-4 py-5 sm:px-6 lg:px-8 lg:py-5 min-[82rem]:w-[calc(100%-2rem)] min-[82rem]:px-0">
 					<HomeHero isLoggedIn={isLoggedIn} onPrefetch={prefetchCalculatorData} />
 
-					<div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-stretch">
+					{/* From 82rem the video stops growing: any taller, and the tiles under
+					    it drop off a laptop's first screen. */}
+					<div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-stretch min-[82rem]:grid-cols-[40.375rem_minmax(0,1fr)]">
 						<section className="flex min-w-0 flex-col">
 							{/* The channel link is the panel's header strip and the embed
 							    its body: one card, not a link bar stacked on a video box.
@@ -276,7 +280,7 @@ export const HomePage = () => {
 						    below it reads the way every other section here does: heading,
 						    short left-aligned lead, then content that fills the width. */}
 						<h2 className="section-heading">What this is</h2>
-						<div className="mt-3 max-w-3xl space-y-3 leading-relaxed text-pretty text-gray-400">
+						<div className="mt-3 grid max-w-3xl gap-3 leading-relaxed text-pretty text-gray-400 min-[82rem]:max-w-none min-[82rem]:grid-cols-2 min-[82rem]:gap-8">
 							<p>
 								Uma Musume Pretty Derby is a gacha game. You spend a currency called{" "}
 								<span className="font-semibold text-gray-300">carats</span> to pull for
@@ -346,7 +350,7 @@ export const HomePage = () => {
 				</div>
 			</main>
 			<Footer />
-			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" />
+			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="96rem" />
 		</div>
 	)
 }

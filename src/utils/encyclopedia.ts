@@ -18,7 +18,7 @@ import { matchesPick } from "./listFilters"
 import { nicknamesOf, type CharacterNicknameMap } from "./characterNicknames"
 
 /** The lists' and Compare's width, their screen header's too: from 82rem it leaves the letters at its left (.enc-index) their room. */
-export const LIST_WIDTH = "max-w-page min-[82rem]:max-w-[min(var(--container-page),calc(100%-7.5rem))]"
+export const LIST_WIDTH = "max-w-page-wide min-[82rem]:max-w-[min(var(--container-page-wide),calc(100%-7.5rem))]"
 /** The lists' and Compare's column. */
 export const LIST_CONTAINER = `mx-auto my-3 flex w-[calc(100%-1rem)] ${LIST_WIDTH} flex-col gap-4 sm:w-[calc(100%-2rem)]`
 /** A detail page's: narrower, since it is as wide as its big card. */
