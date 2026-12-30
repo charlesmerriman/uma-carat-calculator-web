@@ -96,7 +96,8 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/about` | Who makes the site and where its numbers come from |
 | `/privacy-policy`, `/terms` | Legal |
 | `/login` | Sign in with Google, Discord or Patreon (`noindex`) |
-| `/account` | Display name, favorite umas, a link to Your posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, delete account (`noindex`) |
+| `/account` | Display name, favorite umas, a link to Your posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, a link to Delete Account (`noindex`) |
+| `/account/delete` | Delete Account: type the word, then the button (`noindex`, not prerendered) |
 | `/auth/callback` | OAuth return (`noindex`) |
 
 The prerendered routes are listed in `src/prerenderRoutes.ts`, plus every Encyclopedia page. Any

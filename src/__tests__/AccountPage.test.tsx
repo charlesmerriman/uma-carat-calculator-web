@@ -10,6 +10,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPage } from '../components/account/AccountPage'
+import { DeleteAccountPage } from '../components/account/DeleteAccountPage'
 import { startAccountLink, unlinkProvider } from '../services/accountLinking'
 import { accountDelete, accountPatch } from '../services/accountFetchCalls'
 import { umasFetch } from '../services/umasFetchCalls'
@@ -333,7 +334,7 @@ describe('AccountPage oshis', () => {
 
 		renderPage()
 
-		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText('Content Creator', { selector: 'span' })).toBeInTheDocument()
 		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
 		expect(screen.queryByRole('link', { name: /more slots on patreon/i })).toBeNull()
 	})
@@ -346,7 +347,7 @@ describe('AccountPage oshis', () => {
 		renderPage()
 
 		expect(screen.getByText('Junior Class')).toBeInTheDocument()
-		expect(screen.getByText('Content Creator')).toBeInTheDocument()
+		expect(screen.getByText('Content Creator', { selector: 'span' })).toBeInTheDocument()
 		expect(screen.getByText(/you can pick 7/i)).toBeInTheDocument()
 		expect(screen.queryByText(/your tier covers/i)).toBeNull()
 	})
@@ -410,7 +411,7 @@ describe('AccountPage oshis', () => {
 		mockedPatch.mockResolvedValue(response(200))
 
 		renderPage()
-		expect(screen.getByText('Your favorite uma musume')).toBeInTheDocument()
+		expect(screen.getByText('Your Favorite Uma Musume')).toBeInTheDocument()
 		fireEvent.click(screen.getByRole('button', { name: /pick your picture/i }))
 		const dialog = await screen.findByRole('dialog', { name: /choose a favorite/i })
 		fireEvent.click(await within(dialog).findByRole('button', { name: /^gold ship$/i }))
@@ -579,7 +580,7 @@ describe('AccountPage sign out', () => {
 	})
 })
 
-describe('AccountPage delete account', () => {
+describe('DeleteAccountPage', () => {
 	function stubLocation() {
 		const assign = vi.fn()
 		Object.defineProperty(window, 'location', {
@@ -589,10 +590,25 @@ describe('AccountPage delete account', () => {
 		return assign
 	}
 
+	function renderDeletePage() {
+		return render(
+			<MemoryRouter initialEntries={['/account/delete']}>
+				<DeleteAccountPage />
+			</MemoryRouter>
+		)
+	}
+
+	it('is a page of its own, linked from the Account page', () => {
+		signedIn(account())
+		renderPage()
+		expect(screen.getByRole('link', { name: 'Delete account' })).toHaveAttribute('href', '/account/delete')
+		expect(screen.queryByRole('button', { name: /delete my account/i })).toBeNull()
+	})
+
 	it('arms the button only once the phrase is typed', () => {
 		signedIn(account())
 
-		renderPage()
+		renderDeletePage()
 		const button = screen.getByRole('button', { name: /delete my account/i })
 		expect(button).toBeDisabled()
 
@@ -609,7 +625,7 @@ describe('AccountPage delete account', () => {
 		mockedDelete.mockResolvedValue({ ok: true, status: 204 } as unknown as Response)
 		const assign = stubLocation()
 
-		renderPage()
+		renderDeletePage()
 		fireEvent.change(screen.getByRole('textbox', { name: /to confirm/i }), { target: { value: 'delete' } })
 		fireEvent.click(screen.getByRole('button', { name: /delete my account/i }))
 
@@ -624,7 +640,7 @@ describe('AccountPage delete account', () => {
 		mockedDelete.mockResolvedValue({ ok: false, status: 403 } as unknown as Response)
 		const assign = stubLocation()
 
-		renderPage()
+		renderDeletePage()
 		fireEvent.change(screen.getByRole('textbox', { name: /to confirm/i }), { target: { value: 'delete' } })
 		fireEvent.click(screen.getByRole('button', { name: /delete my account/i }))
 
@@ -643,7 +659,7 @@ describe('AccountPage posts', () => {
 	it('links the Your posts page', () => {
 		signedIn(account())
 		renderPage()
-		expect(screen.getByRole('link', { name: 'Your posts' })).toHaveAttribute('href', '/app/posts')
+		expect(screen.getByRole('link', { name: 'Your Posts' })).toHaveAttribute('href', '/app/posts')
 	})
 
 	it.each([
