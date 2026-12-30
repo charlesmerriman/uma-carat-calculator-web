@@ -135,7 +135,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 		<PvpTeamsProvider>
 			<TeamDrawerProvider>
 				<div className="flex min-h-dvh flex-col bg-gray-900 app-shell:h-dvh app-shell:overflow-hidden">
-					<Navbar />
+					<Navbar aboveScroller />
 					{/* The footer sits INSIDE the scroll region, not as a sibling of it: on
 					    desktop this shell is a fixed-height, no-scroll frame (app-shell:h-dvh
 					    app-shell:overflow-hidden), so a footer outside the scroller would be
@@ -181,8 +181,13 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 					    container, so a sticky resolves against the document, and it
 					    still keeps sideways overflow (a hover card past the right
 					    edge) from widening the page. At app-shell, overflow-auto
-					    sets both axes back to what overflow-y-auto gave. */}
-					<div data-app-scroller className="relative flex min-h-0 flex-1 flex-col overflow-x-clip app-shell:overflow-auto">
+					    sets both axes back to what overflow-y-auto gave.
+
+					    `scrollbar-gutter: stable` keeps the scrollbar's room even on a
+					    page too short to scroll, because the navbar above always keeps
+					    the same room (`aboveScroller`): the two change together, or
+					    the wordmark and the page stop sharing an edge. */}
+					<div data-app-scroller className="relative flex min-h-0 flex-1 flex-col overflow-x-clip app-shell:overflow-auto app-shell:[scrollbar-gutter:stable]">
 						{/* Plain block wrapper (not <Outlet /> directly) so the calculator and
 						    timeline keep a normal block formatting context and don't become
 						    flex items themselves. flex-1 grows it into the slack; min-height:auto
