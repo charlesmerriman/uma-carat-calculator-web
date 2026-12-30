@@ -253,7 +253,14 @@ export interface BannerStepUp {
 	id: number
 	/** Absent only while an older API is still running, when every one is a step-up. */
 	kind?: "step_up" | "scout" | "stamp"
+	/** The window it opened with. Its `end_date` and `is_predicted` are this banner's own, which may be later. */
 	banner_timeline: BannerTimeline
+	/**
+	 * True when its end isn't its window's. Only for saying so (PaidPictureShelf):
+	 * the end itself is always `banner_timeline.end_date`. An API older than the
+	 * field leaves it out.
+	 */
+	own_end?: boolean
 	/** FK id: the campaign itself arrives in `anniversary_event_data`. Null on a scout or Stamp Banner sold alone. */
 	anniversary_event: number | null
 	name: string
