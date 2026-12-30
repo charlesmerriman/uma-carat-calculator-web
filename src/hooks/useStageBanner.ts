@@ -56,6 +56,33 @@ export function useStageBanner() {
 		toast.success(`${bannerName} staged! Head to the Calculator to confirm.`)
 	}
 
-	return { status, stage }
+	/** The number on a staged row (0 when it isn't staged). */
+	const stagedCount = (row: BannerTargetFields): number => {
+		const key = plannedBannerKey(row)
+		return stagedBanners.find((other) => key !== null && plannedBannerKey(other) === key)?.number_of_pulls ?? 0
+	}
+
+	/**
+	 * One scout of a batch. The batch is one row that counts its scouts, so the
+	 * first press stages the row with 1 and each one after makes it one more, up
+	 * to `most`. The row doesn't remember which scouts they were.
+	 */
+	const stageOneMore = (row: Omit<StageableRow, "number_of_pulls" | "reserved_copies">, most: number, bannerName: string): void => {
+		const key = plannedBannerKey(row)
+		if (!stagedBanners.some((other) => plannedBannerKey(other) === key)) {
+			stage({ ...row, number_of_pulls: 1, reserved_copies: 0 }, bannerName)
+			return
+		}
+		setStagedBanners((prev) =>
+			prev.map((other) =>
+				plannedBannerKey(other) === key
+					? { ...other, number_of_pulls: Math.min(most, other.number_of_pulls + 1) }
+					: other
+			)
+		)
+		toast.success(`${Math.min(most, stagedCount(row) + 1)} ${bannerName} staged! Head to the Calculator to confirm.`)
+	}
+
+	return { status, stage, stagedCount, stageOneMore }
 }
 

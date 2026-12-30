@@ -30,7 +30,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | One uma or support card | `FeaturedTile.tsx` |
 | A Champions Meeting or League of Heroes event | `RaceEventCard.tsx`, `CourseDetails.tsx`, `RaceRewards.tsx` |
 | A scenario launch or a campaign opening | `EventMarkerCard.tsx` |
-| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx` |
+| The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx`, `components/PaidPictureShelf.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
 | The spot where Admin mode's JP dates go (empty for a player) | `JpDates.tsx` |
@@ -563,6 +563,34 @@ It is there for discoverability, not decoration: nothing else on the site indica
 step-up banners exist until you press one of the calculator's Paid buttons. Because a
 step-up's FK points at the campaign **Part** it runs in, the chip lands on exactly one
 card per campaign with no filtering.
+
+A paid banner whose pictures are entered is left out of the chip, because the row beneath the card
+draws it (next). So the chip shows for a banner still waiting for its pictures, and with an API that
+doesn't send `game_banners`. The compact view keeps the chip's words for all of them (`StepUpTag`).
+
+### The paid banners' own pictures, first beneath the card
+
+`PaidPictureShelf` draws the window's paid banners as the game does: one picture for each banner the
+game sells (`BannerStepUp.game_banners`), umas on the left half and support cards on the right, four
+across and two on a phone. It is the first row of the strip beneath the card, outside the panel, so
+the art and the feature panels never change size. A Stamp Banner outside any campaign is drawn too,
+which the campaign strip never could.
+
+- **Which goes where is `utils/paidShelf.ts`**, pure and tested: step-ups, then the Stamp Banner,
+  then scouts. Up to a row's worth is paired (uma, card, uma, card) with no gaps, and one kind alone
+  takes the full width. Past the first row they fold behind "11 more" (a phone folds from the third
+  row, since the button costs as much as the second).
+- **Rows, not one list**, because a pressed picture's panel opens under its own row. That is why the
+  column count is asked for in code (`useShelfColumns`); the sizes are `.tl-paid-*` in `timeline.css`.
+- **Pressing one** shows its price (from the API's constants), every uma or card a scout can give
+  (`card_game_ids`, looked up in the calculator's own data; an id it doesn't have is skipped) and a
+  Stage button. A step-up links to its ten picks instead.
+- **Stage on a scout stages the batch's ONE row** with 1 scout, and each press after makes it one
+  more, up to `banner_count` (`stageOneMore` in `useStageBanner.ts`). The row doesn't know which.
+- **No picture yet** draws a plain tile with the paid icon. The pictures are the game's, so their
+  words are Japanese until Global has its own.
+
+The Selectors page draws the same component for a campaign's scouts.
 
 ### SR and R rate-ups: a tile, a row under the card, or nothing
 

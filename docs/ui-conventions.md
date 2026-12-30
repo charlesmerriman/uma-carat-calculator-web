@@ -3886,9 +3886,11 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   Each row's thumbnail resolves
   **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
   planner row uses, so a step-up looks the same in both places. A step-up with a different
-  card on a later climb shows and names them all. The campaign's guaranteed scouts are a
-  read-only list under it (`ScoutList.tsx`): name, groups and how many are sold. Its Stamp
-  Banners are another (`StampList.tsx`), with what the sheets give; both draw `PaidBannerList`.
+  card on a later climb shows and names them all. The campaign's guaranteed scouts are
+  under it (`ScoutList.tsx`): each by its own picture, with its cards and a Stage button
+  (`PaidPictureShelf`, "The paid banners' own pictures" in `timeline.md`), or a read-only line for a
+  batch with no pictures entered. Its Stamp Banners are another list (`StampList.tsx`), with what
+  the sheets give.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card

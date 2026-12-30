@@ -50,6 +50,9 @@
                        that strip (LegendRaceEventRow); its height is in
                        section 4. data-kind is which picture the game gave:
                        "banner" or "logo"
+     tl-paid           one paid banner's picture and name, a key that opens
+                       its panel (tl-paid-panel) under its row (PaidPictureShelf,
+                       also on the Selectors page); sizes in section 4
      tl-stage          the "Stage banner" button; data-status is its state:
                        "available", "planned", "staged", "expired"
      tl-stat           a boxed course fact; tl-stat-label and tl-stat-value
@@ -240,6 +243,11 @@
 	   which were unreadable at the 56px it had first (owner, 2026-12-02). */
 	--tl-legend-art-h: 6rem;
 
+	/* A face in a pressed paid banner's panel. The card is 7/8 of the uma, so
+	   both rows of faces are about as tall (see the tile caps above). */
+	--tl-paid-uma: 3.5rem;
+	--tl-paid-card: 3rem;
+
 	/* THE COMPACT VIEW'S ROW (CompactCard). The tiles set the height of a
 	   line: an uma is a seventh taller than her frame (her ears, a sixth of the
 	   tile), a support card is 4:3, so a card 7/8 of the uma's width is as tall
@@ -296,6 +304,8 @@
 @media (min-width: 48rem) {
 	:root {
 		--tl-legend-art-h: 7rem;
+		--tl-paid-uma: 4rem;
+		--tl-paid-card: 3.5rem;
 	}
 }
 
@@ -598,6 +608,107 @@
 	   card's panel, so nothing here can reach the art row above it. */
 	.tl-legend-art {
 		height: var(--tl-legend-art-h);
+	}
+
+	/* ── The paid banners' pictures (PaidPictureShelf) ─────────────────────────
+
+	   The first row beneath a banner's card, and a campaign's scouts on the
+	   Selectors page: four pictures across, two on a phone. How many is
+	   `data-columns` and not a breakpoint here, because the component splits
+	   them into rows (a pressed one opens under its own). */
+	.tl-paid-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: 0.5rem;
+	}
+	.tl-paid-row[data-columns="4"] {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		column-gap: 0.75rem;
+	}
+
+	/* One picture with its name: a raised key, like a .btn, and pressed in the
+	   paid banners' purple. */
+	.tl-paid {
+		display: flex;
+		width: 100%;
+		flex-direction: column;
+		align-items: stretch;
+		border: 1px solid var(--btn-line);
+		border-radius: 0.5rem;
+		background-color: var(--color-gray-800);
+		box-shadow: var(--btn-seat);
+		text-align: left;
+		cursor: pointer;
+		transition: border-color 150ms, background-color 150ms;
+	}
+	.tl-paid:hover,
+	.tl-paid[aria-expanded="true"] {
+		border-color: var(--color-step-up-border);
+	}
+	.tl-paid[aria-expanded="true"] {
+		background-color: color-mix(in srgb, var(--color-step-up) 10%, var(--color-gray-800));
+	}
+	.tl-paid:active {
+		box-shadow: var(--btn-seat-down);
+	}
+	.tl-paid:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	/* The game's picture is cut out (its corners are see-through), so it stands on a wash. */
+	.tl-paid-art {
+		display: block;
+		padding: 0.25rem 0.125rem 0;
+		border-start-start-radius: 0.4375rem;
+		border-start-end-radius: 0.4375rem;
+		background-color: color-mix(in srgb, var(--color-step-up) 5%, transparent);
+	}
+	.tl-paid-art > * {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 696 / 256;
+	}
+
+	/* A pressed one's own part, the full width under its row. On a phone the
+	   price and Stage share the first line and the faces take the next. */
+	.tl-paid-panel {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		margin-top: 0.5rem;
+		padding: 0.75rem;
+		border: 1px solid color-mix(in srgb, var(--color-step-up-border) 50%, transparent);
+		border-radius: 0.5rem;
+	}
+	.tl-paid-faces {
+		display: flex;
+		order: 1;
+		width: 100%;
+		flex-wrap: wrap;
+		align-items: center;
+		/* The row gap is the room a layered uma's ears take above her frame. */
+		gap: 0.375rem 0.25rem;
+	}
+	.tl-paid-uma {
+		width: var(--tl-paid-uma);
+	}
+	.tl-paid-card {
+		width: var(--tl-paid-card);
+	}
+	@media (min-width: 48rem) {
+		.tl-paid-art {
+			padding: 0.375rem 0.5rem 0;
+		}
+		.tl-paid-panel {
+			flex-wrap: nowrap;
+			padding: 0.75rem 1rem;
+		}
+		.tl-paid-faces {
+			order: 0;
+			width: auto;
+			flex: 1;
+		}
 	}
 
 	/* ── The month heading ───────────────────────────────────────────────

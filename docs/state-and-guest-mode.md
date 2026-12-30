@@ -314,7 +314,8 @@ the mark after a take-down from the page, the dialog or Your posts (`/app/posts`
 **"Add to my plan" is not a copy.** It stages one banner, with the author's pulls, through
 `hooks/useStageBanner.ts`, the same path as the Timeline's "Stage banner": the row goes to
 `stagedBanners`, and the player confirms it in the Calculator with "Add to calculator". It
-writes no plan and moves no copy count.
+writes no plan and moves no copy count. A paid banner's picture stages through the same hook; a
+batch of scouts stays one row, whose number goes up by one for each press (`stageOneMore`).
 
 ---
 
