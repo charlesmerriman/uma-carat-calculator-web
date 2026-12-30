@@ -76,8 +76,10 @@ import { refForRaceEvent } from "../../utils/pvpEvent"
 import { legendRacesByBanner } from "../../utils/dailyLegendRaces"
 import { storyEventMatchesSearch, storyEventsByBanner } from "../../utils/storyEvents"
 import { isRaceEvent } from "../../types"
+import { paidKindsIn } from "../../utils/paidBanner"
 import type {
 	BannerCategory,
+	BannerStepUpSummary,
 	BannerUma,
 	BannerSupport,
 	LegendRaceEvent,
@@ -546,6 +548,7 @@ export const Timeline = () => {
 		const races = new Set<RaceEvent["event_type"]>()
 		let hasRecommended = false
 		let hasFreePulls = false
+		const paid: BannerStepUpSummary[] = []
 		for (const event of organizedTimelineData) {
 			if (isRaceEvent(event)) {
 				races.add(event.event_type)
@@ -554,6 +557,7 @@ export const Timeline = () => {
 			categories.add(event.banner_category)
 			hasRecommended ||= bannerWindowHasRecommended(event)
 			hasFreePulls ||= bannerWindowHasFreePulls(event)
+			paid.push(...(event.banner_step_ups ?? []))
 		}
 		// Asked of buildTimelineMarkers rather than counted off scenarioData and
 		// anniversaryEventData, because it is the authority on what earns a card:
@@ -566,6 +570,7 @@ export const Timeline = () => {
 			showOnly: [
 				...(hasRecommended ? (["recommended"] as const) : []),
 				...(hasFreePulls ? (["free_pulls"] as const) : []),
+				...paidKindsIn(paid),
 			],
 		}
 	}, [organizedTimelineData, scenarioData, anniversaryEventData, shownEvents, optionalEvents, legendRaceEventsOnTimeline])

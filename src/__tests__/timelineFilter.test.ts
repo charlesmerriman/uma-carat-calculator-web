@@ -5,6 +5,7 @@ import {
   filterOptions,
   isFilterChanged,
   offeredFilter,
+  onlyWidens,
   setTicks,
   showsLegendRaces,
   tickState,
@@ -65,5 +66,17 @@ describe('the Timeline filter', () => {
     const legend = options([], [], true).filter((o) => o.label === 'Legend Races')
     expect(showsLegendRaces(DEFAULT_FILTER)).toBe(true)
     expect(showsLegendRaces(setTicks(DEFAULT_FILTER, legend, false))).toBe(false)
+  })
+
+  it("keeps the reader's place only when Show only can have added cards", () => {
+    expect(onlyWidens(['recommended'], [])).toBe(true)
+    expect(onlyWidens([], ['recommended'])).toBe(false)
+    // The paid kinds are "any of these": the first narrows, the next adds.
+    expect(onlyWidens([], ['stamp'])).toBe(false)
+    expect(onlyWidens(['stamp'], ['stamp', 'scout'])).toBe(true)
+    expect(onlyWidens(['stamp', 'scout'], ['stamp'])).toBe(false)
+    expect(onlyWidens(['stamp', 'scout'], [])).toBe(true)
+    // Swapping one kind of question for another is never a widening.
+    expect(onlyWidens(['recommended'], ['stamp'])).toBe(false)
   })
 })

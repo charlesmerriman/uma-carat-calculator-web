@@ -20,9 +20,11 @@ import {
 	bannerBoxes,
 	combinedState,
 	isFilterChanged,
+	isPaidOnly,
+	onlyWidens,
+	setOnly,
 	tickBoxes,
 	tickState,
-	toggleOnly,
 	type FilterOption,
 	type ShowOnly,
 	type TickState,
@@ -36,7 +38,7 @@ type FilterMenuProps = {
 	/** The "Show only" boxes the data can fill. */
 	only: readonly ShowOnly[]
 	filter: TimelineFilter
-	/** `widens`: a box was ticked, so the list can only have grown. */
+	/** `widens`: the list can only have grown. */
 	onChange: (filter: TimelineFilter, widens: boolean) => void
 	/** The bar's Reset, or null while nothing is set. Drawn by the phone's sheet. */
 	onReset: (() => void) | null
@@ -175,6 +177,18 @@ function FilterBoxes({ options, only, filter, onChange }: FilterMenuProps) {
 	}
 	const bannerState = combinedState(banners, filter)
 
+	const paid = only.filter(isPaidOnly)
+	const paidOn = paid.filter((kind) => filter.only.includes(kind)).length
+	const paidState: TickState = paidOn === 0 ? "off" : paidOn === paid.length ? "on" : "some"
+	const tickOnly = (boxes: readonly ShowOnly[], on: boolean) => {
+		const next = setOnly(filter, options, boxes, on)
+		onChange(next, onlyWidens(filter.only, next.only))
+	}
+	const onlyBox = (which: ShowOnly) => {
+		const on = filter.only.includes(which)
+		return <Box key={which} label={SHOW_ONLY_LABELS[which]} state={on ? "on" : "off"} onChange={() => tickOnly([which], !on)} />
+	}
+
 	return (
 		<div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
 			<div className="flex flex-col gap-4">
@@ -194,10 +208,17 @@ function FilterBoxes({ options, only, filter, onChange }: FilterMenuProps) {
 				)}
 				{only.length > 0 && (
 					<BoxGroup title="Show only">
-						{only.map((which) => {
-							const on = filter.only.includes(which)
-							return <Box key={which} label={SHOW_ONLY_LABELS[which]} state={on ? "on" : "off"} onChange={() => onChange(toggleOnly(filter, options, which), on)} />
-						})}
+						{only.filter((which) => !isPaidOnly(which)).map(onlyBox)}
+						{/* One kind is its own box, by its own name. */}
+						{paid.length === 1 && onlyBox(paid[0])}
+						{paid.length > 1 && (
+							<>
+								<Box label="Paid banners" state={paidState} onChange={() => tickOnly(paid, paidState !== "on")} />
+								<div role="group" aria-label="Paid banner types" className="grid grid-cols-2 pl-6 max-sm:col-span-2 sm:grid-cols-1">
+									{paid.map(onlyBox)}
+								</div>
+							</>
+						)}
 					</BoxGroup>
 				)}
 			</div>
