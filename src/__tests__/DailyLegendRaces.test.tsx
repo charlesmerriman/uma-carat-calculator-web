@@ -155,6 +155,26 @@ afterEach(() => {
 })
 
 describe('DailyLegendRaces', () => {
+  it('keeps the admin text behind the "?" beside the page name, in the document while closed', () => {
+    releases = [NEXT]
+    renderPage()
+
+    const text = screen.getByText('Daily Legend Races reward 1 Star Piece.')
+    const help = screen.getByRole('button', { name: 'About Daily Legend Races' })
+    expect(text).not.toBeVisible()
+    expect(help).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(help)
+    expect(text).toBeVisible()
+    expect(help).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(text).not.toBeVisible()
+
+    fireEvent.click(help)
+    fireEvent.pointerDown(document.body)
+    expect(text).not.toBeVisible()
+  })
+
   it('renders the admin title and intro, and the batches to come soonest first', () => {
     renderPage()
 

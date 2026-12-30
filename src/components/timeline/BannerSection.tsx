@@ -27,7 +27,7 @@ const cardTileHref = (item: FeaturedCard): string | null => (item.game_id ? card
  */
 
 /**
- * WHERE THE LAYOUT IS: `src/timeline.css`, section 5.
+ * WHERE THE LAYOUT IS: `src/timeline.css`, section 4.
  *
  * This file says WHICH shape a part has, as an attribute; the stylesheet says
  * what that shape is, and holds every width, track and cap in one place:

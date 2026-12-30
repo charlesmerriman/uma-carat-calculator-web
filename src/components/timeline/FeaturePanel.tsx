@@ -1,5 +1,6 @@
 import { ChevronRight, Gift, Star } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FeaturedTile, type FeaturedCard } from "./FeaturedTile"
 import type { PanelLayout } from "./sectionLayout"
@@ -256,9 +257,7 @@ export function FeaturePanel({
 					</button>
 				</div>
 			) : (
-				<div className="flex min-h-40 w-full flex-1 items-center justify-center rounded-lg border border-gray-600 bg-gray-700 px-4 text-center text-sm text-gray-400">
-					{emptyText}
-				</div>
+				<EmptyBox className="flex min-h-40 w-full flex-1 items-center justify-center">{emptyText}</EmptyBox>
 			)}
 		</section>
 	)

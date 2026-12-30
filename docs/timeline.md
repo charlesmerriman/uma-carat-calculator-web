@@ -43,7 +43,7 @@ The page is fluid between these points. Nothing else switches.
 
 | From | Tailwind's name | What changes |
 |---|---|---|
-| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, pills right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
+| 40rem (640px) | `sm` | A compact row's pictures grow (63px tall from 49px), its two banners sit side by side with their names stacked beside the faces, its events get their pictures. A card's header becomes one row (title left, tags and buttons right). Card padding goes from 8px to 12px. In a `three` or `support-led` section the two panels share a row under the art. Titles step up a size. |
 | 48rem (768px) | `md` | A marker pair (campaign and scenario) sits side by side with a rule between. A story event's row lays out sideways. The control bar's buttons lose their 40px minimum height. |
 | 64rem (1024px) | `lg` | A compact row becomes one line (art, dates, umas, support cards, arrow), its art as tall as the line. The words on the "Compact view" button hide until 90rem, so the bar still fits. The control bar becomes three groups on one line, and the "Showing N of M" count becomes a pill in the middle. With a window at least 32rem tall (`app-shell`), the bar sticks to the top. |
 | 80rem (1280px) | `xl` | **The big one.** A section's row becomes art beside panels (`three`, `support-led`, `pair`), and every piece of art takes the one shared width, `--timeline-art-width`. A race card puts its course details beside its art. Below this, everything is one stacked column and the art is capped at 41rem. In a compact row each name moves beside its own face and the Stage button to the end of its box. |
@@ -68,6 +68,13 @@ the header of `src/timeline.css`: `tl-bar`, `tl-control`, `tl-readout`, `tl-anch
 `data-kind` and `data-layout`), `tl-panel-title`, `tl-tile`, `tl-plate`, `tl-plate-skirt`,
 `tl-rate-ups`, `tl-legend-art`, `tl-stage` (with `data-status`), `tl-stat`, `tl-mini`, `tl-mini-side` (with
 `data-kind` and `data-recommended`), `tl-running` (with `data-place`), `tl-month`.
+
+A card's small labels ("Part 2", "Legend Race", "Estimated", a story event's rewards, the
+Golden Week marker) are the shared `.tag`, tinted in their own colour with `tag-tint`; its
+buttons ("Copy link", "PvP guide", a batch's note) are the shared `.btn` (ui-conventions, "The
+shared pieces"). `tl-pill` is only what those two can't be: the countdown, whose colour a theme
+sets by its state, "Taking part", which holds a switch, and an editor's "Hidden from players".
+The search box in the bar is a shared `.field`, not a `tl-control`.
 
 Three rules ride on them:
 
@@ -122,7 +129,7 @@ no clip, no size, the plate and its skirt one fill, nothing across the top of a 
 - **The month is the one the card's own printed date falls in**: `formatMonthName` reads
   the row's start (`timelineRowStartDate`) in the viewer's zone, as `formatDate` does.
 - **A deep link lands the card below the sticky control bar, with its month heading.** The
-  card's wrapper (`tl-anchor`) is the scroll target, and `timeline.css` section 6 gives it a
+  card's wrapper (`tl-anchor`) is the scroll target, and `timeline.css` section 5 gives it a
   scroll margin of the bar's height where the bar is pinned, plus the heading's when the
   card has one. Before 2026-11-24 the scroller's padding only knew about the screen's tab
   bar, and a deep-linked card arrived with its title under the controls.
@@ -575,8 +582,8 @@ under the banner it runs with (`story_event_data`, grouped by `storyEventsByBann
 built-in kinds share the row (`kind`): story events, main story chapters, anniversary missions
 and special events; the admin's **Event kinds** adds more (login gifts and so on). Each row has
 its picture when one is uploaded (one slot and one size for every kind; the art is 2:1), the
-kind's pill, the name (the kind's label when it has no English one), the kind's line, the reward
-chips (non-zero only), and each free card and uma. It is the mirror of `AnniversaryEventStrip`:
+kind's tag, the name (the kind's label when it has no English one), the kind's line, the reward
+tags (non-zero only), and each free card and uma. It is the mirror of `AnniversaryEventStrip`:
 outside the panel, which squares its bottom corners, so the art row can't grow. Plans:
 `notes/story-events-plan.md`, `notes/story-events-plan-2.md`.
 
@@ -631,17 +638,14 @@ row is, because the two are read together (the owner, 2026-12-02):
   The picture's height is `--tl-legend-art-h` in `timeline.css`, on the `tl-legend-art` hook.
 - **Then her name**, with the event's name above it (plain text: these bars are the only place
   an event is drawn), and what THAT race pays under it (`EventRewards`, the story rows' own
-  chips, worded by `storyEventRewards`).
+  tags, worded by `storyEventRewards`).
 - **Her framed portrait is at the far end of the bar**, for a banner and a logo alike (on a
   phone only when the race has no picture, 2026-12-14). It is the link to her page; a click
   opens her card, and so does a tap (`hoverCardProps` with `tap`), as a tap on the story rows'
   free rewards does.
 - **A flag beside her name** when the player marked her on the Legend Races page (`MarkFlag`,
-  `useLegendRaceMarks`): the event pays her Star Pieces too. The batch pill (`LegendRaceNote`) and the compact
+  `useLegendRaceMarks`): the event pays her Star Pieces too. The batch button (`LegendRaceNote`) and the compact
   view's line carry the flag with how many. Shown only, never a button, and it adds no element with nothing marked.
-- **The pill is `inline-flex`.** An `xs` pill sets no `display`, and an icon inside an inline
-  one drops onto a line above its words, which is how the first version's "Legend Race" pill
-  broke.
 - **It is a deep link's target**: `?focus=legend-<id>` (below).
 
 ### Other Timeline rules
@@ -704,11 +708,11 @@ the event's own section (`focusedLegendEvent`), because on a phone the card's to
 bars far below the fold. An event the Timeline doesn't draw (no banner at its start, or
 hidden by an editor) resolves to no focus.
 
-Every Timeline card also carries a **Copy link** pill (`CopyTimelineLink`) that copies the
+Every Timeline card also carries a **Copy link** button (`CopyTimelineLink`) that copies the
 same URL for itself: a banner window by its first banner, a race by its `cm`/`loh` ref, a
 marker by `kind` + `sourceId` (each half of a pair links to itself; both land on the pair).
 The URL is built in the click handler from `window.location.origin`, never at render time.
-**A banner window's pill copies `/banner/<id>` instead** (`bannerLinkPath`, 2026-11-25): the
+**A banner window's button copies `/banner/<id>` instead** (`bannerLinkPath`, 2026-11-25): the
 API serves that path with the banner's own link preview (the card's title, its dates and a
 branded picture over its art; backend `views/banner_share.py`, `banner_preview.py`) and sends people on to `?focus=banner-<id>`, since the
 static host answers every `?focus=` with the one prerendered Timeline page and its generic

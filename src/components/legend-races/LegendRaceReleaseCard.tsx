@@ -131,7 +131,7 @@ const UmaTile = ({ uma, isOshi, href, isMarked, onMark }: {
 const TentativeBadge = () => (
 	<span
 		title="Not confirmed. The date isn't known yet, and who is in the batch could change."
-		className="inline-flex items-center gap-1 rounded-full border border-dashed border-gray-400 px-2 py-0.5 text-xs font-semibold text-gray-300"
+		className="tag bg-transparent outline-1 -outline-offset-1 outline-gray-400 outline-dashed"
 	>
 		<CircleDashed className="h-3 w-3" aria-hidden="true" />
 		Tentative
@@ -198,7 +198,7 @@ export const LegendRaceReleaseCard = ({
 			} ${isFocused ? TIMELINE_FOCUS_HIGHLIGHT : ""}`}
 		>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-				<h3 id={headingId} className="text-lg font-bold text-gray-100">
+				<h3 id={headingId} className="card-heading">
 					{release.name}
 				</h3>
 				{start === null ? (
@@ -211,7 +211,7 @@ export const LegendRaceReleaseCard = ({
 						<span className="text-sm text-gray-400">{formatDate(release.start_date)}</span>
 						{release.is_predicted && <PredictedBadge />}
 						{!isAvailable && (
-							<span className="rounded-full border border-legend-race/50 bg-legend-race/15 px-2.5 py-0.5 text-xs font-semibold text-legend-race">
+							<span className="tag tag-tint text-legend-race">
 								{arrivalCountdown(start, now)}
 							</span>
 						)}

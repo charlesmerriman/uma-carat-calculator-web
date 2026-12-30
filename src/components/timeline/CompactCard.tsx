@@ -45,7 +45,7 @@ import {
  * days away, so those two are plain words here; a window that is open or
  * closing keeps its pill, and so do free pulls.
  *
- * Every size is in timeline.css, section 5 ("The compact view"): the columns
+ * Every size is in timeline.css, section 4 ("The compact view"): the columns
  * are fixed tracks, so the pictures, the dates, the faces and the buttons each
  * keep one edge down the whole list.
  */

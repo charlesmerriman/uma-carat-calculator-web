@@ -28,8 +28,8 @@ export const MarkedUmas = ({ releases, marked, oshiIds, now }: {
 	if (lines.length === 0) return null
 
 	return (
-		<section aria-labelledby="legend-races-marked" className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-3">
-			<h2 id="legend-races-marked" className="text-sm font-semibold text-gray-100">
+		<section aria-labelledby="legend-races-marked" className="card-panel px-4 py-3">
+			<h2 id="legend-races-marked" className="section-heading">
 				Marked
 			</h2>
 			<ul className="mt-2 space-y-3 text-sm text-gray-300">

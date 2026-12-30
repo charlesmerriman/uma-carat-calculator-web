@@ -118,11 +118,11 @@ export function BannerWindowCard({
 	// match, and the banner art grows with it. The header is outside that row, so
 	// nothing here can change the size of the art or the panels.
 	//
-	// Drawn as a QUIET alert pill beside the countdown: an amber outline and an
-	// amber icon around ordinary text. Enough to say "the header's range is not
-	// the whole truth for this side" without outshouting the countdown. A filled
-	// amber pill with a warning triangle was tried and was too loud. The icon is
-	// the panel's own, so the pill points at the side it is about. The amber is
+	// Drawn as a QUIET tag beside the countdown: an amber icon and ordinary
+	// text. Enough to say "the header's range is not the whole truth for this
+	// side" without outshouting the countdown. A filled amber pill with a
+	// warning triangle was tried and was too loud. The icon is the panel's own,
+	// so the tag points at the side it is about. The amber is
 	// the staging token, already tuned per theme (see --color-staging in
 	// index.css), so it never blends into a gold brand.
 	const notes = staggerNotes(sections, group)
@@ -177,10 +177,9 @@ export function BannerWindowCard({
 							<div
 								key={text}
 								role="note"
-								data-size="md"
-								className="tl-pill gap-2 border-staging/40 font-medium text-gray-200"
+								className="tag"
 							>
-								<NoteIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-staging" />
+								<NoteIcon aria-hidden="true" className="h-3 w-3 shrink-0 text-staging" />
 								<span>{text}</span>
 							</div>
 							)

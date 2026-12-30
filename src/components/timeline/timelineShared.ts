@@ -954,11 +954,14 @@ export function mergeTimelineMarkers(
 // Shared by the Timeline's sticky band and the PvP page's, so the two bars of
 // buttons read as the same control set. Moved here from Timeline.tsx.
 
+// As tall as the search field beside them (.field, 36px), and 40px on a phone.
+// Off is the shared .btn's flat, quiet key (pieces.css), never a faded one. The
+// `!` is because a theme paints .tl-control outside every layer.
 export const controlButtonClass =
-	"inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm font-medium text-gray-100 shadow-sm transition hover:border-gray-500 hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-45 md:min-h-0 md:py-1.5"
+	"inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-gray-600 bg-gray-800 px-3 py-2 text-sm font-medium text-gray-100 shadow-sm transition hover:border-gray-500 hover:bg-gray-700 disabled:cursor-not-allowed disabled:border-gray-600! disabled:bg-gray-700! disabled:text-gray-400 disabled:shadow-none! disabled:[&_svg]:text-gray-400 md:min-h-9 md:py-1.5"
 export const paginationButtonClass = `${controlButtonClass} min-w-28`
 export const pageIndicatorClass =
-	"inline-flex min-h-10 items-center justify-center rounded-md border border-gray-700 bg-gray-950/50 px-4 py-2 text-sm font-semibold text-gray-200 shadow-inner md:min-h-0 md:py-1.5"
+	"inline-flex min-h-10 items-center justify-center rounded-md border border-gray-700 bg-gray-950/50 px-4 py-2 text-sm font-semibold text-gray-200 shadow-inner md:min-h-9 md:py-1.5"
 // Matches controlButtonClass so the filter reads as a third control in that row
 // rather than a form field that wandered in.
 export const categorySelectClass =

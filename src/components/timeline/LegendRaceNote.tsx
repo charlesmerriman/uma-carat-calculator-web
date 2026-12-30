@@ -11,7 +11,7 @@ import { MarkFlag } from "../legend-races/MarkFlag"
  * "11 umas join daily legend races", on the card of the banner a batch
  * arrives with. Links to that batch on the Legend Races tab.
  *
- * A pill in the card HEADER, beside the countdown, for the same reason the
+ * A button in the card HEADER, beside the countdown, for the same reason the
  * staggered-release notes live there: the header sits outside the art row, so
  * nothing here can change the size of the art or the panels. A batch used to
  * be a card of its own in the stream, which floated between unrelated cards
@@ -55,20 +55,20 @@ export const LegendRaceNote = ({
 			{...adminTarget}
 			to={legendRacesReleaseHref(release.id)}
 			title={`${release.name}: see who ${isOut ? "joined" : "joins"}`}
-			data-size={size}
 			className={
 				size === "xs"
 					? "tl-mini-event underline-offset-2 hover:underline"
-					: "tl-pill gap-2 border-legend-race/50 bg-legend-race/10 font-medium text-gray-200 transition hover:bg-legend-race/20"
+					// A long label: on a phone it may take a second line.
+					: "btn min-w-0 shrink whitespace-normal"
 			}
 		>
-			<Trophy aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3.5 w-3.5" : "h-4 w-4"}`} />
+			<Trophy aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3.5 w-3.5" : ""}`} />
 			<span>
 				{label}
 				{!sameDay && ` ${formatDate(release.start_date)}`}
 			</span>
 			<MarkFlag count={release.umas.filter((uma) => marked.has(uma.id)).length} size={size} />
-			<ArrowUpRight aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3 w-3" : "h-3.5 w-3.5"}`} />
+			<ArrowUpRight aria-hidden="true" className={`shrink-0 text-legend-race ${size === "xs" ? "h-3 w-3" : ""}`} />
 		</Link>
 	)
 }
