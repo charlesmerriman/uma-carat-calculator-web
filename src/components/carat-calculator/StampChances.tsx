@@ -16,22 +16,28 @@ export const StampChances = ({ pulls, pool, constants }: {
 	constants: CalculationConstants
 }) => {
 	const card = poolLabel(pool)
-	const cells = [
+	const cells: { label: string; value: string; title?: string }[] = [
 		...stampChances(pulls, constants).map((chance, index) => ({
 			label: index + 1 === STAMP_SHEETS ? `All ${STAMP_SHEETS} ${card}` : `${index + 1} ${card}`,
 			value: stampChanceText(chance),
 		})),
 		// To the ten, as every carat estimate here: luck decides the rest.
-		{ label: "Avg. cost", value: (Math.round(averageStampCost(pulls, constants) / 10) * 10).toLocaleString() },
+		{
+			label: "Avg. spent",
+			value: (Math.round(averageStampCost(pulls, constants) / 10) * 10).toLocaleString(),
+			// It moves with the pulls, which a cost wouldn't: they are only the most the player would go to.
+			title: `What you'd spend on average. The banner closes once you have all ${STAMP_SHEETS}`,
+		},
 	]
 	return (
 		<div
 			title={`The chance of at least this many guaranteed ${card}. Any from ordinary pulls are extra`}
 			className="grid w-full grid-cols-4 overflow-hidden border-gray-600 bg-gray-700 @banner-table:rounded-lg @banner-table:border"
 		>
-			{cells.map(({ label, value }, index) => (
+			{cells.map(({ label, value, title }, index) => (
 				<div
 					key={label}
+					title={title}
 					className={`flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[10px] leading-tight ${index < cells.length - 1 ? "border-r border-gray-600" : ""}`}
 				>
 					<div className="mlb-label whitespace-nowrap">{label}</div>

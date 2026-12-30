@@ -320,7 +320,7 @@ describe('the row', () => {
       { wrapper: MemoryRouter }
     )
     // Both layouts draw it: the phone's card and the table's row.
-    for (const text of ['1 SSR', '2 SSR', 'All 3 SSR', '99.66%', 'Avg. cost', '15,630', '19,500']) {
+    for (const text of ['1 SSR', '2 SSR', 'All 3 SSR', '99.66%', 'Avg. spent', '15,630', '19,500']) {
       expect(screen.getAllByText(text)).toHaveLength(2)
     }
     expect(screen.queryByText('Hide odds')).toBeNull()
