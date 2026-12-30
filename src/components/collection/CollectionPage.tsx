@@ -34,7 +34,6 @@ import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { failureText } from "../../services/galleryQueries"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { UmadumpButton } from "../umadump/UmadumpButton"
 import { reviewAsked } from "../../services/umadumpWatch/watchStatus"
 import { loadImportPanel } from "./loadImportPanel"
@@ -53,21 +52,21 @@ import { cardReleases } from "../../utils/cardRelease"
 import { formatDate } from "../../utils/dateFormat"
 import type { RosterChanges } from "../../types/roster"
 
-const PAGE = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-7xl flex-col gap-5 sm:w-[calc(100%-2rem)]"
+const PAGE = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col gap-5 sm:w-[calc(100%-2rem)]"
 
 function PageHeader({ actions }: { actions?: ReactNode }) {
 	return (
 		<header className="flex flex-wrap items-end justify-between gap-4">
 			<div className="min-w-0">
-				<h1 className="font-display flex items-center gap-2 text-2xl font-bold text-brand">
-					<Library className="h-6 w-6 shrink-0" />
+				<h1 className="page-title">
+					<Library aria-hidden="true" />
 					Collection
 				</h1>
 				<p className="mt-1 text-sm text-gray-400">
 					What you have in the game, kept on your account. Link your veterans to your teams and CM runs.
 				</p>
 			</div>
-			{actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+			{actions && <div className="btn-row">{actions}</div>}
 		</header>
 	)
 }
@@ -81,7 +80,7 @@ export function CollectionPage() {
 			<PageHeader />
 			<div className="card-panel flex flex-wrap items-center gap-3 p-4 text-sm text-gray-300">
 				<span className="min-w-0 flex-1">Sign in to keep your veterans on your account.</span>
-				<Link to="/login" state={signInState} className={ACTION_BUTTON}>
+				<Link to="/login" state={signInState} className="btn btn-main">
 					Sign in
 				</Link>
 			</div>
@@ -137,16 +136,16 @@ function SignedInCollection() {
 			<PageHeader
 				actions={
 					<>
-						<UmadumpButton reader={tab === "pulls" ? "pulls" : "collection"} />
+						<UmadumpButton reader={tab === "pulls" ? "pulls" : "collection"} className="btn" />
 						{tab === "veterans" && editing === null && (
-							<button type="button" className={ACTION_BUTTON} onClick={() => setEditing("new")}>
-								<Plus className="h-4 w-4" />
+							<button type="button" className="btn" onClick={() => setEditing("new")}>
+								<Plus aria-hidden="true" />
 								Add a veteran
 							</button>
 						)}
 						{!importing && (
-							<button type="button" className={PRIMARY_BUTTON} onClick={() => openImport()}>
-								<FileUp className="h-4 w-4" />
+							<button type="button" className="btn btn-main" onClick={() => openImport()}>
+								<FileUp aria-hidden="true" />
 								{/* Short on a phone, so both buttons fit one line. */}
 								<span className="sm:hidden">Import</span>
 								<span className="hidden sm:inline">Import from the game</span>

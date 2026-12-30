@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Loader2 } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { VeteranForm } from "./VeteranForm"
 import { VeteranList } from "./VeteranList"
 import { VeteranCard } from "./VeteranCard"
@@ -170,10 +171,10 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 	}
 	if (veterans.length === 0) {
 		return (
-			<Notice>
+			<EmptyBox>
 				No veterans yet. Import them from the game, or add the umas you&apos;ve finished training by hand, to link them to
 				your teams and CM runs.
-			</Notice>
+			</EmptyBox>
 		)
 	}
 

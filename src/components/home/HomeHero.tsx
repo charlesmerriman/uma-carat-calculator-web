@@ -35,7 +35,7 @@ function HeroActions({ isLoggedIn, onPrefetch }: HeroProps) {
 			{!isLoggedIn && (
 				<Link
 					to="/login"
-					className="inline-flex h-11 items-center justify-center rounded-md border border-gray-600 px-5 text-sm font-semibold text-gray-200 transition hover:border-gray-500 hover:bg-gray-700"
+					className="btn min-h-11 px-5"
 				>
 					Sign in to sync your plan
 				</Link>

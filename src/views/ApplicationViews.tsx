@@ -71,10 +71,11 @@ const PageLoading = () => (
    place instead of reloading the whole page. */
 const PageError = ({ onRetry }: { onRetry: () => void }) => (
 	<div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center text-gray-100">
-		<h1 className="text-2xl font-bold">The calculator didn't load</h1>
-		<p className="text-white/60">The server might be busy. Wait a moment and try again.</p>
+		<h1 className="card-heading text-2xl">The calculator didn't load</h1>
+		<p className="text-gray-400">The server might be busy. Wait a moment and try again.</p>
 		<button
-			className="rounded-md bg-brand px-4 py-2 font-semibold text-black transition-opacity hover:opacity-80"
+			type="button"
+			className="btn btn-main"
 			onClick={onRetry}
 		>
 			Try again

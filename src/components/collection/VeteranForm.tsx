@@ -19,7 +19,6 @@ import { useState, type ReactNode } from "react"
 import { Loader2, Search, X } from "lucide-react"
 import { FramedUma } from "../FramedUma"
 import { PvpCardPicker } from "../pvp/PvpCardPicker"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { useLimit } from "../../hooks/useLimit"
 import { aptitudeLetter } from "../../utils/courseAptitude"
 import {
@@ -43,9 +42,7 @@ const NOTHING = new Set<number>()
 /** The levels a unique skill reaches (one per star of the uma). */
 const UNIQUE_LEVELS = [1, 2, 3, 4, 5, 6]
 
-const INPUT =
-	"w-full rounded-md border border-gray-600 bg-gray-800 px-2 py-1.5 text-sm text-gray-100 focus:border-brand focus:outline-none disabled:opacity-50"
-const LABEL = "flex flex-col gap-1 text-xs font-medium text-gray-400"
+const LABEL = "field-label flex flex-col gap-1"
 const PROBLEM = "text-[11px] text-highlight"
 
 export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, saving, error, onSave, onCancel }: {
@@ -85,7 +82,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 
 	return (
 		<section className="card-panel flex flex-col gap-4 p-4" aria-label={title}>
-			<h3 className="text-sm font-semibold text-gray-100">{title}</h3>
+			<h3 className="section-heading">{title}</h3>
 			{lead?.(setAlone)}
 			{fromGame && (
 				<p className="text-xs text-gray-400">
@@ -98,12 +95,12 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 				<>
 					<div className="flex flex-wrap items-end gap-3">
 						<div className="flex flex-col gap-1">
-							<span className="text-xs font-medium text-gray-400">Uma</span>
+							<span className="field-label">Uma</span>
 							<button
 								type="button"
 								disabled={initial.uma !== null}
 								onClick={() => setPicking(true)}
-								className="flex items-center gap-2 rounded-md border border-gray-600 px-2 py-1.5 text-sm text-gray-100 transition enabled:hover:border-brand disabled:cursor-default"
+								className="btn min-h-(--field-h)"
 							>
 								{uma ? (
 									<>
@@ -119,7 +116,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 						<label className={`${LABEL} min-w-48 flex-1`}>
 							Label (optional)
 							<input
-								className={INPUT}
+								className="field w-full"
 								value={draft.label}
 								maxLength={LABEL_MAX_LENGTH}
 								placeholder={uma?.name ?? "Your name for her"}
@@ -133,7 +130,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 						<label className={LABEL}>
 							Note
 							<textarea
-								className={`${INPUT} min-h-16 resize-y`}
+								className="field w-full resize-y"
 								rows={3}
 								value={draft.note}
 								// A note already over the limit (a pledge that ended) can be kept or shortened.
@@ -143,10 +140,10 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 						</label>
 					)}
 
-					<label className={`${LABEL} w-48`}>
+					<label className={`${LABEL} w-56`}>
 						Rank score (optional)
 						<input
-							className={INPUT}
+							className="field w-full"
 							inputMode="numeric"
 							disabled={locked}
 							value={draft.rankScore}
@@ -157,12 +154,12 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 					</label>
 
 					<fieldset className="grid grid-cols-2 gap-2 sm:grid-cols-5" disabled={locked}>
-						<legend className="mb-1 text-xs font-medium text-gray-400">Stats</legend>
+						<legend className="field-label mb-1">Stats</legend>
 						{STAT_KEYS.map((key) => (
 							<label key={key} className={LABEL}>
 								{STAT_LABELS[key]}
 								<input
-									className={INPUT}
+									className="field w-full"
 									inputMode="numeric"
 									type="number"
 									min={0}
@@ -176,14 +173,14 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 					</fieldset>
 
 					<fieldset className="flex flex-col gap-2" disabled={locked}>
-						<legend className="mb-1 text-xs font-medium text-gray-400">Aptitudes</legend>
+						<legend className="field-label mb-1">Aptitudes</legend>
 						{APTITUDE_GROUPS.map((group) => (
 							<div key={group.label} className="grid grid-cols-4 gap-2">
 								{group.keys.map(({ key, label }) => (
 									<label key={key} className={LABEL}>
 										{label}
 										<select
-											className={INPUT}
+											className="field w-full"
 											value={draft.apt[key] ?? ""}
 											onChange={(change) =>
 												setDraft({ ...draft, apt: { ...draft.apt, [key]: change.target.value ? Number(change.target.value) : null } })
@@ -203,7 +200,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 					</fieldset>
 
 					<fieldset className="flex flex-col gap-2" disabled={locked}>
-						<legend className="mb-1 text-xs font-medium text-gray-400">Skills (optional)</legend>
+						<legend className="field-label mb-1">Skills (optional)</legend>
 						{draft.skills.length > 0 && (
 							<ul className="flex flex-wrap gap-1.5">
 								{draft.skills.map((entry) => {
@@ -249,11 +246,11 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 						)}
 						{!locked && (
 							<>
-								<label className="relative">
+								<label className="field-search">
 									<span className="sr-only">Search skills</span>
-									<Search className="pointer-events-none absolute left-2 top-2 h-4 w-4 text-gray-500" aria-hidden="true" />
+									<Search aria-hidden="true" />
 									<input
-										className={`${INPUT} pl-8`}
+										className="field"
 										value={query}
 										placeholder="Search a skill to add it"
 										onChange={(change) => setQuery(change.target.value)}
@@ -269,7 +266,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 														setDraft(toggleSkill(draft, skill.id))
 														setQuery("")
 													}}
-													className="rounded-full border border-dashed border-gray-600 px-2.5 py-0.5 text-xs text-gray-300 transition hover:border-brand hover:text-brand"
+													className="btn btn-sm"
 												>
 													+ {skill.name}
 												</button>
@@ -288,8 +285,8 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 					)}
 				</>
 			)}
-			<div className="flex justify-end gap-2">
-				<button type="button" onClick={onCancel} className={ACTION_BUTTON}>
+			<div className="btn-row justify-end">
+				<button type="button" onClick={onCancel} className="btn">
 					Cancel
 				</button>
 				{!alone && (
@@ -297,9 +294,9 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 						type="button"
 						onClick={save}
 						disabled={saving}
-						className={PRIMARY_BUTTON}
+						className="btn btn-main"
 					>
-						{saving && <Loader2 className="h-4 w-4 animate-spin" />}
+						{saving && <Loader2 className="animate-spin" />}
 						Save
 					</button>
 				)}

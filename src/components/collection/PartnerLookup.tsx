@@ -20,7 +20,6 @@ import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "rea
 import { Link } from "react-router-dom"
 import { Loader2, Plus, Search } from "lucide-react"
 import { FramedUma } from "../FramedUma"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { GradeBadge } from "./veteranBadges"
 import { Aptitudes, Skills, Stats } from "./VeteranCard"
 import { LOOKUP_MESSAGES, isPartnerId, lookUpPartner, partnerIdDigits } from "../../services/partnerLookup"
@@ -123,9 +122,9 @@ export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 
 	return (
 		<div className="flex flex-col gap-3 border-b border-edge pb-4">
-			<form onSubmit={(event) => void start(event)} className="flex flex-col gap-2 sm:flex-row sm:items-end" noValidate>
+			<form onSubmit={(event) => void start(event)} className="field-row max-sm:flex-col max-sm:items-stretch" noValidate>
 				<div className="flex flex-col gap-1 sm:w-56">
-					<label htmlFor={`${ids}-id`} className="text-xs font-medium text-gray-400">
+					<label htmlFor={`${ids}-id`} className="field-label">
 						Partner ID
 					</label>
 					<input
@@ -142,7 +141,7 @@ export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 						aria-invalid={lookup.step === "failed" && lookup.badId ? true : undefined}
 						aria-describedby={`${ids}-status`}
 						// 16px on a phone: iOS zooms the page into anything smaller.
-						className="min-h-11 w-full rounded-md border border-gray-600 bg-gray-800 px-3 text-base tabular-nums tracking-wider text-gray-100 focus:border-brand focus:outline-none sm:min-h-9 sm:text-sm"
+						className="field w-full tabular-nums tracking-wider max-sm:h-11 max-sm:text-base"
 					/>
 				</div>
 				{/* aria-disabled, not disabled: a disabled button drops the focus it was just given. */}
@@ -150,9 +149,9 @@ export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 					ref={buttonRef}
 					type="submit"
 					aria-disabled={lookup.step === "waiting"}
-					className={`${ACTION_BUTTON} min-h-11 w-full justify-center aria-disabled:cursor-default aria-disabled:opacity-60 sm:min-h-9 sm:w-auto`}
+					className="btn max-sm:min-h-11"
 				>
-					<Search className="h-4 w-4" aria-hidden="true" />
+					<Search aria-hidden="true" />
 					Look up
 				</button>
 			</form>
@@ -200,12 +199,12 @@ export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 								type="button"
 								onClick={save}
 								aria-disabled={add.isPending}
-								className={`${PRIMARY_BUTTON} min-h-11 w-full aria-disabled:cursor-default aria-disabled:opacity-60 sm:min-h-9 sm:w-auto sm:self-start`}
+								className="btn btn-main max-sm:min-h-11 sm:self-start"
 							>
 								{add.isPending ? (
-									<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+									<Loader2 className="animate-spin" aria-hidden="true" />
 								) : (
-									<Plus className="h-4 w-4" aria-hidden="true" />
+									<Plus aria-hidden="true" />
 								)}
 								Add to Collection
 							</button>

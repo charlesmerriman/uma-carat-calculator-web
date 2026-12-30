@@ -21,10 +21,11 @@
  */
 
 import { memo, useDeferredValue, useMemo } from "react"
+import { Search } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FlagChip, GradeBadge } from "./veteranBadges"
 import { PickerFiltersButton } from "../filters/PickerFilters"
-import { PickerSearch } from "../filters/PickerSearch"
 import { SparkLines } from "../filters/SparkLines"
 import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { STAT_COLORS, tileFlag, tileLines } from "../../utils/veteranLook"
@@ -62,7 +63,18 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 			{/* On the page there is no window edge to stand off from. */}
 			<div className="pick-head p-0">
 				<div className="pick-find">
-					<PickerSearch label="Search veterans" hint="Search a name, label or memo" value={find.query} onChange={(query) => onFind({ ...find, query })} />
+					{/* The shared search box, 16px on a phone: iOS zooms the page into anything smaller. */}
+					<label className="field-search">
+						<Search aria-hidden="true" />
+						<input
+							type="search"
+							aria-label="Search veterans"
+							placeholder="Search a name, label or memo"
+							value={find.query}
+							onChange={(change) => onFind({ ...find, query: change.target.value })}
+							className="field text-ellipsis max-md:h-10 max-md:text-base"
+						/>
+					</label>
 					<PickerFiltersButton filters={filters} />
 				</div>
 				<VeteranBar
@@ -93,7 +105,7 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 
 			{shown.length === 0 ? (
 				// Waiting with the panel open, its spark rows say so already.
-				!(filters.waiting && filters.open) && <p className="py-6 text-center text-sm text-gray-400">{filters.waiting ? "Loading" : "No match"}</p>
+				filters.waiting ? !filters.open && <p className="py-6 text-center text-sm text-gray-400">Loading</p> : <EmptyBox>No match</EmptyBox>
 			) : (
 				<ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2.5">
 					{drawn.map(({ veteran, asked: sparks }) => {
