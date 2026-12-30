@@ -183,7 +183,7 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 						onChange={(change) => setTitle(change.target.value)}
 						placeholder="Front runner line with a Blaze blocker"
 						aria-describedby={`${titleId}-hint`}
-						className="field"
+						className="field max-sm:h-10"
 					/>
 					<span id={`${titleId}-hint`} className="text-xs text-gray-500">You can change it later. It shows on the list once you post.</span>
 				</div>

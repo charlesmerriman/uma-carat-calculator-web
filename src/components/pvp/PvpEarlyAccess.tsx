@@ -56,7 +56,7 @@ export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide 
 					<p className="text-sm leading-relaxed text-gray-300">{text}</p>
 					<div className="btn-row justify-center">
 						{freeEvent && (
-							<Link to={pvpEventHref(refForRaceEvent(freeEvent))} className="btn btn-main">
+							<Link to={pvpEventHref(refForRaceEvent(freeEvent))} className="btn btn-main shrink whitespace-normal">
 								Read the {freeEvent.name} guide (Beta)
 							</Link>
 						)}

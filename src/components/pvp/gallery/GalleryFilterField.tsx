@@ -45,7 +45,7 @@ export function GalleryFilterField({ label, applied, face, icon: Icon, empty, cl
 		<>
 			{/* The border is on the wrapper so the X can sit inside the field as
 			    a sibling of the trigger: a button inside a button is invalid. */}
-			<div className="field flex items-center px-0 focus-within:border-brand">
+			<div className="field flex items-center px-0 max-sm:h-10 focus-within:border-brand">
 				<button
 					ref={triggerRef}
 					type="button"
@@ -134,7 +134,7 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 								onChange={(change) => search.onChange(change.target.value)}
 								placeholder={search.placeholder}
 								aria-label={search.label}
-								className="pvp-field field"
+								className="pvp-field field max-sm:h-11"
 							/>
 						</label>
 					)}

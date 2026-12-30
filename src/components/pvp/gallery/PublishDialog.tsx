@@ -191,7 +191,7 @@ function PublishForm({ teamId, event, members, umasById, parents, displayName, r
 					maxLength={GALLERY_CAPTION_MAX}
 					onChange={(change) => setCaption(change.target.value)}
 					placeholder="Runaway blocker and two pace"
-					className="field aria-invalid:border-highlight"
+					className="field aria-invalid:border-highlight max-sm:h-10"
 					{...faultProps("caption")}
 				/>
 				<span className="text-xs text-gray-500">

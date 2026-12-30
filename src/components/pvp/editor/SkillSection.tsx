@@ -78,7 +78,7 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 									</div>
 								</SortableGroup>
 							))}
-							<button type="button" className="btn btn-sm w-fit" onClick={() => setPicking(category)}>
+							<button type="button" className="btn btn-sm w-fit max-sm:min-h-9" onClick={() => setPicking(category)}>
 								<Plus />
 								Add skill
 							</button>

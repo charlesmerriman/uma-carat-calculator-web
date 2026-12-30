@@ -842,7 +842,7 @@ function TeamToolbar({ umasById, leading, trailing, share, teams, selected, mode
 				<p className="px-2 text-sm text-gray-400">Pick an uma below to start your first team for this event.</p>
 			) : (
 				<>
-					<div className="switch-tray flex-wrap" role="group" aria-label="Your teams for this event">
+					<div className="switch-tray flex-wrap max-sm:[&>button]:min-h-10" role="group" aria-label="Your teams for this event">
 						{teams.map((team, index) => (
 							<button
 								key={team.key}

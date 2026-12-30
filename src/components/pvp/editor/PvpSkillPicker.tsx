@@ -80,7 +80,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 							value={search}
 							onChange={(change) => setSearch(change.target.value)}
 							placeholder="Name or description…"
-							className="pvp-field field"
+							className="pvp-field field max-sm:h-11"
 						/>
 					</label>
 					<button type="button" aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100" onClick={onClose}>

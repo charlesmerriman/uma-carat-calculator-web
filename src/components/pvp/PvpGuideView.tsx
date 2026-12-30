@@ -575,7 +575,7 @@ function StyleTabs({ styles, active, onChange, label, ranks }: {
 	return (
 		// The small switch, as tabs (pvp.css lights a picked tab in a tray).
 		// Equal columns on a phone, so All and four ranked styles fit one line.
-		<div role="tablist" aria-label={label} className="switch-tray max-sm:grid max-sm:w-full max-sm:auto-cols-fr max-sm:grid-flow-col">
+		<div role="tablist" aria-label={label} className="switch-tray max-sm:grid max-sm:w-full max-sm:[&>button]:min-h-9 max-sm:auto-cols-fr max-sm:grid-flow-col">
 			{styles.map((style) => (
 				<button
 					key={style}

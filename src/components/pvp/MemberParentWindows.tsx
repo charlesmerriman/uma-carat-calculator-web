@@ -62,7 +62,7 @@ const Button: ParentSkin["Button"] = ({ children, onClick, go = false, icon: Ico
 	<button
 		type="button"
 		onClick={onClick}
-		className={`btn ${go ? "btn-main" : ""}`}
+		className={`btn max-sm:min-h-9 ${go ? "btn-main" : ""}`}
 	>
 		{Icon && <Icon />}
 		{children}
