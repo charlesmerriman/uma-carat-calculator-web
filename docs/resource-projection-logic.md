@@ -1129,13 +1129,15 @@ one SSR, and the banner closes after the third. The game's rules, with the live 
 | 40 | 6,000 | 71.5% | – | – | 6,000 |
 | 60 | 9,000 | certain | 13.4% | 0.0% | 9,000 |
 | 100 | 15,000 | certain | 99.99% | 44.0% | 14,660 |
+| 105 | 15,750 | certain | 99.99% | 63.0% | 15,080 |
 | 115 | 17,250 | certain | certain | 90.1% | 15,510 |
 | 130 | 19,500 | certain | certain | 99.66% | 15,630 |
 | 170 | 25,500 | certain | certain | certain | 15,630 |
 
 **The number on the row is PULLS**, in fives, so `number_of_pulls` means what it says and joins a
 plan's pull total everywhere. The game sells no single pulls there, so the box only holds whole
-fives: a typed 13 counts as 15 (`NumberField`'s `lot`). 170 is the most the banner can take (one stamp on every roll).
+fives: a typed 13 counts as 15 (`NumberField`'s `lot`). 170 is the most the banner can take (one stamp on every roll),
+so the pad never offers it: its two buttons are 105 (the first number past half) and 130 (`stampGoals`).
 
 **It is charged in full**, although a finished banner stops early: a later banner must not be
 promised carats that bad luck would take. Box 1 reads "Max Cost", and the strip in the odds' place
