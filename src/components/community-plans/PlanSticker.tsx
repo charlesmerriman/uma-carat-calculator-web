@@ -4,27 +4,26 @@
  * Oshi Player.
  *
  * THE PILL (Treatment A, approved 2026-12-15) sits above the title in the
- * Library's row and beside the post's name on the account page. It is a thin
+ * Library's row and beside the post's name on Your posts. It is a thin
  * edge, a light tint and ink in the sticker's hue, never a solid block (the
  * team, 2026-12-15: no solid neon), with an icon so it reads on every theme
  * and for colour-blind readers alike. The colours are `--sticker-<value>` in
  * index.css's :root (a light override deepens the ink).
  *
  * THE CONTROL is the author's, on their open post, beside the level: a native
- * <select> styled as the row's buttons, the same pattern as PostLevelControl.
+ * <select>, the same pattern as PostLevelControl.
  * A change saves at once (PATCH), moves no date, and the rows on screen follow
  * through useSetPostSticker.
  *
  * The three labels live here with their icons: the feed's `filters.stickers`
  * sends the same labels for the filter, but a pill also draws where no feed
- * is loaded (the account page), and an icon can't come from the API anyway.
+ * is loaded (Your posts), and an icon can't come from the API anyway.
  */
 
-import { BookOpen, ChevronDown, Heart, MessageCircleQuestion, type LucideIcon } from "lucide-react"
+import { BookOpen, Heart, MessageCircleQuestion, type LucideIcon } from "lucide-react"
 import { toast } from "sonner"
 import { failureText, useSetPostSticker } from "../../services/galleryQueries"
 import type { PlanSticker } from "../../types/gallery"
-import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
 
 const STICKERS: ReadonlyArray<{ value: PlanSticker; label: string; icon: LucideIcon }> = [
 	{ value: "advice", label: "Advice Wanted", icon: MessageCircleQuestion },
@@ -68,22 +67,19 @@ export function StickerControl({ publicId, sticker }: { publicId: string; sticke
 	}
 
 	return (
-		<span className="relative inline-flex">
-			<select
-				aria-label="Sticker"
-				value={sticker ?? ""}
-				disabled={setSticker.isPending}
-				onChange={(change) => pick((change.target.value || null) as PlanSticker | null)}
-				className={`${ACTION_BUTTON} appearance-none pr-8`}
-			>
-				<option value="">No sticker</option>
-				{STICKERS.map((choice) => (
-					<option key={choice.value} value={choice.value}>
-						{choice.label}
-					</option>
-				))}
-			</select>
-			<ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
-		</span>
+		<select
+			aria-label="Sticker"
+			value={sticker ?? ""}
+			disabled={setSticker.isPending}
+			onChange={(change) => pick((change.target.value || null) as PlanSticker | null)}
+			className="field"
+		>
+			<option value="">No sticker</option>
+			{STICKERS.map((choice) => (
+				<option key={choice.value} value={choice.value}>
+					{choice.label}
+				</option>
+			))}
+		</select>
 	)
 }

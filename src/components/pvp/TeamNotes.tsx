@@ -86,17 +86,17 @@ export function TeamNotes({ notes, onChange, disabledReason = null }: {
 	return (
 		<section aria-label="Notes" className="flex flex-col gap-2">
 			<div className="flex items-center justify-between gap-2">
-				<h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
-					Notes{notes.length > 0 && <span className="font-normal normal-case tracking-normal"> ({notes.length} of {PVP_NOTE_CAP})</span>}
+				<h3 className="card-heading">
+					Notes{notes.length > 0 && <span className="font-sans text-xs font-normal text-gray-400"> ({notes.length} of {PVP_NOTE_CAP})</span>}
 				</h3>
 				<button
 					type="button"
 					onClick={add}
 					disabled={full || disabledReason !== null}
 					title={disabledReason ?? (full ? `A team holds up to ${PVP_NOTE_CAP} notes. Erase one first.` : undefined)}
-					className="flex items-center gap-1.5 rounded-md border border-gray-600 px-2.5 py-1 text-xs font-medium text-gray-200 transition hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gray-600 disabled:hover:text-gray-200"
+					className="btn btn-sm"
 				>
-					<StickyNote className="h-3.5 w-3.5" aria-hidden="true" />
+					<StickyNote aria-hidden="true" />
 					Add note
 				</button>
 			</div>
@@ -193,9 +193,9 @@ function NoteCard({ note, open, onOpen, onClose, onChange, onErase }: {
 						<button
 							type="button"
 							onClick={onClose}
-							className="ml-auto flex items-center gap-1 rounded-md border border-gray-500/60 px-2 py-0.5 text-xs font-medium text-gray-100 transition hover:border-brand hover:text-brand"
+							className="btn btn-sm ml-auto"
 						>
-							<Check className="h-3.5 w-3.5" aria-hidden="true" />
+							<Check aria-hidden="true" />
 							Done
 						</button>
 					</div>

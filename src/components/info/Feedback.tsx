@@ -24,8 +24,8 @@ export const Feedback: React.FC = () => {
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-2xl px-4 py-8">
-					<h1 className="font-display text-3xl font-bold text-gray-100">Feedback</h1>
+				<div className="mx-auto max-w-read px-4 py-8">
+					<h1 className="page-title">Feedback</h1>
 					<p className="mt-2 leading-relaxed text-gray-400">
 						Found a bug, spotted wrong data, or thought of something the calculator should
 						do? Tell us on Discord. That is where reports get read, and where you can get
@@ -33,7 +33,7 @@ export const Feedback: React.FC = () => {
 					</p>
 
 					<div className="card-panel mt-8 p-6">
-						<h2 className="text-lg font-semibold text-gray-100">What helps most</h2>
+						<h2 className="card-heading">What helps most</h2>
 						<ul className="mt-3 list-disc space-y-1 pl-6 leading-relaxed text-gray-400">
 							<li>Which screen or banner it was on.</li>
 							<li>What you expected to see, and what you saw instead.</li>
@@ -43,10 +43,10 @@ export const Feedback: React.FC = () => {
 							href={DISCORD_INVITE_URL}
 							target="_blank"
 							rel="noopener noreferrer"
-							className="mt-6 inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2 font-bold text-black transition hover:brightness-110"
+							className="btn btn-main mt-6"
 						>
 							Open our Discord
-							<ExternalLink className="h-4 w-4" aria-hidden="true" />
+							<ExternalLink aria-hidden="true" />
 						</a>
 						<p className="mt-4 text-xs leading-relaxed text-gray-500">
 							Discord is a separate service. Anything you post there is held by Discord under

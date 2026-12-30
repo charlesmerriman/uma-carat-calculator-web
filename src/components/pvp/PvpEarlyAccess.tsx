@@ -22,7 +22,6 @@ import { PATREON_URL } from "../../constants/links"
 import { EARLY_ACCESS_TEXT } from "../../hooks/usePvpAccess"
 import { pvpEventHref, refForRaceEvent } from "../../utils/pvpEvent"
 import type { RaceEvent } from "../../types"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
 
 /**
  * `freeEvent` is the nearest Public guide's event; null hides the link (no
@@ -51,18 +50,18 @@ export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide 
 			) : (
 				<section className="card-panel mx-auto flex max-w-lg flex-col items-center gap-4 p-6 text-center" aria-labelledby="pvp-early-access">
 					<Swords className="h-8 w-8 text-brand" aria-hidden="true" />
-					<h2 id="pvp-early-access" className="font-display text-lg font-bold text-gray-100">
+					<h2 id="pvp-early-access" className="section-heading text-left">
 						{title}
 					</h2>
 					<p className="text-sm leading-relaxed text-gray-300">{text}</p>
-					<div className="flex flex-wrap justify-center gap-2">
+					<div className="btn-row justify-center">
 						{freeEvent && (
-							<Link to={pvpEventHref(refForRaceEvent(freeEvent))} className={PRIMARY_BUTTON}>
+							<Link to={pvpEventHref(refForRaceEvent(freeEvent))} className="btn btn-main shrink whitespace-normal">
 								Read the {freeEvent.name} guide (Beta)
 							</Link>
 						)}
 						{!isLoggedIn && (
-							<Link to="/login" state={signInState} className={freeEvent ? ACTION_BUTTON : PRIMARY_BUTTON}>
+							<Link to="/login" state={signInState} className={freeEvent ? "btn" : "btn btn-main"}>
 								Sign in
 							</Link>
 						)}
@@ -70,9 +69,9 @@ export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide 
 							href={PATREON_URL}
 							target="_blank"
 							rel="noopener noreferrer"
-							className={ACTION_BUTTON}
+							className="btn"
 						>
-							<Heart className="h-4 w-4" aria-hidden="true" />
+							<Heart aria-hidden="true" />
 							Support us on Patreon
 						</a>
 					</div>

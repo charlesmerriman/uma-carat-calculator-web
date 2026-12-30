@@ -1,40 +1,40 @@
 /**
- * The account page's "Your gallery posts", in three tabs (the address's
- * `?posts=`, so the galleries' "Saved" links land on the right one):
+ * The body of the Your posts page (PostsPage.tsx), in three tabs, the
+ * address's `?tab=`, so a "Saved" link lands on the right one:
  *
- *   Your posts  (no param) every team, plan and guide the person has posted,
- *   Saved       (saved)    the posts they saved, newest save first,
- *   Upvoted     (upvoted)  the posts they upvoted, newest vote first.
+ *   Posted   (no param) every team, plan and guide the person has posted,
+ *   Saved    (saved)    the posts they saved, newest save first,
+ *   Upvoted  (upvoted)  the posts they upvoted, newest vote first.
  *
- * The two new lists are every kind, link-only plans too, and only what the
+ * Saved and Upvoted are every kind, link-only plans too, and only what the
  * person may still open: the server leaves the rest out and never says so.
- * Each card there carries its author's name (the first tab's are all yours)
+ * Each card there carries its author's name (the first tab's are all theirs)
  * and a Remove that takes the save or the upvote back. Nobody else sees
  * either list (notes/saved-posts-plan.md).
  *
- * YOUR POSTS: every team and plan the person has
- * posted, with its umas (a team) or its totals (a plan), its numbers, whether
- * it is live or waiting for a moderator, and the ways to open, share or take
- * it down. A plan also carries its level control (PostLevelControl): the
- * only place to move an OLDER post of a plan, since the dialog updates a
- * plan's newest.
+ * POSTED: every team and plan the person has posted, with its umas (a team)
+ * or its totals (a plan), its numbers, whether it is live or waiting for a
+ * moderator, and the ways to open, share or take it down. A plan also carries
+ * its level control (PostLevelControl): the only place to move an OLDER post
+ * of a plan, since the dialog updates a plan's newest.
  *
  * Read from the gallery's query cache (services/galleryQueries.ts), so a vote
- * or a take-down made on the PvP page in this tab is already reflected. The
- * account page renders only for a signed-in person. Event names come with
- * each post, because the account page is outside /app and has no event list;
- * the uma pictures come from the small /umas list for the same reason.
+ * or a take-down made on the PvP page in this tab is already reflected. Event
+ * names come with each post, and the uma pictures from the small /umas list,
+ * not the PvP catalogue: that is half a megabyte, for a few portraits.
  */
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowBigUp, Bookmark, Copy, Eye, Link2, Loader2, MessageSquare } from "lucide-react"
 import { toast } from "sonner"
 import { UmaPortrait } from "../pvp/gallery/GalleryBits"
-import { ACTION_BUTTON, DANGER_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { EmptyBox } from "../EmptyBox"
+import { PageTabPanel, PageTabs, type PageTab } from "../PageTabs"
 import { galleryShareUrl } from "../../services/galleryFetchCalls"
 import { failureText, useGallerySave, useGalleryVote, useMyGalleryPosts, useOwnPostList, useTakeDownPost } from "../../services/galleryQueries"
 import { posterName } from "../../utils/galleryText"
+import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useUmaPictures } from "../../hooks/useUmaPictures"
 import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
@@ -45,10 +45,10 @@ import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from
 import { PostLevelControl } from "../community-plans/PostLevelControl"
 import { PlanStickerPill } from "../community-plans/PlanSticker"
 import { planTotalsLine, plural } from "../../utils/planTotals"
-import type { AnyGalleryPost } from "../../types/gallery"
+import type { AnyGalleryPost, OwnListRow } from "../../types/gallery"
 
 /** Where the post opens, and what its heading line says. */
-function postPlace(post: AnyGalleryPost): { href: string; label: string } {
+function postPlace(post: AnyGalleryPost | OwnListRow): { href: string; label: string } {
 	if (isTeamPost(post)) {
 		return {
 			href: `/app/pvp?event=${post.event.kind}-${post.event.id}&view=gallery&post=${post.public_id}`,
@@ -62,13 +62,11 @@ function postPlace(post: AnyGalleryPost): { href: string; label: string } {
 }
 
 type Tab = "mine" | "saved" | "upvoted"
-const TABS: ReadonlyArray<{ id: Tab; label: string }> = [
-	{ id: "mine", label: "Your posts" },
+const TABS: ReadonlyArray<PageTab<Tab>> = [
+	{ id: "mine", label: "Posted" },
 	{ id: "saved", label: "Saved" },
 	{ id: "upvoted", label: "Upvoted" },
 ]
-/** How many more rows each "Load more" asks for (the server's page is 20 too). */
-const PAGE = 20
 
 /** Builds the click-time copy of a post's link (galleryShareUrl reads the page's address). */
 async function share(publicId: string) {
@@ -81,49 +79,20 @@ async function share(publicId: string) {
 	}
 }
 
-export function MyGalleryPosts({ className, titleClassName }: { className: string; titleClassName: string }) {
+export function MyGalleryPosts() {
 	const [params, setParams] = useSearchParams()
-	const asked = params.get("posts")
+	const asked = params.get("tab")
 	const tab: Tab = asked === "saved" || asked === "upvoted" ? asked : "mine"
 
-	const pick = (next: Tab) =>
-		setParams(
-			(current) => {
-				const copy = new URLSearchParams(current)
-				if (next === "mine") copy.delete("posts")
-				else copy.set("posts", next)
-				return copy
-			},
-			{ replace: true }
-		)
+	const pick = (next: Tab) => setParams(next === "mine" ? {} : { tab: next }, { replace: true })
 
 	return (
-		<section className={className} aria-labelledby="gallery-posts">
-			<h2 id="gallery-posts" className={titleClassName}>
-				Your gallery posts
-			</h2>
-			<div role="tablist" aria-label="Gallery posts" className="mt-2 flex flex-wrap gap-1">
-				{TABS.map((entry) => (
-					<button
-						key={entry.id}
-						type="button"
-						role="tab"
-						id={`gallery-posts-tab-${entry.id}`}
-						aria-selected={tab === entry.id}
-						aria-controls="gallery-posts-panel"
-						onClick={() => pick(entry.id)}
-						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-							tab === entry.id ? "bg-brand/15 text-brand" : "text-gray-300 hover:text-gray-100"
-						}`}
-					>
-						{entry.label}
-					</button>
-				))}
-			</div>
-			<div role="tabpanel" id="gallery-posts-panel" aria-labelledby={`gallery-posts-tab-${tab}`}>
+		<div>
+			<PageTabs idBase="gallery-posts" label="Your posts" tabs={TABS} open={tab} onOpen={pick} />
+			<PageTabPanel idBase="gallery-posts" open={tab} className="mt-4">
 				{tab === "mine" ? <YourPosts /> : <OwnList key={tab} list={tab} />}
-			</div>
-		</section>
+			</PageTabPanel>
+		</div>
 	)
 }
 
@@ -131,12 +100,15 @@ function YourPosts() {
 	const posts = useMyGalleryPosts()
 	const pictures = useUmaPictures((posts.data?.length ?? 0) > 0)
 	const takeDown = useTakeDownPost()
+	const calculator = useCalculatorDataSafe()
 	const [confirming, setConfirming] = useState<string | null>(null)
 
 	const remove = (publicId: string) =>
 		takeDown.mutate(publicId, {
 			onSuccess: () => {
 				setConfirming(null)
+				// A plan's: the plan menu's "Posted" mark goes with it.
+				calculator?.forgetPlanPost(publicId)
 				toast.success("Your post is down.")
 			},
 			onError: (error) => toast.error(failureText(error, "Your post couldn't be taken down. Try again in a moment.")),
@@ -145,51 +117,45 @@ function YourPosts() {
 	return (
 		<>
 			{posts.isError ? (
-				<div className="mt-2 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
+				<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 					Your posts didn't load.
-					<button type="button" onClick={() => void posts.refetch()} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={() => void posts.refetch()} className="btn">
 						Try again
 					</button>
 				</div>
 			) : posts.isPending ? (
-				<p className="mt-2 flex items-center gap-2 text-sm text-gray-400" role="status">
+				<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 					Loading your posts…
 				</p>
 			) : posts.data.length === 0 ? (
-				<p className="mt-2 text-sm leading-relaxed text-gray-300">
-					You haven't posted a team yet. Build one on the{" "}
-					<Link to="/app/pvp?view=team" className="text-brand hover:text-brand/75">
-						PvP page
-					</Link>{" "}
-					and post it from there.
-				</p>
+				<EmptyBox>You haven't posted anything yet.</EmptyBox>
 			) : (
-				<ul className="mt-3 flex flex-col gap-3">
+				<ul className="flex flex-col gap-3">
 					{posts.data.map((post) => (
-						<li key={post.public_id} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
+						<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 							<div className="flex flex-wrap items-center gap-2">
 								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-								<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">{postPlace(post).label}</span>
+								<span className="card-heading min-w-0 flex-1 break-words">{postPlace(post).label}</span>
 								{post.hidden ? (
-									<span className="rounded-full bg-highlight/15 px-2 py-0.5 text-xs font-medium text-highlight">
+									<span className="tag tag-tint text-highlight">
 										Hidden while we review it
 									</span>
 								) : isPlanPost(post) && post.visibility && post.visibility !== "public" ? null : (
 									// A plan below the Library isn't "live" anywhere; its level
 									// control below says where it stands (say a state once).
-									<span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-medium text-brand">Live</span>
+									<span className="tag tag-tint text-brand">Live</span>
 								)}
 							</div>
 							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
 							<PostSummary post={post} pictures={pictures} />
 							<PostNumbers post={post} />
-							<div className="flex flex-wrap items-center gap-2">
-								<Link to={postPlace(post).href} className={ACTION_BUTTON}>
+							<div className="btn-row">
+								<Link to={postPlace(post).href} className="btn">
 									Open
 								</Link>
-								<button type="button" onClick={() => void share(post.public_id)} className={ACTION_BUTTON}>
-									<Link2 className="h-4 w-4" aria-hidden="true" />
+								<button type="button" onClick={() => void share(post.public_id)} className="btn">
+									<Link2 aria-hidden="true" />
 									Copy link
 								</button>
 								{/* A plan's level, the same control as on the open post. */}
@@ -201,16 +167,16 @@ function YourPosts() {
 											type="button"
 											disabled={takeDown.isPending}
 											onClick={() => remove(post.public_id)}
-											className={DANGER_BUTTON}
+											className="btn btn-danger"
 										>
 											Take down
 										</button>
-										<button type="button" onClick={() => setConfirming(null)} className={SECONDARY_BUTTON}>
+										<button type="button" onClick={() => setConfirming(null)} className="btn">
 											Keep
 										</button>
 									</span>
 								) : (
-									<button type="button" onClick={() => setConfirming(post.public_id)} className={ACTION_BUTTON}>
+									<button type="button" onClick={() => setConfirming(post.public_id)} className="btn">
 										Take down
 									</button>
 								)}
@@ -226,7 +192,7 @@ function YourPosts() {
 type Pictures = ReturnType<typeof useUmaPictures>
 
 /** A team's or guide's umas, or a plan's banners and totals. */
-function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictures }) {
+function PostSummary({ post, pictures }: { post: AnyGalleryPost | OwnListRow; pictures: Pictures }) {
 	// A team's umas carry their running style; a guide's don't.
 	const umas = isTeamPost(post)
 		? post.umas.map((member) => ({ id: member.uma, style: STYLE_LABELS[member.style] }))
@@ -240,8 +206,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictu
 					const uma = pictures.get(member.id)
 					return (
 						<li key={at} className="flex w-16 flex-col items-center gap-0.5 text-center" {...hoverCardProps("uma", member.id)}>
-							{/* The account page is an owner-named exception to the frame rule. */}
-							<UmaPortrait uma={uma} className="w-12" frame={false} />
+							<UmaPortrait uma={uma} className="w-12" />
 							<span className="w-full truncate text-[11px] text-gray-300">{uma?.name ?? ""}</span>
 							{member.style && <span className="text-[11px] text-gray-500">{member.style}</span>}
 						</li>
@@ -259,7 +224,7 @@ function PostSummary({ post, pictures }: { post: AnyGalleryPost; pictures: Pictu
 }
 
 /** Score, comments, views, copies and when it was posted. */
-function PostNumbers({ post }: { post: AnyGalleryPost }) {
+function PostNumbers({ post }: { post: AnyGalleryPost | OwnListRow }) {
 	return (
 		<p className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
 			<span className="flex items-center gap-1">
@@ -288,59 +253,71 @@ function PostNumbers({ post }: { post: AnyGalleryPost }) {
 /**
  * Saved or Upvoted: someone's posts, each with its author's name, Open, Copy
  * link and Remove. Remove takes the save back (Saved) or the upvote back
- * (Upvoted, the owner's call, 2026-12-15), and the list refetches without it.
+ * (Upvoted, the owner's call, 2026-12-15), and the post leaves the list.
  */
 function OwnList({ list }: { list: "saved" | "upvoted" }) {
-	const [limit, setLimit] = useState(PAGE)
-	const posts = useOwnPostList(list, limit)
-	const pictures = useUmaPictures((posts.data?.results.length ?? 0) > 0)
+	const posts = useOwnPostList(list)
+	const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = posts
+	const rows = posts.data?.pages.flatMap((page) => page.results) ?? []
+	const pictures = useUmaPictures(rows.length > 0)
 	const save = useGallerySave()
 	const vote = useGalleryVote()
+	// Taken off here, and not read from the cached rows: a page that was already
+	// on its way when Remove was pressed brings the older rows back with it.
+	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
+	const shown = rows.filter((post) => !removed.has(post.public_id))
 
-	const remove = (post: AnyGalleryPost) => {
-		const failed = (error: Error) => toast.error(failureText(error, "That didn't go through. Try again in a moment."))
-		if (list === "saved") save.mutate({ publicId: post.public_id, save: false }, { onError: failed })
-		else vote.mutate({ publicId: post.public_id, choice: "none", previous: post.my_vote }, { onError: failed })
+	const remove = (post: OwnListRow) => {
+		setRemoved((was) => new Set(was).add(post.public_id))
+		const onError = (error: Error) => {
+			setRemoved((was) => new Set([...was].filter((id) => id !== post.public_id)))
+			toast.error(failureText(error, "That didn't go through. Try again in a moment."))
+		}
+		if (list === "saved") save.mutate({ publicId: post.public_id, save: false }, { onError })
+		else vote.mutate({ publicId: post.public_id, choice: "none", previous: post.my_vote }, { onError })
 	}
 
-	if (posts.isError) {
+	// Everything on the pages so far was removed: the next one comes by itself.
+	const isEmptied = shown.length === 0 && hasNextPage && !isFetchNextPageError
+	useEffect(() => {
+		if (isEmptied && !isFetchingNextPage) void fetchNextPage()
+	}, [isEmptied, isFetchingNextPage, fetchNextPage])
+
+	if (posts.isError && !posts.data) {
 		return (
-			<div className="mt-3 flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
+			<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 				{posts.error.message}
-				<button type="button" onClick={() => void posts.refetch()} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={() => void posts.refetch()} className="btn">
 					Try again
 				</button>
 			</div>
 		)
 	}
-	if (posts.isPending) {
+	if (posts.isPending || isEmptied) {
 		return (
-			<p className="mt-3 flex items-center gap-2 text-sm text-gray-400" role="status">
+			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
 				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 				Loading…
 			</p>
 		)
 	}
-	// Removed ones leave at once (the save or the vote patched them), before
-	// the refetch.
-	const shown = posts.data.results.filter((post) => (list === "saved" ? post.my_save !== false : post.my_vote === "up"))
-	if (shown.length === 0) {
+	if (shown.length === 0 && !hasNextPage) {
 		return (
-			<p className="mt-3 text-sm leading-relaxed text-gray-300">
+			<EmptyBox>
 				{list === "saved"
 					? "Nothing saved yet. Open a team, a plan or a guide and press Save to keep it here."
 					: "You haven't upvoted anything yet."}
-			</p>
+			</EmptyBox>
 		)
 	}
 	return (
 		<>
-			<ul className="mt-3 flex flex-col gap-3">
+			<ul className="flex flex-col gap-3">
 				{shown.map((post) => (
-					<li key={post.public_id} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
+					<li key={post.public_id} className="card-panel flex flex-col gap-2 p-3">
 						<div className="flex flex-wrap items-center gap-2">
 							{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-							<span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-100">
+							<span className="card-heading min-w-0 flex-1 break-words">
 								{postPlace(post).label}
 								{isPlanPost(post) && post.visibility === "link" && " · link only"}
 							</span>
@@ -349,19 +326,19 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 						<Byline post={post} />
 						<PostSummary post={post} pictures={pictures} />
 						<PostNumbers post={post} />
-						<div className="flex flex-wrap items-center gap-2">
-							<Link to={postPlace(post).href} className={ACTION_BUTTON}>
+						<div className="btn-row">
+							<Link to={postPlace(post).href} className="btn">
 								Open
 							</Link>
-							<button type="button" onClick={() => void share(post.public_id)} className={ACTION_BUTTON}>
-								<Link2 className="h-4 w-4" aria-hidden="true" />
+							<button type="button" onClick={() => void share(post.public_id)} className="btn">
+								<Link2 aria-hidden="true" />
 								Copy link
 							</button>
-							<button type="button" onClick={() => remove(post)} className={ACTION_BUTTON}>
+							<button type="button" onClick={() => remove(post)} className="btn">
 								{list === "saved" ? (
-									<Bookmark className="h-4 w-4 fill-current" aria-hidden="true" />
+									<Bookmark className="fill-current" aria-hidden="true" />
 								) : (
-									<ArrowBigUp className="h-4 w-4 fill-current" aria-hidden="true" />
+									<ArrowBigUp className="fill-current" aria-hidden="true" />
 								)}
 								Remove
 							</button>
@@ -369,21 +346,19 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 					</li>
 				))}
 			</ul>
-			{posts.data.has_more && (
-				<button
-					type="button"
-					disabled={posts.isPlaceholderData}
-					onClick={() => setLimit((was) => was + PAGE)}
-					className={`${SECONDARY_BUTTON} mt-3`}
-				>
-					{posts.isPlaceholderData ? "Loading…" : "Load more"}
-				</button>
+			{hasNextPage && (
+				<div className="mt-3 btn-row">
+					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className="btn">
+						{isFetchingNextPage ? "Loading…" : "Load more"}
+					</button>
+					{isFetchNextPageError && <span className="text-xs text-highlight">Those didn't load. Try again.</span>}
+				</div>
 			)}
 		</>
 	)
 }
 
 /** Whose post it is: the one line the first tab doesn't need. */
-function Byline({ post }: { post: AnyGalleryPost }) {
+function Byline({ post }: { post: OwnListRow }) {
 	return <p className="text-sm text-gray-400">by {posterName(post.poster)}</p>
 }

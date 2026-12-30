@@ -163,8 +163,8 @@ describe("Hint Books", () => {
 		expect(screen.getAllByRole("checkbox").map((box) => box.id)).toEqual(["forecast-layer-events", "forecast-layer-days"])
 		fireEvent.click(tick("Day by day"))
 		act(() => plot().onPickDay?.(new Date("2027-02-02T12:00:00Z").getTime(), { x: 0, y: 0 }))
-		expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Book", "Textbook", "Rare Book", "Rare Textbook"])
-		expect(screen.getByRole("row", { name: /Friend Point Exchange/ })).toHaveTextContent("Friend Point Exchange4221")
+		expect(screen.getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Rare Textbook", "Rare Book", "Textbook", "Book"])
+		expect(screen.getByRole("row", { name: /Friend Point Exchange/ })).toHaveTextContent("Friend Point Exchange1224")
 	})
 })
 

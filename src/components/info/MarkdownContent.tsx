@@ -13,6 +13,19 @@ const PARAGRAPH = "mt-3 leading-relaxed text-gray-300"
 const list = "mt-3 space-y-1 pl-6 leading-relaxed text-gray-300"
 const link = "text-brand transition hover:text-brand/75"
 
+/** A page made of markdown (About, the FAQ): the shared headings and column names (pieces.css). */
+const PAGE_HEADINGS = {
+	h2: "section-heading mt-12 scroll-mt-6",
+	h3: "card-heading mt-8 scroll-mt-6",
+	th: "col-name border-b border-gray-600 px-3 py-2 align-bottom",
+}
+/** Everything else: a guide, a card, a preview, each inside a page that has its own. */
+const PLAIN_HEADINGS = {
+	h2: "mt-12 scroll-mt-6 text-xl font-semibold text-brand",
+	h3: "mt-8 scroll-mt-6 text-lg font-semibold text-gray-100",
+	th: "border-b border-gray-600 px-3 py-2 align-bottom font-semibold text-gray-100",
+}
+
 // Module scope so every render passes the same array, and react-markdown does
 // not re-run its pipeline setup for an identity change.
 const REMARK_PLUGINS = [remarkGfm, remarkHighlight]
@@ -45,8 +58,9 @@ function buildComponents(
 	renderSkill?: (name: string, options: { scenarioLink: boolean }) => ReactNode,
 	renderUma?: (name: string) => ReactNode,
 	untrusted = false,
+	headings = PLAIN_HEADINGS,
 ): Components {
-	const components = trustedComponents(paragraph, renderSkill, renderUma)
+	const components = trustedComponents(paragraph, headings, renderSkill, renderUma)
 	if (!untrusted) return components
 	// A player's text (untrustedText.ts): no picture from any host, and a link
 	// is its words only.
@@ -59,6 +73,7 @@ function buildComponents(
 
 function trustedComponents(
 	paragraph: string,
+	headings: typeof PLAIN_HEADINGS,
 	renderSkill?: (name: string, options: { scenarioLink: boolean }) => ReactNode,
 	renderUma?: (name: string) => ReactNode,
 ): Components {
@@ -66,7 +81,7 @@ function trustedComponents(
 		h2: ({ node: _node, children, ...props }) => (
 			<h2
 				id={slugify(childrenToText(children))}
-				className="mt-12 scroll-mt-6 text-xl font-semibold text-brand"
+				className={headings.h2}
 				{...props}
 			>
 				{children}
@@ -75,7 +90,7 @@ function trustedComponents(
 		h3: ({ node: _node, children, ...props }) => (
 			<h3
 				id={slugify(childrenToText(children))}
-				className="mt-8 scroll-mt-6 text-lg font-semibold text-gray-100 [&>em]:font-normal [&>em]:text-gray-400"
+				className={`${headings.h3} [&>em]:font-normal [&>em]:text-gray-400`}
 				{...props}
 			>
 				{children}
@@ -113,7 +128,7 @@ function trustedComponents(
 			</div>
 		),
 		th: ({ node: _node, ...props }) => (
-			<th className="border-b border-gray-600 px-3 py-2 align-bottom font-semibold text-gray-100" {...props} />
+			<th className={headings.th} {...props} />
 		),
 		td: ({ node: _node, ...props }) => (
 			<td className="border-b border-gray-800 px-3 py-2 align-top text-gray-300" {...props} />
@@ -164,6 +179,7 @@ export function MarkdownContent({
 	renderSkill,
 	renderUma,
 	untrusted,
+	pageHeadings = false,
 }: {
 	markdown: string
 	paragraphClassName?: string
@@ -176,12 +192,14 @@ export function MarkdownContent({
 	 * UntrustedTextContext when not given (untrustedText.ts).
 	 */
 	untrusted?: boolean
+	/** This markdown is the page itself (About, the FAQ), so its headings are the site's page headings. */
+	pageHeadings?: boolean
 }) {
 	const inPlayerText = useUntrustedText()
 	const playerText = untrusted ?? inPlayerText
 	const components = useMemo(
-		() => buildComponents(paragraphClassName, renderSkill, renderUma, playerText),
-		[paragraphClassName, renderSkill, renderUma, playerText]
+		() => buildComponents(paragraphClassName, renderSkill, renderUma, playerText, pageHeadings ? PAGE_HEADINGS : PLAIN_HEADINGS),
+		[paragraphClassName, renderSkill, renderUma, playerText, pageHeadings]
 	)
 	return (
 		<ReactMarkdown remarkPlugins={REMARK_PLUGINS} components={components}>

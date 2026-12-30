@@ -8,19 +8,26 @@
  * sort bar (Top for Today / This week / This month / All
  * time, and New) with the count; then the filter sidebar beside the list.
  * Below `lg` the sidebar is a "Filters" button opening the same controls in a
- * sheet. A row opens its post in place (PlanFeedRow, PlanPostBody), one at a
- * time.
+ * sheet. A row is a link to its plan's own page (PlanFeedRow, PlanPostPage).
  *
- * THE ADDRESS HOLDS THE VIEW. Sort, window, the filters and the open
- * post are query parameters (`?sort=new&spend_min=100&strategy=front,pace&
- * post=<id>`), so a filtered list or one post can be linked. The sort,
- * window and filters are also remembered per device: on a visit with none in
- * the address, the last ones are put back. That read is in an effect, never
- * at render: PR 5 prerenders this page, and render-time code here must never
+ * THE ADDRESS HOLDS THE VIEW. Sort, window and the filters are query
+ * parameters (`?sort=new&spend_min=100&strategy=front,pace`), so a filtered
+ * list can be linked. They are also remembered per device: on a visit with none
+ * in the address, the last ones are put back. That read is in an effect, never
+ * at render: the page is prerendered, and render-time code here must never
  * touch `localStorage` (frontend-ui.md).
  *
- * `?post=` opens that post and scrolls to it. A post the current sort and
- * filters leave out of the list is shown on its own above it.
+ * BACK FROM A PLAN IS THE LIST AS IT WAS LEFT, in three parts:
+ *   - the view is in the address, and how many rows were loaded is on the same
+ *     history entry (utils/planFeedView.ts, listState);
+ *   - the rows come from the query cache, in the order they were in, so they
+ *     are there in the first render (usePlanFeed's `returning`);
+ *   - with the list its old height at once, the site's own scroll memory
+ *     (hooks/useScrollReset.ts) puts the reader back at the row they pressed.
+ *
+ * `?post=<id>` is how one plan was linked before it had a page (2026-12-29):
+ * it goes on to that page with the comment it names, if any. The bell's rows and
+ * links people have saved still use it.
  *
  * OPEN TO EVERYONE since the opening release (2026-11-30): guests read and
  * copy, any account posts. It was early access first (Design 8); the server
@@ -28,28 +35,27 @@
  * change; a refusal would show as the list's error state.
  */
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { Loader2, SlidersHorizontal } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
-import { usePlanFeed, usePlanPost } from "../../services/galleryQueries"
-import { HttpError } from "../../services/queryClient"
+import { usePlanFeed } from "../../services/galleryQueries"
 import { GALLERY_FEED_STEP, NO_PLAN_FILTERS } from "../../types/gallery"
-import type { PlanFeed, PlanPostRow, PlanSort, PlanWindow } from "../../types/gallery"
-import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, readView, writeView, type PlanView } from "../../utils/planFeedView"
+import type { PlanFeed, PlanSort, PlanWindow } from "../../types/gallery"
+import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, listState, readView, rowsIn, writeView, type PlanView } from "../../utils/planFeedView"
 import { COMMENT_PARAM } from "../../utils/commentLink"
+import { planPostHref } from "../../utils/galleryPost"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
-import { SavedLink } from "../pvp/gallery/GalleryBits"
+import { EmptyBox } from "../EmptyBox"
+import { SavedLink, YourPostsLink } from "../pvp/gallery/GalleryBits"
 import { PostPlanDialog } from "./PostPlanDialog"
 import { PlanFeedHeading, PlanFeedRow } from "./PlanFeedRow"
 import { PlanFilters } from "./PlanFilters"
-import { PlanPostBody } from "./PlanPostBody"
 
 // Wider than the other tabs' 80rem: the list beside the 17rem sidebar needs
 // 64rem (PlanFeedRow's `@5xl/plans`) to draw the banner pictures, which a
 // 1440 screen gives it at 96rem and an 80rem page never would.
-const CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-[96rem] flex-col gap-4 sm:w-[calc(100%-2rem)]"
+const CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]"
 
 /** Top's windows, in the sort bar's order. */
 const WINDOWS: Array<{ value: PlanWindow; label: string }> = [
@@ -59,35 +65,58 @@ const WINDOWS: Array<{ value: PlanWindow; label: string }> = [
 	{ value: "all", label: "All time" },
 ]
 
+/** The plan opened last, so coming back puts the keyboard on its row and not at the top of the page. */
+let lastOpened: string | null = null
+
 export const CommunityPlansPage = () => {
+	const [params] = useSearchParams()
+	const linked = params.get("post")
+	if (linked) {
+		const comment = params.get(COMMENT_PARAM)
+		const search = comment === null ? "" : `?${new URLSearchParams({ [COMMENT_PARAM]: comment })}`
+		return <Navigate to={{ pathname: planPostHref(linked), search }} replace />
+	}
+	return <Library />
+}
+
+function Library() {
 	const [params, setParams] = useSearchParams()
+	const { key, state } = useLocation()
 	const view = readView(params)
-	const openId = params.get("post")
-	const [limit, setLimit] = useState(GALLERY_FEED_STEP)
+	const rows = rowsIn(state)
+	const limit = rows ?? GALLERY_FEED_STEP
+	// Read once: whether this is a history entry the list has been on before.
+	const [returning] = useState(rows !== null)
 	const [sheetOpen, setSheetOpen] = useState(false)
 	const [posting, setPosting] = useState(false)
 	const { plans, activePlanId } = useCalculatorData()
 	// A guest has no plan list (activePlanId null): nothing to post from here.
 	const activePlan = plans.find((plan) => plan.id === activePlanId)
-	const feed = usePlanFeed({ ...view, limit })
+	const feed = usePlanFeed({ ...view, limit }, { returning })
 
-	// Put back the last view on a visit whose address has none, and remember
-	// each new one. Both in effects: see the header.
-	const restored = useRef(false)
+	// Settle on a history entry the list hasn't been on: put back the last view
+	// when the address names none, and leave the row count there. An entry that
+	// has one is somewhere the reader is coming back to, so its address stands.
+	// Both in effects: see the header.
+	const settled = useRef<string | null>(null)
 	useEffect(() => {
-		if (restored.current) return
-		restored.current = true
-		if (VIEW_PARAMS.some((key) => params.has(key))) return
-		try {
-			const saved = window.localStorage.getItem(REMEMBER_KEY)
-			if (saved) setParams(writeView(params, readView(new URLSearchParams(saved))), { replace: true })
-		} catch {
-			// Storage blocked: the page just starts on the defaults.
+		if (settled.current === key) return
+		const arriving = settled.current === null
+		settled.current = key
+		if (rows !== null) return
+		let next = params
+		if (arriving && !VIEW_PARAMS.some((name) => params.has(name))) {
+			try {
+				const saved = window.localStorage.getItem(REMEMBER_KEY)
+				if (saved) next = writeView(params, readView(new URLSearchParams(saved)))
+			} catch {
+				// Storage blocked: the page just starts on the defaults.
+			}
 		}
-	}, [params, setParams])
+		setParams(next, { replace: true, state: listState(GALLERY_FEED_STEP) })
+	}, [key, rows, params, setParams])
 	const viewKey = writeView(new URLSearchParams(), view).toString()
 	useEffect(() => {
-		if (!restored.current) return
 		try {
 			window.localStorage.setItem(REMEMBER_KEY, viewKey)
 		} catch {
@@ -95,51 +124,28 @@ export const CommunityPlansPage = () => {
 		}
 	}, [viewKey])
 
-	const changeView = (next: Partial<PlanView>) => {
-		setLimit(GALLERY_FEED_STEP)
-		setParams(writeView(params, { ...view, ...next }), { replace: true })
-	}
-	const setOpen = (publicId: string | null) => {
-		const next = new URLSearchParams(params)
-		// Another plan, or none: a linked comment belongs to the one it named.
-		next.delete(COMMENT_PARAM)
-		if (publicId) next.set("post", publicId)
-		else next.delete("post")
-		setParams(next, { replace: true })
-	}
+	const changeView = (next: Partial<PlanView>) =>
+		setParams(writeView(params, { ...view, ...next }), { replace: true, state: listState(GALLERY_FEED_STEP) })
+	const loadMore = () => setParams(params, { replace: true, state: listState(limit + GALLERY_FEED_STEP) })
 
-	// Keep the pressed row in view: opening one post closes the other, and a
-	// long post closing above would otherwise carry the pressed row off the
-	// top of the screen. `?post=` on arrival scrolls to its row the same way.
-	// ONCE per opened post, the first time its row exists: a vote or a new
-	// comment rewrites the feed's data, and scrolling again then would yank
-	// the page back to the row while someone reads the post.
-	const scrolledTo = useRef<string | null>(null)
-	useLayoutEffect(() => {
-		if (!openId) {
-			scrolledTo.current = null
-			return
-		}
-		if (scrolledTo.current === openId) return
-		// Matched by the attribute's value, never by pasting the address's id
-		// into a selector.
-		const rows = document.querySelectorAll<HTMLElement>("[data-plan-row]")
-		const row = Array.from(rows).find((candidate) => candidate.dataset.planRow === openId)
-		if (!row) return
-		row.scrollIntoView({ block: "nearest" })
-		scrolledTo.current = openId
-	}, [openId, feed.data])
+	// Never scrolls: the place is hooks/useScrollReset.ts's to put back.
+	useEffect(() => {
+		const opened = lastOpened
+		lastOpened = null
+		if (!returning || opened === null) return
+		const row = Array.from(document.querySelectorAll<HTMLElement>("[data-plan-row]")).find((each) => each.dataset.planRow === opened)
+		row?.querySelector<HTMLElement>("h3 a")?.focus({ preventScroll: true })
+	}, [returning])
 
-	const results = feed.data?.results ?? []
-	const soloId = openId && feed.data && !results.some((row) => row.public_id === openId) ? openId : null
 	const setCount = filtersSet(view.filters)
 
 	return (
 		<div className={CONTAINER}>
-			<header className="flex flex-wrap items-start gap-x-4 gap-y-2">
-				<div className="mr-auto min-w-0">
-					<h1 className="font-display text-xl font-bold text-gray-100 sm:text-2xl">Pull Plan Library</h1>
-					<p className="mt-1 text-sm text-gray-400">
+			<header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+				{/* The page is named in the screen's bar above, on its open tab; this one is for a screen reader. */}
+				<h1 className="sr-only">Pull Plan Library</h1>
+				<div className="mr-auto min-w-0 basis-80 grow">
+					<p className="text-sm text-gray-400">
 						Pull plans other players have posted. Open one to see every banner and what your own resources would cover, then
 						copy it or take single banners.
 					</p>
@@ -147,28 +153,30 @@ export const CommunityPlansPage = () => {
 				{/* No "My plans" link: the Calculator screen's bar above is the
 				    way back (owner, 2026-11-24). Always "Post a plan": a posted
 				    plan may be posted again, and the dialog asks which. */}
-				<SavedLink className={SECONDARY_BUTTON} />
+				<YourPostsLink className="btn" />
+				<SavedLink className="btn" />
 				{activePlan && activePlan.post_public_id !== undefined && (
-					<button type="button" onClick={() => setPosting(true)} className={PRIMARY_BUTTON}>
+					<button type="button" onClick={() => setPosting(true)} className="btn btn-main">
 						Post a plan
 					</button>
 				)}
 			</header>
 			{posting && activePlan && <PostPlanDialog plan={activePlan} onClose={() => setPosting(false)} />}
 
-			<SortBar view={view} count={feed.data?.count} onChange={changeView} />
+			<SortBar view={view} count={feed.data?.count} onChange={changeView}>
+				<button type="button" onClick={() => setSheetOpen(true)} className="btn lg:hidden">
+					<SlidersHorizontal aria-hidden="true" />
+					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
+				</button>
+			</SortBar>
 
 			<div className="flex flex-col gap-4 lg:flex-row lg:items-start">
 				{/* 17rem: a range option names its scenario ("Up to ..."), which has
 				    to fit the closed select beside its arrow. */}
 				<aside className="card-panel hidden w-68 shrink-0 p-3 lg:block" aria-label="Filters">
-					<h2 className="mb-3 text-sm font-semibold text-gray-100">Filters</h2>
+					<h2 className="card-heading mb-3">Filters</h2>
 					{feed.data && <PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />}
 				</aside>
-				<button type="button" onClick={() => setSheetOpen(true)} className={`${SECONDARY_BUTTON} self-start lg:hidden`}>
-					<SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
-				</button>
 				{sheetOpen && feed.data && (
 					<GalleryModal title="Filters" onClose={() => setSheetOpen(false)}>
 						<PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />
@@ -176,26 +184,21 @@ export const CommunityPlansPage = () => {
 				)}
 
 				<div className="@container/plans flex min-w-0 flex-1 flex-col gap-2">
-					{soloId && (
-						<SoloPost publicId={soloId} feed={feed.data} onClose={() => setOpen(null)} />
-					)}
 					<FeedList
 						feed={feed.data}
 						isPending={feed.isPending}
 						isError={feed.isError}
 						onRetry={() => void feed.refetch()}
-						openId={openId}
-						onToggle={(publicId) => setOpen(openId === publicId ? null : publicId)}
 						onClearFilters={setCount > 0 ? () => changeView({ filters: NO_PLAN_FILTERS }) : null}
 					/>
 					{feed.data?.has_more && (
 						<button
 							type="button"
 							disabled={feed.isFetching}
-							onClick={() => setLimit((was) => was + GALLERY_FEED_STEP)}
-							className={`${SECONDARY_BUTTON} self-center`}
+							onClick={loadMore}
+							className="btn self-center"
 						>
-							{feed.isFetching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							{feed.isFetching && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Load more
 						</button>
 					)}
@@ -205,46 +208,47 @@ export const CommunityPlansPage = () => {
 	)
 }
 
-function SortBar({ view, count, onChange }: {
+function SortBar({ view, count, onChange, children }: {
 	view: PlanView
 	count: number | undefined
 	onChange: (next: { sort: PlanSort; window?: PlanWindow }) => void
+	/** The phone's Filters button: it shares a line with the count. */
+	children: ReactNode
 }) {
-	const tab = (selected: boolean) =>
-		`rounded-md px-3 py-1.5 text-sm transition ${selected ? "bg-brand/15 font-semibold text-brand" : "text-gray-300 hover:bg-gray-700 hover:text-gray-100"}`
 	return (
-		<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
-			{/* On a phone "Top" takes its own line, so the four windows fit on one
-			    (canvas r4-10); from `sm` it sits beside them. */}
-			<span className="w-full text-sm text-gray-400 sm:mr-1 sm:w-auto">Top</span>
-			<span className="flex items-center gap-1">
-				{WINDOWS.map((choice) => {
-					const selected = view.sort === "top" && view.window === choice.value
-					return (
-						<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })} className={`${tab(selected)} whitespace-nowrap`}>
-							{choice.label}
-						</button>
-					)
-				})}
-			</span>
-			<span className="mx-2 hidden h-5 w-px bg-gray-700 sm:block" aria-hidden="true" />
-			<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className={tab(view.sort === "new")}>
-				New
-			</button>
+		<div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+			<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
+				{/* On a phone "Top" takes its own line, so the four windows fit on one
+				    (canvas r4-10); from `sm` it sits beside them. */}
+				<span className="w-full text-sm text-gray-400 sm:mr-1 sm:w-auto">Top</span>
+				<span className="switch-tray">
+					{WINDOWS.map((choice) => {
+						const selected = view.sort === "top" && view.window === choice.value
+						return (
+							<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })}>
+								{choice.label}
+							</button>
+						)
+					})}
+				</span>
+				<span className="mx-2 hidden h-5 w-px bg-gray-700 sm:block" aria-hidden="true" />
+				<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className="btn">
+					New
+				</button>
+			</nav>
+			{children}
 			{count !== undefined && (
 				<span className="ml-auto text-sm text-gray-400">{count === 1 ? "1 plan" : `${count.toLocaleString()} plans`}</span>
 			)}
-		</nav>
+		</div>
 	)
 }
 
-function FeedList({ feed, isPending, isError, onRetry, openId, onToggle, onClearFilters }: {
+function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 	feed: PlanFeed | undefined
 	isPending: boolean
 	isError: boolean
 	onRetry: () => void
-	openId: string | null
-	onToggle: (publicId: string) => void
 	/** Set when filters are on: the empty state offers to clear them. */
 	onClearFilters: (() => void) | null
 }) {
@@ -252,7 +256,7 @@ function FeedList({ feed, isPending, isError, onRetry, openId, onToggle, onClear
 		return (
 			<div className="card-panel flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
 				The Pull Plan Library didn't load.
-				<button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={onRetry} className="btn">
 					Try again
 				</button>
 			</div>
@@ -268,7 +272,7 @@ function FeedList({ feed, isPending, isError, onRetry, openId, onToggle, onClear
 	}
 	if (feed.results.length === 0) {
 		return (
-			<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
+			<EmptyBox className="flex flex-col items-center gap-2">
 				{onClearFilters ? (
 					<>
 						No plans match these filters.
@@ -279,7 +283,7 @@ function FeedList({ feed, isPending, isError, onRetry, openId, onToggle, onClear
 				) : (
 					"Nobody has posted a plan yet."
 				)}
-			</div>
+			</EmptyBox>
 		)
 	}
 	return (
@@ -287,50 +291,16 @@ function FeedList({ feed, isPending, isError, onRetry, openId, onToggle, onClear
 			<PlanFeedHeading />
 			<ul className="flex flex-col gap-2" aria-label="Plans">
 				{feed.results.map((row) => (
-					<Row key={row.public_id} row={row} feed={feed} open={openId === row.public_id} onToggle={() => onToggle(row.public_id)} />
+					<PlanFeedRow
+						key={row.public_id}
+						row={row}
+						choices={feed.filters}
+						onOpen={() => {
+							lastOpened = row.public_id
+						}}
+					/>
 				))}
 			</ul>
 		</>
-	)
-}
-
-function Row({ row, feed, open, onToggle }: { row: PlanPostRow; feed: PlanFeed | undefined; open: boolean; onToggle: () => void }) {
-	const bodyId = useId()
-	return (
-		<PlanFeedRow row={row} choices={feed?.filters} open={open} onToggle={onToggle} bodyId={bodyId}>
-			<PlanPostBody publicId={row.public_id} onTakenDown={onToggle} />
-		</PlanFeedRow>
-	)
-}
-
-/** A linked post the list leaves out: drawn on its own above the list, from the full post. */
-function SoloPost({ publicId, feed, onClose }: { publicId: string; feed: PlanFeed | undefined; onClose: () => void }) {
-	const post = usePlanPost(publicId)
-	const bodyId = useId()
-	if (post.isPending) {
-		return (
-			<p className="card-panel flex items-center gap-2 p-4 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				Loading the plan…
-			</p>
-		)
-	}
-	if (post.isError) {
-		const gone = post.error instanceof HttpError && post.error.status === 404
-		return (
-			<div className="card-panel flex flex-wrap items-center gap-3 p-4 text-sm text-gray-300" role="alert">
-				{gone ? "This plan isn't up any more." : "That plan didn't load."}
-				<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
-					Close
-				</button>
-			</div>
-		)
-	}
-	return (
-		<ul aria-label="Linked plan">
-			<PlanFeedRow row={post.data} choices={feed?.filters} open onToggle={onClose} bodyId={bodyId}>
-				<PlanPostBody publicId={publicId} onTakenDown={onClose} />
-			</PlanFeedRow>
-		</ul>
 	)
 }

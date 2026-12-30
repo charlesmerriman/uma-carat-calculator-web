@@ -3,8 +3,10 @@ import { Trophy } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
 import { FramedUma } from "../FramedUma"
 import { LegendRaceArt } from "../legend-races/LegendRacePicture"
+import { MarkFlag } from "../legend-races/MarkFlag"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
+import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useAdminTimelineEvents, type AdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { AdminEventControls, EventRewards } from "./StoryEventStrip"
@@ -26,7 +28,8 @@ import type { TimelineFocusProps } from "./timelineShared"
  * events with images"):
  *
  *   the race's picture   first, as a story event's is
- *   her name             the bar's heading, with what the race pays under it
+ *   her name             the bar's heading, with what the race pays under it,
+ *                        and a flag beside it if the player marked her
  *   her framed portrait  at the far end of the bar; a click opens her card
  *
  * The first version put the event's name in a column on the left and every
@@ -36,13 +39,14 @@ import type { TimelineFocusProps } from "./timelineShared"
  * It is also where a link to the event lands (?focus=legend-624,
  * utils/timelineFocus.ts), so the section takes the card's two focus props
  * itself. It wears `tl-anchor` for the scroll margin
- * that clears the pinned control bar (timeline.css, section 6).
+ * that clears the pinned control bar (timeline.css, section 5).
  */
 export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { event: LegendRaceEvent } & TimelineFocusProps) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
 	// Admin view only: null for a player, so the row is unchanged for them.
 	const admin = useAdminTimelineEvents()
 	const oshiIds = useOshiIds()
+	const { marked } = useLegendRaceMarks()
 	const name = event.name || "Legend Race event"
 	return (
 		<section
@@ -65,6 +69,7 @@ export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { eve
 						race={race}
 						number={index + 1}
 						oshi={oshiIds.has(race.uma_id)}
+						marked={marked.has(race.uma_id)}
 						// Once per event, on its first bar.
 						admin={index === 0 ? admin : null}
 					/>
@@ -74,13 +79,14 @@ export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { eve
 	)
 }
 
-function RaceBar({ event, eventName, race, number, oshi, admin }: {
+function RaceBar({ event, eventName, race, number, oshi, marked, admin }: {
 	event: LegendRaceEvent
 	eventName: string
 	race: LegendRace
 	/** Which race of the event this is, from 1. */
 	number: number
 	oshi: boolean
+	marked: boolean
 	admin: AdminTimelineEvents | null
 }) {
 	const dates = [
@@ -99,12 +105,7 @@ function RaceBar({ event, eventName, race, number, oshi, admin }: {
 			)}
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-					{/* `inline-flex`: an xs pill sets no display of its own, and an
-					    icon inside an inline one drops onto a line above the words. */}
-					<span
-						data-size="xs"
-						className="tl-pill inline-flex items-center gap-1 border-legend-race/50 font-semibold uppercase tracking-wide text-legend-race"
-					>
+					<span className="tag tag-tint text-legend-race">
 						<Trophy aria-hidden="true" className="h-3 w-3 shrink-0" />
 						Legend Race
 					</span>
@@ -114,7 +115,10 @@ function RaceBar({ event, eventName, race, number, oshi, admin }: {
 					{event.is_predicted && <PredictedBadge />}
 					{admin && <AdminEventControls admin={admin} id={event.id} shown={event.on_timeline !== false} />}
 				</div>
-				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">{race.name}</h4>
+				<h4 className="mt-1 text-lg leading-snug font-semibold text-balance text-gray-100">
+					{race.name}
+					{marked && <span className="ml-2 inline-block align-middle"><MarkFlag count={1} showCount={false} /></span>}
+				</h4>
 				<p className="mt-0.5 text-sm text-gray-400">
 					Race {number} of {event.races.length}.{dates.length > 0 && ` ${dates.join(" ")}`}
 				</p>

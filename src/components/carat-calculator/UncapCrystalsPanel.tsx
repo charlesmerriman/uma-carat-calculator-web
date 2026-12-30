@@ -52,8 +52,8 @@ export const UncapCrystalsPanel = () => {
 
 			<div className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr_1fr] overflow-hidden rounded-lg border border-gray-700">
 				{/* Column headers */}
-				<div className="border-b border-r border-gray-700 px-2 py-1.5 text-center text-xs font-semibold text-gray-400">SSR</div>
-				<div className="border-b border-gray-700 px-2 py-1.5 text-center text-xs font-semibold text-gray-400">SR</div>
+				<div className="border-b border-r border-gray-700 col-name px-2 py-1.5 text-center">SSR</div>
+				<div className="border-b border-gray-700 col-name px-2 py-1.5 text-center">SR</div>
 
 				{/* Crystal rows (green) */}
 				<CrystalCell value={crystals.ssrCrystals} selected={!!selectedEndDate} green unit="Crystal" className="border-r border-b border-gray-700" />

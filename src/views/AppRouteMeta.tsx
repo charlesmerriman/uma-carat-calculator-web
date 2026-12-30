@@ -5,6 +5,8 @@ import { isPublicId } from "../utils/appRoutes"
 import { useEncyclopediaPage, type EncyclopediaPageState } from "../services/encyclopediaQueries"
 import { encyclopediaPageOf, type EncyclopediaPageKind } from "../utils/encyclopediaRoutes"
 import { cardPageMeta, skillPageMeta, umaPageMeta } from "../utils/encyclopediaMeta"
+import { usePlanPost } from "../services/galleryQueries"
+import { planPostIdOf } from "../utils/galleryPost"
 import { isAdminPath } from "../components/admin/adminRoutes"
 
 /**
@@ -37,7 +39,7 @@ interface RouteMeta {
 }
 
 type AppPath =
-	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection"
+	| "/app" | "/app/timeline" | "/app/selectors" | "/app/legend-races" | "/app/pvp" | "/app/skills" | "/app/collection" | "/app/posts"
 	| "/app/rankings" | "/app/plans" | "/app/umas" | "/app/cards" | "/app/compare" | "/app/admin" | "/app/team-trials"
 
 const META: Record<AppPath, RouteMeta> = {
@@ -74,6 +76,11 @@ const META: Record<AppPath, RouteMeta> = {
 	"/app/collection": {
 		title: "Collection",
 		description: "Your Uma Musume veterans, with their stats, aptitudes and skills, to link to your PvP teams and CM runs.",
+	},
+	// One person's own lists: noindex and not prerendered, like the Collection.
+	"/app/posts": {
+		title: "Your Posts",
+		description: "The Uma Musume teams, pull plans and guides you posted, saved and upvoted.",
 	},
 	// Open to everyone, prerendered and indexed (notes/team-trials-plan.md, PR 6).
 	"/app/team-trials": {
@@ -165,11 +172,24 @@ const SHARED_PLAN_META: RouteMeta = {
 		"An Uma Musume pull plan someone shared. Copy it to make it your own and see how it works out with your carats.",
 }
 
+/**
+ * One plan of the Pull Plan Library (/app/plans/<public_id>), until its title is
+ * here; then the tab wears that, so several open plans can be told apart.
+ * Noindex for a shared plan's reasons: the id is per post, so no build can
+ * write its document, the static host answers any id with a 200, and a plan its
+ * author kept to people with the link opens here too.
+ */
+const PLAN_POST_META: RouteMeta = {
+	title: "Pull plan",
+	description: "An Uma Musume pull plan a player posted. See every banner in it, then copy it or take single banners.",
+}
+
 /** The route a pathname names, tolerating a trailing slash. Falls back to the calculator. */
-function appPathFor(pathname: string): AppPath | "shared" {
+function appPathFor(pathname: string): AppPath | "shared" | "plan-post" {
 	const path = pathname.replace(/\/+$/, "")
 	if (path in META) return path as AppPath
 	if (isAdminPath(path)) return "/app/admin"
+	if (planPostIdOf(path) !== null) return "plan-post"
 	// Checked AFTER the tabs: "/app/timeline" has the shape of an id too.
 	const [, app, segment, extra] = path.split("/")
 	if (app === "app" && extra === undefined && isPublicId(segment)) return "shared"
@@ -181,6 +201,9 @@ export const AppRouteMeta = () => {
 	const content = useSiteContent()
 	// The same cache entry the detail page reads, so the two share one request.
 	const encyclopedia = useEncyclopediaPage(encyclopediaPageOf(pathname))
+	// And the plan page's. Asked for here, outside the loading gate, so a link to a
+	// plan doesn't wait for the calculator's data before it starts loading.
+	const planPost = usePlanPost(planPostIdOf(pathname))
 	const path = appPathFor(pathname)
 
 	// The Legend Races tab's title and description are the team's to write,
@@ -204,10 +227,12 @@ export const AppRouteMeta = () => {
 			? { title: page.title, description: page.meta_description }
 			: path === "shared"
 				? SHARED_PLAN_META
-				: META[path]
+				: path === "plan-post"
+					? { ...PLAN_POST_META, title: planPost.data?.caption ?? PLAN_POST_META.title }
+					: META[path]
 
 	// noindex: an Encyclopedia address with no page behind it, a shared plan,
-	// the Collection (one player's account) and the Admin panel. The Pull Plan
+	// a Library plan's own page, the Collection and Your posts (one player's account) and the Admin panel. The Pull Plan
 	// Library and Rankings are indexed since they opened to everyone.
 	// Every real Encyclopedia page is indexed: the build writes each one as a
 	// document with its own title and lists it in sitemap-encyclopedia.xml
@@ -219,7 +244,9 @@ export const AppRouteMeta = () => {
 		meta.description,
 		encyclopediaNoindex ||
 			path === "shared" ||
+			path === "plan-post" ||
 			path === "/app/collection" ||
+			path === "/app/posts" ||
 			path === "/app/admin"
 	)
 	return null

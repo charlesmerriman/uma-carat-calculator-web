@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { SiteContentContext } from '../services/SiteContentContext'
 import { buildSiteContentValue } from '../services/siteContent'
 import type { Account, Oshi } from '../types/account'
-import type { DailyLegendRaceRelease, LegendRaceEvent } from '../types'
+import type { DailyLegendRaceRelease, LegendRace, LegendRaceEvent } from '../types'
 import type { SiteContent } from '../types/siteContent'
 
 /**
@@ -67,13 +67,22 @@ const TENTATIVE = {
 let releases: DailyLegendRaceRelease[] = []
 let legendEvents: LegendRaceEvent[] = []
 let account: Account | null = null
+// undefined is an API without marks, which is what every test but the marks' own sees.
+let startMarks: number[] | undefined
 
-vi.mock('../services/CalculatorContext', () => ({
-  useCalculatorData: () => ({
-    dailyLegendRaceData: releases,
-    legendRaceEventData: legendEvents,
-  }),
-}))
+vi.mock('../services/CalculatorContext', async () => {
+  const { useState } = await import('react')
+  const useCalculatorData = () => {
+    const [marks, setMarks] = useState<number[] | null>(startMarks ?? null)
+    return {
+      dailyLegendRaceData: releases,
+      legendRaceEventData: legendEvents,
+      userLegendRaceMarkData: marks,
+      setUserLegendRaceMarkData: setMarks,
+    }
+  }
+  return { useCalculatorData, useCalculatorDataSafe: useCalculatorData }
+})
 
 // The page reads the account through useAccount, and its tiles' rainbow frame
 // through useOshiIds, which reads the context itself. A getter as the
@@ -87,6 +96,7 @@ vi.mock('../services/AuthContext', async () => {
 })
 
 const { DailyLegendRaces } = await import('../components/legend-races/DailyLegendRaces')
+const { LegendRaceEventRow } = await import('../components/timeline/LegendRaceEventRow')
 const { LegendRaceNote } = await import('../components/timeline/LegendRaceNote')
 
 const CONTENT: SiteContent = {
@@ -135,6 +145,7 @@ beforeEach(() => {
   releases = [OUT, NEXT, LATER]
   legendEvents = []
   account = null
+  startMarks = undefined
   scrollIntoView = vi.fn<ScrollIntoViewFn>()
   Element.prototype.scrollIntoView = scrollIntoView
 })
@@ -144,6 +155,26 @@ afterEach(() => {
 })
 
 describe('DailyLegendRaces', () => {
+  it('keeps the admin text behind the "?" beside the page name, in the document while closed', () => {
+    releases = [NEXT]
+    renderPage()
+
+    const text = screen.getByText('Daily Legend Races reward 1 Star Piece.')
+    const help = screen.getByRole('button', { name: 'About Daily Legend Races' })
+    expect(text).not.toBeVisible()
+    expect(help).toHaveAttribute('aria-expanded', 'false')
+
+    fireEvent.click(help)
+    expect(text).toBeVisible()
+    expect(help).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(text).not.toBeVisible()
+
+    fireEvent.click(help)
+    fireEvent.pointerDown(document.body)
+    expect(text).not.toBeVisible()
+  })
+
   it('renders the admin title and intro, and the batches to come soonest first', () => {
     renderPage()
 
@@ -320,6 +351,55 @@ describe('DailyLegendRaces', () => {
   })
 })
 
+describe('marked umas', () => {
+  // The page reads the marks once and hands them down; the tile's button is the only writer.
+  const strip = () => screen.queryByRole('region', { name: 'Marked' })
+  const markButton = (name: string) => screen.getByRole('button', { name: `Mark ${name}` })
+
+  it('offers no flag on an API without marks', () => {
+    renderPage()
+    expect(screen.queryByRole('button', { name: /^Mark / })).not.toBeInTheDocument()
+  })
+
+  it('a tap marks her, says so on her batch and at the top, and a second tap takes it off', () => {
+    startMarks = []
+    renderPage()
+    expect(strip()).not.toBeInTheDocument()
+    expect(markButton('Hishi Amazon')).toHaveAttribute('aria-pressed', 'false')
+
+    fireEvent.click(markButton('Hishi Amazon'))
+    expect(markButton('Hishi Amazon')).toHaveAttribute('aria-pressed', 'true')
+    expect(markButton('Mejiro Dober')).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('region', { name: '2nd Anniversary' })).toHaveTextContent(', 1 marked')
+    expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
+
+    fireEvent.click(markButton('Hishi Amazon'))
+    expect(strip()).not.toBeInTheDocument()
+  })
+
+  it('lists them a line per batch: out now, then soonest, then no date', () => {
+    releases = [OUT, NEXT, LATER, TENTATIVE]
+    startMarks = [60, 30, 10, 20, 21, 999]
+    renderPage()
+
+    const lines = within(strip()!).getAllByRole('listitem')
+    expect(lines.map((line) => line.textContent)).toEqual([
+      '1st Anniversary: in the daily races now',
+      expect.stringMatching(/^2nd Anniversary: .+, in about \d+ years$/),
+      expect.stringMatching(/^2\.5th Anniversary: /),
+      '6th Anniversary: no date yet',
+    ])
+    expect(within(lines[1]).getAllByTitle(/./)).toHaveLength(2)
+  })
+
+  it('a search narrows the tiles, never the list at the top', () => {
+    startMarks = [20]
+    renderPage()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: 'king' } })
+    expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
+  })
+})
+
 describe('LegendRaceNote (on a Timeline banner card)', () => {
   // NEXT and LATER are in 2099 and 2100, OUT is in 2020, so any real "now"
   // sits between them.
@@ -346,9 +426,39 @@ describe('LegendRaceNote (on a Timeline banner card)', () => {
     expect(screen.getByRole('link').textContent).toBe('2 umas joined daily legend races')
   })
 
+  it('says how many of them are marked, and nothing with none', () => {
+    startMarks = [20, 999]
+    renderNote(NEXT.start_date)
+    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races1, 1 marked')
+  })
+
   it('adds the date for a batch that lands after its banner opens', () => {
     renderNote('2099-12-19T22:00:00Z')
     expect(screen.getByRole('link').textContent).toMatch(/^2 umas join daily legend races \d{4}\/\d+\/\d+$/)
+  })
+})
+
+describe('LegendRaceEventRow (a limited event on the Timeline)', () => {
+  it('flags the marked uma by her name, and only her', () => {
+    startMarks = [20]
+    const race = (id: number, umaId: number, name: string): LegendRace => ({
+      id, uma_id: umaId, game_id: null, name, portrait: null, image: null, image_is_logo: false,
+      start_date: null, end_date: null, carat_amount: 250, ssr_shard_amount: 0, sr_shard_amount: 1,
+    })
+    render(
+      <MemoryRouter>
+        <LegendRaceEventRow
+          event={{
+            id: 1, name: '16th Legend Race', image: null, is_predicted: false, start_date: null, end_date: null,
+            carat_amount: 500, ssr_shard_amount: 0, sr_shard_amount: 2,
+            races: [race(1, 20, 'Hishi Amazon'), race(2, 21, 'Mejiro Dober')],
+          }}
+        />
+      </MemoryRouter>
+    )
+    expect(screen.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)).toEqual([
+      'Hishi Amazon, marked', 'Mejiro Dober',
+    ])
   })
 })
 

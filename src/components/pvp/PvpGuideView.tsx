@@ -111,7 +111,7 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 		<div className="@container mt-2 flex flex-col gap-3">
 			{byCategory(rows).map(([category, list]) => (
 				<div key={category}>
-					<h5 className="text-xs font-semibold uppercase tracking-wide text-gray-400">{CATEGORY_LABELS[category]}</h5>
+					<h5 className="card-heading">{CATEGORY_LABELS[category]}</h5>
 					<div className="mt-1.5 flex flex-col gap-1.5">
 						{groupSkillsByTier(list).map((group, index) => (
 							<div key={index} className={group.tier === null ? "" : "pvp-tierrow"} data-tier={group.tier ?? undefined}>
@@ -188,9 +188,7 @@ function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 			{(showLabel || deck.note || tools) && (
 				<div className="flex flex-wrap items-center gap-2">
 					{showLabel && (
-						<span className="rounded-full border border-brand/50 bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand">
-							{deck.label}
-						</span>
+						<span className="tag tag-tint text-brand">{deck.label}</span>
 					)}
 					{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
 					{tools && <DeckTools deck={deck} onUse={onUse} />}
@@ -287,9 +285,9 @@ function DeckTools({ deck, onUse }: { deck: PvpDeck; onUse?: () => void }) {
 					// The visible words first, so a voice command saying them works;
 					// the deck's label tells the buttons apart under All.
 					aria-label={deck.label ? `Use this deck (${deck.label})` : undefined}
-					className="pvp-use inline-flex items-center gap-1.5 rounded-lg border border-brand/50 bg-brand/10 font-semibold text-brand transition hover:bg-brand/20"
+					className="btn"
 				>
-					<Layers className="h-4 w-4" aria-hidden="true" />
+					<Layers aria-hidden="true" />
 					Use this deck
 				</button>
 			)}
@@ -311,7 +309,7 @@ function SwapInRow({ deck, scenarioName }: { deck: PvpDeck; scenarioName: string
 	return (
 		<section aria-label={deck.label || "Swap-ins"} className="pvp-mentions">
 			<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-				{deck.label && <h5 className="font-display text-base font-extrabold text-gray-50">{deck.label}</h5>}
+				{deck.label && <h5 className="card-heading">{deck.label}</h5>}
 				{deck.note && <InlineNote text={deck.note.replace(/==/g, "")} className="text-xs text-gray-400" />}
 			</div>
 			{/* Each card a small section of its own, a fixed 7.75rem wide; on a
@@ -398,7 +396,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 				<div className="pvp-tray__head">
 					<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
 					{ladder.length > 1 && (
-						<div role="group" aria-label="Deck budget" className="pvp-budget">
+						<div role="group" aria-label="Deck budget" className="switch-tray pvp-budget">
 							{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
 								const pressed = label === ALL_DECKS ? showAll : !showAll && (label === picked?.label) && index === ladder.indexOf(picked)
 								return (
@@ -575,9 +573,9 @@ function StyleTabs({ styles, active, onChange, label, ranks }: {
 	ranks: Map<PvpStyle, number>
 }) {
 	return (
-		// Equal columns on a phone, so All and four ranked styles fit one line;
-		// a wrapping row from sm.
-		<div role="tablist" aria-label={label} className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border border-gray-700 bg-gray-800/60 p-1 sm:flex sm:flex-wrap">
+		// The small switch, as tabs.
+		// Equal columns on a phone, so All and four ranked styles fit one line.
+		<div role="tablist" aria-label={label} className="switch-tray max-sm:grid max-sm:w-full max-sm:[&>button]:min-h-9 max-sm:auto-cols-fr max-sm:grid-flow-col">
 			{styles.map((style) => (
 				<button
 					key={style}
@@ -585,18 +583,14 @@ function StyleTabs({ styles, active, onChange, label, ranks }: {
 					role="tab"
 					aria-selected={style === active}
 					onClick={() => onChange(style)}
-					className={`whitespace-nowrap rounded-lg border px-1 py-1.5 text-[13px] font-medium transition sm:px-3 sm:text-sm ${
-						style === active
-							? "border-brand/50 bg-brand/10 text-brand"
-							: "border-transparent text-gray-400 hover:bg-gray-700/70 hover:text-gray-100"
-					}`}
+					className="max-sm:px-1 max-sm:py-1.5"
 				>
 					{style !== ALL_STYLES_TAB && (
 						<span aria-hidden="true" className="mr-1.5 hidden h-2 w-2 rounded-full align-middle sm:inline-block" style={{ background: styleColor(style) }} />
 					)}
 					{tabLabel(style)}
 					{style !== ALL_STYLES_TAB && ranks.has(style) && (
-						<span aria-hidden="true" className={`ml-1 text-[10px] tabular-nums sm:ml-1.5 sm:text-[11px] ${style === active ? "text-brand/80" : "text-gray-500"}`}>
+						<span aria-hidden="true" className="ml-1 text-[10px] tabular-nums sm:ml-1.5 sm:text-[11px]">
 							#{ranks.get(style)}
 						</span>
 					)}
@@ -645,8 +639,8 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 	}, [paneRef, style])
 	if (names.length === 0) return null
 	return (
-		<nav ref={navRef} aria-label="Jump to" className="pvp-jump">
-			<span className="pvp-jump__label" aria-hidden="true">Jump to</span>
+		<nav ref={navRef} aria-label="Jump to" className="switch-tray pvp-jump">
+			<span className="field-label pvp-jump__label" aria-hidden="true">Jump to</span>
 			{names.map((name, index) => (
 				<button
 					key={name}

@@ -313,6 +313,8 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	step_up_target_rate: 0.003,
 	step_up_max_rounds: 7,
 	paid_scout_cost: 1500,
+	stamp_pull_cost: 150,
+	stamp_odds: [45, 35, 15, 3, 2],
 
 	// From the global client's own gacha table: each rate-up card gets its
 	// rarity's rate, unless the rate-ups would share more than the pool.

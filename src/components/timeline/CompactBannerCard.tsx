@@ -97,7 +97,7 @@ export function CompactBannerCard({
 			</span>
 		)),
 		...found.map((card) => (
-			<span key={`sr-${card.id}`} data-size="xs" className="tl-pill border-gray-600 bg-gray-700 font-semibold text-gray-100">
+			<span key={`sr-${card.id}`} className="tag">
 				{rarityLabel(card.rarity ?? 3)} {card.name}
 			</span>
 		)),

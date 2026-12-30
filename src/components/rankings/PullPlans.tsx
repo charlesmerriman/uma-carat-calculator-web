@@ -127,7 +127,6 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 		[payload, limited, type, sort, showEnded]
 	)
 	const ahead = payload.banners.filter((row) => row.status !== "ended")
-	const leader = limited ? (payload.band?.leader ?? 0) : Math.max(0, ...rows.map((row) => row.share))
 	// Movement is by planners (the order the server snapshots), so it shows in that order only.
 	const moves = useMemo(() => {
 		if (sort !== "planners") return new Map<string, number | "new">()
@@ -248,7 +247,6 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 				render={(row) => (
 					<PullPlanRow
 						row={row}
-						fill={leader > 0 ? row.share / leader : 0}
 						faces={facesOf(row.type, row.id, "row")}
 						timelineOf={timelineOf}
 						movement={moves.get(`${row.type}-${row.id}`)}
@@ -294,7 +292,8 @@ function MonthStrip({ columns }: { columns: StripColumn[] }) {
 						<b className="font-display text-base font-bold tabular-nums text-gray-100">{formatShare(column.share)}</b>
 						<span className="text-center text-xs leading-tight tabular-nums text-gray-400">
 							{column.label}
-							{column.current ? " · now" : ""}
+							{/* Its own line: a column is too narrow for both, and left the dot hanging. */}
+							{column.current && <span className="block">now</span>}
 						</span>
 					</li>
 				))}

@@ -62,19 +62,18 @@ export const AnniversaryEventStrip = ({
 		>
 			<Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
 			<span className="text-sm font-bold">{event.name}</span>
-			<span data-size="xs" className="tl-pill border-current/40 font-semibold uppercase tracking-wide">
+			<span className="tag tag-tint text-current">
 				Part {event.part_number}
 			</span>
 			{event.accent_label && (
-				<span className="text-xs font-medium opacity-90">
+				<span className="text-xs font-medium">
 					{event.accent_label}
 				</span>
 			)}
 			{stepUpChip && (
 				<span
 					title="Select Step-Up banners run during this campaign: a discounted, paid-carats-only ladder that guarantees a card you choose"
-					data-size="xs"
-					className="tl-pill border-step-up-border/50 bg-step-up/15 font-semibold text-step-up"
+					className="tag tag-tint text-step-up"
 				>
 					{stepUpChip}
 				</span>

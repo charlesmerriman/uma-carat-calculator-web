@@ -29,10 +29,11 @@ export class ErrorBoundary extends Component<Props, State> {
 		if (this.state.hasError) {
 			return (
 				<div className="flex flex-col items-center justify-center min-h-screen gap-4 text-gray-100">
-					<h1 className="text-2xl font-bold">Something went wrong</h1>
-					<p className="text-white/60">An unexpected error occurred.</p>
+					<h1 className="card-heading text-2xl">Something went wrong</h1>
+					<p className="text-gray-400">An unexpected error occurred.</p>
 					<button
-						className="px-4 py-2 rounded-md bg-brand text-black font-semibold hover:opacity-80 transition-opacity"
+						type="button"
+						className="btn btn-main"
 						onClick={() => window.location.reload()}
 					>
 						Reload page

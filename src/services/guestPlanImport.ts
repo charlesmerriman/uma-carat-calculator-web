@@ -12,6 +12,9 @@
  *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner| merged per campaign|
  *   | has data and no room (limits)  | left on the device        | the account's    | the account's    | the account's      |
  *
+ * The umas marked on Legend Races are in no column: they belong to the account
+ * and not to a plan, so they go first and in a save of their own (moveMarks).
+ *
  * "Merged" never replaces anything: the guest's fills a banner or campaign the
  * account has nothing for. A note is the guest's own words and changes no
  * number, so it is carried in the one case purchases are dropped.
@@ -56,6 +59,7 @@ import {
 import {
 	blockGuestPlanImport,
 	clearGuestPlan,
+	forgetGuestLegendRaceMarks,
 	guestPlanToState,
 	readGuestNotePass,
 	readGuestPlan,
@@ -91,6 +95,30 @@ async function noRoom(refused: Response, count: number): Promise<PlansFull | nul
 }
 
 /**
+ * Add the device's marked umas to the account's. Returns the payload with both,
+ * or as it was when they couldn't go, in which case they wait on the device.
+ *
+ * In a save of their own so that nothing about the PLAN can hold them back: a
+ * plan the server refused, or one the account has no room for, stays on the
+ * device for weeks. Nor can they hold it back, so a failure here is silent and
+ * is offered again on the next load.
+ */
+async function moveMarks(data: CalculatorData, marks: number[]): Promise<CalculatorData> {
+	const account = data.user_legend_race_mark_data
+	// Undefined is an API from before marks, which would drop them unsaid.
+	if (marks.length === 0 || account === undefined) return data
+	const merged = [...new Set([...account, ...marks])]
+	if (merged.length > account.length) {
+		const saved = await userCalculatorDataPatch(
+			data.active_plan_id ?? null, null, null, null, null, null, null, merged
+		).then((response) => response.ok, () => false)
+		if (!saved) return data
+	}
+	forgetGuestLegendRaceMarks()
+	return { ...data, user_legend_race_mark_data: merged }
+}
+
+/**
  * Import the device's plan, if there is one, and return the payload the
  * provider should render: re-fetched after a successful import so the new rows
  * carry real ids, otherwise `data` as it was given.
@@ -99,11 +127,13 @@ async function noRoom(refused: Response, count: number): Promise<PlansFull | nul
  * only an AbortError, which is the provider's own cleanup cancelling the load.
  */
 export async function importGuestPlan(
-	data: CalculatorData,
+	loaded: CalculatorData,
 	signal: AbortSignal
 ): Promise<CalculatorData> {
 	const source = readGuestPlan()
-	if (!source || source.importBlocked) return data
+	if (!source) return loaded
+	const data = await moveMarks(loaded, source.legendRaceMarks ?? [])
+	if (source.importBlocked) return data
 
 	// Through guestPlanToState and back out: that is what drops a row whose
 	// banner or product has left the catalogue since it was stored. One id the
@@ -118,9 +148,11 @@ export async function importGuestPlan(
 
 	// Called once the server has everything it can take. An API from before
 	// campaign notes can't take those, so they stay on the device by themselves
-	// until a visit that finds one that can.
+	// until a visit that finds one that can. So do marks that couldn't move.
 	const forget = (): void => {
-		if (data.user_campaign_note_data === undefined) writeGuestPlan(null, [], [], [], notes)
+		const keptNotes = data.user_campaign_note_data === undefined ? notes : []
+		const keptMarks = readGuestPlan()?.legendRaceMarks ?? []
+		if (keptNotes.length > 0 || keptMarks.length > 0) writeGuestPlan(null, [], [], [], keptNotes, keptMarks)
 		else clearGuestPlan()
 	}
 	// The body's notes: `account` is the block being written to. null leaves

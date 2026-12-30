@@ -34,8 +34,6 @@
 		--fx-line: color-mix(in oklab, var(--fx) 42%, var(--color-gray-600));
 		/* The edge along the top of a plate: between the rule under a card page's number and the colour itself. */
 		--fx-edge: color-mix(in oklab, var(--fx) 75%, var(--color-gray-500));
-		/* The limit break switch's pick (.enc-switch). */
-		--c1-ink: var(--fx-ink);
 	}
 
 	/* ---- A column's head ----
@@ -100,83 +98,46 @@
 	.cmp-lb--switch {
 		display: none;
 	}
+	/* A .field (pieces.css) as narrow as a column on a phone: a small arrow close to its edge. */
 	.cmp-lb select {
 		width: 100%;
-		height: 2rem;
-		padding: 0 1rem;
-		border: 1px solid var(--color-gray-600);
-		border-radius: 999px;
-		appearance: none;
-		background: var(--enc-inset);
+		padding: 0 1rem 0 0.5rem;
+		background-position: right 0.25rem center;
+		background-size: 0.75rem;
 		font-size: 0.75rem;
-		font-weight: 700;
-		color: var(--color-gray-50);
 		text-align: center;
 		text-align-last: center;
-		cursor: pointer;
-	}
-	.cmp-lb select:hover {
-		border-color: var(--color-brand);
-	}
-	.cmp-lb svg {
-		position: absolute;
-		top: 50%;
-		right: 0.3125rem;
-		width: 0.75rem;
-		height: 0.75rem;
-		color: var(--color-gray-400);
-		transform: translateY(-50%);
-		pointer-events: none;
 	}
 	/* Five columns at 320px: a dropdown is 46px wide. */
 	@media (width < 22.5rem) {
 		.cmp-lb select {
-			padding: 0 0.6875rem;
+			padding: 0 0.75rem 0 0.25rem;
+			background-position: right 0.125rem center;
+			background-size: 0.625rem;
 			font-size: 0.6875rem;
-		}
-		.cmp-lb svg {
-			right: 0.1875rem;
-			width: 0.625rem;
-			height: 0.625rem;
 		}
 	}
 	/* As wide as the art over it: "MLB" its own width, the numbers sharing the rest. */
-	.cmp-lb .enc-switch {
+	.cmp-lb .switch-tray {
 		display: flex;
 	}
-	.cmp-lb .enc-switch button {
+	.cmp-lb .switch-tray > button {
 		flex: 1 1 0;
-		padding: 0.2rem 0;
+		padding-inline: 0;
 	}
-	.cmp-lb .enc-switch button:last-child {
+	.cmp-lb .switch-tray > button:last-child {
 		flex: none;
-		padding: 0.2rem 0.5rem;
+		padding-inline: 0.5rem;
 	}
 
 	.cmp-unique {
 		display: flex;
 	}
+	/* The shared chip (pieces.css), filled while the unique counts. */
 	.cmp-unique button {
 		width: 100%;
-		height: 1.75rem;
-		border-radius: 999px;
-		box-shadow: inset 0 0 0 1px var(--color-gray-600);
-		font-size: 0.6875rem;
-		font-weight: 700;
-		color: var(--color-gray-300);
-		transition: box-shadow 0.15s, background-color 0.15s;
-	}
-	.cmp-unique button:hover {
-		box-shadow: inset 0 0 0 1px var(--color-brand);
-	}
-	/* On: the card page's unique effect plate, small. */
-	.cmp-unique button[aria-pressed="true"] {
-		background: color-mix(in oklab, var(--fx) 26%, var(--color-gray-900));
-		box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--fx) 55%, transparent);
-		color: var(--color-gray-50);
-	}
-	.cmp-unique button[aria-pressed="true"]:hover {
-		box-shadow: inset 0 0 0 1.5px var(--color-brand);
+		justify-content: center;
+		padding-inline: 0;
 	}
 
 	.cmp-tools {
@@ -380,7 +341,6 @@
 		}
 		.cmp-card__name,
 		.cmp-lb select,
-		.cmp-unique button,
 		.cmp-add {
 			font-size: 0.8125rem;
 		}

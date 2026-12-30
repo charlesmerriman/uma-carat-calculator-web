@@ -24,7 +24,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { motion, useReducedMotion } from "framer-motion"
-import { Folder, FolderSync, Loader2, X } from "lucide-react"
+import { Folder, Loader2, X } from "lucide-react"
 import { useOpenReaders } from "../../services/umadumpWatch/openReaders"
 import { closeUmadumpPanel } from "../../services/umadumpWatch/panelStore"
 import type { ReaderKey } from "../../services/umadumpWatch/reader"
@@ -35,7 +35,6 @@ import { setAccounts, useUmadumpWatch, useWatchSnapshot } from "../../services/u
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { formatDate, formatTime } from "../../utils/dateFormat"
 import { ToggleSwitch } from "../ToggleSwitch"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SignDot } from "./SignDot"
 
 const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection", pulls: "Pulls" }
@@ -85,20 +84,19 @@ export function UmadumpPanel() {
 				if (keydown.key === "Escape" && windowRef.current?.contains(keydown.target as Node)) closeUmadumpPanel(true)
 			}}
 			// From desktop-nav up it starts under the pages' own bars, so the button that opened it stays in reach.
-			className="fixed inset-x-2 top-2 z-50 flex max-h-[calc(100dvh-1rem)] flex-col overflow-hidden rounded-xl border border-edge bg-gray-900 shadow-2xl desktop-nav:inset-auto desktop-nav:right-4 desktop-nav:top-32 desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-9rem)] desktop-nav:w-[22rem]"
+			className="popup fixed inset-x-2 top-2 z-50 flex max-h-[calc(100dvh-1rem)] flex-col desktop-nav:inset-auto desktop-nav:right-4 desktop-nav:top-32 desktop-nav:z-40 desktop-nav:max-h-[calc(100dvh-9rem)] desktop-nav:w-[22rem]"
 		>
-			<header className="flex items-center gap-2 border-b border-gray-700 px-3 py-2">
-				<h2 ref={headingRef} tabIndex={-1} className="flex flex-1 items-center gap-1.5 text-sm font-semibold text-gray-100 outline-none">
-					<FolderSync className="h-4 w-4 text-brand" aria-hidden="true" />
+			<header className="popup__head">
+				<h2 ref={headingRef} tabIndex={-1} className="popup__title min-w-0 flex-1 outline-none">
 					Umadump
 				</h2>
 				<button
 					type="button"
 					aria-label="Close umadump"
 					onClick={() => closeUmadumpPanel(true)}
-					className="flex h-8 w-8 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
+					className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-700 hover:text-gray-100"
 				>
-					<X className="h-4 w-4" />
+					<X className="h-5 w-5" />
 				</button>
 			</header>
 
@@ -107,7 +105,7 @@ export function UmadumpPanel() {
 					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
 				</p>
 			) : (
-				<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+				<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
 					{!off && (
 						<div className="flex flex-wrap items-center gap-2">
 							<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -123,17 +121,17 @@ export function UmadumpPanel() {
 								)}
 							</span>
 							{watch.state === "needs-grant" && (
-								<button type="button" className={PRIMARY_BUTTON} onClick={watch.regrant}>
+								<button type="button" className="btn btn-main" onClick={watch.regrant}>
 									Resume
 								</button>
 							)}
-							<button type="button" className={ACTION_BUTTON} onClick={watch.stop}>
+							<button type="button" className="btn" onClick={watch.stop}>
 								Stop
 							</button>
 							{held && <HeldLine held={held} />}
 						</div>
 					)}
-					<ul className="flex flex-col divide-y divide-gray-700 rounded-lg border border-edge bg-gray-800/60">
+					<ul className="flex flex-col divide-y divide-gray-700 rounded-lg border border-edge">
 						{open.map((key) => (
 							<li key={key} className="flex flex-col gap-1 px-3 py-2.5">
 								<span className="flex items-center justify-between gap-3 text-sm font-semibold text-gray-100">
@@ -152,7 +150,7 @@ export function UmadumpPanel() {
 					</ul>
 					{off && (
 						<>
-							<button type="button" className={PRIMARY_BUTTON} disabled={chosen.length === 0} onClick={() => watch.start(chosen, { collection: { askFirst } })}>
+							<button type="button" className="btn btn-main" disabled={chosen.length === 0} onClick={() => watch.start(chosen, { collection: { askFirst } })}>
 								Choose your umadump folder
 							</button>
 							<p className="text-xs text-gray-400">
@@ -191,7 +189,7 @@ function HeldLine({ held }: { held: Held }) {
 					{why === "mixed" ? "Paused: files from two accounts" : "Paused: different account"}
 				</span>
 				{why === "different" && !replace && (
-					<button type="button" className={ACTION_BUTTON} onClick={() => openAccountQuestion()}>
+					<button type="button" className="btn" onClick={() => openAccountQuestion()}>
 						Resume
 					</button>
 				)}
@@ -199,12 +197,12 @@ function HeldLine({ held }: { held: Held }) {
 			{replace && (
 				<>
 					<p className="text-highlight">{replace.said}</p>
-					<span className="flex gap-2">
-						<button type="button" className={ACTION_BUTTON} onClick={again}>
+					<span className="btn-row">
+						<button type="button" className="btn" onClick={again}>
 							Try again
 						</button>
 						{!replace.half && (
-							<button type="button" className={ACTION_BUTTON} onClick={() => setAccounts((was) => ({ ...was, replacing: null, asked: held.key }))}>
+							<button type="button" className="btn" onClick={() => setAccounts((was) => ({ ...was, replacing: null, asked: held.key }))}>
 								Cancel
 							</button>
 						)}

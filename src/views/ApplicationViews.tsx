@@ -15,6 +15,7 @@ import { CardPage } from "../components/encyclopedia/CardPage"
 import { RankingsPage } from "../components/rankings/RankingsPage"
 import { RankingsDock } from "../components/rankings/RankingsDock"
 import { CollectionPage } from "../components/collection/CollectionPage"
+import { PostsPage } from "../components/posts/PostsPage"
 import { PvpGuidePage } from "../components/pvp/PvpGuidePage"
 import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
@@ -43,8 +44,9 @@ import { TeamDrawer } from "../components/pvp/TeamDrawer"
 import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
 
-// Its own chunk, fetched the first time the page renders.
+// The Library and a plan's own page, one chunk, fetched the first time either renders.
 const CommunityPlansPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.CommunityPlansPage })))
+const PlanPostPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.PlanPostPage })))
 // Staff only (notes/admin-mode-plan.md): a player's browser never fetches it.
 const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
 // The Team Trials planner brings its own stylesheet (the game's look), so it
@@ -69,10 +71,11 @@ const PageLoading = () => (
    place instead of reloading the whole page. */
 const PageError = ({ onRetry }: { onRetry: () => void }) => (
 	<div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center text-gray-100">
-		<h1 className="text-2xl font-bold">The calculator didn't load</h1>
-		<p className="text-white/60">The server might be busy. Wait a moment and try again.</p>
+		<h1 className="card-heading text-2xl">The calculator didn't load</h1>
+		<p className="text-gray-400">The server might be busy. Wait a moment and try again.</p>
 		<button
-			className="rounded-md bg-brand px-4 py-2 font-semibold text-black transition-opacity hover:opacity-80"
+			type="button"
+			className="btn btn-main"
 			onClick={onRetry}
 		>
 			Try again
@@ -300,14 +303,26 @@ export const ApplicationViews = () => (
 			{/* Early access only, and noindex. Static like "timeline", so it
 			    outranks ":publicId" (it is eight letters too). */}
 			<Route path="rankings" element={<RankingsPage />}/>
-			{/* Community plans (notes/pull-plan-database-plan.md). Early access
-			    only, and noindex, like Rankings: not prerendered or in the
-			    sitemap until PR 5 opens it. Static, so it outranks ":publicId". */}
+			{/* Community plans, the Pull Plan Library (notes/pull-plan-database-plan.md),
+			    open to everyone and prerendered. Static, so it outranks ":publicId". */}
 			<Route
 				path="plans"
 				element={
 					<Suspense fallback={<PageLoading />}>
 						<CommunityPlansPage />
+					</Suspense>
+				}
+			/>
+			{/* One plan of the Library (notes/library-pages-plan.md). Two segments,
+			    so it never meets ":publicId". Per post like a shared plan's link:
+			    noindex, not prerendered, not in the sitemap. A child of this route
+			    and not a sibling, so the shell stays up between the list and a plan;
+			    an id nothing has is the page's own "isn't up any more". */}
+			<Route
+				path="plans/:publicId"
+				element={
+					<Suspense fallback={<PageLoading />}>
+						<PlanPostPage />
 					</Suspense>
 				}
 			/>
@@ -323,6 +338,8 @@ export const ApplicationViews = () => (
 			/>
 			{/* Account only, and off the navbar: the profile menu links it. */}
 			<Route path="collection" element={<CollectionPage />}/>
+			{/* The same: what the person posted, saved and upvoted. */}
+			<Route path="posts" element={<PostsPage />}/>
 			{/* Staff only, noindex, never prerendered (notes/admin-mode-plan.md).
 			    Static, so it outranks ":publicId". */}
 			<Route

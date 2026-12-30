@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import {
-	ChevronDown, CircleHelp, Info, LayoutDashboard, Library, LogIn, LogOut, Menu, MessageSquare, Palette, ScrollText,
+	ChevronDown, Files, LayoutDashboard, Library, LogIn, LogOut, Menu, MessageSquare, Palette, ScrollText,
 	UserRound, Wrench, type LucideIcon,
 } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
@@ -17,11 +17,11 @@ import { useTheme } from "../../services/ThemeContext"
 import { Avatar } from "../account/Avatar"
 import { ThemeOptions } from "./ThemeOptions"
 import { UmadumpMenuRow } from "../umadump/UmadumpMenuRow"
-import { NAV_BUTTON, NAV_POPOVER, NAV_PROFILE_TRIGGER } from "./navStyles"
+import { NAV_BUTTON, NAV_PROFILE_TRIGGER } from "./navStyles"
 
 /**
  * The last control in the navbar: one menu for everything that is not a place.
- * The account, the theme and the info pages (owner, 2026-11-24: "moving all the
+ * The account, the theme, the changelog and feedback (owner, 2026-11-24: "moving all the
  * excess stuff like themes into the profile menu is a good idea, but keep in
  * mind how people who aren't logged in will get to it";
  * notes/navigation-plan.md, PR 2).
@@ -31,7 +31,7 @@ import { NAV_BUTTON, NAV_POPOVER, NAV_PROFILE_TRIGGER } from "./navStyles"
  * things changed with the merge:
  *
  * - A GUEST GETS THE MENU TOO, behind a plain menu button, because the theme
- *   and the info pages are theirs as much as anyone's. Its first row is signing
+ *   and the links are theirs as much as anyone's. Its first row is signing
  *   in, with the sentence the "Sign in to sync" button keeps in its tooltip,
  *   where a phone can read it. The Sign in button itself stays in the bar.
  * - THE THEME IS A ROW that opens the picker in place (ThemeOptions). The menu
@@ -70,10 +70,11 @@ import { NAV_BUTTON, NAV_POPOVER, NAV_PROFILE_TRIGGER } from "./navStyles"
 const MENU_ITEM =
 	"flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-gray-300 transition hover:bg-gray-700 hover:text-gray-100 focus-visible:bg-gray-700 focus-visible:outline-none"
 
-/** The pages the footer has always linked, one tap away on a phone now. */
+/**
+ * One tap away on a phone. About and FAQ were here until 2026-12-29 (owner,
+ * notes/library-pages-plan.md): the footer and the site search have them.
+ */
 const INFO_LINKS: Array<{ to: string; label: string; icon: LucideIcon }> = [
-	{ to: "/about", label: "About", icon: Info },
-	{ to: "/faq", label: "FAQ", icon: CircleHelp },
 	{ to: "/changelog", label: "Changelog", icon: ScrollText },
 	{ to: "/feedback", label: "Feedback", icon: MessageSquare },
 ]
@@ -206,7 +207,7 @@ export const SiteMenu = () => {
 				<div
 					role="menu"
 					aria-label={isLoggedIn ? "Account" : "Menu"}
-					className={`${NAV_POPOVER} absolute right-0 top-full z-50 mt-1.5 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto p-1.5`}
+					className="popup absolute right-0 top-full z-50 mt-1.5 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto p-1.5"
 				>
 					{isLoggedIn ? (
 						<>
@@ -237,6 +238,11 @@ export const SiteMenu = () => {
 							<Link role="menuitem" to="/app/collection" onClick={close} className={MENU_ITEM}>
 								<Library className="h-4 w-4" />
 								Collection
+							</Link>
+							{/* What they posted, saved and upvoted in the galleries. */}
+							<Link role="menuitem" to="/app/posts" onClick={close} className={MENU_ITEM}>
+								<Files className="h-4 w-4" />
+								Your posts
 							</Link>
 							{/* The umadump folder watch, where it can work (Chrome and Edge). */}
 							<UmadumpMenuRow className={MENU_ITEM} trigger={() => triggerRef.current} onPick={close} />

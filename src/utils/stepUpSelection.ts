@@ -354,7 +354,7 @@ export function findGuaranteedCard(
  * One pick's card. Searched across every banner because the pick comes from the
  * back catalogue, not from the step-up.
  */
-function findPickedCard(
+export function findPickedCard(
 	target: UserStepUpSelection,
 	umaBannerData: BannerUma[],
 	supportBannerData: BannerSupport[]

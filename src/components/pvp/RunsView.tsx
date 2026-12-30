@@ -53,7 +53,7 @@
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Trash2, Trophy, Users, X } from "lucide-react"
+import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Trash2, Users, X } from "lucide-react"
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
@@ -139,7 +139,6 @@ import {
 	unloggedTickets,
 	unracedSlots,
 	type RunShape,
-	type Tally,
 	type TicketState,
 } from "../../utils/pvpRuns"
 import { standInWord } from "../../utils/pvpTeams"
@@ -148,23 +147,10 @@ import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../t
 import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
 import { hoverCardProps } from "../../utils/hoverCards"
 
-/**
- * A quiet bordered button (Change umas, Skip, Undo). A button that needs another
- * size or colour passes it here, never as a second class on top: two classes for
- * one property resolve by Tailwind's stylesheet order, not by the order written.
- */
-function soft({
-	size = "min-h-9 px-3",
-	look = "border-gray-600 text-gray-200 hover:border-gray-400 hover:text-gray-50",
-}: { size?: string; look?: string } = {}): string {
-	return `inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border text-[13px] font-semibold transition ${size} ${look}`
-}
-const SOFT_BUTTON = soft()
-/** The one solid button a state leads with. `bg-brand text-black` turns white on the light themes (index.css). */
-const PRIMARY_BUTTON =
-	"inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand bg-brand px-3.5 text-[13px] font-bold text-black transition hover:opacity-90 sm:min-h-10"
-/** The small capitals over a group: "Who ran it", "By uma". */
-const EYEBROW = "text-[10px] font-bold uppercase tracking-[0.08em] text-gray-300 sm:text-[11px]"
+/** What a state leads with, and the choices beside it: a thumb's 44px on a phone. */
+const TALL_BUTTON = "btn max-sm:min-h-11"
+/** A small button inside a ticket, 36px on a phone. */
+const SMALL_BUTTON = "btn max-sm:min-h-9"
 /** A surface sunk into a card: a runner, a stat, a lineup choice. */
 const INSET = "rounded-[10px] border border-edge bg-gray-900/60"
 
@@ -247,7 +233,7 @@ export function RunsView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTe
 							Sign in to log your tickets and see your win rates. Your runs are kept on your account.
 						</span>
 					</span>
-					<Link to="/login" state={signInState} className={PRIMARY_BUTTON}>
+					<Link to="/login" state={signInState} className={`btn-main ${TALL_BUTTON}`}>
 						Sign in
 					</Link>
 				</div>
@@ -443,7 +429,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 				<span className="flex flex-wrap items-center gap-3">
 					<SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam={runs.length > 0} />
 					{/* A CM only, like the import: umadump's Champions replays are all it reads. */}
-					{shape.rounds && <UmadumpButton reader="cmRuns" />}
+					{shape.rounds && <UmadumpButton reader="cmRuns" className="btn btn-sm" />}
 					{/* From the first race logged, a ticket's or the Finals'. */}
 					{runs.some((run) => run.races.length > 0) && (
 						<ShareRunsButton event={event} runs={runs} umasById={shared.umasById} oshiIds={oshiIds} veterans={veterans} />
@@ -645,13 +631,13 @@ function EveryTicketLeft({ runs, choices, today, shape, onTeam, onClear }: {
 				</p>
 				<span className="flex flex-wrap gap-1.5 sm:gap-2">
 					{choices.map((choice) => (
-						<button key={choice.key} type="button" className={SOFT_BUTTON} onClick={() => onTeam(slots, choice)}>
-							<Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+						<button key={choice.key} type="button" className={SMALL_BUTTON} onClick={() => onTeam(slots, choice)}>
+							<Users aria-hidden="true" />
 							{`Use ${choice.label} for all of them`}
 						</button>
 					))}
 					{withTeam.length > 0 && (
-						<button type="button" className={SOFT_BUTTON} onClick={() => onClear(withTeam)}>
+						<button type="button" className={SMALL_BUTTON} onClick={() => onClear(withTeam)}>
 							Clear them
 						</button>
 					)}
@@ -677,17 +663,16 @@ function DayBulk({ day, runs, choices, shape, onTeam, onClear }: {
 	const slots = unracedSlots(runs, null, shape, day)
 	if (slots.length < 2 || choices.length === 0) return null
 	const withTeam = slots.filter((slot) => (findRun(runs, slot)?.runners.length ?? 0) > 0)
-	const chip = soft({ size: "min-h-9 px-2.5 text-[13px]" })
 	return (
 		<div className="mx-2 mt-2 flex flex-wrap items-center gap-1.5 sm:mx-2.5 sm:mt-2.5 sm:gap-2" aria-label={`All of ${dayLabel(day, shape)}`} role="group">
 			<span className="text-xs text-gray-400">All {slots.length} not raced:</span>
 			{choices.map((choice) => (
-				<button key={choice.key} type="button" className={chip} onClick={() => onTeam(slots, choice)}>
+				<button key={choice.key} type="button" className={SMALL_BUTTON} onClick={() => onTeam(slots, choice)}>
 					{choice.label}
 				</button>
 			))}
 			{withTeam.length > 0 && (
-				<button type="button" className={chip} onClick={() => onClear(withTeam)}>
+				<button type="button" className={SMALL_BUTTON} onClick={() => onClear(withTeam)}>
 					Clear
 				</button>
 			)}
@@ -733,7 +718,7 @@ function DayTabs({ tab, today, runs, final, shape, onChange }: DayTabsProps) {
 		round,
 		days: Array.from({ length: shape.days }, (_, index) => index + 1).filter((day) => roundOfDay(day) === round),
 	}))
-	const label = "row-start-1 text-[10px] font-bold uppercase tracking-[0.08em] text-gray-400 sm:text-[11px]"
+	const label = "row-start-1 card-heading"
 	return (
 		<div role="tablist" aria-label="Day" className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-end sm:gap-6">
 			{rounds.map(({ round, days }) => (
@@ -879,7 +864,7 @@ function CardHeader({ eyebrow, title, score, detail, carats, tickets }: {
 	return (
 		<header className="flex items-center justify-between gap-3 border-b border-edge px-3.5 py-3.5 sm:gap-4 sm:px-5 sm:py-4.5">
 			<div className="flex flex-col gap-px sm:gap-0.5">
-				<span className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand sm:text-xs">{eyebrow}</span>
+				<span className="text-xs font-semibold text-brand">{eyebrow}</span>
 				<h2 className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]">{title}</h2>
 			</div>
 			<div className="text-right">
@@ -948,7 +933,7 @@ function DayTickets({ day, today, runs, teams, shape, carats, open, onOpen, shar
 					</span>
 					<button
 						type="button"
-						className="min-h-10 self-start rounded-lg border border-brand px-3.5 text-[13px] font-bold text-brand transition hover:bg-brand/10 sm:min-h-9 sm:self-auto"
+						className="btn self-start max-sm:min-h-10 sm:self-auto"
 						onClick={() => onSkip(unlogged.map((ticket): PvpRunSlot => ({ stage: "day", day, ticket })))}
 					>
 						Mark the rest skipped
@@ -1038,7 +1023,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 				{/* Back to how it was: its lineup if it had one, else nothing logged. */}
 				<button
 					type="button"
-					className={SOFT_BUTTON}
+					className={SMALL_BUTTON}
 					onClick={() => onWrite((current) => (current.runners.length ? { ...current, skipped: false } : null))}
 				>
 					Undo
@@ -1065,7 +1050,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					</span>
 					<button
 						type="button"
-						className={`${soft({ size: "min-h-9 px-2", look: "border-transparent text-gray-300 hover:text-gray-50" })} ml-auto sm:order-last sm:ml-0`}
+						className={`${SMALL_BUTTON} ml-auto sm:order-last sm:ml-0`}
 						onClick={() => onWrite(() => ({ ...emptyContent(), skipped: true }))}
 					>
 						Skip
@@ -1074,17 +1059,17 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					    2026-11-05: every team, not Team 1 alone); they wrap on a phone. */}
 					<span className="flex w-full flex-wrap gap-1.5 sm:w-auto sm:gap-2">
 						{first && (
-							<button type="button" className={`${PRIMARY_BUTTON} flex-auto sm:flex-none`} onClick={() => start(first)}>
-								<Repeat className="h-4 w-4 shrink-0" aria-hidden="true" />
+							<button type="button" className={`btn-main ${TALL_BUTTON} flex-auto sm:flex-none`} onClick={() => start(first)}>
+								<Repeat aria-hidden="true" />
 								{startLabel(first)}
 							</button>
 						)}
 						{choices.slice(1).map((choice) => (
-							<button key={choice.key} type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} onClick={() => start(choice)}>
+							<button key={choice.key} type="button" className={TALL_BUTTON} onClick={() => start(choice)}>
 								{startLabel(choice)}
 							</button>
 						))}
-						<button type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
+						<button type="button" className={TALL_BUTTON} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
 							Pick a team
 						</button>
 					</span>
@@ -1122,7 +1107,8 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					<Faces runners={run.runners} shared={shared} className="w-7" />
 				</span>
 				{/* The carats sit under the squares on a phone, where the row has no room beside them. */}
-				<span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+				{/* min-w-fit: the squares keep their room, so on a phone a wide font's "1,000 pts" takes a second line and not theirs. */}
+				<span className="flex min-w-fit flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
 					<span className="flex gap-1.25 sm:gap-1.5">
 						{RACES.map((race) => (
 							<Pip key={race} race={race} run={run} shared={shared} />
@@ -1130,7 +1116,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					</span>
 					{earned && <span className="text-[11px] font-semibold whitespace-nowrap text-gray-200 sm:text-[13px]">{ticketCaratsText(earned)}</span>}
 				</span>
-				<span className="min-w-10 text-right font-display text-xl font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
+				<span className="min-w-10 text-right font-display text-xl leading-tight font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
 						<>
 							{pointsText(ticketPoints)}
@@ -1152,14 +1138,14 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					<RaceGrid title={title} run={run} shared={shared} onWrite={onWrite} />
 					<div className="flex flex-col gap-2 empty:hidden sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
 						{state === "started" && (
-							<button type="button" className={`${soft({ size: "min-h-10 px-3 sm:min-h-9" })} self-start`} onClick={() => onWrite((current) => ({ ...current, skipped: true }))}>
+							<button type="button" className="btn self-start max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: true }))}>
 								{raced ? "Skip the rest" : "Skip this ticket"}
 							</button>
 						)}
 						{state === "stopped" && (
 							<span className="flex items-center justify-between gap-2.5 text-xs text-gray-300 sm:text-[13px]">
 								Stopped after {raced === 1 ? "1 race" : `${raced} races`}
-								<button type="button" className={soft({ size: "min-h-10 px-3 sm:min-h-9" })} onClick={() => onWrite((current) => ({ ...current, skipped: false }))}>
+								<button type="button" className="btn max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: false }))}>
 									Undo
 								</button>
 							</span>
@@ -1260,7 +1246,7 @@ function LineupPicker({ eyebrow, heading, choices, shared, onPick }: {
 		<div className="mx-2 mb-2 flex flex-col gap-2.5 rounded-xl border border-brand/40 bg-gray-800/60 p-3 sm:mx-2.5 sm:mb-2.5 sm:gap-3.5 sm:p-3.5">
 			<div className="flex items-center justify-between gap-3">
 				<span className="flex flex-col gap-0.5">
-					<span className="text-[11px] font-bold uppercase tracking-[0.06em] text-brand sm:text-xs">{eyebrow}</span>
+					<span className="text-xs font-semibold text-brand">{eyebrow}</span>
 					<span className="text-base font-bold text-gray-50 sm:text-[17px]">{heading}</span>
 				</span>
 				<span className="hidden text-xs text-gray-300 sm:inline">Pick one, you can swap later</span>
@@ -1323,19 +1309,19 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="flex items-center justify-between gap-2 sm:gap-3">
-				<span className={EYEBROW}>
+				<span className="card-heading">
 					Who ran it
-					{followed && <span className="ml-1.5 normal-case tracking-normal text-gray-400">· follows {followed}</span>}
+					{followed && <span className="ml-1.5 font-sans text-xs font-semibold text-gray-400">· follows {followed}</span>}
 				</span>
 				<div className="flex gap-1.5 sm:gap-2">
-					<button type="button" className={SOFT_BUTTON} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
-						<ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+					<button type="button" className={SMALL_BUTTON} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
+						<ArrowLeftRight aria-hidden="true" />
 						Change umas
 					</button>
 					{confirmClear ? (
 						<button
 							type="button"
-							className={soft({ look: "border-highlight text-highlight" })}
+							className={`btn-danger ${SMALL_BUTTON}`}
 							onClick={() => {
 								setConfirmClear(false)
 								onWrite(() => null)
@@ -1345,8 +1331,8 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 							Clear it?
 						</button>
 					) : (
-						<button type="button" className={soft({ size: "min-h-9 w-9" })} aria-label={`Clear ${title}`} onClick={() => setConfirmClear(true)}>
-							<Trash2 className="h-3.5 w-3.5" />
+						<button type="button" className={`btn-icon ${SMALL_BUTTON} max-sm:w-9`} aria-label={`Clear ${title}`} onClick={() => setConfirmClear(true)}>
+							<Trash2 />
 						</button>
 					)}
 				</div>
@@ -1623,7 +1609,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 				<PlacesSwitch on={shared.logPlaces} onChange={shared.onLogPlaces} />
 			</div>
 			<div className={`${grid} items-end pb-0.5 sm:pb-1`} style={template}>
-				<span className={`${EYEBROW} pb-1.5 max-sm:invisible`}>Who won</span>
+				<span className="col-name pb-1.5 max-sm:invisible">Who won</span>
 				{columns.map((column) => {
 					const runner = run.runners.find((candidate) => candidate.position === column)
 					if (!runner) {
@@ -1659,7 +1645,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 						</div>
 					)
 				})}
-				{shared.points && <span className={`${EYEBROW} pb-1.5 text-right`}>Points</span>}
+				{shared.points && <span className="col-name pb-1.5 text-right max-sm:text-xs">Points</span>}
 			</div>
 			{RACES.map((race) => {
 				const entry = run.races.find((candidate) => candidate.race === race)
@@ -1758,7 +1744,7 @@ function RaceName({ race, logged, status }: { race: number; logged: boolean; sta
 	return (
 		<>
 			<span className={`text-xs font-semibold sm:text-[13px] ${logged ? "text-gray-100" : "text-gray-400"}`}>Race {race}</span>
-			{status && <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-gray-400 sm:text-[11px]">{status}</span>}
+			{status && <span className="text-[11px] font-semibold text-gray-400">{status}</span>}
 		</>
 	)
 }
@@ -1860,7 +1846,7 @@ function WonBy({ label, entry, open, onOpen, shared, onPick }: {
 		<>
 			{open ? (
 				<div role="group" aria-label={`${label}: who won it`} className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-highlight/40 bg-highlight/10 px-2.5 py-2 sm:gap-2 sm:px-3">
-					<span className="mr-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-highlight sm:text-[11px]">Won by</span>
+					<span className="mr-0.5 text-xs font-semibold text-highlight">Won by</span>
 					{shared.wonByChips.map((id) => {
 						const uma = shared.umasById.get(id)
 						if (!uma) return null
@@ -1934,7 +1920,7 @@ function WonBy({ label, entry, open, onOpen, shared, onPick }: {
  * One button of the race grid: gold with "Won" when it won, red with "Lost" for
  * a picked loss, a hollow ring while the race is open, and the uma's place
  * ("4th") once it's logged. A race the player skipped (a stopped ticket) is
- * faded and dashed with a dash in it, like its square on the closed row. It
+ * dashed with a dash in it, like its square on the closed row. It
  * still takes a tap: logging it means it ran after all, and logRace takes the
  * stop back.
  */
@@ -1955,7 +1941,7 @@ function RaceButton({ label, loss, decided, skipped, on, place, onClick }: {
 		: decided
 			? "border-edge text-gray-400 hover:border-brand"
 			: skipped
-				? "border-dashed border-gray-700 opacity-60 hover:border-brand hover:opacity-100"
+				? "border-dashed border-gray-700 hover:border-brand"
 				: "border-edge bg-gray-900/60 text-gray-300 hover:border-brand"
 	return (
 		<button
@@ -1994,7 +1980,7 @@ function RaceButton({ label, loss, decided, skipped, on, place, onClick }: {
  */
 function NoteField({ note, label, onWrite }: { note: string; label: string; onWrite: (change: RunChange) => void }) {
 	return (
-		<label className="flex flex-col gap-1.5 text-xs font-semibold text-gray-300">
+		<label className="field-label flex flex-col gap-1.5">
 			Note
 			<input
 				key={note}
@@ -2010,7 +1996,7 @@ function NoteField({ note, label, onWrite }: { note: string; label: string; onWr
 				onKeyDown={(key) => {
 					if (key.key === "Enter") key.currentTarget.blur()
 				}}
-				className="min-h-11 rounded-lg border border-gray-600 bg-gray-900 px-3 text-sm font-normal text-gray-100 placeholder:text-gray-500 focus:border-brand focus:outline-none sm:min-h-10"
+				className="field max-sm:h-11"
 			/>
 		</label>
 	)
@@ -2029,12 +2015,12 @@ function NoTeamYet({ onOpenMyTeam, onMissed }: {
 					<span key={index} className="size-13 rounded-[10px] border-[1.5px] border-dashed border-gray-600" />
 				))}
 			</span>
-			<h3 className="font-display text-xl font-bold text-gray-50">Who's running this CM?</h3>
+			<h3 className="card-heading">Who's running this CM?</h3>
 			<p className="max-w-100 text-sm leading-relaxed text-gray-300">
 				Build your team in My team first. After that, each ticket copies it in with one tap.
 			</p>
-			<button type="button" className={PRIMARY_BUTTON} onClick={onOpenMyTeam}>
-				<Users className="h-4 w-4" aria-hidden="true" />
+			<button type="button" className={`btn-main ${TALL_BUTTON}`} onClick={onOpenMyTeam}>
+				<Users aria-hidden="true" />
 				Open My team
 			</button>
 			{onMissed && <MissedButton onClick={onMissed} />}
@@ -2124,7 +2110,7 @@ function TopBody({ run, choices, shared, onWrite }: {
 					/>
 				)
 			)}
-			<label className="flex w-40 flex-col gap-1.5 text-xs font-semibold text-gray-300">
+			<label className="field-label flex w-40 flex-col gap-1.5">
 				Your placement
 				<input
 					key={saved ?? "none"}
@@ -2137,7 +2123,7 @@ function TopBody({ run, choices, shared, onWrite }: {
 					onKeyDown={(key) => {
 						if (key.key === "Enter") key.currentTarget.blur()
 					}}
-					className="min-h-11 rounded-lg border border-gray-600 bg-gray-900 px-3 text-sm font-normal text-gray-100 focus:border-brand focus:outline-none sm:min-h-10"
+					className="field max-sm:h-11"
 				/>
 			</label>
 			<NoteField note={run?.note ?? ""} label="Note for your placement" onWrite={onWrite} />
@@ -2174,17 +2160,17 @@ function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = f
 				<p className="text-sm text-gray-200 sm:text-[15px]">{question}</p>
 				<span className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
 					{first && (
-						<button type="button" className={PRIMARY_BUTTON} onClick={() => start(first)}>
-							<Repeat className="h-4 w-4 shrink-0" aria-hidden="true" />
+						<button type="button" className={`btn-main ${TALL_BUTTON}`} onClick={() => start(first)}>
+							<Repeat aria-hidden="true" />
 							{startLabel(first)}
 						</button>
 					)}
 					{everyTeam && choices.slice(1).map((choice) => (
-						<button key={choice.key} type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} onClick={() => start(choice)}>
+						<button key={choice.key} type="button" className={TALL_BUTTON} onClick={() => start(choice)}>
 							{startLabel(choice)}
 						</button>
 					))}
-					<button type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
+					<button type="button" className={TALL_BUTTON} aria-expanded={picking} onClick={() => setPicking((isOpen) => !isOpen)}>
 						Pick a team
 					</button>
 					{after}
@@ -2198,7 +2184,7 @@ function LineupStart({ question, eyebrow, choices, shared, onPick, everyTeam = f
 /** The Finals the player never reached: no team needed, no race, 0 carats. */
 function MissedButton({ onClick }: { onClick: () => void }) {
 	return (
-		<button type="button" className={soft({ size: "min-h-11 px-3 sm:min-h-10" })} onClick={onClick}>
+		<button type="button" className={TALL_BUTTON} onClick={onClick}>
 			Did not qualify
 		</button>
 	)
@@ -2233,7 +2219,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 				{/* A lineup put on before stays with the row, so Undo brings it back. */}
 				<button
 					type="button"
-					className={soft({ size: "min-h-11 px-3 sm:min-h-10" })}
+					className={TALL_BUTTON}
 					aria-label="Undo did not qualify"
 					onClick={() => onWrite((current) => ({ ...current, missed_finals: false }))}
 				>
@@ -2313,7 +2299,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 			</div>
 			<div className="flex flex-col gap-1.5 sm:gap-2" role="group" aria-label="Who won the Finals race">
 				<span className="flex items-end justify-between gap-3">
-					<span className={EYEBROW}>Who won the race</span>
+					<span className="card-heading">Who won the race</span>
 					<PlacesSwitch on={shared.logPlaces} onChange={shared.onLogPlaces} />
 				</span>
 				<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -2345,7 +2331,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 										className="w-7.5 shrink-0 sm:w-8"
 									/>
 								) : (
-									<span className="flex size-7.5 shrink-0 items-center justify-center rounded-[7px] border-[1.5px] border-dashed border-current opacity-70 sm:size-8 sm:rounded-lg">
+									<span className="flex size-7.5 shrink-0 items-center justify-center rounded-[7px] border-[1.5px] border-dashed border-current sm:size-8 sm:rounded-lg">
 										<X className="h-3.5 w-3.5" aria-hidden="true" />
 									</span>
 								)}
@@ -2374,7 +2360,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 			</div>
 			{placing && (
 				<div className="flex flex-col gap-1.5 sm:gap-2">
-					<span className={EYEBROW}>Where your umas finished, of nine</span>
+					<span className="card-heading">Where your umas finished, of nine</span>
 					<PlaceStrips label="The Finals race" entry={race} runners={run.runners} shared={shared} onPlace={onPlace} />
 				</div>
 			)}
@@ -2400,7 +2386,7 @@ function ShowWinOffer({ event, logged: { win, saving } }: { event: RaceEvent; lo
 			result="show_win"
 			show
 			saving={saving}
-			className={`self-start disabled:cursor-not-allowed disabled:opacity-50 ${soft({ size: "min-h-11 px-3 sm:min-h-10" })}`}
+			className={`self-start ${TALL_BUTTON}`}
 			onDone={() => toast.success("Your post shows the win.")}
 		>
 			Show the win on your post
@@ -2418,11 +2404,11 @@ function ChoiceGroup({ label, options, wide = false, inline = false, onPick }: {
 	inline?: boolean
 	onPick: (key: string) => void
 }) {
-	const size = inline ? "min-h-10 min-w-22 px-2 text-[13px] sm:min-h-9" : `min-h-11 px-4 text-sm ${wide ? "sm:min-w-26" : "sm:min-w-18"}`
+	const size = inline ? "min-w-22 max-sm:min-h-10" : `max-sm:min-h-11 ${wide ? "sm:min-w-26" : "sm:min-w-18"}`
 	return (
 		<div role="radiogroup" aria-label={label} className={inline ? "flex w-full items-center justify-between gap-3 sm:w-auto" : "flex flex-col gap-1.5 sm:gap-2"}>
-			<span className={EYEBROW}>{label}</span>
-			<div className={`gap-1.5 ${inline ? "flex" : "grid sm:flex"}`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+			<span className="card-heading">{label}</span>
+			<div className={`switch-tray ${inline ? "" : "grid sm:inline-flex sm:self-start"}`} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
 				{options.map((option) => (
 					<button
 						key={option.key}
@@ -2430,9 +2416,7 @@ function ChoiceGroup({ label, options, wide = false, inline = false, onPick }: {
 						role="radio"
 						aria-checked={option.on}
 						onClick={() => onPick(option.key)}
-						className={`rounded-[10px] border font-bold transition ${size} ${
-							option.on ? "border-brand bg-brand text-black" : "border-gray-600 bg-gray-900 text-gray-200 hover:border-gray-400"
-						}`}
+						className={size}
 					>
 						{option.label}
 					</button>
@@ -2443,19 +2427,6 @@ function ChoiceGroup({ label, options, wide = false, inline = false, onPick }: {
 }
 
 // ── The totals ───────────────────────────────────────────────────────────
-
-/** A thin bar filled to the win rate. Named for a screen reader only when `label` is given. */
-function RateBar({ tally, className, label }: { tally: Tally; className: string; label?: string }) {
-	const width = tally.raced ? (tally.wins / tally.raced) * 100 : 0
-	return (
-		<div
-			className={`overflow-hidden rounded-full bg-gray-700 ${className}`}
-			{...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-		>
-			<div className="h-full rounded-full bg-brand" style={{ width: `${width}%` }} />
-		</div>
-	)
-}
 
 /** A LoH's best ticket by points, or an en dash before any race has all three placed. */
 function bestPointsText(runs: PvpRun[]): string {
@@ -2481,44 +2452,40 @@ function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent;
 	const cell = "border-l border-edge pl-2.5"
 	return (
 		<section aria-label={shape.points ? "Points so far" : "Win rate so far"} className="card-panel flex flex-col gap-2.5 px-3.5 pb-3.5 pt-3 sm:hidden">
-			<h2 className="flex items-center gap-1.5 font-display text-[15px] font-bold text-gray-50">
-				<Trophy className="h-4 w-4 text-brand" aria-hidden="true" />
-				{splitEventName(event).title} so far
-			</h2>
+			<h2 className="section-heading">{splitEventName(event).title} so far</h2>
 			<dl className="grid grid-cols-[1.2fr_1fr_1fr] gap-2">
 				{shape.points ? (
 					<div>
-						<dt className="text-[11px] text-gray-400">Points</dt>
-						<dd className="mt-0.5 font-display text-[30px] font-bold leading-none text-gray-50">{formatPoints(eventPoints(points))}</dd>
+						<dt className="num-label">Points</dt>
+						<dd className="num-value">{formatPoints(eventPoints(points))}</dd>
 						<dd className="mt-1 text-[11px] text-gray-400">{perTicketText(points) ?? "Log places to count"}</dd>
 					</div>
 				) : (
 					<div>
-						<dt className="text-[11px] text-gray-400">Win rate</dt>
-						<dd className="mt-0.5 font-display text-[30px] font-bold leading-none text-gray-50">{formatRate(total)}</dd>
+						<dt className="num-label">Win rate</dt>
+						<dd className="num-value">{formatRate(total)}</dd>
 						<dd className="mt-1 text-[11px] text-gray-400">{`${total.wins} of ${total.raced} races`}</dd>
 					</div>
 				)}
 				{day ? (
 					<div className={cell}>
-						<dt className="text-[11px] text-gray-400">{today === CM_NOT_STARTED ? "Day 1" : "Today"}</dt>
-						<dd className="mt-0.5 font-display text-[22px] font-bold leading-tight text-gray-50">{day.raced ? `${day.wins}/${day.raced}` : "–"}</dd>
+						<dt className="num-label">{today === CM_NOT_STARTED ? "Day 1" : "Today"}</dt>
+						<dd className="num-value">{day.raced ? `${day.wins}/${day.raced}` : "–"}</dd>
 						<dd className="mt-0.5 text-[11px] text-gray-400">races won</dd>
 					</div>
 				) : (
 					<div className={cell}>
-						<dt className="text-[11px] text-gray-400">{shape.rounds ? "Finals" : "Placement"}</dt>
-						<dd className="mt-0.5 font-display text-[22px] font-bold leading-tight text-gray-50">{final?.placement ? ordinal(final.placement) : "–"}</dd>
+						<dt className="num-label">{shape.rounds ? "Finals" : "Placement"}</dt>
+						<dd className="num-value">{final?.placement ? ordinal(final.placement) : "–"}</dd>
 						<dd className="mt-0.5 text-[11px] text-gray-400">{shape.rounds ? finalsDetail(final, "One race") : "your placement"}</dd>
 					</div>
 				)}
 				<div className={cell}>
-					<dt className="text-[11px] text-gray-400">{shape.rounds ? `Round ${round} best` : "Best"}</dt>
-					<dd className="mt-0.5 font-display text-[22px] font-bold leading-tight text-gray-50">{shape.points ? bestPointsText(runs) : bestText(runs, shape.rounds ? round : undefined)}</dd>
+					<dt className="num-label">{shape.rounds ? `Round ${round} best` : "Best"}</dt>
+					<dd className="num-value">{shape.points ? bestPointsText(runs) : bestText(runs, shape.rounds ? round : undefined)}</dd>
 					<dd className="mt-0.5 text-[11px] text-gray-400">{shape.points ? "points, one ticket" : "one ticket"}</dd>
 				</div>
 			</dl>
-			{!shape.points && <RateBar tally={total} className="h-1.5" label={`Win rate ${formatRate(total)}`} />}
 			<p className="flex flex-wrap justify-between gap-x-3 text-[11px] text-gray-400">
 				<span>{ticketsText(ticketCounts(runs))}</span>
 				{earned !== null && <span className="font-semibold text-gray-200">{caratsText(earned)} earned</span>}
@@ -2564,10 +2531,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 	return (
 		<aside aria-label={shape.points ? "Your points" : "Your win rates"} className="card-panel min-w-0">
 			<div className="hidden flex-col gap-3.5 border-b border-edge px-5 py-4.5 sm:flex">
-				<div className="flex items-center gap-2 text-brand">
-					<Trophy className="h-4 w-4" aria-hidden="true" />
-					<h2 className="font-display text-lg font-bold text-gray-50">{splitEventName(event).title} so far</h2>
-				</div>
+				<h2 className="section-heading">{splitEventName(event).title} so far</h2>
 				{shape.points ? (
 					<div className="flex items-end gap-3">
 						<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatPoints(eventPoints(points))}</span>
@@ -2578,17 +2542,14 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 						</span>
 					</div>
 				) : (
-					<>
-						<div className="flex items-end gap-3">
-							<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatRate(total)}</span>
-							<span className="flex flex-col gap-0.5 pb-0.5">
-								<span className="text-sm font-semibold text-gray-200">win rate</span>
-								<span className="text-[13px] text-gray-400">{`${total.wins} of ${total.raced} races`}</span>
-								<span className="text-[13px] text-gray-400">{ticketsText(ticketCounts(runs))}</span>
-							</span>
-						</div>
-						<RateBar tally={total} className="h-2" label={`Win rate ${formatRate(total)}`} />
-					</>
+					<div className="flex items-end gap-3">
+						<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatRate(total)}</span>
+						<span className="flex flex-col gap-0.5 pb-0.5">
+							<span className="text-sm font-semibold text-gray-200">win rate</span>
+							<span className="text-[13px] text-gray-400">{`${total.wins} of ${total.raced} races`}</span>
+							<span className="text-[13px] text-gray-400">{ticketsText(ticketCounts(runs))}</span>
+						</span>
+					</div>
 				)}
 				{shape.rounds ? (
 					<dl className="grid grid-cols-3 gap-2">
@@ -2618,7 +2579,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 			</div>
 
 			<div className="flex flex-col gap-3.5 p-3.5 sm:gap-4 sm:border-b sm:border-edge sm:px-5 sm:py-4.5">
-				<h3 className={EYEBROW}>By uma</h3>
+				<h3 className="card-heading">By uma</h3>
 				{umas.length === 0 ? (
 					<p className="text-[13px] text-gray-400">Log a race to see how each uma does.</p>
 				) : (
@@ -2643,11 +2604,10 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 											<span className="truncate text-[13px] font-semibold text-gray-100 sm:text-sm" title={uma?.name}>
 												{uma?.name ?? "Unknown uma"}
 											</span>
-											<span className="font-display text-base font-bold text-gray-50 sm:text-[17px]">
+											<span className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
 												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : formatRate(tally)}
 											</span>
 										</div>
-										{!shape.points && <RateBar tally={tally} className="h-1.5" />}
 										<div className="flex justify-between gap-2 text-[11px] text-gray-400 sm:text-xs">
 											<span className="flex min-w-0 items-center gap-1.5">
 												{style && <StyleTag style={style} />}
@@ -2692,7 +2652,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 
 			{beaten.named > 0 && (
 				<div className="flex flex-col gap-2.5 border-t border-edge p-3.5 sm:px-5 sm:py-4.5">
-					<h3 className={EYEBROW}>Beaten by</h3>
+					<h3 className="card-heading">Beaten by</h3>
 					<ul className="flex flex-col gap-2">
 						{beaten.umas.slice(0, 5).map(({ uma: id, losses }) => {
 							const uma = umasById.get(id)
@@ -2709,23 +2669,24 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 			)}
 
 			<div className="hidden flex-col gap-3 px-5 py-4.5 sm:flex">
-				<h3 className={EYEBROW}>{shape.rounds ? "By day" : "By tickets"}</h3>
+				<h3 className="card-heading">{shape.rounds ? "By day" : "By tickets"}</h3>
 				<div className={`grid gap-2 ${shape.rounds ? "grid-cols-4" : "grid-cols-3"}`}>
 					{Array.from({ length: shape.days }, (_, index) => {
 						const day = index + 1
 						const tally = summarizeRuns(runsOf(runs, { day })).total
 						const dayPoints = tallyPoints(runsOf(runs, { day }))
 						return (
-							<div key={day} className={`${INSET} min-w-0 p-2 text-center`}>
-								<div className="text-[11px] font-semibold text-gray-400">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
+							// Little room at the sides: "100%" fills a quarter of the panel in the widest font.
+							<div key={day} className="num-tile px-1.5 py-1.5">
+								<div className="num-label">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
 								{shape.points ? (
 									<>
-										<div className={`font-display text-lg font-bold ${dayPoints.scored ? "text-gray-50" : "text-gray-400"}`}>{pointsText(dayPoints)}</div>
+										<div className={`num-value ${dayPoints.scored ? "" : "text-gray-400"}`}>{pointsText(dayPoints)}</div>
 										<div className="text-[11px] text-gray-400">{dayPoints.scored ? "points" : tally.raced ? "No places yet" : "Not started"}</div>
 									</>
 								) : (
 									<>
-										<div className={`font-display text-lg font-bold ${tally.raced ? "text-gray-50" : "text-gray-400"}`}>{formatRate(tally)}</div>
+										<div className={`num-value ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
 										<div className="text-[11px] text-gray-400">{tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"}</div>
 										{tally.raced > 0 && earned && earned.payouts[index] !== null && (
 											<div className="text-[11px] font-semibold text-gray-200">{caratsText(earned.payouts[index])}</div>
@@ -2765,14 +2726,14 @@ function VeteranLink({ veteran, linked, hasVeterans }: { veteran: TrainedUma | u
 
 function Stat({ label, value, detail, className = "" }: { label: string; value: string; detail?: string; className?: string }) {
 	return (
-		<div className={`${INSET} min-w-0 p-2.5 ${className}`}>
-			<dt className="text-[11px] font-semibold text-gray-400">{label}</dt>
-			<dd className="mt-1 font-display text-[19px] font-bold text-gray-50">{value}</dd>
+		<div className={`num-tile px-2.5 py-2 ${className}`}>
+			<dt className="num-label">{label}</dt>
+			<dd className="num-value">{value}</dd>
 			{detail && <dd className="text-[11px] text-gray-400">{detail}</dd>}
 		</div>
 	)
 }
 
 function Notice({ children }: { children: ReactNode }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }

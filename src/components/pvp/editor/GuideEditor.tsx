@@ -51,7 +51,7 @@ const VISIBILITY_TOASTS: Record<GuideVisibility, string> = {
 }
 
 function Notice({ children }: { children: string }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }
 
 function GuideEditor({ event, onViewAsVisitor, autosaveMs }: {

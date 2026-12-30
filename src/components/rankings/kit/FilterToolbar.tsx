@@ -1,6 +1,6 @@
 /**
  * Filters that say their state (mocks 03-guides.png, the Scenario menu open
- * in 05-guides-scenario-menu.png): a row of pills, each "Label state"
+ * in 05-guides-scenario-menu.png): a row of buttons, each "Label state"
  * ("Scenario 3 of 12"), a menu of tick boxes behind each, and a token line
  * for whatever differs from "everything on". Replaces the old 38-chip grid;
  * the source sheet's filters stay one to one, only their housing changed.
@@ -79,21 +79,19 @@ export function FilterPill({ label, state, changed, title, onAll, children }: {
 				aria-expanded={open}
 				aria-controls={`${id}-menu`}
 				onClick={() => menu?.setOpen(open ? null : id)}
-				className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border py-[0.3rem] pl-[0.8rem] pr-[0.7rem] text-[13px] leading-5 transition ${
-					changed ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-300 hover:border-gray-500"
-				}`}
+				className={`btn ${changed ? "border-brand text-brand" : ""}`}
 			>
-				{label} <b className={`font-semibold ${changed ? "text-brand" : "text-gray-100"}`}>{state}</b>
-				<ChevronDown className={`h-[13px] w-[13px] transition-transform ${changed ? "" : "text-gray-400"} ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				{label} <b className="font-bold">{state}</b>
+				<ChevronDown className={`transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			</button>
 			{open && (
 				<div
 					id={`${id}-menu`}
 					role="group"
 					aria-label={title}
-					className="absolute left-0 top-[calc(100%+6px)] z-30 flex max-h-[min(70vh,28rem)] min-w-[15rem] flex-col gap-1 overflow-y-auto rounded-[10px] border border-gray-600 bg-gray-800 p-2 shadow-2xl"
+					className="absolute left-0 top-[calc(100%+6px)] z-30 flex max-h-[min(70vh,28rem)] min-w-[15rem] flex-col gap-1 overflow-y-auto popup p-2"
 				>
-					<div className="flex items-center justify-between px-1.5 pb-1.5 pt-0.5 text-[11px] text-gray-400">
+					<div className="flex items-center justify-between field-label px-1.5 pb-1.5 pt-0.5">
 						<span>{title}</span>
 						{onAll && (
 							<button type="button" onClick={onAll} className="text-brand transition hover:text-brand/75">
@@ -177,13 +175,10 @@ export function Tokens({ summary, tokens, onReset }: { summary: ReactNode; token
 		<p className="flex flex-wrap items-center gap-1.5 text-[13px] text-gray-400">
 			<span className="font-display text-[15px] font-semibold text-gray-200">{summary}</span>
 			{tokens.map((token) => (
-				<span
-					key={token.key}
-					className="inline-flex items-center gap-1 rounded-full border border-brand/40 bg-brand/15 py-[3px] pl-2.5 pr-1.5 text-brand"
-				>
+				<span key={token.key} className="enc-token">
 					{token.label}
-					<button type="button" aria-label={token.removeLabel} title={token.removeLabel} onClick={token.onRemove} className="rounded-full transition hover:text-brand/75">
-						<X className="h-[11px] w-[11px]" aria-hidden="true" />
+					<button type="button" aria-label={token.removeLabel} title={token.removeLabel} onClick={token.onRemove}>
+						<X aria-hidden="true" />
 					</button>
 				</span>
 			))}

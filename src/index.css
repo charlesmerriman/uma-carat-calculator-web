@@ -192,6 +192,14 @@ html:has([data-screen-tabs]) {
 	   the 2rem. */
 	--container-income-wide: 78.625rem;
 
+	/* THE PAGE WIDTHS, the whole set: `max-w-page-wide` for a page with a list
+	   beside filters or a wide table, `max-w-page` for one with a single body,
+	   `max-w-read` for a column of words. A page picks one; it doesn't bring a
+	   fourth. */
+	--container-page-wide: 96rem; /* 1536px */
+	--container-page: 80rem; /* 1280px */
+	--container-read: 48rem; /* 768px */
+
 	/* Display face for the brand wordmark and for headings: every page's h1, the
 	   home page's section headings, the sign-in card and the income panel's
 	   section titles. Body text stays on the default system stack. The font
@@ -273,8 +281,8 @@ html:has([data-screen-tabs]) {
 	--color-pull-over-border: #ef4444;
 
 	/* ── Banner category accent ────────────────────────────────────────────
-	   The chip on a Golden Week revival's timeline section (.category-chip--
-	   revival in timeline.css). Only this one category gets a hue of its own: it is
+	   The chip on a Golden Week revival's timeline section
+	   (timeline/CategoryChip.tsx). Only this one category gets a hue of its own: it is
 	   the headline case, the one that visibly breaks the card's usual layout,
 	   and the one a reader most needs to spot while scrolling. Reruns and race-
 	   prep batches use the gray ramp, so they read as annotations rather than
@@ -286,14 +294,13 @@ html:has([data-screen-tabs]) {
 	   the light one, where this value measures 1.49:1 on the chip's fill.
 
 	   Measured 6.90:1 (teal, the tightest) to 7.99:1 (purple) across the six
-	   dark themes; the border clears the 3:1 non-text minimum at 5.67:1.
+	   dark themes.
 
 	   Rose rather than a brand tint because the accent has to stay legible as
 	   "not the usual banner" against SEVEN different brand hues (gold, amber,
 	   racing blue, lavender, teal, orange). A brand-derived chip would vanish
 	   into the card's existing brand-colored labels on every one of them. */
 	--color-category-revival: #f3a9c6;
-	--color-category-revival-border: #d9739c;
 
 	/* ── Staging accent ────────────────────────────────────────────────────
 	   The amber that marks the staging area as provisional — its heading, its
@@ -350,6 +357,11 @@ html:has([data-screen-tabs]) {
 	   one, so the lines also carry end labels and a legend. */
 	--color-series-uma: #4f8ef7;
 	--color-series-support: #0fa898;
+	/* The crystals' lines, by rarity: SSR purple, SR gold. The rare hint books
+	   share the gold and the ordinary ones the support teal, as on their
+	   covers. Never the brand, which is a green on two themes. */
+	--color-series-ssr: #a97bf5;
+	--color-series-sr: #dca52c;
 
 	/* Text on the New Year and Campaign variants of the Timeline's campaign
 	   strip (AnniversaryEventStrip). The dark values are the stock amber-300 /
@@ -970,10 +982,11 @@ html:has([data-screen-tabs]) {
 	   the dataviz palette script: lightness band, chroma, CVD, contrast). */
 	--color-series-uma: #2563eb;
 	--color-series-support: #0a9a8a;
+	--color-series-ssr: #7c3aed;
+	--color-series-sr: #b07d00;
 
 	/* Revival categories retain their rose accent, deepened for white cards. */
 	--color-category-revival: #a3325c;
-	--color-category-revival-border: #c04a78;
 
 	/* Recommended banners keep their gold foil treatment with deeper text on
 	   light menu surfaces. -fill and -ink inherit: the chip uses the same solid

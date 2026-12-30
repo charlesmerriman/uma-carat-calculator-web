@@ -69,10 +69,14 @@ running spend total — it just stops carrying income.
 | `utils/dayRewards.ts` | What one UTC day pays, line by line, for the forecast's day view |
 | `utils/bannerHelpers.ts` | `applyPullStrategy`, `applyStepUpStrategy`, `allocateReservedCopies` |
 | `utils/stepUpLadder.ts` | The step-up cost ladder and its odds, in closed form |
-| `utils/paidBanner.ts` | What differs between a step-up and a guaranteed scout, and the scout's cost |
+| `utils/paidBanner.ts` | What differs between the three paid banners, and a scout's cost |
+| `utils/stampBanner.ts` | A Stamp Banner's cost, and the chance and average cost of finishing it |
 | `utils/rateUpRates.ts` | Each rate-up card's per-pull rate on an ordinary banner |
 | `utils/probabilityCalculations.ts` | The copy-count distribution both kinds of row show |
-| `utils/pullSimulator.ts` | One made-up run of a row's pulls, on the strip's own rates (see "The pull simulator") |
+| `utils/simulateRow.ts` | One made-up run of any planned row (`rowRun`, `simulateRow`), on the strip's own rates (see "The pull simulator") |
+| `utils/pullSimulator.ts` | What one pull can give on an ordinary banner, the rolls, and how a run ends |
+| `utils/planRun.ts` | One made-up run of the whole plan, and the table of every way a row can end (see "Simulating the whole plan") |
+| `utils/planLuck.ts` | How lucky that run was: its exact place among all the plan's runs, and the named result |
 | `utils/backgroundDailyPulls.ts` | Which banners outside the plan get the daily pull |
 | `utils/rowOptions.ts` | `rowSpendSettings`, one row's overrides of the projection settings |
 | `utils/selectorTickets.ts` | Which cards a selector ticket can take |
@@ -549,6 +553,10 @@ figure dripped as `floor(monthly / 30)`.
   (`{ jpCutoff, targetCardId, count }[]`), not a scalar: two tickets with
   different cutoffs, or different picks, are different resources. Spending takes
   picked tickets first, then the *weakest qualifying* cutoff within each group.
+- **A purchase stops counting at the instant its carats arrive** (`purchaseCreditAt`, `purchaseStillPays`, `utils/campaignPurchases.ts`): from
+  then on they are in the balance the player typed. The Selectors page reads those two functions for its "Carats not counted" on a
+  ticked line (`PlannedProduct.isPaidOut`), so the page and the rows change at one instant. An anniversary's packs stop one by one, the
+  1500 pack last. The line's selector ticket still counts. `purchasePaidOut.test.tsx` holds the two together.
 - **A purchased selector pays only for the card picked for it.** The pick is
   `UserPlannedPurchase.target_uma` / `target_support`, set on the Selectors page,
   and rides on the bucket as `targetCardId`. Such a ticket funds a reserved copy
@@ -752,7 +760,16 @@ chased to MLB.
 
 **Simulate**, at the right of the drawer's Odds title and last in the phone card's odds panel,
 opens one made-up run of the row's planned pulls beside the same strip. It is offered when the
-row has pulls planned and a rate-up card, never on a step-up.
+row has pulls planned and a rate-up card. A paid banner has the button too: at the right of the
+drawer's "This banner" title, and in the phone card's row options ("On a paid banner", below).
+
+**One entry point for every kind of row, `utils/simulateRow.ts`.** `rowRun(input)` turns a planned row
+into plain data: `pulls`, its pulls in order, each as its list of outcomes; `first`, `second` and
+`cards`, the cards it can name; and `rules`, what the free copies come from. It is null for a row with
+nothing to roll. `simulateRow(run, random)` then gives `{ pulls, finish }`: one result a pull, in order, and
+the copies and the strip's box. It has no kind in it, so a whole plan can be run through it row by row.
+To stop early, roll part of `run.pulls` with `rollPulls` and end it with `endRun`, which counts the
+exchanges from the pulls made.
 
 - **It rolls the banner's full pool**, from the game's own files: `GET /gacha-pools/<uma|support>/<banner id>`
   (`services/gachaPoolQueries.ts`, about 10 KB), asked for when the window opens and never on page load. Every
@@ -761,7 +778,7 @@ row has pulls planned and a rate-up card, never on a step-up.
 - **It has no odds of its own for a featured card** (`utils/pullSimulator.ts`). A named card's chance is its
   `RateUpCard.rate` (`lastPullRate` on a ten-pull's last pull; the run makes the row's ten-pulls
   first), the exchanges are `pityExchanges`, and the strip in the window is the
-  row's own six numbers. `pullSimulator.test.ts` pins both halves: every chance equals the
+  row's own six numbers. `pullSimulator.test.ts` (and `simulateRow.test.ts` for a step-up) pins both halves: every chance equals the
   strip's, and 50,000 seeded runs land in the strip's boxes as often as it says. Change the
   strip's maths and that test is where the simulator has to follow.
 - **Everything else is the pool's** (`poolOutcomes`, `gachaPool.test.ts`): each rarity has the pool's own chance,
@@ -780,13 +797,91 @@ row has pulls planned and a rate-up card, never on a step-up.
   because the strip has none for it.
 - **Nothing is stored or sent.** The run is component state, gone when the window closes. It
   never enters the plan or the pull history, and the title says "Simulated".
-- The window is a file of its own (`loadPullSimulator`), fetched on the press.
+- The window is a file of its own (`loadPullSimulator`), fetched on the press. How it plays is "The simulators' show", below.
+
+**On a paid banner** the run is of the steps or scouts the row is charged for (`chargeableSteps`), and nothing is
+fetched: `GET /gacha-pools` has ordinary banners only. All nine step-ups and all 194 scouts in JP's own file give an
+SSR or ★3 on 3% of pulls and an SR or ★2 on 18% (2026-12-28), which are the constants `rate_up_pool_3` and `total_rate_2`.
+
+| Pull of a step | Steps 1, 2 | Steps 3, 4 | Step 5 | A scout |
+|---|---|---|---|---|
+| 1 to 9 | the pool | the pool | the pool | the pool |
+| 10 | the pool, SR or better | one of the ten, 1 in 10 each | that climb's pick | a ★3 or SSR |
+
+- **A step-up's SSRs are the player's ten and no others**, `step_up_target_rate` each: the game's file lists only those ten
+  places. A place not filled yet is "Other pick", at the rate it would have. An untouched step-up runs with the ten newest
+  (`effectiveSelections`), like the picture on its row.
+- **The run is about the strip's card**: the picture chosen, else the first climb's pick. With no step 5 pick at all
+  the strip counts every step 5 as the chased card, so the run gives the first of the ten there. Reserved copies count
+  only while that card is the first pick, copies owned don't count, and there is no 200-pull exchange.
+- **A scout has no strip and no card's name.** Its window shows "3 guaranteed SSR" there, and each result by its rarity.
+  Each scout in the game has a pool of its own, but a row says how many of a batch are bought and never which.
+- **A kind the simulator has no rules for gets no button** (`simulatedKind` in `utils/paidBanner.ts`, by name): a new paid
+  kind adds its name there and its own function in `rowRun`.
+
+### Simulating the whole plan
+
+**Simulate** beside Share picture (`components/carat-calculator/plan-run/`) runs every counted row once, in the order the
+projection charges them (`projectionWalkOrder`, `isCharged`), each through `rowRun`. Nothing of it is saved or sent.
+
+- **An ordinary banner stops after the ten that reaches its goal**: the odds' own target (`oddsTarget`), but never less than the
+  exchanges are sure to give, and always one copy more than is in hand. A step-up and scouts make every one planned.
+- **The rows don't touch each other.** A saved carat buys nothing on a later row, so each keeps its strip's chances. "Carats left"
+  is one more `projectBannerResources` over a COPY of the rows with the pulls that were made; the run never writes to the plan.
+- **"Luckier than 61% of runs" is exact, not sampled.** `rowEndings` lists every way a row can end, with its chance, from the very
+  outcomes the run rolls. A run scores the pulls it is ahead of average: a copy is worth the pulls one takes on average (133 at
+  0.75%), less the pulls made, and a certain copy is worth nothing. `planOdds` adds the rows' tables up into the chance of every total.
+
+  | Sakura Laurel, 100 pulls | Neo Universe, 200 pulls | Total | Runs that score lower |
+  |---|---|---|---|
+  | never came: -100 | pull 34, stopped at 40: 133 - 40 = +93 | -7 | 45.95% |
+  | pull 8: 133 - 10 = +123 | pull 65: 133 - 70 = +63 | +186 | 87.28% |
+
+- `planRun.test.ts` holds each kind of row's table to its odds strip, and `planLuck.test.ts` holds the percentage to thousands of played
+  runs and to that example. Change the strip's maths, or what a row stops at, and those are where it shows.
+- It is worked out once per opening (about 0.25 s for 60 rows, 1 s on a slow phone), a row at a time so the page keeps answering.
+- **A Stamp Banner is left out of the run**, like any paid kind without rules in `simulateRow.ts`, and so out of every count the window
+  shows: the banners, the pulls and the "planned" under them are the run's own rows, never the plan's totals. "Carats left" stays the
+  whole plan's on both lines, and is no different for it: a Stamp Banner takes paid carats alone. A plan of nothing else has no button.
+
+### The simulators' show
+
+Both windows play their run on a stage (`components/carat-calculator/sim-show/`, since 2026-12-29), or, with **Simple** on, have
+the result there at once. One choice for the two, remembered on the device (`simulatorView.ts`, a `choiceStore`).
+
+**The run is made at the press and the show only decides when each part is seen.** Simple, a skip, a hidden tab and
+`prefers-reduced-motion` are all the same thing: everything in its final place now. `simulatorShow.test.tsx` holds a watched, a
+skipped and a Simple run to the same figures.
+
+| Press | On the stage | Over in about |
+|---|---|---|
+| Pull 10 | ten cards turn in one wave | 0.9 s |
+| with an SSR or ★3 | she stays face down, lit, and the lights go down; then she turns | 1.7 s |
+| with the row's own card | the same, then a moment of her own (`Ceremony`): the rosette, her name, confetti | 3.4 s |
+| Pull all | every pull as a small tile, and the SSRs rise out of theirs (the haul) | 2.4 s, 4.2 s with the row's own card |
+| the whole plan | its cards go by and turn, the line draws, then the result with weather of its own | 6.4 s, however long the plan |
+
+- **The figures wait for the cards** in the show, so a tally never gives away a card that is still face down.
+- **A click or a key anywhere ends it** (`useShow`), but for Tab, Escape and a press on a control. Pull while plain cards are still
+  turning pulls on. Pull while an SSR is still face down turns her over first, and the next press pulls: a quick finger must
+  not take the player past the card they came for.
+- **`revealTimes.ts` and `turnTimes.ts` hold every length**, as pure functions with tests on the totals. CSS gets them as delays
+  (`--at`, `--tell`), so React draws once at the press and once at the end. Keep `--sim-turn` coming from there.
+- **What moves is `transform`, `opacity` and `scale`**, but for the plan's line, which a `clip-path` uncovers, and the labels'
+  colour as the lights go down. Confetti and sparks are one canvas (`ShowCanvas`), which stops with its last
+  piece, a hidden tab or the window. One flash a reveal and one a ceremony, more than a second apart.
+- **Nothing in the show may call `Math.random`**: that is what rolls the pulls, and tests seed it. Particles use their own `scatter`.
+- **A face waits at opacity 0.004, not hidden.** A browser doesn't decode a picture it can't see, and the card turned over blank.
+- **Look at a change to a turning card in WebKit too.** It paints a card at 90 degrees as a thin line and doesn't keep to
+  `backface-visibility` here, so each side is made clear while it is edge-on.
+- **A resting card has no transform**: `SsrGlow` stands behind the whole row only while nothing between them has a layer of its own.
+- The card back, the rosette and the tiles are drawn here, in the theme's colour. None of it is the game's art, and there is no sound.
 
 ## Step-up banners
 
-A **paid banner** is a third kind of planner row, alongside Uma and Support. There are two: the
-Select Step-Up, described first, and the guaranteed scout ("Guaranteed scouts, the other paid
-banner").
+A **paid banner** is a third kind of planner row, alongside Uma and Support. There are three: the
+Select Step-Up, described first, the guaranteed scout ("Guaranteed scouts, the other paid
+banner") and the Stamp Banner ("Stamp Banners").
 
 A **Select Step-Up** is not a banner you pull on: it is a five-step cost ladder you climb with
 **paid carats only**, where the fifth step of each round hands over a card you
@@ -976,7 +1071,8 @@ A scout is a 10-pull with one guaranteed ★3 or SSR for a flat `paid_scout_cost
 carats), sold a fixed number of times. It is a `BannerStepUp` with `kind: "scout"` on a
 `StepUp` row, because it shares what the row needs: dates, one pool, paid carats only, and a
 planned number that isn't pulls. **`utils/paidBanner.ts` is the one place `kind` is read**;
-everything else asks `isScout()` or `paidUnit()`. A missing `kind` is a step-up.
+everything else asks `paidKind()`, `hasLadder()` or `paidUnit()`. A missing `kind` is a
+step-up. Never test "not a scout" when you mean a step-up.
 
 | | Step-up | Scout |
 |---|---|---|
@@ -992,10 +1088,57 @@ The two clamps are the step-up's. 3 of 10 scouts with 4,000 paid carats cost 4,5
 -500, and show 2 as the most possible (`applyScoutStrategy`). "Count to" the start
 date is as on any row; everything else is the end, held to the 30 days (`plannedCountDate`).
 
-**The calculator has one button per pool** ("New Paid Uma Banner", "New Paid Support Banner"),
-each listing that pool's step-ups and scouts by date. A new row holds no banner to say which
-button made it, so `initialPaidPool` keeps it until one is picked (`plannedPaidPool`). It is
-never saved: an unpicked row isn't either.
+**The calculator has one button for all of them**, "New Paid Banner", and the row it stages asks
+what it is for (`StagedBannerRow`, with `PaidBannerChoice`):
+
+1. **Uma or support.** No list is offered until one is pressed. The answer is `initialPaidPool`,
+   read through `plannedPaidPool`, where a picked banner's own `card_type` wins, so a row that
+   arrives with its banner (Community plans' "Add to my plan") has answered. It is never saved: a
+   row with no banner isn't either.
+2. **Which type**, if they want: All, Step-up, Paid scouts, Stamp Banner. Only types the list holds
+   (`paidKindsIn`), and nothing at all when it holds one. It narrows the list and changes nothing
+   on the row. Under All, and in a planned row's list, each option names its type.
+
+Changing the first answer goes through `choosePaidPool`: the banner goes, and the count with it,
+since it was steps, scouts or pulls of that banner. The count can't be typed before there is a
+banner, for the same reason. A planned row has neither control: its list is its banner's pool.
+
+### Stamp Banners
+
+A third `kind`, `"stamp"`. Pulls collect stamps, every ten stamps unlock a guaranteed 10-pull with
+one SSR, and the banner closes after the third. The game's rules, with the live FAQ as the source:
+
+- A **5-pull** costs 750 paid carats and rolls 1 to 5 stamps (`stamp_odds`: 45, 35, 15, 3 and 2%).
+- A **guaranteed 10-pull** costs 1,500 and rolls stamps once too. So every pull costs 150
+  (`stamp_pull_cost`), whichever kind it is.
+- Stamps past ten count toward the next sheet.
+
+| Pulls | Set aside | 1 SSR | 2 SSR | All 3 | Spent on average |
+|---|---|---|---|---|---|
+| 40 | 6,000 | 71.5% | – | – | 6,000 |
+| 60 | 9,000 | certain | 13.4% | 0.0% | 9,000 |
+| 100 | 15,000 | certain | 99.99% | 44.0% | 14,660 |
+| 115 | 17,250 | certain | certain | 90.1% | 15,510 |
+| 130 | 19,500 | certain | certain | 99.66% | 15,630 |
+| 170 | 25,500 | certain | certain | certain | 15,630 |
+
+**The number on the row is PULLS**, in fives, so `number_of_pulls` means what it says and joins a
+plan's pull total everywhere. The game sells no single pulls there, so the box only holds whole
+fives: a typed 13 counts as 15 (`NumberField`'s `lot`). 170 is the most the banner can take (one stamp on every roll).
+
+**It is charged in full**, although a finished banner stops early: a later banner must not be
+promised carats that bad luck would take. Box 1 reads "Max Cost", and the strip in the odds' place
+(`StampChances`) gives the average beside the chances.
+
+**The rule** (`utils/stampBanner.ts`), in units of five pulls: the k-th SSR costs `rolls + k + 1`
+units, where `rolls` is how many it took to reach `10 × k` stamps. All three with 130 pulls: 26 units
+less 4 leaves 22 rolls, and 22 rolls give 30 stamps 99.66% of the time. `stampBanner.test.tsx` checks
+it against walking every path, for every number of 5-pulls.
+
+Counted to 30 days at most, like a scout. No picks, no reserved copies, no odds for one card, and no
+Simulate button (`simulatedKind` has no rules for it). The
+SSRs an ordinary pull may give are not in the chances. The sheets' other rewards are listed on the
+campaign card (`StampList`) and never counted as income.
 
 ### A hidden paid banner
 
@@ -1007,10 +1150,10 @@ banner keeps its name, dates and cost, and can be edited; once moved off it, it 
 
 ### `number_of_pulls` carries steps
 
-A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts: one
-column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
+A step-up row stores its step count in `number_of_pulls`, and a scout row its scouts (a Stamp
+Banner's are pulls): one column, three meanings. Read it through `plannedSteps()` / `plannedPulls()` in
 `utils/bannerHelpers.ts`, which return 0 for the kind of row they don't apply to.
-Never read the field directly.
+Never read the field directly. A total of pulls adds the Stamp Banners by `paidUnit()`.
 
 ---
 
@@ -1097,8 +1240,8 @@ count:
 The Hint Books panel (`HintBooksPanel.tsx`, sharing one place with Uncap Crystals behind the switch in
 `EstimatePanel.tsx`) answers "how many books can I spend now
 and still max an uma on that banner". It stands apart from the rest of the projection: books are in no row and no tile,
-and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are always listed as Book, Textbook, Rare Book, Rare
-Textbook, and never added together, because the game swaps none for another.
+and only `utils/hintBooks.ts` counts them, for the panel and for the forecast's Hint Books view. The four kinds are counted in the order Book, Textbook, Rare Book, Rare
+Textbook (`HINT_BOOKS`), shown the other way round, rarest first (`HINT_BOOKS_SHOWN`), and never added together, because the game swaps none for another.
 
 **Coming** is counted from the projection's start (`projectionAnchor`) to the banner's end, from:
 

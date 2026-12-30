@@ -16,6 +16,7 @@ import { EncyclopediaName } from "../EncyclopediaLinks"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { pvpEventHref, refForRaceEvent, shortEventName } from "../../utils/pvpEvent"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { Panel } from "./kit/Panel"
 import { useRankingsLimited } from "./kit/limited"
@@ -44,12 +45,12 @@ export function YourTeam({ event, ranked, catalogue }: {
 			{status !== "ready" ? (
 				<p className="px-1 text-xs text-gray-400">{status === "error" ? "Your teams didn't load." : "Loading your teams..."}</p>
 			) : members.length === 0 ? (
-				<p className="px-1 text-[13px] text-gray-400">
+				<EmptyBox>
 					Save a team for this event to see where it sits.{" "}
 					<Link to={pvpEventHref(ref)} className="text-brand transition hover:text-brand/75">
 						Build one on the PvP page
 					</Link>
-				</p>
+				</EmptyBox>
 			) : (
 				<ul className="flex flex-wrap gap-2">
 					{members.map((member) => {

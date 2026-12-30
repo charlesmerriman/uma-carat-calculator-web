@@ -18,7 +18,7 @@ import { useCalculatorData } from "../../services/CalculatorContext"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { useEstimateBanner, useVisitChoice } from "../../hooks/useEstimateBanner"
 import { ITEM_CHIPS } from "../../utils/countChips"
-import { HINT_BOOKS, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from "../../utils/hintBooks"
+import { HINT_BOOKS_SHOWN, comingHintBooks, heldHintBooks, hintBookGoal, neededHintBooks } from "../../utils/hintBooks"
 import { balanceDate, balancesFromNow, projectionAnchor } from "../../utils/projectionAnchor"
 import type { UserStats } from "../../types"
 import { NumberField } from "../NumberField"
@@ -27,11 +27,8 @@ import { CountStepper } from "./CountStepper"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
 import { HintBookShops } from "./HintBookShops"
 
-const FIELD =
-	"rounded-md border border-gray-600 bg-gray-700 px-1 py-1 text-center text-xs text-gray-100 outline-none focus:border-gray-500"
-
 /** One book's row, and the height of whatever stands level with it. */
-const BESIDE_ROW = "@min-[28rem]/estimate:h-[2.1875rem]"
+const BESIDE_ROW = "@min-[28rem]/estimate:h-[2.4375rem]"
 
 /** Past any real plan, and few enough digits for the box. */
 const MAX_UMAS = 99
@@ -77,7 +74,7 @@ export const HintBooksPanel = () => {
 					<div className={`flex shrink-0 items-center gap-1.5 @min-[28rem]/estimate:justify-between ${BESIDE_ROW}`}>
 						<span className="text-xs text-gray-300" title="How many umas to save for">Umas</span>
 						<CountStepper value={umas} onChange={setUmas} chips={ITEM_CHIPS} label="Umas">
-							<NumberField value={umas} onChange={setUmas} mediumStep={1} ariaLabel="Umas to save for" className={`${FIELD} w-10`} />
+							<NumberField value={umas} onChange={setUmas} mediumStep={1} ariaLabel="Umas to save for" className="field w-10 px-1 text-center" />
 						</CountStepper>
 					</div>
 				</div>
@@ -89,7 +86,7 @@ export const HintBooksPanel = () => {
 
 			<table className="w-full self-start text-xs tabular-nums @min-[28rem]/estimate:col-start-2 @min-[28rem]/estimate:row-span-2 @min-[28rem]/estimate:row-start-1">
 				<thead>
-					<tr className="text-right text-gray-400 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:text-xs [&>th]:font-semibold">
+					<tr className="col-name text-right leading-4 [&>th]:pb-1.5 [&>th]:pl-2 [&>th]:font-semibold">
 						<td />
 						<th scope="col" className="w-14 !text-center">Have</th>
 						<th scope="col" title="By the end of the banner, from events, the shops you clear, the Training Pass, transfer requests, Uma Outings, the limited Monies shop and first clears of Daily Races">Coming</th>
@@ -98,10 +95,10 @@ export const HintBooksPanel = () => {
 					</tr>
 				</thead>
 				<tbody>
-					{HINT_BOOKS.map((kind, index) => {
+					{HINT_BOOKS_SHOWN.map(({ index, ...kind }) => {
 						const answer = coming && hintBookGoal(held[index], coming[index], needed[index])
 						return (
-							<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-1 [&>td]:pl-2">
+							<tr key={kind.held} className="border-t border-gray-700 text-right text-gray-100 [&>td]:py-px [&>td]:pl-2">
 								<th scope="row" className="text-left font-normal leading-tight text-gray-300">
 									<span className="flex items-center gap-1.5">
 										{/* Empty alt: the label beside it already names the book. */}
@@ -111,7 +108,7 @@ export const HintBooksPanel = () => {
 								</th>
 								<td>
 									<CountStepper value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} chips={ITEM_CHIPS} label={kind.label}>
-										<NumberField value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} ariaLabel={`${kind.label}, have`} className={`${FIELD} w-12`} />
+										<NumberField value={held[index]} onChange={(next) => setHeld({ [kind.held]: next })} ariaLabel={`${kind.label}, have`} className="field w-12 px-1 text-center" />
 									</CountStepper>
 								</td>
 								<td>{coming ? coming[index].toLocaleString() : "–"}</td>

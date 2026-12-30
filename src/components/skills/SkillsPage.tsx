@@ -25,7 +25,7 @@ import { SkillRow } from "../encyclopedia/skillRows"
 import { GroupedGrid } from "../encyclopedia/groups"
 import { costKey, groupsFor, letterKey, mergeSmallGroups, skillIdKey } from "../../utils/encyclopediaGroups"
 import {
-	PAGE_CONTAINER, REVERSED_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
+	LIST_CONTAINER, REVERSED_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
 } from "../../utils/encyclopedia"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { useSharedWhere } from "../../hooks/useSharedFilters"
@@ -80,7 +80,7 @@ export const SkillsPage = () => {
 	const oldLink = parseSkillParam(searchParams.get(SKILL_PARAM))
 	if (oldLink !== null) return <Navigate to={skillHref(oldLink)} replace />
 	return (
-		<EncyclopediaFrame>
+		<EncyclopediaFrame column="80rem">
 			<SkillsPageBody />
 		</EncyclopediaFrame>
 	)
@@ -173,7 +173,7 @@ const SkillsPageBody = () => {
 	}
 
 	return (
-		<div className={PAGE_CONTAINER}>
+		<div className={LIST_CONTAINER}>
 			<Toolbar
 				scope="skills"
 				search={<SearchBox label="Search skills" placeholder="Search by skill, uma or ID..." value={query} onChange={setQuery} />}
@@ -222,6 +222,7 @@ const SkillsPageBody = () => {
 				}
 				sort={
 					<SortControl
+						selectClass="field"
 						options={SKILL_SORT_OPTIONS}
 						value={sort}
 						onChange={setSort}
@@ -268,7 +269,7 @@ const SkillsPageBody = () => {
 					{hasMore && (
 						<div className="enc-more" ref={moreRef}>
 							<span>Showing {shown.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>
-							<button type="button" onClick={() => setShown((count) => count + PAGE)}>Show more</button>
+							<button type="button" className="btn" onClick={() => setShown((count) => count + PAGE)}>Show more</button>
 						</div>
 					)}
 				</>

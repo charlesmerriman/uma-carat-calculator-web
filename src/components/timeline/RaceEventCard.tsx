@@ -78,10 +78,9 @@ export function RaceEventCard({
 						{event.has_guide && (
 							<Link
 								to={pvpEventHref(refForRaceEvent(event))}
-								data-size="md"
-								className="tl-pill gap-1.5 border-brand/50 bg-brand/10 font-semibold text-brand transition hover:bg-brand/20"
+								className="btn"
 							>
-								<BookOpen className="h-4 w-4" />
+								<BookOpen aria-hidden="true" />
 								PvP guide
 							</Link>
 						)}

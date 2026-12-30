@@ -12,7 +12,7 @@ import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../../utils/cardTypes"
 export function CardTypeChip({ type }: { type: string | null | undefined }) {
 	if (!type) return null
 	return (
-		<span className="inline-flex shrink-0 items-center gap-1 rounded bg-gray-700 px-1.5 py-[3px] text-[9px] font-bold uppercase leading-none tracking-wider text-gray-200">
+		<span className="tag">
 			<span className="h-1.5 w-1.5 rounded-full" style={{ background: CARD_TYPE_COLORS[type] ?? "var(--color-gray-400)" }} aria-hidden="true" />
 			{CARD_TYPE_LABELS[type] ?? type}
 		</span>

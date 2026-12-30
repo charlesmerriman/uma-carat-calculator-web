@@ -127,13 +127,7 @@ const isNameForm = (face: Face): face is NameFormFace =>
 	face === "new" || face === "duplicate" || face === "rename"
 
 const MENU_ITEM =
-	"flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-gray-300 transition hover:bg-gray-700 hover:text-gray-100 focus-visible:bg-gray-700 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-gray-300"
-const BUTTON_PRIMARY =
-	"rounded-md bg-brand px-3 py-1.5 text-sm font-semibold text-black transition hover:bg-brand/85 disabled:cursor-not-allowed disabled:opacity-50"
-const BUTTON_GHOST =
-	"rounded-md border border-gray-600 px-3 py-1.5 text-sm font-medium text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-const BUTTON_DANGER =
-	"rounded-md border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-semibold text-red-400 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+	"flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-gray-300 transition hover:bg-gray-700 hover:text-gray-100 focus-visible:bg-gray-700 focus-visible:outline-none disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
 
 // Shared by every tab. `-mb-px` pulls each one down over the bar's bottom
 // border; what differs between the open tab and the rest is below.
@@ -145,14 +139,7 @@ const TAB_BASE =
 const TAB_OPEN =
 	"border-gray-700 border-b-gray-900 border-t-brand bg-gray-900 font-semibold text-gray-100"
 const TAB_CLOSED =
-	"border-transparent font-medium text-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-gray-400"
-// The control that lists the plans where the tabs don't fit.
-const DROPDOWN =
-	"flex min-w-0 items-center gap-2 rounded-lg border border-gray-600 px-3 py-1.5 text-sm transition hover:border-gray-400 hover:bg-gray-800"
-// The small controls on the bar ("New" and "..."), sized to sit with the
-// Income & Resources chevron box above.
-const BAR_BUTTON =
-	"h-8 shrink-0 items-center justify-center gap-1 rounded-md border border-gray-600 px-2 text-sm font-medium text-gray-300 transition hover:border-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-gray-600 disabled:hover:bg-transparent disabled:hover:text-gray-300"
+	"border-transparent font-medium text-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:hover:bg-transparent disabled:hover:text-gray-400"
 
 const FORM_COPY: Record<NameFormFace, { title: string; submit: string }> = {
 	new: { title: "New plan", submit: "Create" },
@@ -539,10 +526,10 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 						onClick={(e) => openFrom(e, "plans")}
 						aria-haspopup="menu"
 						aria-label={`Plan: ${activePlan.name}. Choose another plan`}
-						className={`${DROPDOWN} mb-1.5 h-8 max-w-96 ${plans.length <= MOST_TABS ? "@min-[64rem]:hidden" : ""}`}
+						className={`btn mb-1.5 min-w-0 max-w-96 shrink ${plans.length <= MOST_TABS ? "@min-[64rem]:hidden" : ""}`}
 					>
-						<span className="truncate font-medium text-gray-100">{activePlan.name}</span>
-						<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+						<span className="truncate">{activePlan.name}</span>
+						<ChevronDown aria-hidden="true" />
 					</button>
 				)}
 				{plans.length <= MOST_TABS && plans.map((plan) => {
@@ -582,9 +569,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					disabled={isPlanBusy}
 					onClick={(e) => openFrom(e, isFull ? "full" : "new")}
 					title="Start a new plan"
-					className={`${BAR_BUTTON} mb-1.5 ml-1 flex`}
+					className="btn mb-1.5 ml-1"
 				>
-					<Plus className="h-4 w-4" aria-hidden="true" />
+					<Plus aria-hidden="true" />
 					New
 				</button>
 			</nav>
@@ -594,9 +581,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				aria-label={`Options for ${activePlan.name}`}
 				title="Duplicate, rename, share or delete this plan, or give it separate resources"
 				onClick={(e) => openFrom(e, "actions")}
-				className={`${BAR_BUTTON} hidden w-8 self-center @min-[40rem]:flex`}
+				className="btn btn-icon hidden self-center @min-[40rem]:flex"
 			>
-				<Ellipsis className="h-4 w-4" aria-hidden="true" />
+				<Ellipsis aria-hidden="true" />
 			</button>
 
 			{/* ── Narrow: one dropdown ───────────────────────────────────────── */}
@@ -605,10 +592,10 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 				onClick={(e) => openFrom(e, "list")}
 				aria-haspopup="menu"
 				aria-label={`Plan: ${activePlan.name}. Open the plan menu`}
-				className={`${DROPDOWN} ml-auto self-center @min-[40rem]:hidden`}
+				className="btn ml-auto min-w-0 shrink self-center @min-[40rem]:hidden"
 			>
-				<span className="truncate font-medium text-gray-100">{activePlan.name}</span>
-				<ChevronDown className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+				<span className="truncate">{activePlan.name}</span>
+				<ChevronDown aria-hidden="true" />
 			</button>
 
 			{actions}
@@ -625,7 +612,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 						// panel's real size, so it has to be in the DOM to be measured.
 						visibility: position ? "visible" : "hidden"
 					}}
-					className={`${NAV_POPOVER} fixed z-50 max-h-[calc(100dvh-1rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5`}
+					className={`${NAV_POPOVER} fields-on-card fixed z-50 max-h-[calc(100dvh-1rem)] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto p-1.5`}
 				>
 					{face === "list" && (
 						<div role="menu" aria-label="Plans">
@@ -660,7 +647,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 								<PlansFullText full={{ count: plans.length, ...planLimit }} />
 							</p>
 							<div className="mt-3 flex justify-end">
-								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+								<button type="button" onClick={goBack} className="btn">
 									{homeFace ? "Back" : "Close"}
 								</button>
 							</div>
@@ -675,7 +662,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 
 					{isNameForm(face) && (
 						<form onSubmit={(e) => void handleNameSubmit(e)} className="p-2">
-							<label className="flex flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
+							<label className="field-label flex flex-col gap-1.5">
 								{FORM_COPY[face].title}
 								<input
 									ref={nameInputRef}
@@ -684,17 +671,17 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 									onChange={(e) => setNameDraft(e.target.value)}
 									maxLength={PLAN_NAME_MAX_LENGTH}
 									placeholder="Plan name"
-									className="rounded-lg border border-gray-600 bg-gray-900 px-3 py-1.5 text-sm font-normal normal-case tracking-normal text-gray-100 outline-none transition placeholder:text-gray-500 focus:border-brand"
+									className="field"
 								/>
 							</label>
 							<div className="mt-3 flex justify-end gap-2">
-								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+								<button type="button" onClick={goBack} className="btn">
 									{homeFace ? "Back" : "Cancel"}
 								</button>
 								<button
 									type="submit"
 									disabled={isPlanBusy || nameDraft.trim() === ""}
-									className={BUTTON_PRIMARY}
+									className="btn btn-main"
 								>
 									{FORM_COPY[face].submit}
 								</button>
@@ -713,14 +700,14 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 								are discarded. Your account's own numbers aren't touched.
 							</p>
 							<div className="mt-3 flex justify-end gap-2">
-								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+								<button type="button" onClick={goBack} className="btn">
 									Back
 								</button>
 								<button
 									type="button"
 									disabled={isPlanBusy}
 									onClick={() => void handleSeparateIncome(false)}
-									className={BUTTON_DANGER}
+									className="btn btn-danger"
 								>
 									Use account resources
 								</button>
@@ -740,12 +727,12 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 										aria-label="Share link"
 										value={shareLink(publicId)}
 										onFocus={(e) => e.target.select()}
-										className="min-w-0 flex-1 rounded-lg border border-gray-600 bg-gray-900 px-2.5 py-1.5 text-xs text-gray-200 outline-none focus:border-brand"
+										className="field flex-1 text-xs"
 									/>
 									<button
 										type="button"
 										onClick={() => void copyLink(publicId)}
-										className={BUTTON_GHOST}
+										className="btn"
 									>
 										Copy
 									</button>
@@ -759,10 +746,10 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 							{/* Turning it off is the one thing left to do with an old link:
 							    it can't be turned back on (no new links since 2026-12-01). */}
 							<div className="mt-3 flex justify-between gap-2">
-								<button type="button" disabled={isPlanBusy} onClick={() => void handleTurnOffLink()} className={BUTTON_DANGER}>
+								<button type="button" disabled={isPlanBusy} onClick={() => void handleTurnOffLink()} className="btn btn-danger">
 									Turn off
 								</button>
-								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+								<button type="button" onClick={goBack} className="btn">
 									{homeFace ? "Back" : "Close"}
 								</button>
 							</div>
@@ -779,14 +766,14 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 								plans, carats and purchases stay as they are.
 							</p>
 							<div className="mt-3 flex justify-end gap-2">
-								<button type="button" onClick={goBack} className={BUTTON_GHOST}>
+								<button type="button" onClick={goBack} className="btn">
 									Back
 								</button>
 								<button
 									type="button"
 									disabled={isPlanBusy}
 									onClick={() => void handleDelete()}
-									className={BUTTON_DANGER}
+									className="btn btn-danger"
 								>
 									Delete plan
 								</button>

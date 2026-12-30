@@ -82,7 +82,6 @@ export const ThemeOptions = ({ onPicked }: { onPicked?: () => void }) => {
 	// Each half of a row is one column's cell; the right one carries the rule
 	// that divides dark from light (broken only by the "More themes" line).
 	const cell = (index: number) => (index === 0 ? "pr-1" : "border-l border-gray-700 pl-1")
-	const sectionLabel = "text-[10px] font-semibold uppercase tracking-wider text-gray-500"
 
 	return (
 		<>
@@ -91,7 +90,7 @@ export const ThemeOptions = ({ onPicked }: { onPicked?: () => void }) => {
 				const theme = themes.find((candidate) => candidate.id === defaultId)
 				return (
 					<div key={mode} className={`flex flex-col gap-1 ${cell(index)}`}>
-						<p className={`flex items-center gap-1 px-2 pt-0.5 ${sectionLabel}`}>
+						<p className="field-label flex items-center gap-1 px-2 pt-0.5">
 							<Icon aria-hidden="true" className="h-3 w-3" />
 							{label}
 						</p>
@@ -100,7 +99,7 @@ export const ThemeOptions = ({ onPicked }: { onPicked?: () => void }) => {
 				)
 			})}
 		</div>
-		<p className={`mt-1 border-t border-gray-700 px-2 pt-2 ${sectionLabel}`}>More themes</p>
+		<p className="field-label mt-1 border-t border-gray-700 px-2 pt-2">More themes</p>
 		<div className="grid grid-cols-2">
 			{COLUMNS.map(({ mode, label, defaultId }, index) => (
 				<div key={mode} role="group" aria-label={`More ${label.toLowerCase()} themes`} className={`flex flex-col gap-0.5 ${cell(index)}`}>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import type { BannerStepUp, BannerSupport, BannerUma } from "../../types"
 import type { BannerRowType, PlannableBanner } from "../../utils/bannerHelpers"
+import { paidName } from "../../utils/paidBanner"
 import type { PaidPool } from "../../utils/paidBanner"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { cardFrameArt } from "../../utils/cardFrame"
@@ -12,7 +13,7 @@ import { ExtraCardsBadge } from "./ExtraCardsBadge"
 /**
  * What a row's dropdown is called: the empty field's words, and the title of
  * the sheet it opens in on touch (PickerSelect's `sheetTitle`). A paid row
- * lists step-ups and guaranteed scouts together, one pool at a time.
+ * lists step-ups, scouts and Stamp Banners together, one pool at a time.
  */
 // eslint-disable-next-line react-refresh/only-export-components
 export function bannerSelectWords(type: BannerRowType, paidPool?: PaidPool): { placeholder: string; sheetTitle: string } {
@@ -23,6 +24,18 @@ export function bannerSelectWords(type: BannerRowType, paidPool?: PaidPool): { p
 		sheetTitle: `${what[0].toUpperCase()}${what.slice(1)} banners`,
 	}
 }
+
+/**
+ * An option's name with its type, in a list that holds more than one kind of paid
+ * banner. The type ends the line where there is room for both, and goes under the
+ * name in a planned row's menu, which is as narrow as its 10.5rem column.
+ */
+export const PaidOptionLabel = ({ banner, children }: { banner: PlannableBanner; children: ReactNode }) => (
+	<span className="flex flex-wrap items-baseline gap-x-3">
+		<span className="min-w-0 grow basis-36">{children}</span>
+		<span className="text-xs font-semibold text-step-up">{paidName(banner as BannerStepUp)}</span>
+	</span>
+)
 
 /**
  * One banner in the touch sheet (PickerSelect's `sheetOption`): its art, its

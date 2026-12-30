@@ -6,6 +6,7 @@ import { buildSiteContentValue } from "../services/siteContent"
 import type { SiteContent } from "../types/siteContent"
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query"
 import { makeQueryClient } from "../services/queryClient"
+import { galleryKeys } from "../services/galleryQueries"
 import { primeEncyclopediaPage } from "../services/encyclopediaQueries"
 import ENCYCLOPEDIA_SAMPLE from "../content/encyclopedia-sample.json"
 
@@ -71,6 +72,24 @@ describe("AppRouteMeta", () => {
 	it("gives a shared plan's link its own title, kept out of search", () => {
 		renderAt("/app/AbCd1234")
 		expect(document.title).toBe("Shared plan | Uma Musume Carat Calculator")
+		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
+	})
+
+	it("titles a Library plan's page with the plan, kept out of search", () => {
+		const client = makeQueryClient()
+		client.setQueryData(galleryKeys.post("AbCd1234"), { caption: "F2P road" })
+		renderAt("/app/plans/AbCd1234", null, false, client)
+		expect(document.title).toBe("F2P road | Uma Musume Carat Calculator")
+		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
+		// The list itself stays in.
+		renderAt("/app/plans")
+		expect(document.title).toBe("Pull Plan Library | Uma Musume Carat Calculator")
+		expect(document.querySelector('meta[name="robots"]')).toBeNull()
+	})
+
+	it("keeps Your posts out of search", () => {
+		renderAt("/app/posts")
+		expect(document.title).toBe("Your Posts | Uma Musume Carat Calculator")
 		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
 	})
 

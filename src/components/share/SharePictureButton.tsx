@@ -21,8 +21,9 @@ const REDRAW_DELAY_MS = 250
  * "Share picture": a button, and a panel with the caller's options and Copy,
  * Share and Download, each shown only where the browser can do it. The pull
  * plan (SharePlanButton), a PvP team (ShareTeamButton), a Team Trials lineup
- * (ShareLineupButton), the Selectors page (ShareSelectorsButton) and a CM's
- * results (ShareRunsButton) each wrap it with their own picture and options
+ * (ShareLineupButton), the Selectors page (ShareSelectorsButton), a CM's
+ * results (ShareRunsButton) and a simulated run (SharePlanRunButton) each wrap
+ * it with their own picture and options
  * (notes/share-plan-image-plan.md, notes/team-picture-plan.md).
  *
  * The picture is made when the panel OPENS (and again when `optionsKey`
@@ -54,8 +55,13 @@ const REDRAW_DELAY_MS = 250
  * place is clipped by it, and under the PLANS bar of a one-row plan the box
  * ends before the panel does. The portal renders only after a click, never
  * during the prerender.
+ *
+ * INSIDE A <dialog> IT IS PORTALLED TO THE DIALOG INSTEAD. An open one is above
+ * everything on <body> and makes it inert, so the panel would be underneath and
+ * dead, and a toast unreadable: there the panel says its own messages, and
+ * Escape closes it and leaves the dialog open.
  */
-export function SharePictureButton({ picture, options, optionsKey, filename, shareTitle, blurb, buttonClassName, className = "" }: {
+export function SharePictureButton({ picture, options, optionsKey, filename, shareTitle, blurb, buttonClassName, labelOnPhone = false, className = "" }: {
 	/** The picture, drawn off screen while the panel is open. `now` is fixed
 	 *  when the panel opens, so the picture's date and the file's agree.
 	 *  Null draws nothing yet (the header). */
@@ -73,6 +79,8 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	blurb: string
 	/** The button's look; each place dresses it to match its own bar. */
 	buttonClassName: string
+	/** Its words on a phone too, where the row has room for them. */
+	labelOnPhone?: boolean
 	/** The wrapper's placement in its row. */
 	className?: string
 }) {
@@ -84,6 +92,10 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	// prerendered page may not touch while rendering.
 	const [support, setSupport] = useState<ShareSupport>({ copy: false, share: false, preferShare: false })
 	const [position, setPosition] = useState<{ left: number; top: number } | null>(null)
+	/** The dialog the button is in, read when the panel opens. */
+	const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
+	/** What an action said, inside a dialog. */
+	const [said, setSaid] = useState<{ text: string; failed: boolean } | null>(null)
 	const buttonRef = useRef<HTMLButtonElement>(null)
 	const panelRef = useRef<HTMLDivElement>(null)
 	const stageRef = useRef<HTMLDivElement>(null)
@@ -147,7 +159,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	// goes, an error replaces the buttons).
 	useLayoutEffect(() => {
 		if (open) place()
-	}, [open, ready, failed, place])
+	}, [open, ready, failed, said, place])
 
 	// Close on Escape or a click outside both the button and the panel (the
 	// panel lives in <body>, outside the button's box); follow scrolls and resizes.
@@ -158,7 +170,10 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 			setPosition(null)
 		}
 		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") close()
+			if (event.key !== "Escape") return
+			// A dialog closes on an Escape nobody has handled.
+			if (dialog) event.preventDefault()
+			close()
 		}
 		const onPointer = (event: PointerEvent) => {
 			const target = event.target as Node
@@ -168,17 +183,18 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 		// Capture phase: the scroll that matters may be an ancestor's, and
 		// scroll events do not bubble.
 		const reposition = () => place()
-		document.addEventListener("keydown", onKey)
+		// Capture phase in a dialog, which may keep the key to itself (GalleryModal).
+		document.addEventListener("keydown", onKey, !!dialog)
 		document.addEventListener("pointerdown", onPointer)
 		window.addEventListener("scroll", reposition, true)
 		window.addEventListener("resize", reposition)
 		return () => {
-			document.removeEventListener("keydown", onKey)
+			document.removeEventListener("keydown", onKey, !!dialog)
 			document.removeEventListener("pointerdown", onPointer)
 			window.removeEventListener("scroll", reposition, true)
 			window.removeEventListener("resize", reposition)
 		}
-	}, [open, place])
+	}, [open, place, dialog])
 
 	const toggle = () => {
 		if (!open) {
@@ -186,6 +202,8 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 			setSupport(shareSupport())
 			setDrawn(null)
 			setFailed(false)
+			setSaid(null)
+			setDialog(buttonRef.current?.closest("dialog") ?? null)
 			// A new opening: its first picture doesn't wait, and the fonts and
 			// art are gathered afresh (the theme may have changed since).
 			scheduled.current = false
@@ -197,13 +215,19 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 
 	const file = filename(fileStamp(now))
 
+	const say = (text: string, failed = false) => {
+		if (dialog) setSaid({ text, failed })
+		else if (failed) toast.error(text)
+		else toast.success(text)
+	}
+
 	const copy = async () => {
 		if (!ready) return
 		try {
 			await copyImage(drawn.blob)
-			toast.success("Picture copied. Paste it wherever you like.")
+			say("Picture copied. Paste it wherever you like.")
 		} catch {
-			toast.error("Your browser wouldn't copy the picture. Try Download instead.")
+			say("Your browser wouldn't copy the picture. Try Download instead.", true)
 		}
 	}
 
@@ -214,7 +238,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 		} catch (error) {
 			// Closing the share sheet is a choice, not a failure.
 			if (error instanceof DOMException && error.name === "AbortError") return
-			toast.error("Couldn't open the share menu. Try Download instead.")
+			say("Couldn't open the share menu. Try Download instead.", true)
 		}
 	}
 
@@ -229,7 +253,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 				<ImageDown className="h-4 w-4" aria-hidden="true" />
 				{/* Icon only on a phone, where the row is already full; the
 				    accessible name is the same at every width. */}
-				<span className="sr-only sm:not-sr-only">Share picture</span>
+				<span className={labelOnPhone ? "" : "sr-only sm:not-sr-only"}>Share picture</span>
 			</button>
 
 			{open && createPortal(
@@ -241,37 +265,40 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 						// Invisible, not unmounted, until placed: place() measures it.
 						visibility: position ? "visible" : "hidden",
 					}}
-					className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-gray-600 bg-gray-900 p-3 text-sm text-gray-300 shadow-lg"
+					className="popup fixed z-50 w-72 max-w-[calc(100vw-1rem)] p-3 text-sm text-gray-300"
 				>
 					<p className="mb-2 text-gray-400">{blurb}</p>
-					<div className="mb-3 flex flex-col gap-1.5">{options}</div>
+					{options && <div className="mb-3 flex flex-col gap-1.5">{options}</div>}
 					{failed ? (
 						<p className="text-highlight" role="alert">
 							Couldn't make the picture. Close this and try again.
 						</p>
 					) : (
-						<div className="flex flex-wrap gap-2">
+						<div className="btn-row">
 							{support.preferShare && (
-								<ActionButton disabled={!ready} onClick={share} icon={<Share2 className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={share} icon={<Share2 aria-hidden="true" />}>
 									Save or share
 								</ActionButton>
 							)}
 							{support.copy && (
-								<ActionButton disabled={!ready} onClick={copy} icon={<Copy className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={copy} icon={<Copy aria-hidden="true" />}>
 									Copy
 								</ActionButton>
 							)}
 							{support.share && !support.preferShare && (
-								<ActionButton disabled={!ready} onClick={share} icon={<Share2 className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={share} icon={<Share2 aria-hidden="true" />}>
 									Share
 								</ActionButton>
 							)}
 							{!support.preferShare && (
-								<ActionButton disabled={!ready} onClick={download} icon={<Download className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={download} icon={<Download aria-hidden="true" />}>
 									Download
 								</ActionButton>
 							)}
 						</div>
+					)}
+					{said && (
+						<p className={`mt-2 text-xs ${said.failed ? "text-highlight" : "text-gray-100"}`} role={said.failed ? "alert" : "status"}>{said.text}</p>
 					)}
 					{ready && drawn.missingArt > 0 && (
 						<p className="mt-2 text-xs text-highlight" role="status">
@@ -285,7 +312,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 						</p>
 					)}
 				</div>,
-				document.body
+				dialog ?? document.body
 			)}
 
 			{/* Off screen and hidden from screen readers: it exists only to be drawn. */}
@@ -345,7 +372,7 @@ function ActionButton({ disabled, onClick, icon, children }: {
 			type="button"
 			disabled={disabled}
 			onClick={onClick}
-			className="flex items-center gap-1.5 rounded-md border border-gray-600 px-3 py-1.5 font-medium text-gray-100 transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+			className="btn"
 		>
 			{icon}
 			{children}

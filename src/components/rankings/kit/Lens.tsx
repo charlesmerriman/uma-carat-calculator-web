@@ -1,18 +1,15 @@
 /**
- * The segmented control that picks what one list shows (mock 03-guides.png:
- * Overall, Speed, ... Umas, each with its count). One list with a lens in
- * place of a table per type: the counting runs once and the lens slices it.
- * Also the Events window's All / Next 3 / 5 / 10 inside its menu. Scrolls
+ * The segmented control that picks what one list shows (the PvP window's
+ * Umas and Cards, the banner types), and the Events window's All / Next 3 /
+ * 5 / 10 inside its menu. The Guides tab's nine lists are PageTabs. Scrolls
  * sideways when it doesn't fit (phones, the pinned window); never wraps.
  *
- * The look is the Encyclopedia's star switch (`.enc-switch`): a pill track,
- * the picked option filled in the page's ink (notes/rankings-polish-plan.md).
+ * The look is the shared small switch (`.switch-tray`, pieces.css).
  */
 
 export interface LensOption<T extends string | number> {
 	id: T
 	label: string
-	count?: number
 }
 
 export function Lens<T extends string | number>({ options, value, onChange, label, className = "" }: {
@@ -24,7 +21,7 @@ export function Lens<T extends string | number>({ options, value, onChange, labe
 }) {
 	return (
 		<div className={`max-w-full overflow-x-auto [scrollbar-width:none] ${className}`}>
-			<div role="tablist" aria-label={label} className="inline-flex rounded-full bg-(--card-fill) p-[3px] shadow-(--card-shadow)">
+			<div role="tablist" aria-label={label} className="switch-tray max-w-none">
 				{options.map((option) => {
 					const on = option.id === value
 					return (
@@ -34,12 +31,8 @@ export function Lens<T extends string | number>({ options, value, onChange, labe
 							role="tab"
 							aria-selected={on}
 							onClick={() => onChange(option.id)}
-							className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-bold transition ${
-								on ? "bg-(--c1-ink) text-gray-900" : "text-gray-400 hover:text-gray-100"
-							}`}
 						>
 							{option.label}
-							{option.count !== undefined && <span className="text-xs font-semibold tabular-nums">{option.count}</span>}
 						</button>
 					)
 				})}

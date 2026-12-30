@@ -113,7 +113,7 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 				<div className="enc-level__steps">
 					{STEPS.map((by) => (
 						<button
-							key={by} type="button" onClick={() => step(by)} disabled={by < 0 ? level <= 1 : level >= top}
+							key={by} type="button" className="btn btn-sm" onClick={() => step(by)} disabled={by < 0 ? level <= 1 : level >= top}
 							aria-label={`${Math.abs(by)} ${Math.abs(by) === 1 ? "level" : "levels"} ${by < 0 ? "down" : "up"}`}
 						>
 							{by < 0 ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}{Math.abs(by)}

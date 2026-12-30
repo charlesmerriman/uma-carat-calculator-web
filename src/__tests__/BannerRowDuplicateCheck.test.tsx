@@ -19,7 +19,7 @@ vi.mock('react-select', () => ({
     onChange,
   }: {
     options: { value: BannerUma | BannerSupport; label: string }[]
-    formatOptionLabel: (o: { value: BannerUma | BannerSupport; label: string }) => React.ReactNode
+    formatOptionLabel: (o: { value: BannerUma | BannerSupport; label: string }, meta: { context: 'menu' | 'value' }) => React.ReactNode
     onChange: (o: { value: BannerUma | BannerSupport; label: string }) => void
   }) => (
     <div>
@@ -30,7 +30,7 @@ vi.mock('react-select', () => ({
           data-testid={`option-${option.label}`}
           onClick={() => onChange(option)}
         >
-          {formatOptionLabel(option)}
+          {formatOptionLabel(option, { context: 'menu' })}
         </button>
       ))}
     </div>

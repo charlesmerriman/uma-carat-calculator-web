@@ -54,7 +54,7 @@ export const EstimatePanel = () => {
 			</div>
 			{/* One height for both on a desktop, Hint Books' own, so the banners
 			    below never move when the switch is pressed. */}
-			<div className="flex flex-1 flex-col @min-[28rem]/estimate:min-h-[10.125rem]">
+			<div className="flex flex-1 flex-col @min-[28rem]/estimate:min-h-[11.125rem]">
 				{view === "books" ? <HintBooksPanel /> : <UncapCrystalsPanel />}
 			</div>
 		</div>

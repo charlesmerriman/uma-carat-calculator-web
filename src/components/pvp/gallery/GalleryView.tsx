@@ -42,8 +42,9 @@
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom"
 import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type MotionProps } from "framer-motion"
-import { Eye, Loader2, MessageSquare, Send, Users } from "lucide-react"
+import { Eye, Loader2, MessageSquare, Send } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
+import { EmptyBox } from "../../EmptyBox"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
 import { WinLine, WinRate, WinnerTrophy } from "./GalleryWin"
 import { splitOutfit } from "../../../utils/umaName"
@@ -53,7 +54,6 @@ import { GalleryStylesFilter } from "./GalleryStylesFilter"
 import { GallerySupportersFilter } from "./GallerySupportersFilter"
 import { GalleryWonFilter } from "./GalleryWonFilter"
 import { anyFilter, filterParams, noTeamsText, readFilters } from "./galleryFilters"
-import { ACTION_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useGalleryFeed, useGalleryPost } from "../../../services/galleryQueries"
@@ -233,20 +233,19 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			{failed ? (
 				<div className="card-panel flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
 					The gallery didn't load.
-					<button type="button" onClick={() => void feed.refetch()} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={() => void feed.refetch()} className="btn">
 						Try again
 					</button>
 				</div>
 			) : feed.data === undefined || catalogue.status === "loading" ? (
 				<FeedSkeleton />
 			) : rows.length === 0 ? (
-				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
-					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					{noTeamsText(filters, filters.uma === null ? undefined : catalogue.umasById.get(filters.uma)?.name)}
-					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="font-medium text-brand hover:text-brand/75">
+				<EmptyBox>
+					<p>{noTeamsText(filters, filters.uma === null ? undefined : catalogue.umasById.get(filters.uma)?.name)}</p>
+					<button type="button" onClick={() => setFilters(NO_GALLERY_FILTERS)} className="btn mt-3">
 						Show every team
 					</button>
-				</div>
+				</EmptyBox>
 			) : (
 				<>
 					<ol
@@ -286,9 +285,9 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 							type="button"
 							disabled={feed.isPlaceholderData}
 							onClick={() => setLimits((current) => ({ ...current, [listKey]: limit + GALLERY_FEED_STEP }))}
-							className={`self-center ${SECONDARY_BUTTON}`}
+							className="btn self-center"
 						>
-							{feed.isPlaceholderData && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							{feed.isPlaceholderData && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Load more
 						</button>
 					)}
@@ -306,13 +305,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 					postHref={(publicId) => withParams({ [POST_PARAM]: publicId })}
 					onOpenMyTeam={onOpenMyTeam}
 				/>
-				<div className="card-panel flex flex-col items-center gap-2 p-6 text-center">
-					<Users className="h-6 w-6 text-gray-500" aria-hidden="true" />
-					<p className="text-sm text-gray-300">Nobody has posted a team for {event.name} yet.</p>
-					<button type="button" onClick={onOpenMyTeam} className="text-sm font-medium text-brand hover:text-brand/75">
+				<EmptyBox>
+					<p>Nobody has posted a team for {event.name} yet.</p>
+					<button type="button" onClick={onOpenMyTeam} className="btn mt-3">
 						Build yours on My team
 					</button>
-				</div>
+				</EmptyBox>
 			</div>
 		)
 	}
@@ -532,16 +530,13 @@ function FeedToolbar({ sort, filters, feed, index, glide, onSort, onFilter }: {
 	return (
 		<div className="flex flex-col gap-2 @2xl/feed:flex-row @2xl/feed:flex-wrap @2xl/feed:items-center @2xl/feed:gap-x-3">
 			<div className="flex flex-wrap items-center gap-2 @2xl/feed:contents">
-				<div className="flex gap-1 rounded-lg bg-gray-900/70 p-1" role="group" aria-label="Sort teams">
+				<div className="switch-tray" role="group" aria-label="Sort teams">
 					{GALLERY_SORTS.map((option) => (
 						<button
 							key={option.id}
 							type="button"
 							aria-pressed={sort === option.id}
 							onClick={() => onSort(option.id)}
-							className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-								sort === option.id ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"
-							}`}
 						>
 							{option.label}
 						</button>
@@ -614,7 +609,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 		return (
 			<Bar glide={glide}>
 				<span className="min-w-0 flex-1">Sign in to upvote, comment and post your own team.</span>
-				<Link to="/login" state={signInState} className={ACTION_BUTTON}>
+				<Link to="/login" state={signInState} className="btn">
 					Sign in
 				</Link>
 			</Bar>
@@ -635,7 +630,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 					)}
 				</span>
 				<SavedLink />
-				<Link to={postHref(posted)} state={{ galleryFromFeed: true } satisfies FeedHistoryState} preventScrollReset className={ACTION_BUTTON}>
+				<Link to={postHref(posted)} state={{ galleryFromFeed: true } satisfies FeedHistoryState} preventScrollReset className="btn">
 					Open
 				</Link>
 			</Bar>
@@ -646,8 +641,8 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 		<Bar glide={glide}>
 			<span className="min-w-0 flex-1">Got a team for {eventName}? Post it from My team.</span>
 			<SavedLink />
-			<button type="button" onClick={onOpenMyTeam} className={ACTION_BUTTON}>
-				<Send className="h-4 w-4" aria-hidden="true" />
+			<button type="button" onClick={onOpenMyTeam} className="btn">
+				<Send aria-hidden="true" />
 				Post a team
 			</button>
 		</Bar>
@@ -658,7 +653,7 @@ function Bar({ children, glide }: { children: ReactNode; glide: Glide }) {
 	return (
 		<motion.div
 			{...glide}
-			className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-700 bg-gray-900/40 px-3 py-2 text-sm text-gray-300"
+			className="card-panel flex flex-wrap items-center gap-2 px-3 py-2 text-sm text-gray-300"
 		>
 			{children}
 		</motion.div>

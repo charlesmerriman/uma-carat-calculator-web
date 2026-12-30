@@ -6,8 +6,8 @@ import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { DISCORD_INVITE_URL } from "../../constants/links"
 
 // Shared text styles so the sections stay visually consistent and easy to tweak.
-const heading = "mt-8 text-xl font-semibold text-gray-100"
-const subheading = "mt-5 text-base font-semibold text-gray-200"
+const heading = "section-heading mt-10"
+const subheading = "card-heading mt-6"
 const paragraph = "mt-3 leading-relaxed text-gray-300"
 const list = "mt-3 list-disc space-y-1 pl-6 leading-relaxed text-gray-300"
 const link = "text-brand transition hover:text-brand/75"
@@ -43,9 +43,9 @@ export const PrivacyPolicy: React.FC = () => {
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
 			<main className="flex-1">
-				<div className="mx-auto max-w-3xl px-4 py-8">
-					<h1 className="font-display text-3xl font-bold text-gray-100">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 27, 2026</p>
+				<div className="mx-auto max-w-read px-4 py-8">
+					<h1 className="page-title">Privacy Policy</h1>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 29, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -139,7 +139,8 @@ export const PrivacyPolicy: React.FC = () => {
 						your current in-game resources (such as carats and tickets) and the date you
 						say they are from, your selected
 						income ranks, how many careers you do, the banners you plan to pull on, the selectors and packs you plan
-						to buy, and any notes you write on your banners and campaigns.
+						to buy, the umas you mark on the Legend Races page, and any notes you write on
+						your banners and campaigns.
 						Notes are shown only to you unless you choose to show them on a plan you share or
 						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
@@ -551,8 +552,9 @@ export const PrivacyPolicy: React.FC = () => {
 						The Site&apos;s own code sets <strong>no cookies</strong>. It uses your
 						browser&apos;s local storage for four things: a sign-in token, so you stay
 						signed in, a one-time code for signing in or connecting an account,
-						your display preferences, such as the theme you picked, and your plan, PvP
-						teams and Team Trials lineups while you use the Site as a guest. All four are
+						your display preferences, such as the theme you picked, and your plan, the umas
+						you mark on the Legend Races page, and your PvP teams and Team Trials lineups
+						while you use the Site as a guest. All four are
 						needed to run the Site as you asked for it, and none is sent anywhere
 						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
 						the calculator&apos;s settings, and everything by clearing the Site&apos;s data

@@ -26,7 +26,7 @@ import { useEntryDates } from "../../hooks/useEntryDates"
 import type { AptitudeKey } from "../../types/pvpTeam"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
 import {
-	APTITUDE_GROUPS, APTITUDE_KEYS, PAGE_CONTAINER, REVERSED_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS,
+	APTITUDE_GROUPS, APTITUDE_KEYS, LIST_CONTAINER, REVERSED_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS,
 	colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
 	sortByValue, sortList, sortsHighFirst, values,
 	type UmaSortOrder,
@@ -36,7 +36,7 @@ import { umaFacts } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 export const UmaListPage = () => (
-	<EncyclopediaFrame>
+	<EncyclopediaFrame column="80rem">
 		<UmaListBody />
 	</EncyclopediaFrame>
 )
@@ -147,7 +147,7 @@ const UmaListBody = () => {
 	}
 
 	return (
-		<div className={PAGE_CONTAINER}>
+		<div className={LIST_CONTAINER}>
 			<Toolbar
 				scope="umas"
 				search={<SearchBox label="Search umas" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
@@ -179,6 +179,7 @@ const UmaListBody = () => {
 				}
 				sort={
 					<SortControl
+						selectClass="field"
 						options={UMA_SORT_OPTIONS}
 						value={sort}
 						onChange={setSort}

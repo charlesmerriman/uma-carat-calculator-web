@@ -35,10 +35,8 @@ const VIEW_PARAM = "view"
 
 /**
  * The column, and the colour variables the kit reads (`rk-vars`, rankings.css).
- * 76rem, a little narrower than the other /app pages, as the canvas drew it
- * (notes/rankings-polish-plan.md, "What changes beyond style").
  */
-const CONTAINER = "rk-vars mx-auto mb-3 mt-5 flex w-[calc(100%-1rem)] max-w-[76rem] flex-col gap-[1.125rem] sm:w-[calc(100%-2rem)]"
+const CONTAINER = "rk-vars mx-auto mb-3 mt-5 flex w-[calc(100%-1rem)] max-w-page flex-col gap-[1.125rem] sm:w-[calc(100%-2rem)]"
 
 export const RankingsPage = () => {
 	const [searchParams, setSearchParams] = useSearchParams()
@@ -65,7 +63,8 @@ export const RankingsPage = () => {
 		<>
 		{/* Outside the column, so the anchor adds no gap to its flex stack. */}
 		<div ref={topRef} aria-hidden="true" />
-		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="76rem" />
+		{/* On a phone it sits over the Filters button, which holds the same corner (kit/FilterSheet.tsx). */}
+		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" className="max-lg:bottom-[10rem]! max-lg:[.ad-free-member_&]:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]!" />
 		{/* The shared screen header (components/ScreenHeader.tsx): one pinned row of the
 		    tabs on a phone; on a computer the masthead, then a slim pinned row once it
 		    scrolls away. Outside the column: what pins has to be a child of the whole
@@ -75,7 +74,7 @@ export const RankingsPage = () => {
 			title="Rankings"
 			icon={ListOrdered}
 			label="Rankings"
-			column="max-w-[76rem]"
+			column="max-w-page"
 			tabs={shown.map((entry) => ({ id: entry.id, label: entry.label, icon: entry.icon, badge: badges[entry.id] }))}
 			active={view}
 			onSelect={open}
@@ -93,11 +92,9 @@ export const RankingsPage = () => {
 					type="button"
 					aria-pressed={pinned}
 					onClick={() => pinRankings(pinned ? null : view)}
-					className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-semibold transition ${
-						pinned ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-200 hover:border-gray-500 hover:text-gray-50"
-					}`}
+					className="btn"
 				>
-					{pinned ? <PinOff className="h-3.5 w-3.5" /> : <Pin className="h-3.5 w-3.5" />}
+					{pinned ? <PinOff aria-hidden="true" /> : <Pin aria-hidden="true" />}
 					{pinned ? "Unpin" : "Pin to the side"}
 				</button>
 			</div>

@@ -23,7 +23,8 @@ import { toast } from "sonner"
 import { ArrowLeft, ChevronUp, FileUp, Link2, Loader2, Pencil, Trash2 } from "lucide-react"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
-import { ACTION_BUTTON } from "../pvp/gallery/galleryStyles"
+import { EmptyBox } from "../EmptyBox"
+import { PageTabPanel, PageTabs, type PageTab } from "../PageTabs"
 import { AllSparksSwitch, GroupRacesSwitch, ParentCard, SparkChip } from "./LineageCard"
 import { FlagChip, GradeBadge } from "./veteranBadges"
 import { STAT_COLORS, cardFlags, gradeTier } from "../../utils/veteranLook"
@@ -42,13 +43,8 @@ import { hoverCardProps } from "../../utils/hoverCards"
 
 type CardTab = "skills" | "sparks" | "training"
 
-/** Where a stat bar is full: the cap in most scenarios. Higher stats fill it. */
-const STAT_BAR_FULL = 1200
-
 /** An inset surface inside the card; each use adds its own corner. */
 const INSET = "border border-edge bg-gray-900/40"
-/** A section heading inside a tab; each use adds its own spacing. */
-const HEADING = "text-[11px] font-bold uppercase tracking-wider text-gray-400"
 
 export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit, onDelete, onImport, nameRef }: {
 	veteran: TrainedUma
@@ -75,10 +71,10 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 	const grade = gradeLabel(veteran.rank_grade)
 	const fromGame = hasGameNumbers(veteran)
 
-	const tabs: Array<{ id: CardTab; label: string; count: string }> = [
-		{ id: "skills", label: "Skills", count: String(veteran.skills.length) },
-		{ id: "sparks", label: "Sparks", count: game ? String(game.sparks.length) : "" },
-		{ id: "training", label: "Training", count: "" },
+	const tabs: Array<PageTab<CardTab>> = [
+		{ id: "skills", label: "Skills", count: veteran.skills.length },
+		{ id: "sparks", label: "Sparks", count: game?.sparks.length },
+		{ id: "training", label: "Training" },
 	]
 
 	return (
@@ -103,7 +99,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 						{name}
 					</h2>
 					{veteran.label && (
-						<span className="self-start rounded-md bg-brand/15 px-2 py-0.5 text-xs font-semibold text-brand">{veteran.label}</span>
+						<span className="tag tag-tint self-start whitespace-normal text-brand">{veteran.label}</span>
 					)}
 					<p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-300">
 						{game?.runningStyle && (
@@ -153,25 +149,8 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 			<Stats veteran={veteran} />
 			<Aptitudes veteran={veteran} uma={uma} />
 
-			<div role="tablist" aria-label="Her details" className="flex gap-1 border-b border-edge px-4 sm:px-5">
-				{tabs.map((entry) => (
-					<button
-						key={entry.id}
-						type="button"
-						role="tab"
-						id={`${ids}-tab-${entry.id}`}
-						aria-selected={tab === entry.id}
-						aria-controls={`${ids}-panel`}
-						onClick={() => setTab(entry.id)}
-						className={`-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold transition ${
-							tab === entry.id ? "border-brand text-brand" : "border-transparent text-gray-300 hover:text-gray-100"
-						}`}
-					>
-						{entry.label} {entry.count && <span className="text-xs font-medium text-gray-400">{entry.count}</span>}
-					</button>
-				))}
-			</div>
-			<div role="tabpanel" id={`${ids}-panel`} aria-labelledby={`${ids}-tab-${tab}`} className="px-4 py-4 sm:px-5">
+			<PageTabs idBase={ids} label="Her details" tabs={tabs} open={tab} onOpen={setTab} className="px-4 sm:px-5" />
+			<PageTabPanel idBase={ids} open={tab} className="px-4 py-4 sm:px-5">
 				{tab === "skills" ? (
 					<Skills veteran={veteran} index={index} />
 				) : !fromGame ? (
@@ -196,7 +175,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 				) : (
 					<Training veteran={veteran} game={game} byGameId={byGameId} />
 				)}
-			</div>
+			</PageTabPanel>
 
 			{/* Keyed so a "Delete her?" left open on one veteran never carries to the next. */}
 			<Footer key={veteran.id} veteran={veteran} onEdit={onEdit} onDelete={onDelete} />
@@ -216,13 +195,7 @@ export function Stats({ veteran }: { veteran: Pick<TrainedUma, StatKey> }) {
 			{STAT_KEYS.map((key) => (
 				<div key={key} className={`min-w-0 overflow-hidden rounded-xl border-t-2 ${INSET}`} style={{ borderTopColor: STAT_COLORS[key] }}>
 					<div className="truncate pt-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-gray-400">{STAT_LABELS[key]}</div>
-					<div className="font-display text-center text-base font-bold tabular-nums text-gray-100 sm:text-lg">{veteran[key]}</div>
-					<div className="mx-2 mb-2 mt-1 h-1 overflow-hidden rounded-full bg-gray-700" aria-hidden="true">
-						<div
-							className="h-full rounded-full"
-							style={{ width: `${Math.min(100, (veteran[key] / STAT_BAR_FULL) * 100)}%`, background: STAT_COLORS[key] }}
-						/>
-					</div>
+					<div className="font-display pb-1.5 text-center text-base font-bold tabular-nums text-gray-100 sm:text-lg">{veteran[key]}</div>
 				</div>
 			))}
 		</div>
@@ -337,7 +310,7 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 	return (
 		<div className="flex flex-col gap-4">
 			<section>
-				<h3 className={`mb-2 ${HEADING}`}>Her sparks</h3>
+				<h3 className="card-heading mb-2">Her sparks</h3>
 				<div className="flex flex-wrap gap-1.5">
 					{game.sparks.map((spark) => (
 						<SparkChip key={spark.id} spark={spark} />
@@ -351,7 +324,7 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 			</section>
 
 			<section className={`rounded-xl p-3 ${INSET}`}>
-				<h3 className={`mb-0.5 ${HEADING}`}>As a parent she passes on</h3>
+				<h3 className="card-heading mb-0.5">As a parent she passes on</h3>
 				<p className="mb-2.5 text-xs text-gray-400">Her sparks plus her two parents&apos;, the way the game counts a legacy.</p>
 				<div className="flex flex-wrap gap-1.5">
 					{legacy.totals.map((total) => (
@@ -369,7 +342,7 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 			{game.parents.length > 0 && (
 				<section>
 					<div className="mb-2 flex items-center justify-between gap-2">
-						<h3 className={HEADING}>Lineage</h3>
+						<h3 className="card-heading">Lineage</h3>
 						<div className="flex flex-wrap justify-end gap-1.5">
 							<GroupRacesSwitch />
 							<AllSparksSwitch />
@@ -443,13 +416,13 @@ function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: Vete
 		<div className="flex flex-col gap-4">
 			{game.deck.length > 0 && (
 				<section>
-					<h3 className={`mb-2 ${HEADING}`}>Training deck</h3>
+					<h3 className="card-heading mb-2">Training deck</h3>
 					<TrainingDeck deck={game.deck} byGameId={byGameId} className="sm:grid-cols-6" />
 				</section>
 			)}
 
 			<section>
-				<h3 className={`mb-2 ${HEADING}`}>Career</h3>
+				<h3 className="card-heading mb-2">Career</h3>
 				{game.places.length === 0 ? (
 					<p className="text-sm text-gray-400">No races in the file.</p>
 				) : (
@@ -478,7 +451,7 @@ function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: Vete
 				<dl className="grid grid-cols-2 gap-2">
 					{facts.map((fact) => (
 						<div key={fact.label} className={`rounded-xl px-3 py-2 ${INSET}`}>
-							<dt className="text-[11px] text-gray-400">{fact.label}</dt>
+							<dt className="num-label">{fact.label}</dt>
 							<dd className="text-sm font-semibold text-gray-100">{fact.value}</dd>
 						</div>
 					))}
@@ -490,13 +463,13 @@ function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: Vete
 
 function FromTheGame({ onImport, children }: { onImport: () => void; children: ReactNode }) {
 	return (
-		<div className="flex flex-col items-start gap-2.5 rounded-xl border border-dashed border-gray-600 p-4">
-			<p className="text-sm text-gray-200">{children}</p>
-			<button type="button" className={ACTION_BUTTON} onClick={onImport}>
-				<FileUp className="h-4 w-4" />
+		<EmptyBox>
+			<p>{children}</p>
+			<button type="button" className="btn mt-3" onClick={onImport}>
+				<FileUp aria-hidden="true" />
 				Import from the game
 			</button>
-		</div>
+		</EmptyBox>
 	)
 }
 
@@ -515,28 +488,28 @@ function Footer({ veteran, onEdit, onDelete }: { veteran: TrainedUma; onEdit: ()
 	}
 	return (
 		<div className="flex flex-wrap items-center gap-2 border-t border-edge bg-gray-900/40 px-4 py-3 sm:px-5">
-			<button type="button" className={ACTION_BUTTON} onClick={onEdit}>
-				<Pencil className="h-4 w-4" />
+			<button type="button" className="btn" onClick={onEdit}>
+				<Pencil aria-hidden="true" />
 				{/* A game veteran's label (and, where the API keeps notes, her note) is all that changes. */}
 				{hasGameNumbers(veteran) && veteran.note === undefined ? "Edit label" : "Edit"}
 			</button>
-			<button type="button" className={ACTION_BUTTON} onClick={() => void copyLink()}>
-				<Link2 className="h-4 w-4" />
+			<button type="button" className="btn" onClick={() => void copyLink()}>
+				<Link2 aria-hidden="true" />
 				Copy link
 			</button>
 			<span className="flex-1" />
 			{confirming ? (
 				<button
 					type="button"
-					className={`${ACTION_BUTTON} border-highlight/60 text-highlight`}
+					className="btn btn-danger"
 					onClick={onDelete}
 					onBlur={() => setConfirming(false)}
 				>
 					Delete her?
 				</button>
 			) : (
-				<button type="button" className={`${ACTION_BUTTON} border-highlight/50 text-highlight`} onClick={() => setConfirming(true)}>
-					<Trash2 className="h-4 w-4" />
+				<button type="button" className="btn" onClick={() => setConfirming(true)}>
+					<Trash2 aria-hidden="true" />
 					Delete
 				</button>
 			)}

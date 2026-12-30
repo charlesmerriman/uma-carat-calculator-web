@@ -288,7 +288,7 @@ export const Navbar = () => {
 			    per-page inset: see ui-conventions ("The wordmark sits on the bar's
 			    gutter, capped at the page column"). */}
 			<nav className="site-navbar hidden border-b border-gray-700 bg-gray-900 px-5 desktop-nav:block">
-				<div className="mx-auto grid h-16 max-w-[96rem] grid-cols-[1fr_auto_1fr] items-center">
+				<div className="mx-auto grid h-16 max-w-page-wide grid-cols-[1fr_auto_1fr] items-center">
 					{/* Left: Branding, on the bar's left gutter on every page. Until
 					    2026-09-13 it was indented per page to line the wordmark up with the
 					    canvas below (a calc in App.css plus a measured scrollbar); the

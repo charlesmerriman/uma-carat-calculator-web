@@ -6,14 +6,13 @@
  * rather than let someone click into a 400.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AccountPage } from '../components/account/AccountPage'
 import { startAccountLink, unlinkProvider } from '../services/accountLinking'
 import { accountDelete, accountPatch } from '../services/accountFetchCalls'
 import { umasFetch } from '../services/umasFetchCalls'
-import { galleryMyPosts, galleryOwnList, galleryPostSave, galleryPostTakeDown, galleryVote } from '../services/galleryFetchCalls'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import { getAuthToken, setAuthToken } from '../services/authToken'
 import type { Account, AccountStatus } from '../types/account'
@@ -24,14 +23,6 @@ vi.mock('../services/accountLinking', () => ({
 }))
 vi.mock('../services/accountFetchCalls', () => ({ accountDelete: vi.fn(), accountPatch: vi.fn() }))
 vi.mock('../services/umasFetchCalls', () => ({ umasFetch: vi.fn() }))
-vi.mock('../services/galleryFetchCalls', () => ({
-	galleryMyPosts: vi.fn(),
-	galleryPostTakeDown: vi.fn(),
-	galleryOwnList: vi.fn(),
-	galleryPostSave: vi.fn(),
-	galleryVote: vi.fn(),
-	galleryShareUrl: (id: string) => `https://site.example/post/${id}`,
-}))
 // Navbar and Footer pull in contexts this page does not need under test.
 vi.mock('../components/navbar/Navbar', () => ({ Navbar: () => <nav /> }))
 vi.mock('../components/footer/Footer', () => ({ Footer: () => null }))
@@ -57,11 +48,6 @@ const mockedUnlink = vi.mocked(unlinkProvider)
 const mockedDelete = vi.mocked(accountDelete)
 const mockedPatch = vi.mocked(accountPatch)
 const mockedUmas = vi.mocked(umasFetch)
-const mockedMyPosts = vi.mocked(galleryMyPosts)
-const mockedTakeDown = vi.mocked(galleryPostTakeDown)
-const mockedOwnList = vi.mocked(galleryOwnList)
-const mockedSave = vi.mocked(galleryPostSave)
-const mockedVote = vi.mocked(galleryVote)
 const mockedToast = vi.mocked(toast)
 
 function account(overrides: Partial<Account> = {}): Account {
@@ -125,11 +111,6 @@ function renderPage(path = '/account') {
 }
 
 beforeEach(() => {
-	mockedMyPosts.mockReset().mockResolvedValue(response(200, []))
-	mockedTakeDown.mockReset()
-	mockedOwnList.mockReset()
-	mockedSave.mockReset()
-	mockedVote.mockReset()
 	auth.isLoggedIn = false
 	auth.status = 'anonymous'
 	auth.account = null
@@ -653,92 +634,36 @@ describe('AccountPage delete account', () => {
 	})
 })
 
-describe('AccountPage gallery', () => {
-	const post = {
-		public_id: 'k3Df8aQ2', caption: 'Runaway blocker', published_at: '2026-10-10T00:00:00Z',
-		content_updated_at: '2026-10-10T00:00:00Z', is_mine: true, umas: [], my_vote: null,
-		poster: { display_name: 'Rhondal', portrait: null, tier_name: null, gallery_style: null },
-		stats: { views: 212, score: 14, comments: 5, copies: 3 },
-		team: [], event: { kind: 'cm', id: 19, label: 'Libra Cup' }, hidden: true,
+describe('AccountPage posts', () => {
+	const Address = () => {
+		const { pathname, search } = useLocation()
+		return <output>{pathname + search}</output>
 	}
 
-	it('lists the posts with their numbers and status, and takes one down', async () => {
-		mockedMyPosts.mockResolvedValue(response(200, [post]))
-		mockedTakeDown.mockResolvedValue(response(204))
+	it('links the Your posts page', () => {
 		signedIn(account())
 		renderPage()
-		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
-		expect(await within(section).findByText('Libra Cup')).toBeInTheDocument()
-		expect(within(section).getByText('Hidden while we review it')).toBeInTheDocument()
-		expect(within(section).getByText('212 views')).toBeInTheDocument()
-		expect(within(section).getByRole('link', { name: 'Open' })).toHaveAttribute(
-			'href', '/app/pvp?event=cm-19&view=gallery&post=k3Df8aQ2',
+		expect(screen.getByRole('link', { name: 'Your posts' })).toHaveAttribute('href', '/app/posts')
+	})
+
+	it.each([
+		['/account?posts=saved', '/app/posts?tab=saved'],
+		['/account?posts=upvoted', '/app/posts?tab=upvoted'],
+		['/account?posts=other', '/app/posts'],
+	])('sends the old link %s on, for a guest too', (from, to) => {
+		render(
+			<MemoryRouter initialEntries={[from]}>
+				<Routes>
+					<Route path="/account" element={<AccountPage />} />
+					<Route path="*" element={<Address />} />
+				</Routes>
+			</MemoryRouter>,
 		)
-		fireEvent.click(within(section).getByRole('button', { name: 'Take down' }))
-		fireEvent.click(within(section).getByRole('button', { name: 'Take down' }))
-		await waitFor(() => expect(within(section).queryByText('Libra Cup')).not.toBeInTheDocument())
-		expect(mockedTakeDown).toHaveBeenCalledWith('k3Df8aQ2')
+		expect(screen.getByText(to)).toBeInTheDocument()
 	})
+})
 
-	const theirs = {
-		...post, public_id: 'Th31rP0s', is_mine: false, hidden: false, my_vote: 'up', my_save: true,
-		poster: { display_name: 'GateNine', portrait: null, tier_name: null, gallery_style: null },
-		event: { kind: 'cm', id: 20, label: 'Sagittarius Cup' },
-	}
-
-	it('opens on the Saved tab from the address, with each author, and Remove takes the save back', async () => {
-		// The server's side: what is still saved, so a refetch agrees.
-		let saved = [theirs]
-		mockedOwnList.mockImplementation(async () => response(200, { results: saved, has_more: false }))
-		mockedSave.mockImplementation(async () => {
-			saved = []
-			return response(200, { my_save: false })
-		})
-		signedIn(account())
-		renderPage('/account?posts=saved')
-		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
-		expect(within(section).getByRole('tab', { name: 'Saved' })).toHaveAttribute('aria-selected', 'true')
-		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
-		expect(within(section).getByText('by GateNine')).toBeInTheDocument()
-		expect(mockedOwnList).toHaveBeenCalledWith('saved', 20)
-		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
-		await waitFor(() => expect(mockedSave).toHaveBeenCalledWith('Th31rP0s', false))
-		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
-		expect(within(section).getByText(/Nothing saved yet/)).toBeInTheDocument()
-	})
-
-	it('lists the upvoted posts, and Remove there takes the upvote back', async () => {
-		let upvoted = [theirs]
-		mockedOwnList.mockImplementation(async () => response(200, { results: upvoted, has_more: false }))
-		mockedVote.mockImplementation(async () => {
-			upvoted = []
-			return response(200, { score: 13, my_vote: 'none' })
-		})
-		signedIn(account())
-		renderPage()
-		const section = await screen.findByRole('region', { name: 'Your gallery posts' })
-		fireEvent.click(within(section).getByRole('tab', { name: 'Upvoted' }))
-		expect(await within(section).findByText('Sagittarius Cup')).toBeInTheDocument()
-		expect(mockedOwnList).toHaveBeenCalledWith('upvoted', 20)
-		fireEvent.click(within(section).getByRole('button', { name: 'Remove' }))
-		await waitFor(() => expect(mockedVote).toHaveBeenCalledWith('Th31rP0s', 'none'))
-		await waitFor(() => expect(within(section).queryByText('Sagittarius Cup')).toBeNull())
-	})
-
-	it('grows the list with Load more', async () => {
-		mockedOwnList.mockResolvedValue(response(200, { results: [theirs], has_more: true }))
-		signedIn(account())
-		renderPage('/account?posts=saved')
-		fireEvent.click(await screen.findByRole('button', { name: 'Load more' }))
-		await waitFor(() => expect(mockedOwnList).toHaveBeenLastCalledWith('saved', 40))
-	})
-
-	it('has no shared plans switch since the old share links retired (2026-12-01)', () => {
-		signedIn(account({ show_shared_plans_on_card: true }))
-		renderPage()
-		expect(screen.queryByRole('checkbox', { name: /shared plans/i })).toBeNull()
-	})
-
+describe('AccountPage switches', () => {
 	it('has a switch per notification kind, stored as the kinds turned off', async () => {
 		mockedPatch.mockResolvedValue(response(200, {}))
 		signedIn(account({ notifications_off: ['changelog'] }))

@@ -28,12 +28,13 @@ export function FilterSheet({ groups, lead, changed, result, onReset }: {
 	const [open, setOpen] = useState(false)
 	return (
 		<>
+			{/* Clear of the footer ad where there is one, like the back-to-top arrow (BackToTop.tsx). */}
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-1.5 rounded-lg border border-brand bg-brand px-3 py-2 text-xs font-semibold text-gray-900 shadow-lg desktop-nav:hidden"
+				className="btn btn-main fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 desktop-nav:hidden [body:not(.ad-free-member)_&]:bottom-28"
 			>
-				<SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+				<SlidersHorizontal aria-hidden="true" />
 				Filters{changed > 0 ? ` · ${changed}` : ""}
 			</button>
 			{open && <Sheet groups={groups} lead={lead} result={result} onReset={onReset} onClose={() => setOpen(false)} />}
@@ -75,18 +76,17 @@ function Sheet({ groups, lead, result, onReset, onClose }: {
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
-			className="mb-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl border-t border-gray-600 bg-gray-800 p-0 text-gray-100 shadow-2xl backdrop:bg-gray-950/60"
+			className="popup mb-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-b-none p-0"
 		>
-			<div className="flex flex-col gap-2.5 px-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-2.5">
-				<span className="mx-auto h-1 w-9 rounded-full bg-gray-600" aria-hidden="true" />
-				<div className="flex items-center justify-between">
-					<h2 ref={headingRef} tabIndex={-1} className="text-sm font-semibold outline-none">
-						Filters
-					</h2>
-					<button type="button" onClick={onReset} className="text-[11px] font-medium text-brand">
-						Reset
-					</button>
-				</div>
+			<div className="popup__head">
+				<h2 ref={headingRef} tabIndex={-1} className="popup__title min-w-0 flex-1 outline-none">
+					Filters
+				</h2>
+				<button type="button" onClick={onReset} className="text-[13px] font-semibold text-brand">
+					Reset
+				</button>
+			</div>
+			<div className="flex flex-col gap-3 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3">
 				{lead}
 				{groups.map((group) => {
 					const items = group.sections.flat()
@@ -95,20 +95,18 @@ function Sheet({ groups, lead, result, onReset, onClose }: {
 					const all = shown.length === items.length
 					return (
 						<div key={group.key} role="group" aria-label={group.title} className="flex flex-col gap-1">
-							<span className="text-[10px] uppercase tracking-wider text-gray-400">
+							<span className="field-label">
 								{group.label}
 								{group.changed ? ` · ${group.state}` : ""}
 							</span>
-							<span className="flex flex-wrap gap-1">
+							<span className="flex flex-wrap gap-1.5">
 								{shown.map((item) => (
 									<button
 										key={item.key}
 										type="button"
 										aria-pressed={item.on}
 										onClick={item.toggle}
-										className={`rounded-full border px-[9px] py-[3px] text-[11px] transition ${
-											item.on ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-300"
-										}`}
+										className="chip"
 									>
 										{item.label}
 									</button>
@@ -117,7 +115,7 @@ function Sheet({ groups, lead, result, onReset, onClose }: {
 									<button
 										type="button"
 										onClick={() => setExpanded(new Set([...expanded, group.key]))}
-										className="px-1 text-[11px] text-brand"
+										className="px-1 text-[13px] font-semibold text-brand"
 									>
 										Show all {items.length}
 									</button>
@@ -126,7 +124,7 @@ function Sheet({ groups, lead, result, onReset, onClose }: {
 						</div>
 					)
 				})}
-				<button type="button" onClick={onClose} className="mt-1 rounded-lg bg-brand py-2 text-sm font-semibold text-gray-900">
+				<button type="button" onClick={onClose} className="btn btn-main mt-1">
 					{result}
 				</button>
 			</div>

@@ -107,6 +107,12 @@ export interface CalculatorData {
 	 * read as "no notes": see `userCampaignNoteData`.
 	 */
 	user_campaign_note_data?: UserCampaignNote[]
+	/**
+	 * The umas marked on Legend Races, by row id; `[]` for guests. The account's,
+	 * the same under every plan. Absent on an API from before marks, which must
+	 * never be read as "none marked": see `userLegendRaceMarkData`.
+	 */
+	user_legend_race_mark_data?: number[]
 	/** User-scoped. The ten cards picked at each step-up; `[]` for guests. */
 	user_step_up_selection_data: UserStepUpSelection[]
 	/**
@@ -206,6 +212,13 @@ export interface CalculatorContextType {
 	 */
 	userCampaignNoteData: UserCampaignNote[] | null
 	userStepUpSelectionData: UserStepUpSelection[]
+	/**
+	 * The umas marked on Legend Races, by row id. A save sends the whole list.
+	 * Null when the API doesn't know about marks; nothing is then offered or
+	 * sent. Read it through hooks/useLegendRaceMarks. Optional so a test's
+	 * context can leave it out.
+	 */
+	userLegendRaceMarkData?: number[] | null
 	/**
 	 * The ledger the projection reads: every row, minus the race events the
 	 * player is skipping (`skipped_race_events`), with what they logged in CM
@@ -308,6 +321,7 @@ export interface CalculatorContextType {
 	setStagedBanners: Dispatch<SetStateAction<UserPlannedBanner[]>>
 	setUserPlannedPurchaseData: Dispatch<SetStateAction<UserPlannedPurchase[]>>
 	setUserCampaignNoteData: Dispatch<SetStateAction<UserCampaignNote[] | null>>
+	setUserLegendRaceMarkData?: Dispatch<SetStateAction<number[] | null>>
 	setUserStepUpSelectionData: Dispatch<SetStateAction<UserStepUpSelection[]>>
 	setUserStatsData: Dispatch<SetStateAction<UserStats | null>>
 }

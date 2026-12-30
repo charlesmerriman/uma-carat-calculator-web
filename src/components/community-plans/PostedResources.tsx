@@ -15,7 +15,7 @@ export function PostedResources({ resources }: { resources: PostedResourceFields
 	if (held.length === 0) return null
 	return (
 		<section className="rounded-xl border border-gray-700 bg-gray-800/50 p-3 sm:p-4" aria-label="Resources when this was posted">
-			<h3 className="text-sm font-semibold text-gray-100">Resources when this was posted</h3>
+			<h2 className="section-heading">Resources when this was posted</h2>
 			{/* Five across, as the income tiles are when both blocks show. */}
 			<ul className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-5">
 				{held.map(({ field, label, icon, amount }) => (

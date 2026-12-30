@@ -30,7 +30,7 @@
  * like any other.
  */
 
-import { HINT_BOOKS, totalHintBooks, type HintBookCounts, type HintBookPayout } from "./hintBooks"
+import { HINT_BOOKS, HINT_BOOKS_SHOWN, totalHintBooks, type HintBookCounts, type HintBookPayout } from "./hintBooks"
 import { INCOME_LABELS } from "./incomeLabels"
 import type { IncomeBreakdown, IncomePart, IncomeProjection } from "./incomeProjection"
 import { LEDGER_CURRENCIES, entriesBetween, entryKey, sameAmount, type EntryBalance } from "./incomeWindows"
@@ -187,7 +187,7 @@ export const bookSource = (payouts: readonly HintBookPayout[]): DaySource => {
 		payouts.filter(({ at }) => at > from && at <= to).sort((a, b) => a.at.getTime() - b.at.getTime())
 	const line = ({ at, name, books }: HintBookPayout): DayLine => ({ key: `${name}-${at.getTime()}`, name, amounts: bookAmounts(books) })
 	return {
-		columns: HINT_BOOKS.map(({ held, label }) => ({ key: held, label })),
+		columns: HINT_BOOKS_SHOWN.map(({ held, label }) => ({ key: held, label })),
 		linesBetween: (from, to) => {
 			const paid = paidBetween(from, to)
 			return { dated: paid.filter(({ regular }) => !regular).map(line), regular: paid.filter(({ regular }) => regular).map(line) }

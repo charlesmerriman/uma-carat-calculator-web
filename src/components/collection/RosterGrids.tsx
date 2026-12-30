@@ -25,6 +25,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Link } from "react-router-dom"
 import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
@@ -64,16 +65,6 @@ const RARITY_LABELS: Record<number, string> = { 3: "SSR", 2: "SR", 1: "R" }
 /** The API's ceiling on spare copies (ROSTER_SPARE_COPIES_MAX). */
 const SPARE_COPIES_MAX = 99
 
-const CONTROL =
-	"min-h-9 rounded-lg border border-gray-600 bg-gray-800 px-2.5 text-sm text-gray-100 focus:border-brand focus:outline-none"
-const CHIP = "flex min-h-8 items-center gap-1 rounded-full border border-gray-600 bg-(--card-fill) pl-3 pr-1 text-xs text-gray-100"
-const SMALL_BUTTON =
-	"min-h-9 rounded-lg border border-gray-600 px-3 text-sm font-medium text-gray-100 transition hover:border-brand hover:text-brand"
-const PILL = (on: boolean) =>
-	`flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
-		on ? "border-brand bg-brand/15 text-brand" : "border-gray-600 text-gray-200 hover:border-gray-500"
-	}`
-
 /** A name, or one of her nicknames (never shown), holds the query. */
 const matches = (name: string, query: string, nicknames: readonly string[] = []) => nameMatches(query, name, ...nicknames)
 const time = (iso: string | null | undefined) => (iso ? (parseApiDate(iso)?.getTime() ?? null) : null)
@@ -109,9 +100,9 @@ function SortBar<Key extends string>({ steps, options, onChange }: {
 	const isDefault = steps.length === 1 && steps[0].key === DEFAULT_SORT[0].key && steps[0].desc === DEFAULT_SORT[0].desc
 	return (
 		<div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Sort">
-			<span className="text-xs text-gray-400">Sort</span>
+			<span className="field-label">Sort</span>
 			{steps.map((step, position) => (
-				<span key={step.key} className={`${CHIP} ${steps.length > 1 ? "" : "pr-3"}`}>
+				<span key={step.key} className={`chip max-sm:min-h-8 ${steps.length > 1 ? "pr-1" : ""}`}>
 					{position > 0 && <span className="text-gray-400">then</span>}
 					<button
 						type="button"
@@ -127,7 +118,7 @@ function SortBar<Key extends string>({ steps, options, onChange }: {
 							type="button"
 							aria-label={`Stop sorting by ${label(step.key)}`}
 							onClick={() => onChange(steps.filter((each) => each.key !== step.key))}
-							className="rounded-full p-1.5 text-gray-400 hover:text-highlight"
+							className="-my-1 rounded-full p-1.5 text-gray-400 hover:text-highlight"
 						>
 							<X className="h-3 w-3" />
 						</button>
@@ -139,7 +130,7 @@ function SortBar<Key extends string>({ steps, options, onChange }: {
 					aria-label="Add a sort"
 					value=""
 					onChange={(change) => change.target.value && onChange(addStep(steps, change.target.value as Key, options))}
-					className="min-h-8 rounded-full border border-dashed border-gray-600 bg-transparent px-3 text-xs text-gray-300 focus:border-brand focus:outline-none"
+					className="field"
 				>
 					<option value="">+ Then by…</option>
 					{unused.map((option) => (
@@ -166,18 +157,15 @@ function ViewSwitch({ view, onView, owned, total }: { view: RosterView; onView: 
 		{ id: "missing", label: "Missing", count: total - owned },
 	]
 	return (
-		<div role="group" aria-label="Show" className="inline-flex rounded-xl border border-gray-600 bg-gray-800 p-0.5">
+		<div role="group" aria-label="Show" className="switch-tray">
 			{views.map((entry) => (
 				<button
 					key={entry.id}
 					type="button"
 					aria-pressed={view === entry.id}
 					onClick={() => onView(entry.id)}
-					className={`min-h-8 rounded-lg px-3 text-sm font-semibold transition ${
-						view === entry.id ? "bg-gray-700 text-gray-100" : "text-gray-300 hover:text-gray-100"
-					}`}
 				>
-					{entry.label} <span className={`font-medium ${view === entry.id ? "text-brand" : "text-gray-400"}`}>{entry.count}</span>
+					{entry.label} <span className={`font-medium ${view === entry.id ? "" : "text-gray-400"}`}>{entry.count}</span>
 				</button>
 			))}
 		</div>
@@ -210,19 +198,19 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 				aria-label="More list actions"
 				aria-expanded={open}
 				onClick={() => (open ? close() : setOpen(true))}
-				className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-600 bg-gray-800 text-gray-200 transition hover:border-brand hover:text-brand"
+				className="btn btn-icon"
 			>
-				<MoreHorizontal className="h-4 w-4" />
+				<MoreHorizontal aria-hidden="true" />
 			</button>
 			{open && (
-				<div className="absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 rounded-xl border border-gray-600 bg-gray-800 p-3 shadow-lg">
+				<div className="popup absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 p-3">
 					{confirming ? (
 						<>
 							<p className="text-sm text-gray-200">Remove {ownedCount > 1 && "all "}{ownedCount} {what}? This can&apos;t be undone.</p>
-							<div className="flex gap-2">
+							<div className="btn-row">
 								<button
 									type="button"
-									className={`${SMALL_BUTTON} border-highlight/60 text-highlight`}
+									className="btn btn-danger"
 									onClick={() => {
 										close()
 										onClear()
@@ -230,18 +218,18 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 								>
 									Remove all
 								</button>
-								<button type="button" className={SMALL_BUTTON} onClick={() => setConfirming(false)}>
+								<button type="button" className="btn" onClick={() => setConfirming(false)}>
 									Keep
 								</button>
 							</div>
 						</>
 					) : (
 						<>
-							<div className="flex gap-2">
+							<div className="btn-row">
 								{onDownload && (
 									<button
 										type="button"
-										className={SMALL_BUTTON}
+										className="btn"
 										disabled={ownedCount === 0}
 										onClick={() => {
 											close()
@@ -251,7 +239,7 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 										Download
 									</button>
 								)}
-								<button type="button" className={SMALL_BUTTON} disabled={ownedCount === 0} onClick={() => setConfirming(true)}>
+								<button type="button" className="btn" disabled={ownedCount === 0} onClick={() => setConfirming(true)}>
 									Start over
 								</button>
 							</div>
@@ -283,10 +271,10 @@ function Toolbar({ query, onQuery, placeholder, view, onView, ownedCount, total,
 	return (
 		<div className="flex flex-col gap-2.5">
 			<div className="flex flex-wrap items-center gap-2">
-				<label className="relative min-w-48 flex-[0_1_19rem]">
+				<label className="field-search min-w-48 flex-[0_1_19rem]">
 					<span className="sr-only">Search</span>
-					<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" aria-hidden="true" />
-					<input type="search" value={query} onChange={(change) => onQuery(change.target.value)} placeholder={placeholder} className={`${CONTROL} w-full pl-9`} />
+					<Search aria-hidden="true" />
+					<input type="search" value={query} onChange={(change) => onQuery(change.target.value)} placeholder={placeholder} className="field" />
 				</label>
 				<ViewSwitch view={view} onView={onView} owned={ownedCount} total={total} />
 				{extra}
@@ -311,8 +299,9 @@ function Summary({ label, children, status }: { label: string; children: ReactNo
 function Figure({ value, label }: { value: ReactNode; label: ReactNode }) {
 	return (
 		<span className="flex flex-col">
-			<span className="font-display text-xl font-bold text-gray-100">{value}</span>
-			<span className="text-xs text-gray-400">{label}</span>
+			<span className="num-label whitespace-normal leading-4">{label}</span>
+			{/* On the bottom edge: a label that wraps on a phone leaves the row's numbers level. */}
+			<span className="num-value mt-auto">{value}</span>
 		</span>
 	)
 }
@@ -349,11 +338,11 @@ function TileEditor({ label, title, subtitle, onClose, onRemove, removeText, chi
 			role="dialog"
 			aria-label={label}
 			tabIndex={-1}
-			className="absolute left-1/2 top-full z-20 mt-2.5 flex w-64 -translate-x-1/2 flex-col gap-3 rounded-2xl border border-gray-600 bg-gray-800 p-3.5 text-left shadow-xl outline-none"
+			className="popup absolute left-1/2 top-full z-20 mt-2.5 flex w-64 -translate-x-1/2 flex-col gap-3 p-3.5 text-left outline-none"
 		>
 			<div className="flex items-start justify-between gap-2">
 				<span className="flex min-w-0 flex-col">
-					<span className="text-sm font-bold text-gray-100">{title}</span>
+					<span className="card-heading">{title}</span>
 					{subtitle && <span className="truncate text-xs text-gray-400">{subtitle}</span>}
 				</span>
 				<button type="button" aria-label="Close" onClick={onClose} className="-m-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 hover:text-gray-100">
@@ -365,7 +354,7 @@ function TileEditor({ label, title, subtitle, onClose, onRemove, removeText, chi
 				<button type="button" onClick={onRemove} className="min-h-9 px-1 text-sm font-semibold text-highlight hover:underline">
 					{removeText}
 				</button>
-				<button type="button" onClick={onClose} className="min-h-9 rounded-lg bg-brand px-3.5 text-sm font-bold text-gray-900 transition hover:bg-brand/85">
+				<button type="button" onClick={onClose} className="btn btn-main">
 					Done
 				</button>
 			</div>
@@ -384,7 +373,7 @@ function Choices<Value extends number>({ label, values, current, onPick, face, n
 }) {
 	return (
 		<div className="flex flex-col gap-1.5">
-			<span className="text-xs font-semibold text-gray-300">{label}</span>
+			<span className="field-label">{label}</span>
 			<div role="group" aria-label={label} className="grid grid-cols-5 gap-1">
 				{values.map((value) => (
 					<button
@@ -572,7 +561,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 			<Summary label="Your umas at a glance" status={status}>
 				{/* Four across, a phone included, so the card stays short. */}
 				<span className="grid w-full grid-cols-4 gap-3 sm:flex sm:w-auto sm:gap-6">
-					{/* The count big, what it counts under it: "★5 4" ran together and read as 54. */}
+					{/* What it counts, then the count under it: "★5 4" on one line read as 54. */}
 					<Figure value={summary.five} label={<><span className="text-brand">★</span> five stars</>} />
 					<Figure value={summary.four} label={<><span className="text-brand">★</span> four stars</>} />
 					<Figure value={summary.threeOrFewer} label={<><span className="text-brand">★</span> three or fewer</>} />
@@ -609,7 +598,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 					/>
 				))}
 			</ul>
-			{shown.length === 0 && <p className="text-sm text-gray-400">Nothing matches.</p>}
+			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)
 }
@@ -700,7 +689,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 					/>
 					<div className="flex items-center justify-between gap-2">
 						<span className="flex min-w-0 flex-col">
-							<span className="text-xs font-semibold text-gray-300">Spare copies</span>
+							<span className="field-label">Spare copies</span>
 							<span className="text-[11px] text-gray-400">Beyond the one in use</span>
 						</span>
 						<span className="inline-flex shrink-0 items-center gap-0.5 rounded-lg border border-gray-600 bg-gray-900/50 p-0.5">
@@ -709,7 +698,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 								aria-label="One fewer spare copy"
 								disabled={row.spare_copies <= 0}
 								onClick={() => set({ spare_copies: row.spare_copies - 1 })}
-								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:text-gray-600 disabled:hover:bg-transparent"
 							>
 								<Minus className="h-4 w-4" />
 							</button>
@@ -721,7 +710,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 								aria-label="One more spare copy"
 								disabled={row.spare_copies >= SPARE_COPIES_MAX}
 								onClick={() => set({ spare_copies: row.spare_copies + 1 })}
-								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:opacity-40"
+								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:text-gray-600 disabled:hover:bg-transparent"
 							>
 								<Plus className="h-4 w-4" />
 							</button>
@@ -775,25 +764,21 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	return (
 		<section className="flex flex-col gap-4" aria-label="Support cards you own">
 			<Summary label="Your support cards at a glance" status={status}>
-				<Figure value={<><span className="text-brand">{summary.mlb}</span> at MLB</>} label={`of the ${summary.owned} you own`} />
+				{/* Not a Figure: the two lines read as one sentence. */}
+				<span className="flex flex-col">
+					<span className="num-value"><span className="text-brand">{summary.mlb}</span> at MLB</span>
+					<span className="num-label">of the {summary.owned} you own</span>
+				</span>
 				{/* Three across on a phone: at four, "Stamina" and "Friend" were cut to "Sta" and "Frien". */}
 				<ul className="grid min-w-0 flex-[1_1_28rem] grid-cols-3 gap-x-3 gap-y-2 sm:grid-cols-4 lg:grid-cols-7">
 					{summary.byType.map((entry) => (
-						<li key={entry.type} className="flex min-w-0 flex-col gap-1">
-							<span className="flex items-center justify-between gap-1 text-xs">
-								<span className="flex items-center gap-1.5 truncate text-gray-200">
-									<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CARD_TYPE_COLORS[entry.type] }} aria-hidden="true" />
-									{CARD_TYPE_LABELS[entry.type]}
-								</span>
-								<span className="tabular-nums text-gray-400">
-									{entry.owned}/{entry.total}
-								</span>
+						<li key={entry.type} className="flex min-w-0 flex-col">
+							<span className="num-label flex items-center gap-1.5">
+								<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CARD_TYPE_COLORS[entry.type] }} aria-hidden="true" />
+								{CARD_TYPE_LABELS[entry.type]}
 							</span>
-							<span className="block h-1 overflow-hidden rounded-full bg-gray-700" aria-hidden="true">
-								<span
-									className="block h-full rounded-full"
-									style={{ width: `${entry.total ? (entry.owned / entry.total) * 100 : 0}%`, background: CARD_TYPE_COLORS[entry.type] }}
-								/>
+							<span className="text-sm font-semibold tabular-nums text-gray-100">
+								{entry.owned}/{entry.total}
 							</span>
 						</li>
 					))}
@@ -817,7 +802,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 								type="button"
 								aria-pressed={rarity === entry.rarity}
 								onClick={() => setRarity(rarity === entry.rarity ? null : entry.rarity)}
-								className={PILL(rarity === entry.rarity)}
+								className="chip max-sm:min-h-8"
 							>
 								{entry.label}
 							</button>
@@ -827,7 +812,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 			>
 				<div className="flex flex-wrap gap-1.5" role="group" aria-label="Card type">
 					{CARD_TYPES.map((type) => (
-						<button key={type} type="button" aria-pressed={cardType === type} onClick={() => setCardType(cardType === type ? null : type)} className={PILL(cardType === type)}>
+						<button key={type} type="button" aria-pressed={cardType === type} onClick={() => setCardType(cardType === type ? null : type)} className="chip max-sm:min-h-8">
 							<span className="h-2 w-2 rounded-full" style={{ background: CARD_TYPE_COLORS[type] }} aria-hidden="true" />
 							{CARD_TYPE_LABELS[type]}
 						</button>
@@ -847,7 +832,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 					/>
 				))}
 			</ul>
-			{shown.length === 0 && <p className="text-sm text-gray-400">Nothing matches.</p>}
+			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)
 }

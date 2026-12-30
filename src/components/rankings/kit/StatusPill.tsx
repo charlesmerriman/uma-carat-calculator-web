@@ -8,17 +8,13 @@
 export type Status = "running" | "upcoming" | "ended" | "predicted"
 
 const LOOK: Record<Status, { label: string; className: string }> = {
-	running: { label: "Running", className: "bg-status-running/15 text-status-running" },
-	upcoming: { label: "Upcoming", className: "bg-status-upcoming/15 text-status-upcoming" },
-	ended: { label: "Ended", className: "bg-gray-700 text-status-ended" },
-	predicted: { label: "Predicted", className: "bg-status-predicted/15 text-status-predicted" },
+	running: { label: "Running", className: "tag-tint text-status-running" },
+	upcoming: { label: "Upcoming", className: "tag-tint text-status-upcoming" },
+	ended: { label: "Ended", className: "text-status-ended" },
+	predicted: { label: "Predicted", className: "tag-tint text-status-predicted" },
 }
 
 export function StatusPill({ status }: { status: Status }) {
 	const look = LOOK[status]
-	return (
-		<span className={`inline-block shrink-0 rounded-full px-1.5 py-[3px] text-[10px] font-semibold leading-none ${look.className}`}>
-			{look.label}
-		</span>
-	)
+	return <span className={`tag ${look.className}`}>{look.label}</span>
 }

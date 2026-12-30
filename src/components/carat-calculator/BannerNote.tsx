@@ -11,7 +11,6 @@ import { NoteHelp } from "../notes/NoteHelp"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 import { FormatTools } from "../pvp/editor/FormatTools"
 import { MentionList } from "../pvp/editor/MentionList"
-import { ICON_BUTTON } from "../pvp/editor/editorStyles"
 
 /** The counter stays hidden until the note is this close to the limit. */
 const COUNTER_MARGIN = 100
@@ -64,7 +63,7 @@ export const BannerNoteButton = ({
 			title={hasNote ? plainPlayerNote(note) : disabled ? "Pick a banner first" : label}
 			className={`${className} ${
 				inked ? "text-gray-100" : "text-gray-500"
-			} disabled:cursor-not-allowed disabled:opacity-40`}
+			} disabled:cursor-not-allowed disabled:text-gray-500`}
 		>
 			<SlidersHorizontal
 				className="h-4 w-4"
@@ -75,8 +74,9 @@ export const BannerNoteButton = ({
 	)
 }
 
+const TOOL = "btn btn-icon btn-sm"
 /** A tool sized for a finger, on the phone card and the campaign's card. */
-const TOUCH_TOOL = ICON_BUTTON.replace("h-7 w-7", "h-9 w-9")
+const TOUCH_TOOL = "btn btn-icon min-h-9 w-9"
 
 interface BannerNoteEditorProps {
 	note: string
@@ -165,7 +165,7 @@ export const BannerNoteEditor = ({
 
 	return (
 		<div className={`flex flex-col gap-1 ${fill ? "flex-1" : ""} ${className}`}>
-			<div className="-mx-1 flex items-center">
+			<div className="btn-row gap-1">
 				<FormatTools
 					wrap={box.wrap}
 					onSkill={() => box.startMention("skill")}
@@ -176,9 +176,9 @@ export const BannerNoteEditor = ({
 						commit()
 						setPreview(!preview)
 					}}
-					toolClassName={fill ? ICON_BUTTON : TOUCH_TOOL}
+					toolClassName={fill ? TOOL : TOUCH_TOOL}
 				>
-					<NoteHelp className={fill ? ICON_BUTTON : TOUCH_TOOL} />
+					<NoteHelp className={fill ? TOOL : TOUCH_TOOL} />
 				</FormatTools>
 			</div>
 			{preview ? (
@@ -206,7 +206,7 @@ export const BannerNoteEditor = ({
 						aria-autocomplete="list"
 						aria-controls={box.suggestions.length > 0 ? listId : undefined}
 						placeholder="A reminder for yourself. Only you can see it."
-						className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} rounded-md border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-gray-100 placeholder:text-gray-500 focus:border-gray-400 focus:outline-none`}
+						className={`w-full ${fill ? "min-h-[4.5rem] flex-1 resize-none" : "resize-y"} ${standalone ? "field-sizing-content min-h-[3.75rem]" : ""} field`}
 					/>
 					{/* The desktop drawer lets the list float over the rows below; the cards clip. */}
 					<MentionList id={listId} box={box} inFlow={!fill} />

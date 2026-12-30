@@ -25,9 +25,24 @@ export function isTeamPost<T extends Tagged>(post: T): post is Exclude<T, { kind
 	return post.kind !== "plan" && post.kind !== "pvp_guide"
 }
 
-/** Where a plan post opens: the Community plans page with the post open in place. */
+/** The Pull Plan Library: the list. */
+export const LIBRARY_PATH = "/app/plans"
+
+/** Where a plan post opens: its own page (community-plans/PlanPostPage.tsx). */
 export function planPostHref(publicId: string): string {
-	return `/app/plans?post=${encodeURIComponent(publicId)}`
+	return `${LIBRARY_PATH}/${encodeURIComponent(publicId)}`
+}
+
+/** The post a pathname's plan page is about, or null when it isn't one. Any one segment is: the API says whether it exists. */
+export function planPostIdOf(pathname: string): string | null {
+	const id = /^\/app\/plans\/([^/]+)\/*$/.exec(pathname)?.[1]
+	if (id === undefined) return null
+	try {
+		return decodeURIComponent(id)
+	} catch {
+		// A stray "%": no post's id either way.
+		return id
+	}
 }
 
 /** The PvP page's parameters for community guides: the list, and one guide open in it. */

@@ -1,10 +1,9 @@
 /**
  * Running styles as swatches with their names (and a count or a share when
- * given; a string is drawn as it is): the
- * legend under a stacked style bar (mocks 04-guides-row-open.png,
- * 09-pvp.png). The swatches are the site's `--color-style-*` (Hakuraku's,
+ * given; a string is drawn as it is): how an opened row's teams or decks
+ * split by strategy. The swatches are the site's `--color-style-*` (Hakuraku's,
  * index.css :root), fills only, so the words carry the meaning on every
- * theme. `stylePart` builds the matching Bar part.
+ * theme.
  */
 
 import type { PvpStyle } from "../../../types/pvpGuide"

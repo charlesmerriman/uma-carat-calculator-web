@@ -50,7 +50,7 @@
  * points at), or post the plan again as a new one (`as_new`), which starts
  * from the same words so only what differs needs typing. "The post" here is
  * always the plan's NEWEST (`post_public_id`); an older one is taken down
- * from the account page's list.
+ * from the Your posts page.
  *
  * EDITING A POST FROM THE LIBRARY (`edit`: the Edit button on your own open
  * post, PlanPostBody; players' ask, 2026-12-27). The same form, for that one
@@ -105,10 +105,7 @@ import { postedCampaigns } from "../../utils/postedCampaigns"
 import { heldItems } from "../../utils/postedResources"
 import { typedSpend } from "../../utils/spendRange"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
-import { DANGER_BUTTON, FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { SpendInput } from "./SpendInput"
-
-const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
 
 /** A new post's button says what it does at each level. */
 const SUBMIT: Record<PlanVisibility, string> = {
@@ -146,10 +143,10 @@ export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
 					<div className="flex justify-end gap-2">
-						<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+						<button type="button" onClick={onClose} className="btn">
 							Not now
 						</button>
-						<Link to="/account" className={PRIMARY_BUTTON}>
+						<Link to="/account" className="btn btn-main">
 							Set a display name
 						</Link>
 					</div>
@@ -459,7 +456,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				</fieldset>
 			)}
 
-			<label className="flex flex-col gap-1">
+			<label className="field-label flex flex-col gap-1">
 				{needsTitle ? "Title" : "Title (optional)"}
 				<input
 					type="text"
@@ -467,16 +464,16 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					maxLength={GALLERY_CAPTION_MAX}
 					onChange={(change) => setCaption(change.target.value)}
 					placeholder={needsTitle ? "F2P road to the anniversary" : untitledAs}
-					className={`${FIELD} aria-invalid:border-highlight`}
+					className="field"
 					{...faultProps("caption")}
 				/>
-				<span className="text-xs text-gray-500">
+				<span className="text-xs font-normal text-gray-500">
 					{caption.length}/{GALLERY_CAPTION_MAX}. The headline in the list. No links.
 				</span>
 			</label>
 			{errorAt("caption")}
 
-			<label className="flex flex-col gap-1">
+			<label className="field-label flex flex-col gap-1">
 				About this plan (optional)
 				<textarea
 					value={about}
@@ -484,10 +481,10 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					rows={4}
 					onChange={(change) => setAbout(change.target.value)}
 					placeholder="What you're saving for, what you skip and why"
-					className={`${FIELD} resize-y aria-invalid:border-highlight`}
+					className="field resize-y"
 					{...faultProps("strategy")}
 				/>
-				<span className="text-xs text-gray-500">
+				<span className="text-xs font-normal text-gray-500">
 					{about.length}/{GALLERY_STRATEGY_MAX}. Shows when someone opens your plan. No links.
 				</span>
 			</label>
@@ -497,9 +494,9 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 				{/* What the post is for; the labels come from the feed's filters,
 				    and an API older than stickers sends none, so no field. */}
 				{choices.stickers && (
-					<label className="flex flex-col gap-1">
+					<label className="field-label flex flex-col gap-1">
 						Sticker (optional)
-						<select value={sticker} onChange={(change) => setSticker(change.target.value as PlanSticker | "")} className={FIELD}>
+						<select value={sticker} onChange={(change) => setSticker(change.target.value as PlanSticker | "")} className="field">
 							<option value="">None</option>
 							{choices.stickers.map((choice) => (
 								<option key={choice.value} value={choice.value}>
@@ -510,15 +507,15 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					</label>
 				)}
 				{spendKnown && (
-					<label className="flex flex-col gap-1">
+					<label className="field-label flex flex-col gap-1">
 						Yearly spend in USD (optional)
 						<SpendInput value={spend} onChange={setSpend} describedBy={error?.field === "yearly_spend" ? errorId : undefined} />
 					</label>
 				)}
 				{errorAt("yearly_spend")}
-				<label className="flex flex-col gap-1">
+				<label className="field-label flex flex-col gap-1">
 					Sweat level (optional)
-					<select value={sweat} onChange={(change) => setSweat(change.target.value as PlanSweat | "")} className={FIELD}>
+					<select value={sweat} onChange={(change) => setSweat(change.target.value as PlanSweat | "")} className="field">
 						<option value="">Not saying</option>
 						{choices.sweat.map((level) => (
 							<option key={level.value} value={level.value}>
@@ -530,7 +527,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 			</div>
 
 			<fieldset className="flex flex-col gap-1.5">
-				<legend className="mb-1">Strategy (optional)</legend>
+				<legend className="field-label mb-1">Strategy (optional)</legend>
 				<div className="flex flex-wrap gap-x-4 gap-y-1.5">
 					{choices.strategies.map((style) => (
 						<label key={style.value} className="flex cursor-pointer items-center gap-2 text-gray-200">
@@ -560,7 +557,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 			</p>
 
 			<div className="flex flex-col gap-3 rounded-lg border border-gray-700 bg-gray-900/40 p-3">
-				<p className={HEADING}>Also show</p>
+				<p className="field-label">Also show</p>
 				{hasPurchases && (
 					<label className="flex cursor-pointer items-start gap-2 text-gray-100">
 						<input {...box("purchases")} className="mt-0.5 accent-brand" />
@@ -634,7 +631,7 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 			{existingLink && (
 				<div className="flex flex-col gap-1">
 					Your link
-					<div className="flex items-center gap-2">
+					<div className="field-row gap-2">
 						<input
 							type="text"
 							readOnly
@@ -643,9 +640,9 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 							// never in a build-time render (the share face's way).
 							value={galleryShareUrl(existingLink)}
 							onFocus={(focus) => focus.target.select()}
-							className={`${FIELD} min-w-0 flex-1`}
+							className="field flex-1"
 						/>
-						<button type="button" onClick={() => void copyLink(existingLink)} className={PRIMARY_BUTTON}>
+						<button type="button" onClick={() => void copyLink(existingLink)} className="btn btn-main">
 							Copy link
 						</button>
 					</div>
@@ -658,27 +655,27 @@ function PostForm({ plan, displayName, choices, purchasesKnown, resourcesKnown, 
 					(confirmTakeDown ? (
 						<span className="mr-auto flex items-center gap-1.5 text-gray-300">
 							Take it down?
-							<button type="button" disabled={takeDown.isPending} onClick={remove} className={DANGER_BUTTON}>
+							<button type="button" disabled={takeDown.isPending} onClick={remove} className="btn btn-danger">
 								Take down
 							</button>
-							<button type="button" onClick={() => setConfirmTakeDown(false)} className={SECONDARY_BUTTON}>
+							<button type="button" onClick={() => setConfirmTakeDown(false)} className="btn">
 								Keep
 							</button>
 						</span>
 					) : (
-						<button type="button" onClick={() => setConfirmTakeDown(true)} className={`${SECONDARY_BUTTON} mr-auto`}>
+						<button type="button" onClick={() => setConfirmTakeDown(true)} className="btn mr-auto">
 							Take it down
 						</button>
 					))}
-				<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={onClose} className="btn">
 					Cancel
 				</button>
 				<button
 					type="submit"
 					disabled={(namesShown && !agreed) || sending || isPlanBusy || (needsTitle && caption.trim() === "")}
-					className={PRIMARY_BUTTON}
+					className="btn btn-main"
 				>
-					{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+					{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 					{editing ? "Save" : updating ? "Update post" : SUBMIT[level]}
 				</button>
 			</div>

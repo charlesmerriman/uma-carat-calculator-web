@@ -66,7 +66,7 @@ const StepButton: React.FC<{ label: string; onClick?: () => void; children: Reac
 		disabled={!onClick}
 		aria-label={label}
 		title={label}
-		className="grid h-8 w-8 place-items-center rounded-md border border-edge text-gray-300 transition enabled:hover:bg-gray-700/40 enabled:hover:text-gray-100 disabled:opacity-40"
+		className="btn btn-icon"
 	>
 		{children}
 	</button>
@@ -76,12 +76,12 @@ const ForecastDay: React.FC<ForecastDayProps> = ({ day, onPrevious, onNext }) =>
 	<div className="border-t border-edge px-4 pt-2.5 pb-3 text-xs" data-forecast-day="">
 		<div className="flex items-center gap-2">
 			<StepButton label="Previous day" onClick={onPrevious}>
-				<ChevronLeft className="h-4 w-4" aria-hidden="true" />
+				<ChevronLeft aria-hidden="true" />
 			</StepButton>
 			<StepButton label="Next day" onClick={onNext}>
-				<ChevronRight className="h-4 w-4" aria-hidden="true" />
+				<ChevronRight aria-hidden="true" />
 			</StepButton>
-			<h3 aria-live="polite" className="ml-1 text-sm font-semibold text-gray-100 tabular-nums">
+			<h3 aria-live="polite" className="card-heading ml-1 tabular-nums">
 				{formatUtcDay(day.end)} UTC
 			</h3>
 		</div>
@@ -91,7 +91,7 @@ const ForecastDay: React.FC<ForecastDayProps> = ({ day, onPrevious, onNext }) =>
 				<tr className="align-bottom text-gray-400">
 					<td />
 					{day.balances.map(({ key, label }) => (
-						<th key={key} scope="col" className="w-px pl-3 text-right font-semibold sm:pl-5 sm:whitespace-nowrap">{label}</th>
+						<th key={key} scope="col" className="col-name w-px pl-3 text-right sm:pl-5 sm:whitespace-nowrap">{label}</th>
 					))}
 				</tr>
 			</thead>

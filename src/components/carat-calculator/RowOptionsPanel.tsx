@@ -1,6 +1,6 @@
 import { useRef } from "react"
 import { Link } from "react-router-dom"
-import { CalendarCheck, ClipboardPen, NotebookPen, Percent, RotateCcw, SlidersHorizontal } from "lucide-react"
+import { CalendarCheck, ClipboardPen, RotateCcw } from "lucide-react"
 import type { ReactNode } from "react"
 import { NumberField, OptionalNumberField } from "../NumberField"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -10,7 +10,7 @@ import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { CountStepper } from "./CountStepper"
 import { formatDate } from "../../utils/dateFormat"
 import { plannedCountDate } from "../../utils/bannerHelpers"
-import { SCOUT_COUNT_DAYS } from "../../utils/paidBanner"
+import { PAID_COUNT_DAYS } from "../../utils/paidBanner"
 import { dailyPullSteps, freePullSteps, pulledSoFarSteps, ticketSteps } from "../../utils/countChips"
 import type { BoxSteps } from "../../utils/countChips"
 import {
@@ -91,6 +91,8 @@ interface RowOptionsPanelProps {
 	onBalancesFromNow?: () => void
 	/** The banner's record in the Collection: only on a banner that has ended, signed in. */
 	recordHref?: string
+	/** The pull simulator's button on a paid banner's row, which has no Odds title to hold it. */
+	simulateButton?: ReactNode
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void
 	onSetPulls: (pulls: number) => void
@@ -136,7 +138,7 @@ const COUNT_TO_OPTIONS: { value: CountTo | ""; label: string }[] = [
 const PULLED_SO_FAR_STEPS = pulledSoFarSteps(MAX_ROW_COUNT)
 const TICKET_STEPS = ticketSteps(MAX_ROW_COUNT)
 
-const LABEL = "whitespace-nowrap text-[11px] font-semibold uppercase tracking-wide text-gray-400"
+const LABEL = "field-label whitespace-nowrap"
 
 /** The drawer's two columns of fields. The split is explained where they are laid out. */
 const DRAWER_COLUMNS = "grid grid-cols-[7.75rem_minmax(0,1fr)] gap-x-4"
@@ -155,6 +157,7 @@ export const RowOptionsPanel = ({
 	balancesAt = null,
 	onBalancesFromNow,
 	recordHref,
+	simulateButton,
 	pullShortcuts,
 	onChange,
 	onSetPulls,
@@ -185,7 +188,7 @@ export const RowOptionsPanel = ({
 	const countBox = `pull-input pull-input--neutral w-14 ${layout === "columns" ? "h-9!" : "h-11!"}`
 	// The phone card's pads get 44px buttons, like everything else on it.
 	const pad: PadLook = { roomy: layout === "wrap", preferAbove }
-	const selectBox = `${controlHeight} min-w-0 rounded-md border border-gray-600 bg-gray-900 px-2 text-sm text-gray-100 focus:border-gray-400 focus:outline-none`
+	const selectBox = `field ${controlHeight}`
 	// What was pulled is from the same day as the balances. Changing it under a
 	// set date asks about the date, as changing a balance does (IncomeForm).
 	const balanceQuestion = useBalanceDateQuestion(balancesAt)
@@ -238,10 +241,10 @@ export const RowOptionsPanel = ({
 					<button
 						type="button"
 						onClick={() => onChange({ tickets_to_use: null })}
-						className="flex items-center gap-1 rounded px-1.5 py-1 text-xs text-gray-300 hover:bg-gray-700"
+						className="btn btn-sm"
 						title="Go back to the automatic number"
 					>
-						<RotateCcw className="h-3 w-3" />
+						<RotateCcw aria-hidden="true" />
 						Auto
 					</button>
 				)}
@@ -322,11 +325,11 @@ export const RowOptionsPanel = ({
 		/>
 	)
 
-	// The panel's one action, tinted: in the same grey as the boxes around it,
-	// players took it for part of the heading and hunted for it.
+	// The panel's one action, so the main button: in the same grey as the boxes
+	// around it, players took it for part of the heading and hunted for it.
 	// On a phone, a line of its own under the two fields it sets: beside a
 	// field it left a hole where that field has its label.
-	const actionClass = `${layout === "columns" ? "h-8" : "h-11 basis-full @card-wide:basis-auto"} flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25`
+	const actionClass = `btn btn-main ${layout === "columns" ? "btn-sm" : "min-h-11 basis-full @card-wide:basis-auto"}`
 	const updateButton = onUpdateToToday && (
 		<button
 			type="button"
@@ -338,7 +341,7 @@ export const RowOptionsPanel = ({
 			}
 			className={actionClass}
 		>
-			<CalendarCheck className="h-4 w-4 text-brand" aria-hidden="true" />
+			<CalendarCheck aria-hidden="true" />
 			Update to {balanceDay ?? "today"}
 		</button>
 	)
@@ -346,7 +349,7 @@ export const RowOptionsPanel = ({
 	// Never beside "Update to today", which a banner that has ended doesn't have.
 	const recordLink = recordHref && (
 		<Link to={recordHref} title="Write down what you spent and got here, in your Collection" className={actionClass}>
-			<ClipboardPen className="h-4 w-4 text-brand" aria-hidden="true" />
+			<ClipboardPen aria-hidden="true" />
 			Record pulls
 		</Link>
 	)
@@ -368,7 +371,7 @@ export const RowOptionsPanel = ({
 	)
 
 	// On a step-up too, which has no free pulls: Start and End only.
-	// A guaranteed scout in a long window stops before its end (plannedCountDate),
+	// A guaranteed scout or a Stamp Banner in a long window stops before its end (plannedCountDate),
 	// so the last choice is named for the day it really counts to.
 	const endIsCapped = plannedCountDate({ ...plannedBanner, count_to: null }) !== null
 	const countToField = hasDates && (
@@ -393,7 +396,7 @@ export const RowOptionsPanel = ({
 			>
 				{COUNT_TO_OPTIONS.filter((option) => option.value !== "free_pulls" || bannerFreePulls > 0).map((option) => (
 					<option key={option.value} value={option.value}>
-						{option.value === "" && endIsCapped ? `${SCOUT_COUNT_DAYS} days in` : option.label}
+						{option.value === "" && endIsCapped ? `${PAID_COUNT_DAYS} days in` : option.label}
 					</option>
 				))}
 			</select>
@@ -410,7 +413,7 @@ export const RowOptionsPanel = ({
 						type="button"
 						onClick={() => onSetPulls(shortcut.pulls)}
 						title={shortcut.title}
-						className="h-9 rounded-md border border-gray-600 bg-gray-700 px-2.5 text-xs font-semibold text-gray-100 transition hover:bg-gray-600"
+						className="btn min-h-9"
 					>
 						{shortcut.label}
 					</button>
@@ -429,8 +432,8 @@ export const RowOptionsPanel = ({
 		const ticketsOnLeft = !freePullsField && !pulledSoFarField && Boolean(dailyPullsField)
 		return (
 			<div className={className}>
-				<div className="grid w-full grid-cols-[22rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection icon={<SlidersHorizontal />} title="This banner" action={updateButton || recordLink}>
+				<div className="grid w-full grid-cols-[23rem_32rem_minmax(14rem,1fr)] py-1">
+					<DrawerSection title="This banner" action={updateButton || recordLink || simulateButton}>
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many
@@ -456,11 +459,11 @@ export const RowOptionsPanel = ({
 						{shortcutsField}
 					</DrawerSection>
 					{aside && (
-						<DrawerSection icon={<Percent />} title="Odds" action={asideAction}>
+						<DrawerSection title="Odds" action={asideAction}>
 							{aside}
 						</DrawerSection>
 					)}
-					<DrawerSection icon={<NotebookPen />} title="Note" span={aside ? 1 : 2}>
+					<DrawerSection title="Note" span={aside ? 1 : 2}>
 						{children}
 					</DrawerSection>
 				</div>
@@ -483,6 +486,7 @@ export const RowOptionsPanel = ({
 				{ticketsField}
 				{shortcutsField}
 				{recordLink}
+				{simulateButton}
 			</div>
 			{children}
 		</div>
@@ -583,7 +587,7 @@ function LimitField({ label, ariaLabel, title, value, automatic, most, steps, bo
 						automatic={automatic}
 						onChange={(next) => onChange(next === null ? null : Math.min(next, most))}
 						{...steps.arrows}
-						className={`${boxClass} disabled:cursor-not-allowed disabled:opacity-50`}
+						className={`${boxClass} disabled:cursor-not-allowed disabled:bg-gray-700! disabled:text-gray-400!`}
 						ariaLabel={ariaLabel}
 						title={title}
 						disabled={disabled}
@@ -596,8 +600,7 @@ function LimitField({ label, ariaLabel, title, value, automatic, most, steps, bo
 }
 
 /** One titled column of the desktop drawer; a hairline divides it from the one before. */
-function DrawerSection({ icon, title, action, span = 1, children }: {
-	icon: ReactNode
+function DrawerSection({ title, action, span = 1, children }: {
 	title: string
 	/** A button at the title's right end. */
 	action?: ReactNode
@@ -611,10 +614,7 @@ function DrawerSection({ icon, title, action, span = 1, children }: {
 			    (-my-1), so a row with the button keeps its fields level with the
 			    odds beside them. */}
 			<div className="flex h-5 items-center justify-between gap-2">
-				<h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-gray-100 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-brand">
-					{icon}
-					{title}
-				</h4>
+				<h4 className="card-heading leading-5">{title}</h4>
 				{action && <div className="-my-1">{action}</div>}
 			</div>
 			{children}

@@ -77,7 +77,6 @@ import { statLine } from "../../utils/trainedUmas"
 import type { GameGacha, PullRecord } from "../../types/pullRecord"
 import type { TrainedUma } from "../../types/trainedUma"
 import { useTeamTrialsOpen } from "../pvp/pvpTabs"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { OverwriteQuestions } from "../umadump/OverwriteQuestions"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { PullsPreview } from "./pulls/PullsPreview"
@@ -315,7 +314,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 
 	return (
 		<section className="card-panel flex flex-col gap-3 p-4" aria-label="Import from the game">
-			<h3 className="text-sm font-semibold text-gray-100">Import from the game</h3>
+			<h3 className="section-heading">Import from the game</h3>
 			<p className="text-xs text-gray-400">
 				Pick the files that{" "}
 				<a href={UMADUMP_URL} target="_blank" rel="noreferrer" className="text-brand hover:text-brand/75">
@@ -338,8 +337,8 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				players&apos; account ids are removed before anything is sent.
 			</p>
 
-			<label className={`${ACTION_BUTTON} w-fit cursor-pointer`}>
-				<FileUp className="h-4 w-4" aria-hidden="true" />
+			<label className="btn w-fit">
+				<FileUp aria-hidden="true" />
 				Choose the files
 				<input
 					type="file"
@@ -386,7 +385,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 										<input type="checkbox" checked={ticked.has(veteran.import_key)} onChange={() => toggle(veteran.import_key)} />
 										<span className="min-w-0 flex-1 truncate">
 											{uma?.name ?? "Unknown uma"}
-											{veteran.borrowed && <span className="ml-1.5 text-[10px] uppercase tracking-wide text-gray-500">Borrowed</span>}
+											{veteran.borrowed && <span className="tag ml-1.5">Borrowed</span>}
 										</span>
 										<span className="text-xs text-gray-400">{statLine(veteran)}</span>
 										<span className="w-16 text-right text-xs text-gray-500">{plural(veteran.skillCount, "skill", "skills")}</span>
@@ -463,12 +462,12 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 					</p>
 				)
 			)}
-			<div className="flex justify-end gap-2">
-				<button type="button" className={ACTION_BUTTON} onClick={onDone}>
+			<div className="btn-row justify-end">
+				<button type="button" className="btn" onClick={onDone}>
 					Cancel
 				</button>
-				<button type="button" className={PRIMARY_BUTTON} disabled={!hasSomething || read.mixed || saving} onClick={() => void submit(overwrite !== false)}>
-					{saving && <Loader2 className="h-4 w-4 animate-spin" />}
+				<button type="button" className="btn btn-main" disabled={!hasSomething || read.mixed || saving} onClick={() => void submit(overwrite !== false)}>
+					{saving && <Loader2 className="animate-spin" />}
 					Save
 				</button>
 			</div>

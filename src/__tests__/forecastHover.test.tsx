@@ -114,12 +114,12 @@ it("draws the four hint books apart, with the day and what is on named on the ch
 	// Books are spent by no row, and a race pays none.
 	expect(container.querySelectorAll("[data-forecast-dot]")).toHaveLength(0)
 	expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-		"Book: 40 on 2027/1/1, 44 by 2027/1/29", "Textbook: 20 on 2027/1/1, 20 by 2027/1/29",
-		"Rare Book: 35 on 2027/1/1, 35 by 2027/1/29", "Rare Textbook: 7 on 2027/1/1, 7 by 2027/1/29",
+		"Rare Textbook: 7 on 2027/1/1, 7 by 2027/1/29", "Rare Book: 35 on 2027/1/1, 35 by 2027/1/29",
+		"Textbook: 20 on 2027/1/1, 20 by 2027/1/29", "Book: 40 on 2027/1/1, 44 by 2027/1/29",
 		expect.stringContaining("Anniversary"),
 	])
 	const readouts = () => [...container.querySelectorAll(".recharts-tooltip-wrapper")].map((box) => box.textContent)
 	fireEvent.pointerEnter(charts[2].closest("div[class^=h-]")!.parentElement!)
 	fireEvent.mouseMove(charts[2], { clientX: 780, clientY: 40 })
-	await waitFor(() => expect(readouts()).toEqual(["44", "20", "352027/1/29Anniversary", "7"]))
+	await waitFor(() => expect(readouts()).toEqual(["7", "35", "202027/1/29Anniversary", "44"]))
 })

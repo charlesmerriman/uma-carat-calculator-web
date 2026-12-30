@@ -47,7 +47,7 @@ export function RateUpRow({ banner, label }: { banner: BannerSupport; label: str
 			aria-label={label ? `Also on rate-up, ${label}` : "Also on rate-up"}
 			className="tl-rate-ups flex flex-wrap items-center gap-x-4 gap-y-1.5 px-3 py-2.5 sm:px-4"
 		>
-			<span data-size="xs" className="tl-pill shrink-0 border-brand/50 font-semibold uppercase tracking-wide text-brand">
+			<span className="tag tag-tint text-brand">
 				Also on rate-up
 			</span>
 			{label && <span className="text-sm font-semibold text-gray-200">{label}</span>}

@@ -16,7 +16,7 @@ import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps 
  *   - the outer wrapper carries the gutter, the ref and the scroll margin. A
  *     deep link scrolls to IT, so anything attached above the panel (`before`:
  *     a campaign strip) is on screen too. It is `tl-anchor`: timeline.css
- *     (section 6) widens its scroll margin so the card lands BELOW the sticky
+ *     (section 5) widens its scroll margin so the card lands BELOW the sticky
  *     control bar, and below its month heading when it has one.
  *   - the panel carries the padding, the `@container` the art's width is
  *     measured against, and the focus ring: it is the box a reader recognises

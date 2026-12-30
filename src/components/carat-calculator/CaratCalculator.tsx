@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../../services/CalculatorContext"
+import { EmptyBox } from "../EmptyBox"
 import { BannerRow } from "./BannerRow"
 import { IncomeForm } from "./IncomeForm"
 import { StagedBannerRow } from "./StagedBannerRow"
+import { BannerTypeIcon } from "./BannerTypeBadge"
 import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcons"
 import { PlannerSectionBand } from "./PlannerSectionBand"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
@@ -15,6 +17,7 @@ import { hasPlansBar } from "../../utils/plansBar"
 import { balanceDate } from "../../utils/projectionAnchor"
 import { PlanSwitcher } from "./PlanSwitcher"
 import { SharePlanButton } from "./share/SharePlanButton"
+import { SimulatePlanButton } from "./plan-run/SimulatePlanButton"
 import { CaratForecastChart } from "./CaratForecastChart"
 import { useForecastPosition } from "../../hooks/useForecastPosition"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
@@ -31,24 +34,19 @@ import {
 	comparePlannedBanners,
 } from "../../utils/bannerHelpers"
 import type { BannerRowType } from "../../utils/bannerHelpers"
-import type { PaidPool } from "../../utils/paidBanner"
 import type { UserPlannedBanner } from "../../types"
 
 /**
- * The four "add a row" buttons, in one place rather than four near-identical
- * blocks — the same reason `TYPE_STYLES` exists in MobileBannerCard. Another
- * banner kind is one entry here.
+ * The "add a row" buttons, in one place rather than three near-identical blocks.
+ * Another banner kind is one entry here.
  *
  * `short` is what a phone shows; `full` is the accessible name at every width.
- * The paid two are outlined in the step-up purple rather than the brand colour
- * their neighbours share: they plan a different kind of thing (paid carats only,
- * and steps or scouts rather than pulls), and the row they create carries that
- * purple on its type badge. Both make a "StepUp" row; `pool` says which half of
- * the paid banners it lists.
+ * All three are one size (the owner, 2026-12-30). The paid one is in the
+ * step-up purple, since it plans a different kind of thing (paid carats only),
+ * and the row it stages asks whether it is for uma or support.
  */
 const ADD_BANNER_BUTTONS: {
 	type: BannerRowType
-	pool?: PaidPool
 	short: string
 	full: string
 	className: string
@@ -71,17 +69,8 @@ const ADD_BANNER_BUTTONS: {
 	},
 	{
 		type: "StepUp",
-		pool: "uma",
-		short: "Paid Uma",
-		full: "New Paid Uma Banner",
-		className: "step-up-add-button border bg-transparent",
-		hook: "add-banner-button--step-up",
-	},
-	{
-		type: "StepUp",
-		pool: "support",
-		short: "Paid Support",
-		full: "New Paid Support Banner",
+		short: "Paid",
+		full: "New Paid Banner",
 		className: "step-up-add-button border bg-transparent",
 		hook: "add-banner-button--step-up",
 	},
@@ -137,11 +126,11 @@ export const CaratCalculator: React.FC = () => {
 		userStepUpSelectionData,
 	})
 
+	const activePlan = plans.find((plan) => plan.id === activePlanId)
+	const activePlanName = activePlan?.name ?? null
+
 	// Copies already owned, for the rows' odds.
-	const ownedCopies = useOwnedCopies(
-		userPlannedBannerData,
-		plans.find((plan) => plan.id === activePlanId)?.income_profile_id ?? null
-	)
+	const ownedCopies = useOwnedCopies(userPlannedBannerData, activePlan?.income_profile_id ?? null)
 
 	// The sheet's render list: the same rows, with section bands interleaved for
 	// the scenarios launching between the first and last banner.
@@ -188,7 +177,7 @@ export const CaratCalculator: React.FC = () => {
 	// Every click stages another row. The staging area is a queue, not a single
 	// slot: a user planning several banners can line them all up, fill each one
 	// in, and confirm them independently.
-	const handleAddBanner = (bannerType: BannerRowType, paidPool?: PaidPool): void => {
+	const handleAddBanner = (bannerType: BannerRowType): void => {
 		setStagedBanners((prev) => [
 			...prev,
 			{
@@ -197,7 +186,6 @@ export const CaratCalculator: React.FC = () => {
 				number_of_pulls: 0,
 				reserved_copies: 0,
 				initialBannerType: bannerType,
-				...(paidPool && { initialPaidPool: paidPool }),
 			} satisfies UserPlannedBanner,
 		])
 	}
@@ -292,6 +280,19 @@ export const CaratCalculator: React.FC = () => {
 		/>
 	)
 
+	// One run of the whole plan, beside "Share picture" wherever that is.
+	const renderSimulate = (inBar: boolean) => (
+		<SimulatePlanButton
+			userPlannedBannerData={userPlannedBannerData}
+			constants={calculationConstants}
+			resources={bannerResources}
+			now={projectedFrom}
+			ownedCopies={ownedCopies}
+			planName={activePlanName}
+			inBar={inBar}
+		/>
+	)
+
 	// Icon-only header, shared by the staging and sheet header rows below so the
 	// two can't drift. Same icons the mobile card labels its Reserved cell with.
 	const reservedHeaderCell = (
@@ -323,7 +324,7 @@ export const CaratCalculator: React.FC = () => {
 			{/* The calculator gets a wider desktop canvas without changing Timeline's
 			    shared .page-container. Income & Resources and the banner sheet share
 			    this same width so their edges stay aligned. */}
-			<div className="mx-auto w-full max-w-[96rem]">
+			<div className="mx-auto w-full max-w-page-wide">
 				<div className="flex mx-2 flex-col items-center sm:mx-4">
 					{/* Income inputs first, then the banner sheet they feed. IncomeForm
 				    owns its own collapse state — it is a zero-prop panel like every
@@ -348,51 +349,54 @@ export const CaratCalculator: React.FC = () => {
 
 						<div className="border-t border-gray-700 pb-4">
 							{/* The PLANS bar: a tab per plan over the sheet it switches. Renders
-							    nothing at all for a guest, bar included. The share picture's
-							    button sits at its end, beside "...": a picture of the open
-							    plan belongs with the plan's own controls (owner, 2026-10-29). */}
+							    nothing at all for a guest, bar included. Simulate and the share
+							    picture's button sit at its end, beside "...": what is done with the
+							    open plan belongs with the plan's own controls (owner, 2026-10-29). */}
 							<PlanSwitcher
 								actions={
 									userPlannedBannerData.length > 0 && (
-										<SharePlanButton
-											plannerRows={plannerRows}
-											bannerResources={bannerResources}
-											pullSources={pullSources}
-											now={projectedFrom}
-											balancesDated={balanceDate(userStatsData) !== null}
-											umaBannerData={umaBannerData}
-											supportBannerData={supportBannerData}
-											userStepUpSelectionData={userStepUpSelectionData}
-											planName={plans.find((plan) => plan.id === activePlanId)?.name ?? null}
-											inBar
-										/>
+										<>
+											{renderSimulate(true)}
+											<SharePlanButton
+												plannerRows={plannerRows}
+												bannerResources={bannerResources}
+												pullSources={pullSources}
+												now={projectedFrom}
+												balancesDated={balanceDate(userStatsData) !== null}
+												umaBannerData={umaBannerData}
+												supportBannerData={supportBannerData}
+												userStepUpSelectionData={userStepUpSelectionData}
+												planName={activePlanName}
+												inBar
+											/>
+										</>
 									)
 								}
 							/>
-							{/* Add banner buttons: two by two, uma on the left and support on
-							    the right, until four fit side by side. A grid of equal tracks,
-							    so all four are one size at every width (the team, 2026-12-28).
-							    Stacked one under another they would cost a phone ~200px before
-							    a single planner row appeared. */}
+							{/* Add banner buttons: three across at every width, a third each.
+							    Their own width decides when the full names fit on one line. */}
 							<div className="flex w-full gap-2 px-3 py-3 sm:gap-4 sm:px-4 sm:py-4">
-								<div className="grid min-w-0 flex-1 auto-rows-fr grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4">
+								<div className="@container grid min-w-0 flex-1 grid-cols-3 gap-2 sm:gap-4">
 								{ADD_BANNER_BUTTONS.map((button) => (
 										<button
 											key={button.full}
-											className={`add-banner-button ${button.hook} rounded-md py-2.5 font-medium transition ${button.className}`}
-											onClick={() => handleAddBanner(button.type, button.pool)}
+											className={`add-banner-button ${button.hook} flex items-center justify-center gap-2 rounded-md px-2 py-2.5 leading-tight font-medium transition @max-[22rem]:gap-1 @max-[22rem]:px-1 @max-[19.5rem]:text-sm @max-[12.5rem]:px-0 @max-[12.5rem]:text-xs ${button.className}`}
+											onClick={() => handleAddBanner(button.type)}
 										>
-											⊕{" "}
-											{/* Short visible label on a phone, full one from `sm:` — but
+											{/* The row's own type icon; the paid one's is the neutral coin.
+											    A guest's phone has Simulate and Share on this line too, and
+											    there "Support" only fits without its icon. */}
+											<BannerTypeIcon type={button.type} unpicked className="h-5 w-5 shrink-0 @max-[19.5rem]:hidden" />
+											{/* Short visible label on a phone, full one where it fits, but
 											    the full text is in the DOM at both widths, so the
 											    button's ACCESSIBLE NAME never changes with the viewport.
 											    A screen reader always hears "New Uma Banner", never a
 											    bare "Uma", and selectors that query by name keep working
 											    on a phone. */}
-											<span className="sm:hidden" aria-hidden="true">
+											<span className="@min-[42rem]:hidden" aria-hidden="true">
 												{button.short}
 											</span>
-											<span className="sr-only sm:not-sr-only">{button.full}</span>
+											<span className="sr-only @min-[42rem]:not-sr-only">{button.full}</span>
 										</button>
 								))}
 								</div>
@@ -401,6 +405,7 @@ export const CaratCalculator: React.FC = () => {
 								{userPlannedBannerData.length > 0 && !hasPlansBar(plans, activePlanId) && (
 									<>
 										<div className="hidden w-px bg-gray-700 self-stretch sm:block" />
+										{renderSimulate(false)}
 										<SharePlanButton
 											plannerRows={plannerRows}
 											bannerResources={bannerResources}
@@ -421,9 +426,9 @@ export const CaratCalculator: React.FC = () => {
 							    banner staged there lands in the staging area below). Gone
 							    as soon as a row exists, staged or planned. */}
 							{userPlannedBannerData.length === 0 && stagedBanners.length === 0 && (
-								<div className="mx-3 rounded-lg border border-dashed border-gray-600 bg-gray-800/40 px-4 py-6 text-center sm:mx-4">
+								<EmptyBox className="mx-3 sm:mx-4">
 									<p className="text-sm font-semibold text-gray-200">Your plan is empty</p>
-									<p className="mx-auto mt-1 max-w-xl text-sm text-pretty text-gray-400">
+									<p className="mx-auto mt-1 max-w-xl text-pretty">
 										Add a banner with the buttons above, then set how many pulls you
 										want. The Timeline lists every upcoming banner, and you can stage
 										one from there too.
@@ -435,7 +440,7 @@ export const CaratCalculator: React.FC = () => {
 										Open the Timeline
 										<ArrowRight className="h-4 w-4" aria-hidden="true" />
 									</Link>
-								</div>
+								</EmptyBox>
 							)}
 
 							{/* Staging area — slides in/out as stagedBanners are added or cleared */}
@@ -474,7 +479,7 @@ export const CaratCalculator: React.FC = () => {
 											    derived-stats column and widens the select with it, and puts
 											    Confirm in the MLB track. Keep this row and StagedBannerRow on
 											    the same modifier or they drift apart. */}
-											<div className="banner-grid banner-grid--staged staged-surface-header hidden w-full items-center text-xs text-gray-400 font-medium border-b border-gray-700 rounded-t-lg py-1.5 @banner-table:grid">
+											<div className="banner-grid banner-grid--staged staged-surface-header hidden w-full col-name items-center leading-4 border-b border-gray-700 rounded-t-lg py-1.5 @banner-table:grid">
 												<div className="text-center">Type</div>
 												<div className="text-center">Images</div>
 												<div className="text-center">Banner</div>
@@ -508,6 +513,7 @@ export const CaratCalculator: React.FC = () => {
 																stepUpBannerData={stepUpBannerData}
 																userPlannedBannerData={userPlannedBannerData}
 																stagedBanners={stagedBanners}
+																constants={calculationConstants}
 															/>
 														</motion.div>
 													))}
@@ -530,7 +536,7 @@ export const CaratCalculator: React.FC = () => {
 									{forecastPosition.position === "top" && renderForecast("mb-3")}
 									{/* Own @container, as in the staging area above. */}
 									<div className="@container">
-										<div className="banner-grid hidden w-full items-center text-xs text-gray-400 font-medium bg-gray-800 border-b border-edge rounded-t-lg py-1.5 @banner-table:grid">
+										<div className="banner-grid hidden w-full col-name items-center leading-4 bg-gray-800 border-b border-edge rounded-t-lg py-1.5 @banner-table:grid">
 											<div className="text-center">Type</div>
 											<div className="text-center">Images</div>
 											<div className="text-center">Banner</div>
@@ -547,14 +553,14 @@ export const CaratCalculator: React.FC = () => {
 										    calculator" is unlearnable when the calculator isn't on screen
 										    to be compared against. It names the button that bridges them. */}
 										{userPlannedBannerData.length === 0 && (
-											<div className="rounded-lg border border-gray-700 bg-gray-800/40 px-4 py-6 text-center @banner-table:rounded-t-none @banner-table:border-t-0">
-												<p className="text-sm text-gray-400">Nothing in your calculator yet.</p>
-												<p className="mt-1 text-xs text-gray-500">
+											<EmptyBox className="@banner-table:rounded-t-none @banner-table:border-t-0">
+												<p>Nothing in your calculator yet.</p>
+												<p className="mt-1 text-xs">
 													Pick a banner above, then press{" "}
 													<span className="add-to-calculator-label font-semibold text-green-400">Add to calculator</span>{" "}
 													to start counting it.
 												</p>
-											</div>
+											</EmptyBox>
 										)}
 										<div className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
 											<AnimatePresence initial={false}>

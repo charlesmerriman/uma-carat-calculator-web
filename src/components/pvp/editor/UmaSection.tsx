@@ -14,7 +14,7 @@ import { GalleryModal } from "../gallery/GalleryModal"
 import { useFieldErrors, useGuideEditor } from "./GuideEditorContext"
 import { MentionField } from "./MentionField"
 import { SortableGroup, SortableItem } from "./Sortable"
-import { ADD_BUTTON, DANGER_BUTTON, FIELD_ERROR, ICON_BUTTON, SECONDARY_BUTTON, SECTION_HEADING, SUBTLE } from "./editorStyles"
+import { FIELD_ERROR, ICON_BUTTON, SUBTLE } from "./editorStyles"
 import { addUma, moveUma, removeUma, updateUma } from "../../../utils/guideDocumentEdits"
 import { MAX_LENGTH } from "../../../utils/guideDocument"
 import { STYLE_LABELS, guideUmaAptitudes, isAptitudeOnlyRole } from "../../../utils/pvpGuide"
@@ -41,7 +41,7 @@ export function UmaSection({ style }: { style: MemberStyle }) {
 	return (
 		<section id={`editor-${style}-uma_recommendations`} aria-label="Recommended umas" className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className={SECTION_HEADING}>Recommended umas</h4>
+				<h4 className="section-heading">Recommended umas</h4>
 				<span className={SUBTLE}>Most stars first. Drag within a star group to reorder.</span>
 			</div>
 			{/* The star groups left to right, the way the guide draws them (review
@@ -58,8 +58,8 @@ export function UmaSection({ style }: { style: MemberStyle }) {
 					</SortableGroup>
 				))}
 			</div>
-			<button type="button" className={`${ADD_BUTTON} w-fit`} onClick={() => setPicking(true)}>
-				<Plus className="h-4 w-4" />
+			<button type="button" className="btn w-fit" onClick={() => setPicking(true)}>
+				<Plus />
 				Add uma
 			</button>
 
@@ -161,7 +161,7 @@ function UmaDialog({ index: i, onClose }: { index: number; onClose: () => void }
 						aria-label="Stars"
 						value={row.stars}
 						onChange={(change) => update((doc) => updateUma(doc, i, { stars: Number(change.target.value) }))}
-						className="rounded border border-gray-600 bg-gray-900 px-2 py-1 text-sm text-gray-100"
+						className="field"
 					>
 						{[5, 4, 3, 2, 1].map((stars) => (
 							<option key={stars} value={stars}>
@@ -187,23 +187,23 @@ function UmaDialog({ index: i, onClose }: { index: number; onClose: () => void }
 					onChange={(note) => update((doc) => updateUma(doc, i, { note }))}
 				/>
 				<div className="flex flex-wrap items-center gap-2">
-					<button type="button" className={SECONDARY_BUTTON} disabled={earlier === null} onClick={() => earlier !== null && update((doc) => moveUma(doc, i, earlier))}>
-						<ChevronUp className="h-4 w-4" />
+					<button type="button" className="btn" disabled={earlier === null} onClick={() => earlier !== null && update((doc) => moveUma(doc, i, earlier))}>
+						<ChevronUp />
 						Move earlier
 					</button>
-					<button type="button" className={SECONDARY_BUTTON} disabled={later === null} onClick={() => later !== null && update((doc) => moveUma(doc, i, later))}>
-						<ChevronDown className="h-4 w-4" />
+					<button type="button" className="btn" disabled={later === null} onClick={() => later !== null && update((doc) => moveUma(doc, i, later))}>
+						<ChevronDown />
 						Move later
 					</button>
 					<button
 						type="button"
-						className={`${DANGER_BUTTON} ml-auto flex items-center gap-1.5`}
+						className="btn btn-danger ml-auto flex items-center gap-1.5"
 						onClick={() => {
 							update((doc) => removeUma(doc, i))
 							onClose()
 						}}
 					>
-						<Trash2 className="h-4 w-4" />
+						<Trash2 />
 						Remove from {STYLE_LABELS[row.style]}
 					</button>
 				</div>

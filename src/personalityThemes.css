@@ -225,12 +225,6 @@
 	background-color: var(--key-face-hover);
 }
 
-/* The search field says "focused" with its border alone (focus:outline-none),
-   and the key's border above would paint over it. */
-:root:not([data-theme="tracen"], [data-theme="winning-live"]) input.tl-control:focus {
-	border-color: var(--color-gray-300);
-}
-
 :root:not([data-theme="tracen"], [data-theme="winning-live"]) .tl-countdown {
 	border-color: var(--key-line);
 	background-color: var(--key-face);
@@ -301,9 +295,7 @@
 	border-radius: 9999px;
 }
 
-/* Heavier lettering only where the button has room for it. On a phone the
-   three share one row at about 99px each, and "Support" at 800 touched the
-   pill's ends. */
+/* Heavier lettering only from the width that spells each button out in full. */
 @media (min-width: 40rem) {
 	[data-theme="winning-live"] .add-banner-button {
 		font-weight: 800;
@@ -708,14 +700,6 @@
 
 [data-theme="tracen"] button.tl-control:hover:not(:disabled) {
 	background-color: var(--color-gray-700);
-}
-
-/* The search field says "focused" with its border and nothing else (it
-   carries focus:outline-none), and the key's border above would paint over
-   it. So the key turns green while it has focus. */
-[data-theme="tracen"] input.tl-control:focus {
-	border-color: var(--color-brand);
-	box-shadow: 0 2px 0 var(--color-brand);
 }
 
 /* A tile that opens its Encyclopedia page is a key on three sides.

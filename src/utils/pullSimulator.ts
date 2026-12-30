@@ -4,7 +4,9 @@ import type { OddsCards, RateUpCard } from "./rateUpRates"
 import type { GachaPool, PoolCard } from "../types/gachaPool"
 
 /**
- * The planner's pull simulator: one run of a row's planned pulls.
+ * The planner's pull simulator: what one pull can give, and how a run ends.
+ * A whole planned row, of any kind, is simulateRow.ts, which is built from
+ * these; the outcomes below are an ordinary uma or support banner's.
  *
  * IT HAS NO ODDS OF ITS OWN FOR A FEATURED CARD. Every named card's chance is the `rate` on the
  * RateUpCard the odds strip already uses (utils/rateUpRates.ts), or its
@@ -25,9 +27,9 @@ import type { GachaPool, PoolCard } from "../types/gachaPool"
 
 /**
  * What one pull gave: a named card's id, any other card of the banner's pool,
- * an SSR (★3) without a name, or nothing to show.
+ * an SSR (★3), an SR (★2) or an R (★1) without a name, or nothing to show.
  */
-export type PullResult = number | PoolCard | "other" | "nothing"
+export type PullResult = number | PoolCard | "other" | "sr" | "r" | "nothing"
 
 export interface PullOutcome {
 	result: PullResult
@@ -139,32 +141,28 @@ export function poolOutcomes(
 	}).filter(({ chance }) => chance > 0)
 }
 
-/** What the ten-pulls in a run change: see `rollPulls`. */
-export interface LastPulls {
-	/** pullOutcomes or poolOutcomes with "last". */
-	outcomes: PullOutcome[]
-	/** The row's real ten-pulls (BannerResources.tenPulls). */
-	tenPulls: number
-	/** Pulls of this run already rolled. */
-	made: number
-}
-
 /**
- * Rolls `count` pulls, one random number each. `random` gives 0 up to (not including) 1.
+ * An ordinary banner's pulls, each as its list of outcomes: `last` where a
+ * ten-pull ends and `usual` everywhere else.
  *
  * A run makes its ten-pulls first, so 100 pulls with three of them end one at
  * pulls 10, 20 and 30. The order changes no total, only which box shows what.
  */
-export function rollPulls(
-	outcomes: PullOutcome[],
-	count: number,
-	random: () => number,
-	last?: LastPulls
-): PullResult[] {
-	return Array.from({ length: count }, (_, index) => {
-		const pull = (last?.made ?? 0) + index + 1
-		const endsTenPull = last && pull % 10 === 0 && pull <= last.tenPulls * 10
-		const list = endsTenPull ? last.outcomes : outcomes
+export function pullSchedule(
+	planned: number,
+	/** The row's real ten-pulls (BannerResources.tenPulls). */
+	tenPulls: number,
+	usual: PullOutcome[],
+	last: PullOutcome[]
+): PullOutcome[][] {
+	return Array.from({ length: planned }, (_, index) =>
+		(index + 1) % 10 === 0 && index < tenPulls * 10 ? last : usual
+	)
+}
+
+/** Rolls these pulls in order, one random number each. `random` gives 0 up to (not including) 1. */
+export function rollPulls(pulls: PullOutcome[][], random: () => number): PullResult[] {
+	return pulls.map((list) => {
 		// Walk the list, taking each outcome's slice off the number, until one covers it.
 		let left = random()
 		for (const { result, chance } of list) {
@@ -172,17 +170,17 @@ export function rollPulls(
 			if (left < 0) return result
 		}
 		// Rounding can leave a sliver past the last slice. It is the last outcome's:
-		// "nothing", or the last card of a full pool.
+		// "nothing", or the last card of a full pool or of a step-up's ten.
 		return list.at(-1)?.result ?? "nothing"
 	})
 }
 
 /** The row's own numbers, the same ones its odds are worked out from. */
 export interface RunRules {
-	/** Pulls the row plans, all of them rolled. */
+	/** Pulls made in the run, all of them rolled. */
 	planned: number
-	/** Real ten-pulls among them (BannerResources.tenPulls). */
-	tenPulls: number
+	/** False on a paid banner, which has no 200-pull exchange. */
+	exchanges?: false
 	/** Pulls made before the plan: they move the exchange counter and are never rolled. */
 	alreadyMade: number
 	/** Funded copies from selectors and crystals. */
@@ -223,7 +221,7 @@ export interface RunFinish {
  * twoCardDistribution does. An owned copy stays with its own card.
  */
 export function finishRun(pulledFirst: number, pulledSecond: number, rules: RunRules): RunFinish {
-	let exchangesLeft = pityExchanges(rules.planned, rules.alreadyMade)
+	let exchangesLeft = rules.exchanges === false ? 0 : pityExchanges(rules.planned, rules.alreadyMade)
 	let reservedLeft = rules.reservedCopies
 
 	/** Takes a card towards `goal` copies from what is left of the pot. */

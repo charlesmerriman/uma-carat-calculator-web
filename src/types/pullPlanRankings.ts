@@ -10,7 +10,7 @@ export type PlannedBannerType = "uma" | "support" | "step_up"
 
 export interface PlannedBannerRank {
 	type: PlannedBannerType
-	/** A step-up's figures are ladder STEPS and a guaranteed scout's are scouts, never pulls (rules file step-up.md). */
+	/** A step-up's figures are ladder STEPS and a guaranteed scout's are scouts, never pulls; a Stamp Banner's are pulls (rules file step-up.md). */
 	unit: "pulls" | "steps" | "scouts"
 	id: number
 	name: string
@@ -58,7 +58,7 @@ export interface PullPlanRankingsPayload extends LimitedTag {
 	/**
 	 * A limited answer only: what the band reads from every banner. `ahead`,
 	 * banners not ended; `most_planned`, the one ahead planned most; `leader`,
-	 * the largest share under the filters (the bars' scale).
+	 * the largest share under the filters (nothing draws it since the rows lost their bars).
 	 */
 	band?: { ahead: number; most_planned: PlannedBannerRank | null; leader: number }
 }

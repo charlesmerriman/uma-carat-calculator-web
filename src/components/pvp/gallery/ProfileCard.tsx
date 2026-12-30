@@ -26,7 +26,6 @@ import type { CreatorChannel } from "../../../types/account"
 import type { ProfileCardData, ProfileCardTarget } from "../../../types/gallery"
 import { hoverCardProps } from "../../../utils/hoverCards"
 
-const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-300"
 const ROW =
 	"flex items-center justify-between gap-3 rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2 transition hover:border-gray-500"
 
@@ -102,7 +101,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 		<>
 			{card.favorites.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>{card.favorites.length > 1 ? "Favorites" : "Favorite"}</h3>
+					<h3 className="card-heading">{card.favorites.length > 1 ? "Favorites" : "Favorite"}</h3>
 					<ul className="flex flex-wrap gap-2">
 						{card.favorites.map((favorite) => (
 							<li key={favorite.uma} {...hoverCardProps("uma", favorite.uma)}>
@@ -114,7 +113,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			)}
 			{teams.length > 0 ? (
 				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>Gallery teams</h3>
+					<h3 className="card-heading">Gallery teams</h3>
 					<ul className="flex flex-col gap-1.5">
 						{teams.map((post) => (
 							<li key={post.public_id}>
@@ -138,7 +137,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			) : null}
 			{guides.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>Community guides</h3>
+					<h3 className="card-heading">Community guides</h3>
 					<ul className="flex flex-col gap-1.5">
 						{guides.map((post) => (
 							<li key={post.public_id}>
@@ -158,7 +157,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			)}
 			{postedPlans.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>Pull Plan Library</h3>
+					<h3 className="card-heading">Pull Plan Library</h3>
 					<ul className="flex flex-col gap-1.5">
 						{postedPlans.map((post) => (
 							<li key={post.public_id}>
@@ -180,7 +179,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			)}
 			{card.plans.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className={HEADING}>Shared plans</h3>
+					<h3 className="card-heading">Shared plans</h3>
 					<ul className="flex flex-col gap-1.5">
 						{card.plans.map((plan) => (
 							<li key={plan.public_id}>

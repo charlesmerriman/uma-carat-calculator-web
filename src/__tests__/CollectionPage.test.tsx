@@ -546,7 +546,7 @@ describe("the Umas and Support cards tabs", () => {
 		}
 		show("/app/collection?tab=umas")
 		const grid = within(await screen.findByRole("region", { name: "Umas you own" }))
-		expect(within(grid.getByRole("region", { name: "Your umas at a glance" })).getByText("at potential 5").previousSibling).toHaveTextContent("2")
+		expect(within(grid.getByRole("region", { name: "Your umas at a glance" })).getByText("at potential 5").nextSibling).toHaveTextContent("2")
 		fireEvent.click(grid.getByRole("button", { name: "Oguri Cap, owned" }))
 		fireEvent.click(grid.getByRole("button", { name: "Remove" }))
 		// On screen at once, and not sent yet: the save waits a moment for more taps.

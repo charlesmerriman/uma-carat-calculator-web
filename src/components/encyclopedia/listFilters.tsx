@@ -70,6 +70,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 	const buttonRef = useRef<HTMLButtonElement>(null)
 	// True while the bar is pinned and the card is out of sight under it: the button then works the drop-down.
 	const [away, setAway] = useState(false)
+	const [pinned, setPinned] = useState(false)
 	const [dropped, setDropped] = useState(false)
 	useEffect(() => {
 		let frame = 0
@@ -81,7 +82,9 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 			// the bar's ruler, which is the bar's full height whether or not the bar has
 			// shown yet (components/ScreenHeader.tsx, `data-screen-bar-line`).
 			const tabs = document.querySelector("[data-screen-bar-line]")?.getBoundingClientRect()
-			const pinnedNow = tabs !== undefined && bar.height > 0 && Math.abs(bar.top - tabs.bottom) < 1
+			// It parks one pixel up, under the bar's own line (.enc-finder), and a zoomed page rounds.
+			const pinnedNow = tabs !== undefined && bar.height > 0 && Math.abs(bar.top - tabs.bottom) <= 1.5
+			setPinned(pinnedNow)
 			const card = cardRef.current.getBoundingClientRect()
 			// Open, the last of it counts as in sight: the button folds it. Folded, half of
 			// it gone is gone: opening the rest up there would show the reader nothing.
@@ -123,6 +126,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 			<div
 				ref={barRef}
 				className="enc-finder"
+				data-pinned={pinned || undefined}
 				data-popup-top-bar=""
 				onKeyDown={(event) => {
 					if (event.key !== "Escape" || !dropped) return
@@ -130,10 +134,11 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 					buttonRef.current?.focus()
 				}}
 			>
-				<div className="enc-finder__bar">
+				<div className="field-row enc-finder__bar">
 					{search}
 					<FiltersButton
 						ref={buttonRef}
+						className="btn"
 						expanded={expanded}
 						controls={away ? dropId : cardId}
 						count={tokens.length + (away ? sharedOn : 0)}
@@ -183,10 +188,11 @@ export function SearchBox({ label, placeholder, value, onChange }: {
 	onChange: (value: string) => void
 }) {
 	return (
-		<div className="enc-search">
+		<div className="field-search enc-search">
 			<Search aria-hidden="true" />
 			<input
 				type="search"
+				className="field"
 				aria-label={label}
 				placeholder={placeholder ?? `${label}...`}
 				value={value}

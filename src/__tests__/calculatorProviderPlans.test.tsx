@@ -728,3 +728,33 @@ describe('CalculatorProvider refreshCatalogue (Admin mode, notes/admin-mode-plan
 		expect(mockedPatch).not.toHaveBeenCalled()
 	})
 })
+
+describe('CalculatorProvider and the marked umas', () => {
+	const save = async () => {
+		await act(async () => {
+			await ctx().saveNow()
+		})
+		const call = mockedPatch.mock.calls[mockedPatch.mock.calls.length - 1]
+		return { planId: call[0], marks: call[7] }
+	}
+
+	it("sends the account's list, and keeps it when another plan opens", async () => {
+		mockedInitialFetch.mockResolvedValue(json({ ...calculatorData(), user_legend_race_mark_data: [20] }))
+		mockedPlanFetch.mockResolvedValue(json({ plan: PLAN_B, user_planned_banner_data: ROWS_B }))
+		await renderLoaded()
+		await act(async () => ctx().setUserLegendRaceMarkData?.((ids) => [...(ids ?? []), 21]))
+		expect(await save()).toEqual({ planId: PLAN_A.id, marks: [20, 21] })
+
+		await act(async () => {
+			await ctx().switchPlan(PLAN_B.id)
+		})
+		expect(ctx().userLegendRaceMarkData).toEqual([20, 21])
+	})
+
+	it('never sends [] to an API that did not send the key', async () => {
+		mockedInitialFetch.mockResolvedValue(json(calculatorData()))
+		await renderLoaded()
+		await editOpenPlan(5)
+		expect(await save()).toEqual({ planId: PLAN_A.id, marks: null })
+	})
+})

@@ -9,7 +9,6 @@
  * (pvp/share/TeamPicture.tsx) pairs it the same way.
  */
 
-import { MapPinned } from "lucide-react"
 import type { RaceEvent } from "../../types"
 import { announcedCoursePairs } from "../../utils/courseDetails"
 
@@ -28,8 +27,8 @@ export function CoursePairs({ event, boxed = false }: { event: RaceEvent; boxed?
 	return (
 		<dl className={`grid grid-cols-2 sm:grid-cols-4 ${boxed ? "gap-2" : "gap-x-4 gap-y-3"}`} aria-label="Course">
 			{pairs.map((pair) => (
-				<div key={pair.label} className={`min-w-0 ${boxed ? "tl-stat rounded-lg border border-gray-600/80 bg-gray-700/70 px-2.5 py-2" : ""}`}>
-					<dt className={`${boxed ? "tl-stat-label " : ""}text-xs font-semibold tracking-wider text-gray-400 uppercase`}>{pair.label}</dt>
+				<div key={pair.label} className={`min-w-0 ${boxed ? "tl-stat rounded-lg border border-edge bg-gray-700/70 px-2.5 py-2" : ""}`}>
+					<dt className={boxed ? "tl-stat-label num-label leading-4" : "text-xs font-semibold tracking-wider text-gray-400 uppercase"}>{pair.label}</dt>
 					<dd className={`${boxed ? "tl-stat-value " : ""}mt-1 truncate text-[15px] leading-snug font-semibold ${pair.value ? "text-gray-50" : "text-gray-400"}`} title={pair.value ?? undefined}>
 						{pair.value ?? "TBD"}
 					</dd>
@@ -48,10 +47,7 @@ export function CourseDetails({ event }: { event: RaceEvent }) {
 	if (announcedCoursePairs(event).length === 0) return null
 	return (
 		<section data-kind="course" className="tl-panel card-panel p-3">
-			<div className="tl-panel-title mb-3 flex items-center gap-2 text-sm font-semibold text-brand">
-				<MapPinned className="h-4 w-4" />
-				<span>Course details</span>
-			</div>
+			<div className="tl-panel-title card-heading mb-3 leading-5">Course details</div>
 			<CoursePairs event={event} boxed />
 		</section>
 	)

@@ -38,10 +38,12 @@ import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { EncyclopediaName } from "../EncyclopediaLinks"
 
 const RESULT_NAME = "truncate text-sm font-bold text-gray-100"
+import { EmptyBox } from "../EmptyBox"
+import { PageTabPanel, PageTabs, type PageTab } from "../PageTabs"
 import { FramedUma } from "../FramedUma"
 import { STYLE_LABELS, defaultPvpEvent, hasEnded, isRunning, raceEventsInOrder } from "../../utils/pvpGuide"
 import { formatPvpEvent, pvpEventHref, refForRaceEvent, sameEvent, shortEventName, type PvpEventKind } from "../../utils/pvpEvent"
-import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
+import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import {
 	NO_SCENARIO,
 	OPENING_WINDOW,
@@ -77,17 +79,15 @@ import { CardTypeChip } from "./kit/CardTypeChip"
 import { FilterPill, FilterToolbar, GroupPill, Tokens, type FilterGroup, type FilterToken } from "./kit/FilterToolbar"
 import { FilterSheet } from "./kit/FilterSheet"
 import { tickSummary } from "./kit/tickSummary"
-import { Lens, type LensOption } from "./kit/Lens"
+import { Lens } from "./kit/Lens"
 import { PANEL } from "./kit/Panel"
 import { Podium, type PodiumEntry } from "./kit/Podium"
 import { RankHero, type HeroTop } from "./kit/RankHero"
 import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
 import { Sparkline } from "./kit/Sparkline"
-import { Bar } from "./kit/Bar"
 import { Detail, DetailBlock } from "./kit/Detail"
 import { StyleLegend } from "./kit/StyleLegend"
-import { stylePart } from "./kit/stylePart"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf } from "../../utils/characterNicknames"
@@ -113,7 +113,7 @@ const SEARCH_RESULTS = 5
 
 const PANEL_NOTE = "rk-panel p-4 text-sm text-gray-300"
 /** A note in the rail: the card surface, ruled off on the left in the page's colour (no dashed box). */
-const ASIDE = "rounded-xl border-l-[3px] border-(--c1-line) bg-(--card-fill) px-4 py-3.5 text-[13px] leading-relaxed text-gray-300"
+const ASIDE = "rounded-xl border border-l-[3px] border-edge border-l-(--c1-line) bg-(--card-fill) px-4 py-3.5 text-[13px] leading-relaxed text-gray-300"
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`
 
@@ -300,13 +300,11 @@ function GuideRankingsBody({ source, catalogue, events }: {
 	tickToken("cardTypes", "Card type", CARD_TYPE_IDS.filter((type) => filters.cardTypes.has(type)).map((type) => CARD_TYPE_LABELS[type]), CARD_TYPE_IDS.length, () => resetKeys("cardTypes"))
 
 	// THE LENS: Overall, a card type, or Umas; places are within what the lens shows.
-	const lensOptions: LensOption<GuideLens>[] = [
+	const lensOptions: PageTab<GuideLens>[] = [
 		{ id: "overall", label: "Overall", count: ranks.lensCount("overall") },
 		...CARD_TYPE_IDS.map((type) => ({ id: type as GuideLens, label: CARD_TYPE_LABELS[type], count: ranks.lensCount(type as GuideLens) })),
 		{ id: "umas", label: "Umas", count: ranks.lensCount("umas") },
 	]
-	const leader = lens === "umas" ? (umas[0]?.score ?? 0) : (lensCards[0]?.decks ?? 0)
-	const fillOf = (count: number) => (leader > 0 ? count / leader : 0)
 
 	const cardRow = (rank: CardRank, index: number) => {
 		const card = cardsById.get(rank.card)
@@ -322,9 +320,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						{rank.borrows > 0 && <span>{rank.borrows} borrowed</span>}
 					</>
 				}
-				fill={fillOf(rank.decks)}
 				// The type's hue, the same as the chip's dot: Speed's blue, Wit's green.
-				barColor={card?.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined}
 				count={plural(rank.decks, "deck")}
 				share={formatShare(rank.share)}
 				detail={<RowDetail rank={rank} alternatives={rank.alternatives} events={countedEvents} next={nextEvent} nextLabel={nextLabel} unit="deck" />}
@@ -340,7 +336,6 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="w-14" />}
 				name={uma?.name ?? "Unknown uma"}
 				movement={moves.get(rank.uma)}
-				fill={fillOf(rank.score)}
 				count={plural(rank.score, rank.unit)}
 				share={formatShare(rank.share)}
 				detail={<RowDetail rank={rank} alternatives={0} events={countedEvents} next={nextEvent} nextLabel={nextLabel} unit={rank.unit} />}
@@ -364,7 +359,6 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						name: uma?.name ?? "Unknown uma",
 						count: plural(rank.score, rank.unit),
 						share: formatShare(rank.share),
-						fill: fillOf(rank.score),
 						colours: coloursOf(uma?.character_id),
 						movement: moves.get(rank.uma),
 						href: hrefs.uma(rank.uma),
@@ -380,7 +374,6 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						name: card?.name ?? "Unknown card",
 						count: plural(rank.decks, "deck"),
 						share: formatShare(rank.share),
-						fill: fillOf(rank.decks),
 						colours: coloursOf(card?.character_id),
 						movement: moves.get(rank.card),
 						href: hrefs.card(rank.card),
@@ -499,12 +492,12 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				onChange={(size) => setWindowSize(size === 0 || from === null ? null : size)}
 			/>
 			{from !== null && (
-				<label className="flex items-center gap-2 px-1.5 py-1 text-xs text-gray-300">
+				<label className="field-label flex items-center gap-2 px-1.5 py-1">
 					Starting from
 					<select
 						value={guided.indexOf(from)}
 						onChange={(event) => setFrom(guided[Number(event.target.value)] ?? null)}
-						className="min-w-0 flex-1 rounded-md border border-gray-600 bg-gray-900 px-2 py-1 text-xs text-gray-100 focus:border-brand focus:outline-none"
+						className="field min-w-0 flex-1"
 					>
 						{guided.map((option, index) => (
 							<option key={`${option.event_type}-${option.id}`} value={index}>
@@ -527,15 +520,15 @@ function GuideRankingsBody({ source, catalogue, events }: {
 			{/* One filter card, as on the Encyclopedia's lists: the search first, then the pills. */}
 			<div className="rk-panel flex flex-col gap-3 px-4 py-4 @min-[40rem]:px-[1.125rem]">
 				<div className="flex flex-wrap items-center gap-2">
-					<label className="relative w-full @min-[40rem]:mr-2 @min-[40rem]:w-[17rem]">
-						<Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
+					<label className="field-search w-full @min-[40rem]:mr-2 @min-[40rem]:w-[17rem]">
+						<Search aria-hidden="true" />
 						<input
 							type="search"
 							aria-label="Find a card or uma"
 							placeholder="Find a card or uma"
 							value={query}
 							onChange={(event) => setQuery(event.target.value)}
-							className="w-full rounded-lg border border-gray-600 bg-gray-900 py-2 pl-9 pr-3 text-sm text-gray-100 placeholder-gray-500 focus:border-brand focus:outline-none"
+							className="field"
 						/>
 					</label>
 					<FilterToolbar className="hidden desktop-nav:flex">
@@ -563,7 +556,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 					groups={groups}
 					lead={
 						<div role="group" aria-label="Which guides" className="flex flex-col gap-1">
-							<span className="text-[10px] uppercase tracking-wider text-gray-400">Events</span>
+							<span className="field-label">Events</span>
 							{eventsMenu}
 						</div>
 					}
@@ -586,7 +579,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 			<Podium entries={podium} kicker={lens === "umas" ? "Umas" : lensLabel} label={`Second and third, ${lensLabel}`} />
 
 			<div className="flex flex-col gap-1.5">
-				<Lens label="Which list" options={lensOptions} value={lens} onChange={setLens} />
+				<PageTabs idBase="guides-list" label="Which list" tabs={lensOptions} open={lens} onOpen={setLens} />
 				<span className="text-[13px] text-gray-400">
 					{lens === "umas"
 						? "Card type and deck filters don't apply."
@@ -594,12 +587,12 @@ function GuideRankingsBody({ source, catalogue, events }: {
 				</span>
 			</div>
 
-			<div className="grid items-start gap-3 @min-[56.25rem]:grid-cols-[minmax(0,1fr)_17rem]">
+			<PageTabPanel idBase="guides-list" open={lens} className="grid items-start gap-3 @min-[56.25rem]:grid-cols-[minmax(0,1fr)_17rem]">
 				{/* A free reader's filters left too few decks to rank (the server's floor): one
 				    strategy, one tier and one guide is a single Supporters-only deck. */}
 				{tooNarrow ? (
 					<section aria-label={lensLabel} className={`${PANEL} gap-2`}>
-						<p className="px-1 py-2 text-sm text-gray-400">These filters leave too few decks to rank.</p>
+						<EmptyBox>These filters leave too few decks to rank.</EmptyBox>
 						<SupporterLink className="self-end px-1 text-[13px]" />
 					</section>
 				) : lens === "umas" ? (
@@ -630,7 +623,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						</aside>
 					)}
 				</div>
-			</div>
+			</PageTabPanel>
 		</div>
 		</RankingsLimited>
 	)
@@ -638,7 +631,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 
 /**
  * An opened row, drawn: by event as chips linking to each guide, by strategy
- * as a stacked bar with a legend, a card's decks by tier as figures, and its
+ * as shares, a card's decks by tier as figures, and its
  * use across every counted event as a sparkline, marked at the event running
  * now or next (mock 04-guides-row-open.png; the span is the owner's call,
  * 2026-10-28).
@@ -670,7 +663,7 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 						<Link
 							key={`${event.event_type}-${event.id}`}
 							to={pvpEventHref(refForRaceEvent(event))}
-							className="rounded-full border border-brand/40 px-2.5 py-0.5 text-[13px] tabular-nums text-brand transition hover:bg-brand/15"
+							className="chip tabular-nums"
 						>
 							{shortEventName(event)} {figure(count)}
 						</Link>
@@ -678,7 +671,6 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 				</span>
 			</DetailBlock>
 			<DetailBlock heading="By strategy">
-				<Bar fill={1} parts={byStyle.map(([style, count]) => stylePart(style, count))} />
 				<StyleLegend entries={byStyle.map(([style, count]) => [style, figure(count)])} />
 			</DetailBlock>
 			{isCard && (

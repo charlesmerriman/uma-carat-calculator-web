@@ -3,13 +3,14 @@
  * The step-ups' own numbers are pinned in their own files, which this change
  * left as they were.
  */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BannerArt } from '../components/carat-calculator/BannerArt'
 import { BannerRow } from '../components/carat-calculator/BannerRow'
 import { bannerSelectWords } from '../components/carat-calculator/BannerSheetOption'
 import { BannerTypeBadge } from '../components/carat-calculator/BannerTypeBadge'
+import { setSimple } from '../components/carat-calculator/sim-show/simulatorView'
 import { ScoutList } from '../components/selectors/ScoutList'
 import { formatStepUpChip } from '../components/timeline/timelineShared'
 import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
@@ -18,6 +19,7 @@ import { guestPlanToState } from '../services/guestPlanStore'
 import type { GuestPlan, GuestPlanCatalogue } from '../services/guestPlanStore'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
 import { ownedCopiesOf } from '../test/ownedCopies'
+import { TestQueryProvider } from '../test/TestQueryProvider'
 import type { BannerStepUp, BannerTimeline, UserPlannedBanner, UserStats } from '../types'
 import {
   bannerSearchTerms,
@@ -29,7 +31,7 @@ import {
 } from '../utils/bannerHelpers'
 import { bannerRowFigures } from '../utils/bannerRowFigures'
 import { buildScoutChips } from '../utils/countChips'
-import { applyScoutStrategy, getScoutCountStatus, isScout, paidCountText, scoutGroups } from '../utils/paidBanner'
+import { applyScoutStrategy, getScoutCountStatus, paidCountText, paidKind, scoutGroups } from '../utils/paidBanner'
 import { planTotalsLine } from '../utils/planTotals'
 
 // The rows' dropdown, reduced to what these tests read: the chosen name and the
@@ -165,8 +167,8 @@ describe('a scout in the projection', () => {
 
 describe('the words and lists', () => {
   it('reads a banner with no kind as a step-up, as an older API sends it', () => {
-    expect(isScout({})).toBe(false)
-    expect(isScout(undefined)).toBe(false)
+    expect(paidKind({})).toBe('step_up')
+    expect(paidKind(undefined)).toBe('step_up')
     expect(paidCountText(1, {})).toBe('1 step')
     expect(paidCountText(3, scoutBanner())).toBe('3 scouts')
   })
@@ -238,7 +240,7 @@ describe('the row before and after a banner is picked', () => {
     expect(screen.getByText('PAID')).toBeInTheDocument()
     rerender(<BannerTypeBadge type="StepUp" />)
     expect(screen.getByText('STEP UP')).toBeInTheDocument()
-    rerender(<BannerTypeBadge type="StepUp" scout />)
+    rerender(<BannerTypeBadge type="StepUp" paid="scout" />)
     expect(screen.getByText('SCOUT')).toBeInTheDocument()
     // An empty uma row has always known what it is.
     rerender(<BannerTypeBadge type="Uma" unpicked />)
@@ -274,7 +276,7 @@ describe('a banner an editor hid', () => {
     expect(guestPlanToState(plan, { ...catalogue, banner_step_up_hidden_data: undefined }).banners).toEqual([])
   })
 
-  it('is named on its row, counted, and offered to nobody', () => {
+  it('is named on its row, counted, and offered to nobody', async () => {
     const planned = row(3, hidden)
     const [resources] = project([planned], { current_paid_carat: 6000 })
     render(
@@ -295,7 +297,7 @@ describe('a banner an editor hid', () => {
         ownedCopies={ownedCopiesOf()}
         resources={resources}
       />,
-      { wrapper: MemoryRouter }
+      { wrapper: ({ children }) => <TestQueryProvider><MemoryRouter>{children}</MemoryRouter></TestQueryProvider> }
     )
     expect(screen.getAllByTestId('chosen')[0]).toHaveTextContent('Hidden Scouts')
     expect(screen.getAllByTestId('offered')[0].textContent).toBe('On Sale')
@@ -304,5 +306,20 @@ describe('a banner an editor hid', () => {
     expect(screen.queryByText('Hide odds')).toBeNull()
     expect(screen.getAllByLabelText('Number of scouts')).toHaveLength(2)
     for (const field of screen.getAllByLabelText('Copies obtained without pulling')) expect(field).toBeDisabled()
+
+    // Read off at once: the show over a run is simulatorShow.test.tsx's.
+    setSimple(true)
+    // Its simulator has no strip to end in and no card to name: the guaranteed ones, and what else came.
+    fireEvent.click(document.querySelector('.lucide-sliders-horizontal')!.closest('button')!)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Simulate' })[0])
+    const dialog = within(await screen.findByRole('dialog', { name: 'Simulated: Hidden Scouts' }))
+    expect(dialog.getByText('3 guaranteed SSR')).toBeInTheDocument()
+    vi.spyOn(Math, 'random').mockReturnValue(0.1)
+    fireEvent.click(dialog.getByRole('button', { name: 'Pull all' }))
+    expect(dialog.getByText('Pulls 10, 20, 30').parentElement).toHaveTextContent('SSR')
+    expect(dialog.getByRole('heading', { name: 'SR 27' })).toBeInTheDocument()
+    expect(dialog.queryByText('Simulated result')).toBeNull()
+    setSimple(false)
+    vi.restoreAllMocks()
   })
 })

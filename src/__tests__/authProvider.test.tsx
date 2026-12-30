@@ -250,8 +250,9 @@ describe('AuthProvider and Admin mode (notes/admin-mode-plan.md)', () => {
 		mockedFetch.mockResolvedValue(accountResponse(staff))
 		const { unmount } = renderProvider()
 		await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('ready'))
+		// Set in an effect, which a busy machine runs after the status is on screen.
+		await waitFor(() => expect(mockedReload).toHaveBeenCalledTimes(1))
 		expect(localStorage.getItem(STAFF_MARKER_KEY)).toBe('true')
-		expect(mockedReload).toHaveBeenCalledTimes(1)
 		unmount()
 
 		// The next load finds the marker already set: no second reload.

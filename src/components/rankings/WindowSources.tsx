@@ -63,8 +63,6 @@ export interface WindowRow {
 	aliases?: readonly string[]
 	/** Rank movement over the week (utils/rankingsMovement.ts). */
 	movement?: MovementValue
-	/** count / the list's leader. */
-	fill: number
 	count: string
 	/** Under the count; a list of people's choices has none (its count is the share). */
 	share?: string
@@ -106,12 +104,6 @@ type Render = (list: WindowList) => ReactNode
 const STYLES: PvpStyle[] = ["runaway", "front", "pace", "late", "end"]
 const CARD_TYPE_IDS = ["speed", "stamina", "power", "guts", "wit", "friend", "group"]
 const LENS_LABELS: Record<GuideLens, string> = { overall: "Overall", umas: "Umas", ...(CARD_TYPE_LABELS as Record<Exclude<GuideLens, "overall" | "umas">, string>) }
-
-/** Rows with their fill against the first one. */
-function withFill<T>(items: T[], count: (item: T) => number, row: (item: T, fill: number) => WindowRow): WindowRow[] {
-	const leader = items.length > 0 ? count(items[0]) : 0
-	return items.map((item) => row(item, leader > 0 ? count(item) / leader : 0))
-}
 
 /**
  * Each row's movement against `previous` (ids in the rows' own id form; a
@@ -167,7 +159,7 @@ function GuidesSource({ children }: { children: Render }) {
 	const list = useMemo(() => {
 		if (!answer || !cardsById || !umasById) return null
 		const index = { cardsById, umasById }
-		const umaRow = (rank: Pick<UmaRank, "uma" | "score" | "unit" | "share">, fill: number): WindowRow => {
+		const umaRow = (rank: Pick<UmaRank, "uma" | "score" | "unit" | "share">): WindowRow => {
 			const uma = index.umasById.get(rank.uma)
 			return {
 				id: `uma-${rank.uma}`,
@@ -176,12 +168,11 @@ function GuidesSource({ children }: { children: Render }) {
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(rank.uma)} className="w-8" />,
 				href: hrefs.uma(rank.uma),
 				hover: hoverCardProps("uma", rank.uma),
-				fill,
 				count: `${rank.score.toLocaleString()}${rank.unit === "star" ? "★" : ""}`,
 				share: formatShare(rank.share),
 			}
 		}
-		const cardRow = (rank: { card: number; decks?: number; share: number }, fill: number): WindowRow => {
+		const cardRow = (rank: { card: number; decks?: number; share: number }): WindowRow => {
 			const card = index.cardsById.get(rank.card)
 			return {
 				id: `card-${rank.card}`,
@@ -190,7 +181,6 @@ function GuidesSource({ children }: { children: Render }) {
 				art: <CardArt card={card} className="w-7" />,
 				href: hrefs.card(card?.id),
 				hover: hoverCardProps("card", card?.id),
-				fill,
 				count: (rank.decks ?? 0).toLocaleString(),
 				share: formatShare(rank.share),
 			}
@@ -199,8 +189,8 @@ function GuidesSource({ children }: { children: Render }) {
 			// The server's ten, with last week's places for those ten only.
 			const rows =
 				lens === "umas"
-					? { ...withMovement(withFill(answer.umas.map((rank) => ({ ...rank, ...umaScore(rank) })), (rank) => rank.score, umaRow), prefixed("uma", answer.previous?.umas)) }
-					: { ...withMovement(withFill(answer.lens_cards, (rank) => rank.decks ?? 0, cardRow), prefixed("card", answer.previous?.cards)) }
+					? { ...withMovement(answer.umas.map((rank) => umaRow({ ...rank, ...umaScore(rank) })), prefixed("uma", answer.previous?.umas)) }
+					: { ...withMovement(answer.lens_cards.map(cardRow), prefixed("card", answer.previous?.cards)) }
 			return { ...rows, guides: answer.counted_events.length, limited: true }
 		}
 		const payload = answer
@@ -218,13 +208,13 @@ function GuidesSource({ children }: { children: Render }) {
 		const before = payload.previous ? countedGuides(events, { ...payload, guides: payload.previous.guides }, filters, window) : null
 		if (lens === "umas") {
 			const previous = before?.length !== undefined ? rankUmas(before, filters, (id) => index.umasById.has(id)).map((rank) => `uma-${rank.uma}`) : null
-			const rows = withFill(rankUmas(guides, filters, (id) => index.umasById.has(id)), (rank) => rank.score, umaRow)
+			const rows = rankUmas(guides, filters, (id) => index.umasById.has(id)).map(umaRow)
 			return { ...withMovement(rows, previous), guides: guides.length, limited: false }
 		}
 		const ofLens = (ranks: ReturnType<typeof rankCards>) => ranks.filter((rank) => lens === "overall" || typeOf(rank.card) === lens)
 		const cards = ofLens(rankCards(guides, filters, typeOf))
 		const previous = before ? ofLens(rankCards(before, filters, typeOf)).map((rank) => `card-${rank.card}`) : null
-		const rows = withFill(cards, (rank) => rank.decks, cardRow)
+		const rows = cards.map(cardRow)
 		return { ...withMovement(rows, previous), guides: guides.length, limited: false }
 	}, [answer, cardsById, umasById, nicknames, events, lens, typeOf, oshiIds, hrefs, now])
 
@@ -271,13 +261,10 @@ function PullPlansSource({ children }: { children: Render }) {
 		if (state.status !== "ready") return { rows: [], moved: null, limited: false }
 		const limited = isLimited(state.payload)
 		const shown = limited ? state.payload.banners : pullPlanRows(state.payload.banners, filters)
-		// The fill is planners against the most planned banner shown, whatever the order.
-		const leader = limited ? (state.payload.band?.leader ?? 0) : Math.max(0, ...shown.map((row) => row.share))
 		const rows = shown.map((row): WindowRow => ({
 			id: `${row.type}-${row.id}`,
 			name: row.name,
-			art: <span className={`${KIND_CLASS[row.type]} rounded px-1 py-0.5 text-[8px] font-bold uppercase leading-none`}>{TYPE_OPTIONS.find((option) => option.id === row.type)?.label}</span>,
-			fill: leader > 0 ? row.share / leader : 0,
+			art: <span className={`tag ${KIND_CLASS[row.type]}`}>{TYPE_OPTIONS.find((option) => option.id === row.type)?.label}</span>,
 			// Shares, never a count of people (owner, 2026-10-28), here as on the tabs.
 			count: formatShare(row.share),
 		}))
@@ -326,7 +313,7 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 		if (state.status !== "ready" || catalogue.status !== "ready") return null
 		const { built, previous } = state.payload
 		if (list === "cards") {
-			const cardRows = withFill(built.cards.filter((row) => catalogue.cardsById.has(row.card)), (row) => row.share, (row, fill) => {
+			const cardRows = built.cards.filter((row) => catalogue.cardsById.has(row.card)).map((row) => {
 				const card = catalogue.cardsById.get(row.card)
 				return {
 					id: `card-${row.card}`,
@@ -335,13 +322,12 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 					art: <CardArt card={card} className="w-7" />,
 					href: hrefs.card(card?.id),
 					hover: hoverCardProps("card", card?.id),
-					fill,
 					count: formatShare(row.share),
 				}
 			})
 			return { ...withMovement(cardRows, prefixed("card", previous?.cards)), limited: isLimited(state.payload) }
 		}
-		const umaRows = withFill(built.umas.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.share, (row, fill) => {
+		const umaRows = built.umas.filter((row) => catalogue.umasById.has(row.uma)).map((row) => {
 			const uma = catalogue.umasById.get(row.uma)
 			return {
 				id: `uma-${row.uma}`,
@@ -350,7 +336,6 @@ function PvpEventSource({ event, options, list, children }: { event: RaceEvent; 
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
-				fill,
 				count: formatShare(row.share),
 			}
 		})
@@ -392,7 +377,7 @@ function PlayersSource({ children }: { children: Render }) {
 	const rows = useMemo(() => {
 		if (state.status !== "ready" || catalogue.status !== "ready") return null
 		const { favourites, previous } = state.payload
-		const favouriteRows = withFill(favourites.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.people, (row, fill) => {
+		const favouriteRows = favourites.filter((row) => catalogue.umasById.has(row.uma)).map((row) => {
 			const uma = catalogue.umasById.get(row.uma)
 			return {
 				id: `uma-${row.uma}`,
@@ -401,7 +386,6 @@ function PlayersSource({ children }: { children: Render }) {
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
-				fill,
 				count: row.people.toLocaleString("en-US"),
 			}
 		})
@@ -421,7 +405,7 @@ function TeamTrialsSource({ children }: { children: Render }) {
 	const rows = useMemo(() => {
 		if (state.status !== "ready" || catalogue.status !== "ready") return null
 		const { umas, previous } = state.payload
-		const umaRows = withFill(umas.filter((row) => catalogue.umasById.has(row.uma)), (row) => row.share, (row, fill) => {
+		const umaRows = umas.filter((row) => catalogue.umasById.has(row.uma)).map((row) => {
 			const uma = catalogue.umasById.get(row.uma)
 			return {
 				id: `uma-${row.uma}`,
@@ -430,7 +414,6 @@ function TeamTrialsSource({ children }: { children: Render }) {
 				art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-8" />,
 				href: hrefs.uma(row.uma),
 				hover: hoverCardProps("uma", row.uma),
-				fill,
 				// The share of saved lineups that run her: the list's own figure, so no second line.
 				count: formatShare(row.share),
 			}

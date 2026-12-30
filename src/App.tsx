@@ -1,4 +1,6 @@
 import "./App.css"
+// The shared pieces (buttons, tabs, fields…). Before the pages' own sheets, which adjust them.
+import "./pieces.css"
 import "./encyclopedia.css"
 // The Rankings page's own rules, on top of the Encyclopedia's look it reuses.
 import "./rankings.css"

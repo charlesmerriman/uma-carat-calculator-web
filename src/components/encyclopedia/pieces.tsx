@@ -14,6 +14,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
 import { useReducedMotion } from "framer-motion"
 import { Check, ChevronRight } from "lucide-react"
+import { EmptyBox } from "../EmptyBox"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { RARITY_TAG_CLASS, RARITY_WORDS, colourStyle } from "../../utils/encyclopedia"
 import { UMA_LIST_PATH } from "../../utils/encyclopediaRoutes"
@@ -41,7 +42,7 @@ export interface JumpItem {
 }
 
 /**
- * One chip per section the page has, stuck to the top of the scroller so a
+ * One word per section the page has, stuck to the top of the scroller so a
  * long page is one tap from any part of it. A button, not a #hash link: a
  * hash would add a history entry per jump, and Back should leave the page.
  */
@@ -55,10 +56,11 @@ export function JumpBar({ items }: { items: JumpItem[] }) {
 				<button
 					key={item.id}
 					type="button"
+					className="page-tab"
 					onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })}
 				>
 					{item.label}
-					{item.count !== undefined && <span className="enc-jump__count">{item.count}</span>}
+					{item.count !== undefined && <span className="page-tab__count">{item.count}</span>}
 				</button>
 			))}
 		</nav>
@@ -302,7 +304,7 @@ export function Switch<T extends string | number>({ label, options, value, onCha
 		;(event.currentTarget.children[next] as HTMLElement).focus()
 	}
 	return (
-		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="enc-switch" onKeyDown={oneStop ? arrows : undefined}>
+		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="switch-tray" onKeyDown={oneStop ? arrows : undefined}>
 			{options.map((option) => {
 				const on = option.value === value
 				return (
@@ -358,8 +360,9 @@ export function TranslationCredit({ what = "Some English text on this page is" }
 	)
 }
 
+/** The Encyclopedia's name for the shared empty box. */
 export function EmptyNote({ children }: { children: ReactNode }) {
-	return <p className="enc-empty">{children}</p>
+	return <EmptyBox>{children}</EmptyBox>
 }
 
 export function NotFound() {

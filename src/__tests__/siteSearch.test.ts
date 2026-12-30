@@ -96,6 +96,10 @@ describe("the site search", () => {
 		expect(pageEntries().some((entry) => entry.title === "Rankings")).toBe(true)
 	})
 
+	it("lists About and the FAQ, which the menu no longer has, and Your posts", () => {
+		for (const href of ["/about", "/faq", "/app/posts"]) expect(pageEntries().some((entry) => entry.href === href), href).toBe(true)
+	})
+
 	it("offers the Encyclopedia and the Skills page to everyone", () => {
 		expect(pageEntries().find((entry) => entry.title === "Encyclopedia")?.href).toBe("/app/umas")
 		expect(pageEntries().find((entry) => entry.title === "Skills")?.href).toBe("/app/skills")

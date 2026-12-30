@@ -9,7 +9,6 @@
 import type { ReactNode } from "react"
 import { ChartColumn, Trophy } from "lucide-react"
 import { toast } from "sonner"
-import { ACTION_BUTTON } from "./galleryStyles"
 import { failureText, useShowResults } from "../../../services/galleryQueries"
 import { winPlace, winRateText } from "../../../utils/galleryWin"
 import type { GalleryWin, GalleryWinRates, ShownResults } from "../../../types/gallery"
@@ -42,7 +41,7 @@ const RESULT_ICONS = { show_win: Trophy, show_win_rates: ChartColumn }
  * other stays as it is. A refusal is the server's own sentence. `saving`: a
  * run is still on its way to it.
  */
-export function ShowResultButton({ publicId, result, show, saving = false, className = ACTION_BUTTON, onDone, children }: {
+export function ShowResultButton({ publicId, result, show, saving = false, className = "btn", onDone, children }: {
 	publicId: string
 	result: keyof ShownResults
 	show: boolean

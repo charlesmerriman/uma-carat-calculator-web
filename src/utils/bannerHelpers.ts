@@ -6,7 +6,9 @@ import {
 	stepLabel,
 	stepsAffordable,
 } from "./stepUpLadder"
-import { SCOUT_COUNT_DAYS, isScout, scoutGroups } from "./paidBanner"
+import { PAID_COUNT_DAYS, applyScoutStrategy, getScoutCountStatus, hasLadder, paidKind, paidUnit, scoutGroups } from "./paidBanner"
+import type { PaidKind } from "./paidBanner"
+import { PULLS_PER_STAMP_ROLL, applyStampStrategy } from "./stampBanner"
 import type { PaidPool } from "./paidBanner"
 import { freePullsLeftAt, lastFreePullsAt } from "./freePulls"
 import { rowCountTo, rowFreePullsLeft } from "./rowOptions"
@@ -351,7 +353,8 @@ export interface BannerCatalogue {
  * to sniff.
  *
  * `paidPool` is a paid row's half (plannedPaidPool): uma and support are two
- * lists, as the two buttons that make the rows say. Without one, both.
+ * lists. Without one, both, so a row that hasn't been told which yet must not
+ * offer its list (StagedBannerRow asks first).
  */
 export function bannersForRowType(
 	type: BannerRowType,
@@ -365,13 +368,33 @@ export function bannersForRowType(
 		: catalogue.stepUpBannerData
 }
 
-/** Which cards a paid row is for: its banner's, else what it was staged for. Undefined on any other row. */
+/**
+ * Which cards a paid row is for: its banner's, else what the staging area was
+ * told. Undefined on a paid row nobody has answered for, and on any other row.
+ */
 export function plannedPaidPool(
 	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "initialPaidPool">
 ): PaidPool | undefined {
 	const target = plannedBannerTarget(plannedBanner)
 	if (target.type === "Empty") return plannedBanner.initialPaidPool
 	return target.type === "StepUp" ? target.banner.card_type : undefined
+}
+
+/**
+ * A staged paid row, now for `pool`. A banner from the other pool can't stay,
+ * and the counts go with it: they were steps, scouts or pulls of THAT banner,
+ * and 10 steps read as 10 scouts would be 15,000 carats nobody planned.
+ *
+ * `initialBannerType` is written too. A row that arrived with its banner
+ * (Community plans' "Add to my plan") may never have needed it, and without
+ * either one an emptied row would read as an uma row.
+ */
+export function choosePaidPool(row: UserPlannedBanner, pool: PaidPool): UserPlannedBanner {
+	if (plannedPaidPool(row) === pool) return row
+	const chosen: UserPlannedBanner = { ...row, initialBannerType: "StepUp", initialPaidPool: pool }
+	return plannedBannerTarget(row).type === "Empty"
+		? chosen
+		: { ...chosen, banner_step_up: undefined, number_of_pulls: 0, reserved_copies: 0 }
 }
 
 /**
@@ -535,6 +558,26 @@ export function applyStepUpStrategy(
 }
 
 /**
+ * What a paid row's planned number costs, whichever paid banner it holds. A
+ * switch with no default, so a kind without a price doesn't compile.
+ */
+export function applyPaidStrategy(
+	banner: Pick<BannerStepUp, "kind" | "banner_count">,
+	planned: number,
+	paidCarats: number,
+	constants: CalculationConstants
+): StepUpStrategyResult {
+	switch (paidKind(banner)) {
+		case "step_up":
+			return applyStepUpStrategy({ plannedSteps: planned, bannerCount: banner.banner_count, paidCarats, constants })
+		case "scout":
+			return applyScoutStrategy({ plannedScouts: planned, bannerCount: banner.banner_count, paidCarats, constants })
+		case "stamp":
+			return applyStampStrategy({ plannedPulls: planned, paidCarats, constants })
+	}
+}
+
+/**
  * How a planned pull count should be presented to the user.
  *
  *   "over"    — more pulls than the banner's resources can pay for.
@@ -602,6 +645,34 @@ export function getStepCountStatus(
 	// but an untouched row has achieved nothing worth colouring.
 	if (steps > 0 && steps % STEPS_PER_ROUND === 0) return "ok"
 	return "neutral"
+}
+
+/** A paid row's colour, by its kind. A Stamp Banner's pulls are bought in fives, so a loose one is the neutral case. */
+export function getPaidCountStatus(kind: PaidKind, planned: number, most: number): PullCountStatus {
+	switch (kind) {
+		case "step_up":
+			return getStepCountStatus(planned, most)
+		case "scout":
+			return getScoutCountStatus(planned, most)
+		case "stamp":
+			if (planned > most) return "over"
+			return planned > 0 && planned % PULLS_PER_STAMP_ROLL === 0 ? "ok" : "neutral"
+	}
+}
+
+/** What that colour means, for the field's title. Nothing to say about an affordable scout or whole 5-pulls. */
+export function paidCountHint(kind: PaidKind, status: PullCountStatus, most: number): string | undefined {
+	if (status === "over") return `More ${paidUnit({ kind }).many} than you can afford here (max ${most})`
+	switch (kind) {
+		case "step_up":
+			return status === "ok"
+				? `A completed round (${STEPS_PER_ROUND} steps)`
+				: `Stops partway through a round (${STEPS_PER_ROUND} steps)`
+		case "scout":
+			return undefined
+		case "stamp":
+			return status === "ok" ? undefined : `Pulls here are bought ${PULLS_PER_STAMP_ROLL} at a time`
+	}
 }
 
 /**
@@ -843,8 +914,8 @@ export function plannedBannerTimeline(
  * the end. It may be in the past on a running banner; plannedCount, below, is
  * where that is dealt with.
  *
- * A guaranteed scout never counts past SCOUT_COUNT_DAYS from its start, so one
- * in a longer window has a date of its own even when the row says nothing.
+ * A guaranteed scout or a Stamp Banner never counts past PAID_COUNT_DAYS from its
+ * start, so one in a longer window has a date of its own even when the row says nothing.
  */
 export function plannedCountDate(
 	plannedBanner: BannerTargetFields & Pick<UserPlannedBanner, "count_to">
@@ -854,9 +925,9 @@ export function plannedCountDate(
 	if (!target.timeline?.start_date || !target.timeline.end_date) return null
 	const end = new Date(target.timeline.end_date)
 	if (!countTo) {
-		if (target.type !== "StepUp" || !isScout(target.banner)) return null
+		if (target.type !== "StepUp" || hasLadder(target.banner)) return null
 		const latest = new Date(target.timeline.start_date)
-		latest.setUTCDate(latest.getUTCDate() + SCOUT_COUNT_DAYS)
+		latest.setUTCDate(latest.getUTCDate() + PAID_COUNT_DAYS)
 		return latest < end ? latest : null
 	}
 	const freePulls = target.type === "Uma" || target.type === "Support" ? target.banner.free_pulls : 0
@@ -893,6 +964,7 @@ export function plannedCount(
  * reads best:
  *
  *   Uma -> Support -> Step-Up Uma -> Step-Up Support -> Scout Uma -> Scout Support
+ *   -> Stamp
  *
  * Note the step-up split: the two step-up ranks are NOT the row type, which is
  * a single "StepUp". They come off `BannerStepUp.card_type`, the model's own
@@ -920,11 +992,13 @@ function plannedBannerOrderRank(
 		case "Support":
 			return 1
 		case "StepUp":
-			return (isScout(target.banner) ? 4 : 2) + (target.banner.card_type === "uma" ? 0 : 1)
+			return PAID_RANK[paidKind(target.banner)] + (target.banner.card_type === "uma" ? 0 : 1)
 		default:
-			return 6
+			return 8
 	}
 }
+
+const PAID_RANK: Record<PaidKind, number> = { step_up: 2, scout: 4, stamp: 6 }
 
 /**
  * THE comparator for the calculator sheet's row order: start date ascending,
@@ -980,7 +1054,7 @@ export function plannedBannerRowType(
  * The planned count, read as the unit the row actually measures.
  *
  * `number_of_pulls` is deliberately overloaded: on a step-up row it carries
- * STEPS, mirroring the source sheet's own overload of the same column. One
+ * STEPS (scouts or pulls on the other paid banners, paidUnit() says which), mirroring the source sheet's own overload of the same column. One
  * column, no migration, and no second field sitting null on almost every row —
  * but only safe as long as nothing reads the raw property and assumes pulls.
  * These two accessors are that guarantee.

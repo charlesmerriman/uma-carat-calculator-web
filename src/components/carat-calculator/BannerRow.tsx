@@ -29,6 +29,7 @@ import { dailyPullsLeftAt, freePullsLeftAt } from "../../utils/freePulls"
 import type { SingleValue } from "react-select"
 import { toast } from "sonner"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
+import { StampChances } from "./StampChances"
 import { oddsCaptionText, oddsIncludes, oddsLabels, oddsTarget, oddsTargetChoices } from "../../utils/oddsDisplay"
 import { OddsCaption, OddsCardsPanel } from "./OddsCards"
 import { loadPullSimulator } from "./loadPullSimulator"
@@ -36,7 +37,7 @@ import type { PullSimulator } from "./PullSimulator"
 import { MobileBannerCard } from "./MobileBannerCard"
 import { NumberField } from "../NumberField"
 import { PickerSelect } from "../PickerSelect"
-import { BannerSheetOption, bannerSelectWords } from "./BannerSheetOption"
+import { BannerSheetOption, PaidOptionLabel, bannerSelectWords } from "./BannerSheetOption"
 import { formatDate } from "../../utils/dateFormat"
 import { bannerRowFigures } from "../../utils/bannerRowFigures"
 import { balanceDate, balancesFromNow, endedBefore, projectionAnchor } from "../../utils/projectionAnchor"
@@ -52,6 +53,7 @@ import {
 	isSelectableBanner,
 	plannedBannerKey,
 	plannedBannerRowType,
+	paidCountHint,
 	plannedBannerTarget,
 	plannedPaidPool,
 	comparePlannedBanners,
@@ -65,7 +67,8 @@ import type {
 	PlannableBanner,
 } from "../../utils/bannerHelpers"
 import { STEPS_PER_ROUND, guaranteedCopies, stepUpCopyDistribution } from "../../utils/stepUpLadder"
-import { guaranteedCardsText, isScout, paidUnit } from "../../utils/paidBanner"
+import { guaranteedCardsText, hasLadder, paidKind, paidKindsIn, paidUnit, simulatedKind } from "../../utils/paidBanner"
+import { PULLS_PER_STAMP_ROLL, pullsToFinish, wholeStampPulls } from "../../utils/stampBanner"
 import {
 	calculateCopyDistribution,
 	pityExchanges,
@@ -89,7 +92,7 @@ import { BannerArt } from "./BannerArt"
 import { cardIdOf, certainCopiesOf, findStepFiveCards, pickForClimb, selectionsForStepUp, stepUpPool } from "../../utils/stepUpSelection"
 import { TrashIcon } from "./TrashIcon"
 import { CountStepper } from "./CountStepper"
-import { buildCopyChips, buildCountChips, buildScoutChips, coarsePullDelta } from "../../utils/countChips"
+import { buildCopyChips, buildCountChips, buildScoutChips, buildStampChips, coarsePullDelta } from "../../utils/countChips"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 
 // Static, so built once rather than per render.
@@ -206,9 +209,10 @@ export const BannerRow = ({
 	})
 
 	const isStepUp = bannerType === "StepUp"
-	// A StepUp row holding a guaranteed scout: one flat price, no odds, no copies
-	// to reserve (utils/paidBanner.ts).
-	const scout = isScout(plannedBanner.banner_step_up)
+	// Which paid banner a StepUp row holds (utils/paidBanner.ts). Only a step-up has
+	// a ladder: rounds, ten picks, odds for one card and copies to reserve.
+	const paid = paidKind(plannedBanner.banner_step_up)
+	const ladder = hasLadder(plannedBanner.banner_step_up)
 	const paidPool = plannedPaidPool(plannedBanner)
 	// Phone cards only: one device-wide switch that folds every card's odds strip.
 	const phoneOdds = usePhoneOddsHidden()
@@ -325,8 +329,9 @@ export const BannerRow = ({
 		const updated = updateBannerInList((banner) => ({
 			...banner,
 			...bannerTargetFields(bannerType, option.value),
-			// A scout names no card, so there is no copy to take beside it.
-			...(isStepUp && isScout(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
+			// Only a step-up names a card, so there is no copy to take beside another.
+			...(isStepUp && !hasLadder(option.value as BannerStepUp) ? { reserved_copies: 0 } : {}),
+			...(isStepUp && paidKind(option.value as BannerStepUp) === "stamp" ? { number_of_pulls: wholeStampPulls(banner.number_of_pulls) } : {}),
 			// "50 left" and "350 so far" were about the banner this row had
 			// before. # Pulls is the plan, so it stays as typed.
 			...(plannedBannerKey(banner) !== optionKey(option)
@@ -364,7 +369,7 @@ export const BannerRow = ({
 	// deliberately (see the plan's decision record).
 	const plannedCount = plannedBanner.number_of_pulls
 	// Left out of the projection: the row shows what it would cost but spends
-	// nothing (useBannerResources skips its banking), so its numbers are dimmed
+	// nothing (useBannerResources skips its banking), so its numbers are gray
 	// and a notice says why.
 	const excluded = isExcludedFromProjection(plannedBanner)
 
@@ -382,7 +387,7 @@ export const BannerRow = ({
 	// The step-up's pool chip, JP cutoff and the hint explaining them (null on
 	// other rows). The images cell draws the chip; the phone card spells out the
 	// cutoff below the dates. See BannerArt.
-	const pool = scout ? null : stepUpPool(target)
+	const pool = ladder ? stepUpPool(target) : null
 	const stepUpCutoff = pool?.cutoff ?? null
 	const stepUpCutoffHint = pool?.hint
 
@@ -420,9 +425,9 @@ export const BannerRow = ({
 
 	// A step-up's step 5 picks. Read from the stored rows alone: an untouched
 	// step-up shows a default, which has one pick, and one pick is nothing to
-	// choose between. Building that default sorts the whole catalogue. A scout
-	// takes no picks.
-	const stepUpSelections = target.type === "StepUp" && !scout ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
+	// choose between. Building that default sorts the whole catalogue. The
+	// other paid banners take no picks.
+	const stepUpSelections = target.type === "StepUp" && ladder ? selectionsForStepUp(userStepUpSelectionData, target.banner.id) : []
 	const stepUpCards =
 		target.type === "StepUp"
 			? findStepFiveCards(stepUpSelections, target.banner, umaBannerData, supportBannerData)
@@ -497,7 +502,7 @@ export const BannerRow = ({
 	const firstPick = pickForClimb(stepUpSelections, 1)
 	const reservedCountForStepUpCard = !stepUpCard || !firstPick || cardIdOf(firstPick) === stepUpCard.id
 	const odds =
-		scout
+		!ladder
 			? null
 			: target.type === "StepUp"
 			? shiftDistribution(
@@ -537,12 +542,17 @@ export const BannerRow = ({
 							),
 							fundedReservedCopies + ownedPrimary
 						)
-	// What stands in the odds' place: a scout's cards are certain, so they are
-	// counted, not rolled for. From the charged number, like a step-up's odds.
+	// What stands in the odds' place, from the charged number like a step-up's odds:
+	// a scout's cards are certain, so they are counted, and a Stamp Banner has a
+	// strip of its own.
 	const noOddsText =
-		target.type === "StepUp" && scout
-			? guaranteedCardsText(resources.chargeableSteps ?? 0, target.banner.card_type)
-			: null
+		target.type === "StepUp" && paid === "scout" ? guaranteedCardsText(chargedSteps, target.banner.card_type) : null
+	const paidOdds =
+		target.type === "StepUp" && paid === "stamp" ? (
+			<StampChances pulls={chargedSteps} pool={target.banner.card_type} constants={constants} />
+		) : noOddsText ? (
+			<div className="w-full text-center text-sm font-semibold text-gray-100 @max-banner-table:py-2.5">{noOddsText}</div>
+		) : null
 	// Hover title of the strip: what is already in those numbers. Not on a
 	// step-up, whose copies come from its own ladder.
 	const oddsTitle = chosenCards?.primary
@@ -622,7 +632,12 @@ export const BannerRow = ({
 	// must leave the page standing. Held here, beside both layouts, so a phone
 	// turned on its side doesn't hide the open window's own card.
 	const [simulator, setSimulator] = useState<{ Window: typeof PullSimulator } | null>(null)
-	const canSimulate = chosenCards?.primary != null && plannedCount > 0
+	// A paid row by the steps or scouts it is charged for, and only a kind the simulator
+	// knows (simulatedKind). The rules of every kind are utils/simulateRow.ts's.
+	const canSimulate =
+		target.type === "StepUp"
+			? chargedSteps > 0 && simulatedKind(target.banner) !== null
+			: chosenCards?.primary != null && plannedCount > 0
 	const openSimulator = () => {
 		loadPullSimulator().then(
 			(module) => setSimulator({ Window: module.PullSimulator }),
@@ -635,9 +650,9 @@ export const BannerRow = ({
 				type="button"
 				aria-haspopup="dialog"
 				onClick={openSimulator}
-				className={`flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-brand/60 bg-brand/15 px-3 text-[13px] font-semibold text-gray-100 transition hover:bg-brand/25 ${className}`}
+				className={`btn ${className}`}
 			>
-				<Dices className="h-4 w-4 text-brand" aria-hidden="true" />
+				<Dices aria-hidden="true" />
 				Simulate
 			</button>
 		) : undefined
@@ -704,7 +719,7 @@ export const BannerRow = ({
 				copyLabels={oddsLabels(plannedBanner)}
 				groupByRarity={target.type === "Support"}
 				layout={layout}
-				action={layout === "inline" ? renderOddsActions("h-11") : undefined}
+				action={layout === "inline" ? renderOddsActions("min-h-11") : undefined}
 				className={className}
 			/>
 		) : null
@@ -715,6 +730,9 @@ export const BannerRow = ({
 		isRecommendedBanner(option.value, bannerType) &&
 		!alreadyPlannedBannerKeys.has(optionKey(option))
 
+	const pickableBanners = targetBannerData.filter((banner) => isSelectableBanner(banner, countedFrom))
+	// A paid row's list is one pool's, all its kinds together, so each option says which it is.
+	const tagsKinds = isStepUp && paidKindsIn(pickableBanners as BannerStepUp[]).length > 1
 	const selectWords = bannerSelectWords(bannerType, paidPool)
 	const renderBannerSelect = (styles: import("react-select").StylesConfig<BannerOption, false>) => (
 		<PickerSelect<BannerOption>
@@ -746,9 +764,9 @@ export const BannerRow = ({
 			filterOption={(option, input) =>
 				nameMatches(input, option.label, ...bannerSearchTerms(option.data.value, bannerType, nicknames))
 			}
-			formatOptionLabel={(option) => {
+			formatOptionLabel={(option, { context }) => {
 				const planned = alreadyPlannedBannerKeys.has(optionKey(option))
-				return (
+				const name = (
 					<span className={planned ? "text-gray-500" : ""}>
 						{/* The same mark in the open menu and on the chosen value. */}
 						{isRecommendedBanner(option.value, bannerType) && (
@@ -758,14 +776,15 @@ export const BannerRow = ({
 						{planned && <span className="ml-1 text-xs">(in calculator)</span>}
 					</span>
 				)
+				// Not on the chosen value: the row's badge says it.
+				if (!tagsKinds || context === "value") return name
+				return <PaidOptionLabel banner={option.value}>{name}</PaidOptionLabel>
 			}}
-			options={targetBannerData
-				.filter((banner) => isSelectableBanner(banner, countedFrom))
-				.map((banner) => ({
-					value: banner,
-					label: banner.name,
-					key: banner.id
-				}))}
+			options={pickableBanners.map((banner) => ({
+				value: banner,
+				label: banner.name,
+				key: banner.id
+			}))}
 		/>
 	)
 
@@ -843,12 +862,12 @@ export const BannerRow = ({
 	// Edge to edge, with no inset card or border of its own, so it reads as part
 	// of the card's bands instead of a panel floating inside one.
 	//
-	// Dimmed as a band on a row left out of the projection, like the odds below.
+	// Flat gray as a band on a row left out of the projection, like the odds below.
 	// Not on a wide card: there it shares a line with the dates and Max Pulls,
-	// which never dim, and the row's "Not counted" line says it already.
+	// which keep their colours, and the row's "Not counted" line says it already.
 	const cardStats = (
 		<div
-			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " opacity-50 @card-wide:opacity-100" : ""}`}
+			className={`grid grid-cols-3${breakdownOpener ? " cursor-pointer" : ""}${excluded ? " @max-card-wide:[&_*]:text-gray-400!" : ""}`}
 			{...breakdownOpener}
 		>
 			{derivedStats.slice(0, 3).map(mobileStatCell)}
@@ -856,7 +875,7 @@ export const BannerRow = ({
 	)
 
 	const cardOdds = (
-		<div className={`border-t border-gray-700${excluded ? " opacity-50" : ""}`}>
+		<div className={`border-t border-gray-700${excluded ? " [&_*]:text-gray-400!" : ""}`}>
 			{odds ? (
 				<>
 					{/* The fold switch. Its own thin bar rather than a button on the
@@ -887,9 +906,7 @@ export const BannerRow = ({
 						/>
 					)}
 				</>
-			) : noOddsText ? (
-				<div className="py-2.5 text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
-			) : (
+			) : paidOdds ?? (
 				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
 			)}
 		</div>
@@ -903,16 +920,8 @@ export const BannerRow = ({
 	// or stranded part-way — about different units, so the wording is per kind
 	// while the states are shared.
 	const unit = paidUnit(plannedBanner.banner_step_up)
-	const countStatusHint = scout
-		? countStatus === "over"
-			? `More scouts than you can afford here (max ${stepUpperBound})`
-			: undefined
-		: isStepUp
-		? countStatus === "over"
-			? `More steps than you can afford here (max ${stepUpperBound})`
-			: countStatus === "ok"
-			? `A completed round (${STEPS_PER_ROUND} steps)`
-			: `Stops partway through a round (${STEPS_PER_ROUND} steps)`
+	const countStatusHint = isStepUp
+		? paidCountHint(paid, countStatus, stepUpperBound)
 		: countStatus === "over"
 		? `More pulls than you can afford here (max ${pullUpperBound})`
 		: countStatus === "ok"
@@ -1054,7 +1063,7 @@ export const BannerRow = ({
 		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
 			<RowOptionsPanel
 				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
-				asideAction={desktop ? renderOddsActions("h-8") : undefined}
+				asideAction={desktop ? renderOddsActions("btn-sm") : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
 				plannedBanner={plannedBanner}
@@ -1074,6 +1083,12 @@ export const BannerRow = ({
 						: undefined
 				}
 				recordHref={recordHref}
+				// A paid row has no odds picker, so its button is here.
+				simulateButton={
+					isStepUp
+						? renderSimulateButton(desktop ? "btn-sm" : "min-h-11 basis-full @card-wide:basis-auto")
+						: undefined
+				}
 				pullShortcuts={pullShortcuts}
 				onChange={handleRowOptionsChange}
 				onSetPulls={handlePullCountChange}
@@ -1112,7 +1127,7 @@ export const BannerRow = ({
 	// with no pick yet funds nothing. A title attribute cannot hold a link, so
 	// the copy names the page instead.
 	const reservedHint =
-		scout
+		!ladder
 			? undefined
 			: reservedStatus === "over" && resources.unpickedSelectorTickets > 0
 			? "You have a selector with no card picked. Pick one on the Selectors page to use it here."
@@ -1132,8 +1147,10 @@ export const BannerRow = ({
 	// to preserve). Infinity until a banner is picked, which drops the chip.
 	const stepLimit = target.type === "StepUp" ? target.banner.max_steps : Infinity
 
-	const countChips = scout
+	const countChips = paid === "scout"
 		? buildScoutChips(stepLimit)
+		: paid === "stamp"
+		? buildStampChips(stepLimit, pullsToFinish(0.99, constants))
 		: buildCountChips({
 				rowType: bannerType,
 				stepLimit,
@@ -1164,7 +1181,9 @@ export const BannerRow = ({
 				// The keyboard mirror of the pad's delta row. A step-up gets no
 				// large step: its ladder tops out around 25, so there is no third
 				// quantity for Ctrl to mean.
-				mediumStep={scout ? 1 : isStepUp ? STEPS_PER_ROUND : 10}
+				step={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
+				lot={paid === "stamp" ? PULLS_PER_STAMP_ROLL : 1}
+				mediumStep={paid === "scout" ? 1 : isStepUp && ladder ? STEPS_PER_ROUND : 10}
 				largeStep={coarsePullDelta(bannerType, PULLS_PER_PITY_COPY)}
 				onChange={handlePullCountChange}
 			/>
@@ -1192,7 +1211,7 @@ export const BannerRow = ({
 					title={reservedHint}
 					ariaLabel="Copies obtained without pulling"
 					ariaInvalid={reservedStatus === "over"}
-					disabled={!hasBanner || scout}
+					disabled={!hasBanner || !ladder}
 					onChange={handleReservedChange}
 				/>
 			</CountStepper>
@@ -1240,7 +1259,7 @@ export const BannerRow = ({
 			noteEditor={renderNoteEditor("border-t border-gray-700 p-2")}
 			onRemove={handleDeleteBannerClick}
 			removeLabel="Delete banner"
-			scout={scout}
+			paid={paid}
 			unpicked={!hasBanner}
 		/>
 
@@ -1248,7 +1267,7 @@ export const BannerRow = ({
 		    row and StagedBannerRow — never re-declare a width on a cell here. */}
 		<div className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
-			<BannerTypeBadge type={bannerType} scout={scout} unpicked={!hasBanner} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
@@ -1296,7 +1315,7 @@ export const BannerRow = ({
 			{/* === Derived Stats section === */}
 			{/* px-1 and compact stat padding keep the four boxes within this tighter
 			    track without clipping their labels. */}
-			<div className={`flex min-w-0 items-center justify-center px-1 py-2 ${excluded ? "opacity-50" : ""}`}>
+			<div className={`flex min-w-0 items-center justify-center px-1 py-2 ${excluded ? "[&_*]:text-gray-400!" : ""}`}>
 				{/* Same `derivedStats` list as the mobile card above — one strip
 				    instead of 2x2, with rule dividers between the boxes. */}
 				<div
@@ -1338,7 +1357,7 @@ export const BannerRow = ({
 			{/* py-1 when the strip carries its caption line: strip (41px) plus
 			    caption (13px) is 54px, and py-2 leaves only 48px inside this h-16
 			    row. Same trade as the reserved cell's py-0.5 above. */}
-			<div className={`flex items-center justify-center px-2 min-w-0 ${hasOddsCaption ? "py-1" : "py-2"} ${excluded ? "opacity-50" : ""}`}>
+			<div className={`flex items-center justify-center px-2 min-w-0 ${hasOddsCaption ? "py-1" : "py-2"} ${excluded ? "[&_*]:text-gray-400!" : ""}`}>
 				{odds ? (
 					<MLBChanceDisplay
 						plannedBanner={plannedBanner}
@@ -1347,9 +1366,7 @@ export const BannerRow = ({
 						pairedWith={pairedTopLabel}
 						title={oddsTitle}
 					/>
-				) : noOddsText ? (
-					<div className="w-full text-center text-sm font-semibold text-gray-100">{noOddsText}</div>
-				) : (
+				) : paidOdds ?? (
 					<div className="w-full text-center text-xs text-gray-500">Select a banner</div>
 				)}
 			</div>
@@ -1385,30 +1402,32 @@ export const BannerRow = ({
 			"hidden @banner-table:block border-t border-gray-700 bg-gray-800 px-3 py-1.5"
 		)}
 		{renderNoteEditor(
-			`hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
+			`fields-on-card hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
 			true
 		)}
 
 		{/* The same numbers the strip was worked out from, so the two can't differ. */}
-		{simulator && canSimulate && odds && chosenCards?.primary && (target.type === "Uma" || target.type === "Support") && (
+		{simulator && canSimulate && (
 			<simulator.Window
-				bannerName={target.banner.name}
-				plannedBanner={plannedBanner}
-				target={target}
-				chosen={chosenCards}
-				rules={{
-					planned: plannedCount,
-					tenPulls: resources.tenPulls,
-					alreadyMade,
-					reservedCopies: fundedReservedCopies,
-					ownedFirst: ownedPrimary,
-					ownedSecond: chosenCards.second ? ownedOf(chosenCards.second.id) : 0,
-					twoCardTarget: chosenCards.second ? oddsGoal.copies : null,
+				bannerName={bannerName}
+				row={{
+					plannedBanner,
+					resources,
+					fundedReservedCopies,
+					ownedCopies,
+					constants,
+					userStepUpSelectionData,
+					umaBannerData,
+					supportBannerData,
 				}}
-				constants={constants}
 				odds={odds}
-				caption={canChooseCards ? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label) : undefined}
+				caption={
+					canChooseCards && chosenCards.primary
+						? oddsCaptionText(chosenCards.primary, chosenCards.second, oddsGoal.label)
+						: undefined
+				}
 				pairedWith={pairedTopLabel}
+				certain={noOddsText}
 				onClose={() => setSimulator(null)}
 			/>
 		)}

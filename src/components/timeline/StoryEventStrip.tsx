@@ -109,7 +109,7 @@ function StoryEventRow({ event, withoutBanner }: { event: StoryEvent; withoutBan
 			)}
 			<div className="min-w-0 flex-1 max-md:contents">
 				<div className="flex flex-wrap items-center gap-2">
-					<span data-size="xs" className="tl-pill border-brand/50 font-semibold uppercase tracking-wide text-brand">
+					<span className="tag tag-tint text-brand">
 						{label}
 					</span>
 					{event.is_predicted && <PredictedBadge />}
@@ -169,11 +169,7 @@ export function EventRewards({ rewards, id, className = "" }: {
 		<div id={id} className={`mt-2 flex flex-wrap items-center gap-1.5 ${className}`}>
 			<span className="mr-0.5 text-xs font-semibold text-gray-400">Event rewards</span>
 			{rewards.map((reward) => (
-				<span
-					key={reward}
-					data-size="xs"
-					className="tl-pill border-gray-600 bg-gray-700 px-2.5 text-[13px] font-semibold whitespace-nowrap text-gray-100"
-				>
+				<span key={reward} className="tag">
 					{reward}
 				</span>
 			))}
@@ -286,7 +282,7 @@ function FreeRewardTile({ kind, id, href, art, name, title, purpose, mustGet, ta
 			{art}
 			<div className="flex min-w-0 flex-col items-start gap-0.5">
 				{mustGet && (
-					<span data-size="xs" className="tl-pill border-brand/55 bg-brand/10 py-px text-xs font-bold text-brand">
+					<span className="tag tag-tint text-brand">
 						Must get
 					</span>
 				)}
@@ -297,7 +293,7 @@ function FreeRewardTile({ kind, id, href, art, name, title, purpose, mustGet, ta
 		</>
 	)
 	const tileClass =
-		"flex min-w-0 items-center gap-2.5 rounded-lg border border-gray-600 bg-gray-700 p-2 pr-3 text-left md:max-w-[19rem]"
+		"flex min-w-0 items-center gap-2.5 rounded-lg border border-edge bg-gray-700 p-2 pr-3 text-left md:max-w-[19rem]"
 
 	if (href === null) {
 		return <div className={tileClass}>{face}</div>

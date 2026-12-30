@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArrowUpRight, Heart } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { supportersFetch } from "../../services/supportersFetchCalls"
 import type { PatreonSupporter, PatreonTier, SupportersResponse } from "../../types"
 import { HOME_CARD } from "./homeStyles"
@@ -178,8 +178,7 @@ export const SupportersSection = () => {
 	return (
 		<section id="supporters" className="mt-10 scroll-mt-6 border-t border-gray-800 pt-8">
 			<div className="flex flex-wrap items-baseline justify-between gap-3">
-				<h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-gray-100">
-					<Heart className="h-5 w-5 text-brand" aria-hidden="true" />
+				<h2 className="section-heading">
 					Patreon supporters
 				</h2>
 				<a
@@ -213,7 +212,7 @@ export const SupportersSection = () => {
 								    tier is named. Only a tiered group can be first (the
 								    untiered one sorts last), so the label is always there. */}
 								<h3
-									className={`text-xs font-bold tracking-wider uppercase ${
+									className={`card-heading ${
 										index === 0 ? "text-brand" : "text-gray-400"
 									}`}
 								>

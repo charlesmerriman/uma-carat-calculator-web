@@ -20,7 +20,7 @@ import { useGuideEditor } from "./GuideEditorContext"
 import { FormatTools } from "./FormatTools"
 import { MentionList } from "./MentionList"
 import { useMentionBox } from "../../../hooks/useMentionBox"
-import { FIELD_ERROR, INPUT } from "./editorStyles"
+import { FIELD_ERROR } from "./editorStyles"
 
 // Module scope, so MarkdownContent's memoised components keep one identity.
 const renderSkill = (name: string, { scenarioLink }: { scenarioLink: boolean }) => (
@@ -79,16 +79,16 @@ export function MentionField({
 		"aria-autocomplete": "list" as const,
 		"aria-controls": box.suggestions.length > 0 ? listId : undefined,
 		"aria-invalid": errors.length > 0 || undefined,
-		className: `${INPUT} w-full ${multiline ? "resize-y leading-relaxed" : ""}`,
+		className: `field w-full ${multiline ? "resize-y leading-relaxed" : ""}`,
 	}
 
 	return (
 		<div className={`flex flex-col gap-1 ${className}`}>
 			<div className={hideLabel ? "sr-only" : "flex flex-wrap items-center justify-between gap-2"}>
 				{children ? (
-					<span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{label}</span>
+					<span className="field-label">{label}</span>
 				) : (
-					<label htmlFor={fieldId} className="text-xs font-semibold uppercase tracking-wide text-gray-400">
+					<label htmlFor={fieldId} className="field-label">
 						{label}
 					</label>
 				)}

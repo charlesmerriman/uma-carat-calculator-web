@@ -19,7 +19,7 @@
 import { BookOpen, CalendarDays, Calculator, ListOrdered, Swords, Wrench, type LucideIcon } from "lucide-react"
 import { UMA_LIST_PATH, isEncyclopediaPath } from "../../utils/encyclopediaRoutes"
 import { ADMIN_PANEL_PATH, isAdminPath } from "../admin/adminRoutes"
-import { isCalculatorScreen } from "../carat-calculator/calculatorTabs"
+import { isCalculatorPlace } from "../carat-calculator/calculatorTabs"
 import { isPvpScreen } from "../pvp/pvpTabs"
 import { isTimelineScreen } from "../timeline/timelineTabs"
 
@@ -46,7 +46,7 @@ export interface NavPlace {
 }
 
 export const NAV_PLACES: readonly NavPlace[] = [
-	{ id: "calculator", label: "Calculator", to: "/app", icon: Calculator, isOpen: isCalculatorScreen },
+	{ id: "calculator", label: "Calculator", to: "/app", icon: Calculator, isOpen: isCalculatorPlace },
 	{ id: "timeline", label: "Timeline", to: "/app/timeline", icon: CalendarDays, isOpen: isTimelineScreen },
 	// Two pages: the event guides and the Team Trials planner, switched by the screen's header (pvp/PvpTabs.tsx).
 	{ id: "pvp", label: "PvP", to: "/app/pvp", icon: Swords, isOpen: isPvpScreen },

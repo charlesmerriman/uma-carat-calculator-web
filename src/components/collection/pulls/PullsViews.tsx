@@ -24,7 +24,7 @@ export function PullsViewSwitch({ list }: { list: RefObject<HTMLElement | null> 
 		play?.(!reduceMotion)
 	}
 	return (
-		<div role="group" aria-label="View" className="inline-flex h-9 items-stretch rounded-lg border border-gray-600 bg-gray-800 p-0.5">
+		<div role="group" aria-label="View" className="switch-tray">
 			{VIEWS.map(({ id, label, icon: Icon }) => (
 				<button
 					key={id}
@@ -33,7 +33,7 @@ export function PullsViewSwitch({ list }: { list: RefObject<HTMLElement | null> 
 					aria-label={label}
 					title={label}
 					onClick={() => pick(id)}
-					className={`flex w-8 items-center justify-center rounded-md transition ${view === id ? "bg-gray-700 text-brand" : "text-gray-300 hover:text-gray-100"}`}
+					className="px-2 py-1.5"
 				>
 					<Icon className="h-4 w-4" aria-hidden="true" />
 				</button>

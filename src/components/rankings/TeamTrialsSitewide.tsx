@@ -21,7 +21,6 @@ import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { formatShare } from "../../utils/guideRankings"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { skillHref } from "../../utils/skillSearch"
-import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
 import { trialsRace } from "../../utils/teamTrialsRating"
 import { drawnTraining, scoresOf, sitewideOf, topScorers, trainingOf, type TrialsRankingsView } from "../../utils/teamTrialsRankings"
 import { FramedUma } from "../FramedUma"
@@ -32,7 +31,8 @@ import { Marks } from "./kit/Marks"
 import { RankRow } from "./kit/RankRow"
 import { RankedList } from "./kit/RankedList"
 
-const GRID = "grid items-start gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,26rem),1fr))]"
+/** Two lists side by side, never three: a third 27rem column doesn't fit the page's 80rem. */
+const GRID = "grid items-start gap-3.5 grid-cols-[repeat(auto-fit,minmax(min(100%,27rem),1fr))]"
 const NO_MATCHES = "No matches yet."
 const NO_VETERANS = "No veterans yet."
 
@@ -65,8 +65,6 @@ export function TrialsSitewide({ payload, view, catalogue }: { payload: TeamTria
 							}
 							name={skill?.name ?? "Unknown skill"}
 							sub={`Carried by ${formatShare(row.carried)}`}
-							// A rate out of every carrier, so the bar is out of 100%, not the leader's.
-							fill={row.rate}
 							count={formatShare(row.rate)}
 							href={skill?.game_id ? skillHref(skill.game_id) : null}
 						/>
@@ -80,7 +78,7 @@ export function TrialsSitewide({ payload, view, catalogue }: { payload: TeamTria
 				items={known.cards}
 				itemKey={(row) => row.card}
 				empty={NO_VETERANS}
-				render={(row, index) => <CardRow card={row.card} share={row.share} place={index + 1} leader={known.cards[0]?.share ?? 0} catalogue={catalogue} />}
+				render={(row, index) => <CardRow card={row.card} share={row.share} place={index + 1} catalogue={catalogue} />}
 			/>
 			<RankedList
 				label="Parents"
@@ -89,7 +87,7 @@ export function TrialsSitewide({ payload, view, catalogue }: { payload: TeamTria
 				items={drawnParents}
 				itemKey={(row) => row.uma}
 				empty={NO_VETERANS}
-				render={(row, index) => <UmaShareRow uma={row.uma} count={formatShare(row.share)} place={index + 1} fill={row.share / (drawnParents[0]?.share || 1)} catalogue={catalogue} />}
+				render={(row, index) => <UmaShareRow uma={row.uma} count={formatShare(row.share)} place={index + 1} catalogue={catalogue} />}
 			/>
 		</div>
 	)
@@ -101,7 +99,6 @@ function ScoreList({ payload, race, catalogue }: { payload: TeamTrialsRankingsPa
 	const { ranked: allRanked, thin: allThin } = scoresOf(payload, race)
 	const ranked = allRanked.filter(known)
 	const thin = allThin.filter(known)
-	const leader = Math.max(0, ...ranked.map((row) => row.average), ...thin.map((row) => row.average))
 	const training = (uma: number) => {
 		const drawn = drawnTraining(trainingOf(payload, uma), catalogue)
 		return drawn && <TrainingDetail {...drawn} catalogue={catalogue} />
@@ -113,7 +110,6 @@ function ScoreList({ payload, race, catalogue }: { payload: TeamTrialsRankingsPa
 			muted={place === null}
 			count={points(entry.average)}
 			share={<Marks marks={entry.marks} />}
-			fill={leader > 0 ? entry.average / leader : 0}
 			detail={training(entry.uma)}
 			catalogue={catalogue}
 		/>
@@ -134,7 +130,6 @@ function ScoreList({ payload, race, catalogue }: { payload: TeamTrialsRankingsPa
 /** Every race's best average, one row a race. */
 function TopScorers({ payload, catalogue }: { payload: TeamTrialsRankingsPayload; catalogue: PvpCatalogueIndex }) {
 	const rows = topScorers(payload).filter((entry) => catalogue.umasById.has(entry.row.uma))
-	const leader = Math.max(0, ...rows.map((entry) => entry.row.average))
 	return (
 		<RankedList
 			label="Best average score"
@@ -149,7 +144,6 @@ function TopScorers({ payload, catalogue }: { payload: TeamTrialsRankingsPayload
 					sub={trialsRace(entry.race).label}
 					count={points(entry.row.average)}
 					share={<Marks marks={entry.row.marks} />}
-					fill={leader > 0 ? entry.row.average / leader : 0}
 					catalogue={catalogue}
 				/>
 			)}
@@ -157,13 +151,12 @@ function TopScorers({ payload, catalogue }: { payload: TeamTrialsRankingsPayload
 	)
 }
 
-/** An uma as a ranked row: her frame, her name, a bar and her figure. */
-function UmaShareRow({ uma: id, place, count, share, fill, sub, muted, detail, catalogue }: {
+/** An uma as a ranked row: her frame, her name and her figure. */
+function UmaShareRow({ uma: id, place, count, share, sub, muted, detail, catalogue }: {
 	uma: number
 	place: number | null
 	count: ReactNode
 	share?: ReactNode
-	fill: number
 	sub?: ReactNode
 	muted?: boolean
 	detail?: ReactNode
@@ -179,7 +172,6 @@ function UmaShareRow({ uma: id, place, count, share, fill, sub, muted, detail, c
 			art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(id)} className="w-14" />}
 			name={uma?.name ?? "Unknown uma"}
 			sub={sub}
-			fill={fill}
 			count={count}
 			share={share}
 			detail={detail}
@@ -189,8 +181,8 @@ function UmaShareRow({ uma: id, place, count, share, fill, sub, muted, detail, c
 	)
 }
 
-/** A card as a ranked row, in its type's colour, like the PvP tab's. */
-function CardRow({ card: id, share, place, leader, catalogue }: { card: number; share: number; place: number; leader: number; catalogue: PvpCatalogueIndex }) {
+/** A card as a ranked row, with its type's chip, like the PvP tab's. */
+function CardRow({ card: id, share, place, catalogue }: { card: number; share: number; place: number; catalogue: PvpCatalogueIndex }) {
 	const hrefs = useEncyclopediaHrefs()
 	const card = catalogue.cardsById.get(id)
 	return (
@@ -199,8 +191,6 @@ function CardRow({ card: id, share, place, leader, catalogue }: { card: number; 
 			art={<CardArt card={card} className="w-12" />}
 			name={card?.name ?? "Unknown card"}
 			sub={<CardTypeChip type={card?.card_type} />}
-			fill={leader > 0 ? share / leader : 0}
-			barColor={card?.card_type ? CARD_TYPE_COLORS[card.card_type] : undefined}
 			count={formatShare(share)}
 			href={hrefs.card(id)}
 			hover={hoverCardProps("card", id)}

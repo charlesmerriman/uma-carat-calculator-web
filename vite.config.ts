@@ -29,7 +29,12 @@ function resolveBuildId(): string {
 
 const BUILD_ID = resolveBuildId()
 const VERSION_FILE = 'version.json'
-const versionBody = JSON.stringify({ build: BUILD_ID })
+/**
+ * `plan_pages`: this site has a page per Library plan (/app/plans/<id>). The API's
+ * /post/<id> page reads it before sending anyone there, since the API can go live
+ * minutes before the site does (its templates/share/link_preview.html).
+ */
+const versionBody = JSON.stringify({ build: BUILD_ID, plan_pages: true })
 
 /**
  * Publishes the build id two ways: as the `__BUILD_ID__` constant the bundle is
@@ -75,7 +80,7 @@ async function postAppPath(apiUrl: string | undefined, id: string): Promise<stri
         kind: string
         event: { kind: string; id: number }
       }
-      if (kind === 'plan') return `/app/plans?post=${id}`
+      if (kind === 'plan') return `/app/plans/${id}`
       const on = `/app/pvp?event=${event.kind}-${event.id}`
       return kind === 'pvp_guide' ? `${on}&guides=community&guide=${id}` : `${on}&view=gallery&post=${id}`
     }

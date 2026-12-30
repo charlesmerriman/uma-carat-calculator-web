@@ -42,13 +42,13 @@ player owns and how their races went.
 </td>
 <td width="50%" align="center" valign="top">
 <b>The Pull Plan Library</b><br><br>
-<img src="docs/images/plan-library.webp" alt="The Pull Plan Library, with one plan open to show the poster's income and each banner beside the pulls your own resources would cover" width="100%">
+<img src="docs/images/plan-library.webp" alt="The Pull Plan Library: this week's top posted plans, each with its votes, banners, total pulls, views and copies, beside filters for strategy, yearly spend and more" width="100%">
 </td>
 </tr>
 <tr>
 <td width="50%" align="center" valign="top">
 <b>The timeline</b><br><br>
-<img src="docs/images/timeline.webp" alt="The Timeline for December 2026, with two running 2nd Anniversary banners, their featured umas and support cards, and the events and rewards that come with them" width="100%">
+<img src="docs/images/timeline.webp" alt="The Timeline for December 2026 and January 2027: a running banner with its story event and rewards, the next banner, and a Champions Meeting, with the featured umas and support cards" width="100%">
 </td>
 <td width="50%" align="center" valign="top">
 <b>Campaigns, scenarios and race events</b><br><br>

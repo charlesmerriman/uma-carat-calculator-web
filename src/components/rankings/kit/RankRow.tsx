@@ -2,22 +2,20 @@
  * The row every Rankings list is built from (mocks 02-kit-row.png, opened
  * 01-kit-row-open.png, in notes/rankings-redesign/mocks/; the 2026-11-25
  * polish in notes/rankings-polish-plan.md, canvas shot 06): place, art, the
- * name with a sub line (a card's type chip, "N borrowed"), a bar scaled to
- * the list's leader, the count over its share, and a chevron when it opens.
+ * name with a sub line (a card's type chip, "N borrowed"), the count over its
+ * share, and a chevron when it opens. No bar: the number says it (owner, 2026-12-29).
  *
  * THE LOOK: the place and the count in the display face, the top three on a
  * plate in the page's ink; names up to two balanced lines, never cut short;
- * art 3 rem (a card) or 3.5 rem (an uma), sized by the caller; a solid bar
- * (Bar.tsx). A row under a list's floor (`muted`) keeps its bar and art at
- * full strength: only its text is muted (nothing is dimmed, owner 2026-11-17).
+ * art 3 rem (a card) or 3.5 rem (an uma), sized by the caller. A row under a
+ * list's floor (`muted`) keeps its art at full strength: only its text is
+ * muted (nothing is dimmed, owner 2026-11-17).
  *
  * LAYOUT BY CONTAINER, NOT SCREEN: the nearest `@container` is the Rankings
  * section (RankingsSection.tsx), so the same row fits the page and a phone.
- * Under 40rem (640 px) of container the bar column goes and a hairline under
- * the name carries the same `fill`.
  *
- * `compact` is the pinned window's variant: smaller art, the name over the
- * hairline, no sub line, no chevron.
+ * `compact` is the pinned window's variant: smaller art, no sub line, no
+ * chevron.
  *
  * An opened row shows `detail` (the caller's drawn breakdown), never a list
  * of every deck (owner, 2026-10-27).
@@ -28,7 +26,6 @@ import { Link } from "react-router-dom"
 import { OpenPageLink } from "../../EncyclopediaLinks"
 import { CARD_LINK_TITLE } from "../../../utils/hoverCards"
 import { ChevronDown } from "lucide-react"
-import { Bar, type BarPart, type BarTone } from "./Bar"
 import { Movement, type MovementValue } from "./Movement"
 
 export interface RankRowProps {
@@ -40,19 +37,10 @@ export interface RankRowProps {
 	sub?: ReactNode
 	/**
 	 * A second small line under `sub` ("avg place 4.2, top 3 in 48%"), for a
-	 * figure that would be cut off at the end of a one-line sub in a narrow
-	 * column (a phone, the pinned panel).
+	 * figure of its own.
 	 */
 	note?: ReactNode
 	movement?: MovementValue | null
-	/** count / the leader's count, 0 to 1: the first row's is 1. */
-	fill: number
-	/** A stacked bar in place of the plain one (an uma's running styles). */
-	parts?: BarPart[]
-	/** "win": the bar in the running green (a win rate); "loss": the highlight red. */
-	tone?: BarTone
-	/** A plain bar's colour: a card's type hue (CARD_TYPE_COLORS), the same as its chip's dot. */
-	barColor?: string
 	/** "176 decks": drawn bold. */
 	count: ReactNode
 	/** "29%": drawn muted under the count. */
@@ -95,8 +83,11 @@ function Place({ place, muted, compact }: { place: number | null; muted: boolean
 	)
 }
 
+const GRID =
+	"grid w-full grid-cols-[1.6rem_auto_minmax(0,1fr)_var(--rk-count)_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[40rem]:grid-cols-[2rem_auto_minmax(0,1fr)_var(--rk-count)_14px]"
+
 export function RankRow(props: RankRowProps) {
-	const { place, art, name, sub, note, movement, fill, parts, tone, barColor, count, share, detail, compact = false, muted = false, href = null, hover } = props
+	const { place, art, name, sub, note, movement, count, share, detail, compact = false, muted = false, href = null, hover } = props
 	const [open, setOpen] = useState(false)
 	const nameInk = muted ? "text-gray-400" : "text-gray-100"
 	const placeCell = <Place place={place} muted={muted} compact={compact} />
@@ -119,12 +110,9 @@ export function RankRow(props: RankRowProps) {
 			<>
 				{placeCell}
 				<span className="flex">{art}</span>
-				<span className="flex min-w-0 flex-col gap-1">
-					<span className="flex min-w-0 items-center gap-1.5">
-						{nameText("text-sm")}
-						<Movement value={movement} />
-					</span>
-					<Bar fill={fill} parts={parts} tone={tone} color={barColor} hairline />
+				<span className="flex min-w-0 items-center gap-1.5">
+					{nameText("text-sm")}
+					<Movement value={movement} />
 				</span>
 				{countCell}
 			</>
@@ -147,12 +135,9 @@ export function RankRow(props: RankRowProps) {
 					{nameText("text-[15px]")}
 					<Movement value={movement} />
 				</span>
-				{sub && <span className="flex min-w-0 items-center gap-1.5 truncate text-xs text-gray-400">{sub}</span>}
+				{sub && <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-gray-400">{sub}</span>}
 				{note && <span className="min-w-0 truncate text-xs text-gray-400">{note}</span>}
-				{/* Under 40rem the bar column goes and this hairline carries the fill. */}
-				<Bar fill={fill} parts={parts} tone={tone} color={barColor} hairline className="mt-1 @min-[40rem]:hidden" />
 			</span>
-			<Bar fill={fill} parts={parts} tone={tone} color={barColor} className="hidden @min-[40rem]:block" />
 			{countCell}
 			{detail ? (
 				<ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -161,15 +146,12 @@ export function RankRow(props: RankRowProps) {
 			)}
 		</>
 	)
-	// The count column is a FIXED width, so every bar in a list ends on one edge (owner,
-	// 2026-11-25: "bars need to end on one edge"). Each row is its own grid: an `auto` or
-	// floored column sized to "176 decks" or "84 decks" row by row and the bars ended unevenly.
-	// Its width is `--rk-count` (rankings.css): what "176 decks" needs in the theme's display
-	// face, measured, so it never spills left into the bar (right-aligned text overflows to the
-	// left, where nothing scrolls). Winning Live's Unbounded needs 7.25rem, the rest 5.5rem.
-	// The phone uses it too: the hairline under the name ends where this column starts.
-	const grid =
-		"grid w-full grid-cols-[1.6rem_auto_minmax(0,1fr)_var(--rk-count)_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[40rem]:grid-cols-[2rem_auto_minmax(0,1.5fr)_minmax(0,1fr)_var(--rk-count)_14px]"
+	// The count column is a FIXED width, so every name in a list has the same room and breaks
+	// alike. Each row is its own grid: an `auto` column would be sized row by row. Its width is
+	// `--rk-count` (rankings.css): what "176 decks" needs in the theme's display face, measured.
+	// A list of bare percentages takes the narrow one, or a phone cuts names beside empty space.
+	const shareOnly = share === undefined && typeof count === "string" && count.endsWith("%")
+	const grid = `${shareOnly ? "[--rk-count:var(--rk-share)] " : ""}${GRID}`
 
 	if (!detail) {
 		return href ? (
