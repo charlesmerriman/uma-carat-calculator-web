@@ -28,10 +28,11 @@ export function FilterSheet({ groups, lead, changed, result, onReset }: {
 	const [open, setOpen] = useState(false)
 	return (
 		<>
+			{/* Clear of the footer ad where there is one, like the back-to-top arrow (BackToTop.tsx). */}
 			<button
 				type="button"
 				onClick={() => setOpen(true)}
-				className="btn btn-main fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 desktop-nav:hidden"
+				className="btn btn-main fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 desktop-nav:hidden [body:not(.ad-free-member)_&]:bottom-28"
 			>
 				<SlidersHorizontal aria-hidden="true" />
 				Filters{changed > 0 ? ` · ${changed}` : ""}

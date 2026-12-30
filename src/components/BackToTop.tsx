@@ -76,16 +76,14 @@ export const BackToTopButton = ({ onClick, disabled, className = "" }: BackToTop
  * only emits a class it can read whole from the source.
  */
 const FLOATING_POSITION = {
-	/** The Changelog page (`max-w-3xl`). */
+	/** The Changelog page (`max-w-read`). */
 	"48rem": "right-[max(1.5rem,calc((100vw-48rem)/2-4.5rem))]",
-	/** The Legend Races page (`max-w-5xl`), and the FAQ with its rail from lg. */
+	/** The FAQ, with its rail from lg. */
 	"64rem": "right-[max(1.5rem,calc((100vw-64rem)/2-4.5rem))]",
-	/** `page-container` pages: the Timeline and Selectors. */
+	/** The wide pages (`max-w-page-wide`): the Timeline and Selectors. */
 	"96rem": "right-[max(1.5rem,calc((100vw-96rem)/2-4.5rem))]",
-	/** The home page (104rem until 2026-10-18). */
+	/** Pages with a single body (`max-w-page`): home, Rankings, Legend Races, the Encyclopedia's lists. */
 	"80rem": "right-[max(1.5rem,calc((100vw-80rem)/2-4.5rem))]",
-	/** The Rankings page (`max-w-[76rem]`, notes/rankings-polish-plan.md). */
-	"76rem": "right-[max(1.5rem,calc((100vw-76rem)/2-4.5rem))]",
 	/** The Encyclopedia's pages (`max-w-6xl`, utils/encyclopedia.ts PAGE_CONTAINER). */
 	"72rem": "right-[max(1.5rem,calc((100vw-72rem)/2-4.5rem))]",
 } as const

@@ -292,7 +292,8 @@ function MonthStrip({ columns }: { columns: StripColumn[] }) {
 						<b className="font-display text-base font-bold tabular-nums text-gray-100">{formatShare(column.share)}</b>
 						<span className="text-center text-xs leading-tight tabular-nums text-gray-400">
 							{column.label}
-							{column.current ? " · now" : ""}
+							{/* Its own line: a column is too narrow for both, and left the dot hanging. */}
+							{column.current && <span className="block">now</span>}
 						</span>
 					</li>
 				))}

@@ -118,14 +118,14 @@
 		}
 	}
 	/* As wide as the art over it: "MLB" its own width, the numbers sharing the rest. */
-	.cmp-lb .enc-switch {
+	.cmp-lb .switch-tray {
 		display: flex;
 	}
-	.cmp-lb .enc-switch > button {
+	.cmp-lb .switch-tray > button {
 		flex: 1 1 0;
 		padding-inline: 0;
 	}
-	.cmp-lb .enc-switch > button:last-child {
+	.cmp-lb .switch-tray > button:last-child {
 		flex: none;
 		padding-inline: 0.5rem;
 	}

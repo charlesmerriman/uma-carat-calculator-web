@@ -164,7 +164,6 @@ function ViewSwitch({ view, onView, owned, total }: { view: RosterView; onView: 
 					type="button"
 					aria-pressed={view === entry.id}
 					onClick={() => onView(entry.id)}
-					className="max-sm:min-h-8"
 				>
 					{entry.label} <span className={`font-medium ${view === entry.id ? "" : "text-gray-400"}`}>{entry.count}</span>
 				</button>

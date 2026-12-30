@@ -63,7 +63,8 @@ export const RankingsPage = () => {
 		<>
 		{/* Outside the column, so the anchor adds no gap to its flex stack. */}
 		<div ref={topRef} aria-hidden="true" />
-		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" />
+		{/* On a phone it sits over the Filters button, which holds the same corner (kit/FilterSheet.tsx). */}
+		<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="80rem" className="max-lg:bottom-[10rem]! max-lg:[.ad-free-member_&]:bottom-[calc(4.25rem+env(safe-area-inset-bottom))]!" />
 		{/* The shared screen header (components/ScreenHeader.tsx): one pinned row of the
 		    tabs on a phone; on a computer the masthead, then a slim pinned row once it
 		    scrolls away. Outside the column: what pins has to be a child of the whole

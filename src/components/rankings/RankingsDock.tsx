@@ -108,7 +108,7 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 				type="button"
 				onClick={open}
 				aria-label={`Open the pinned rankings: ${list.tabName}${moved > 0 ? `, ${moved} moved` : ""}`}
-				className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-0 z-40 items-center gap-1.5 rounded-r-[10px] border border-l-0 border-brand/50 bg-gray-800 py-2 pl-2 pr-2.5 text-xs font-semibold text-brand shadow-lg transition hover:bg-gray-700 ${tabShown}`}
+				className={`fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-0 z-40 max-lg:[body:not(.ad-free-member)_&]:bottom-28 items-center gap-1.5 rounded-r-[10px] border border-l-0 border-brand/50 bg-gray-800 py-2 pl-2 pr-2.5 text-xs font-semibold text-brand shadow-lg transition hover:bg-gray-700 ${tabShown}`}
 			>
 				<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
 				{moved > 0 && (

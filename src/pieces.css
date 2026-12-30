@@ -252,7 +252,8 @@
 	/* ===== 3. THE SMALL SWITCH ===== */
 
 	/* Two to four choices, one always picked: buttons with aria-pressed inside a
-	   role="group". The picked one is a light piece lying in the tray. */
+	   role="group" (or radios with aria-checked, or tabs with aria-selected). The
+	   picked one is a light piece lying in the tray. */
 	.switch-tray {
 		display: inline-flex;
 		max-width: 100%;
@@ -278,7 +279,7 @@
 	.switch-tray > button:active {
 		background-color: var(--color-gray-600);
 	}
-	.switch-tray > button[aria-pressed="true"] {
+	.switch-tray > button:is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"]) {
 		background-color: var(--card-fill);
 		box-shadow: 0 0 0 1px var(--color-gray-600);
 		color: var(--color-brand);
@@ -290,6 +291,12 @@
 	.switch-tray > button:disabled {
 		color: var(--color-gray-400);
 		cursor: not-allowed;
+	}
+	/* On a phone, tall enough for a thumb. */
+	@media (max-width: 40rem) {
+		.switch-tray > button {
+			min-height: 2rem;
+		}
 	}
 	@media (max-width: 30rem) {
 		.switch-tray > button {
