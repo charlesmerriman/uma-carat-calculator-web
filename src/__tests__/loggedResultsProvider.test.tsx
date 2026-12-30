@@ -130,7 +130,8 @@ const OtherPeoplesPlans = () =>
 		</MemoryRouter>
 	)
 const others = () => ({
-	max: Number(screen.getByText('January banner').closest('li')!.lastElementChild!.textContent),
+	// The row ends in its two figures, Pulls then Your max.
+	max: Number(screen.getByText('January banner').closest('li')!.lastElementChild!.lastElementChild!.textContent),
 	income: within(screen.getByRole('region', { name: "Someone's income" })).getByText('Carats').parentElement!.textContent,
 })
 

@@ -49,13 +49,13 @@ const targetLabel = (target: Exclude<PlannedBannerTarget, { type: "Empty" }>): s
 	target.type === "StepUp" ? paidName(target.banner) : target.type === "Uma" ? "Uma banner" : "Support banner"
 
 /**
- * The columns past the art line up with PlanRows' header row. With an action
- * (a posted plan's "Add to my plan") a fourth column holds it from `sm` up;
- * on a phone it drops under the name.
+ * Art, name, then the two figures at the right edge, lined up with PlanRows'
+ * header row. The figures get their column once the LIST is wide enough for it:
+ * the list's own width, not the window's (`@container` in PlanRows). By window
+ * width, a page zoomed to 250% kept every column and left the note 54px.
  */
-const ROW_GRID = "grid grid-cols-[6.25rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[6.25rem_minmax(0,1fr)_5.5rem_5.5rem]"
-const ROW_GRID_WITH_ACTION =
-	"grid grid-cols-[6.25rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[6.25rem_minmax(0,1fr)_5.5rem_5.5rem_8.5rem]"
+const ROW_GRID = "grid grid-cols-[6.25rem_minmax(0,1fr)] gap-x-3 @xl:grid-cols-[6.25rem_minmax(0,1fr)_11.75rem]"
+const FIGURES_GRID = "grid grid-cols-2 gap-x-3 text-right"
 
 /** One banner of the plan as the card shows it: art, name, kind and end date.
  * The date is the catalogue's, so it says when the banner closes, which is
@@ -72,18 +72,20 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 	counted: boolean
 	/** The date `max` is worked out for, when it isn't the banner's end. */
 	countDate: Date | null
-	/** The row's own control, when the list has an action column; null leaves the cell empty. */
+	/** The row's own control, under its figures; null when this row has none. */
 	action?: ReactNode
 }) => {
 	const oshiIds = useOshiIds()
+	// Beside a long note the art and the figures stay at the top, by the name.
+	const beside = note ? "@5xl:row-span-2 @5xl:self-start" : ""
 	// The same two thumbnails a planner row shows. A step-up features no cards,
 	// so it shows its campaign art when there is some, else its kind's glyph.
 	return (
-		<li className={`${action === undefined ? ROW_GRID : ROW_GRID_WITH_ACTION} rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2`}>
+		<li className={`${ROW_GRID} items-center rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2`}>
 			{/* Fixed width, sized for two 48px tiles (the phone card's height), so
 			    the names line up whether a row has one card or two. Uma art is
 			    square and support art portrait; neither may overflow into the name. */}
-			<div className="flex h-12 items-center justify-center gap-1">
+			<div className={`flex h-12 items-center justify-center gap-1 ${beside}`}>
 				{target.type === "StepUp" ? (
 					target.banner.image ? (
 						<img src={target.banner.image} alt="" className="h-full w-auto object-contain" />
@@ -117,8 +119,8 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 				)}
 			</div>
 			<div className="min-w-0">
-				<p className="truncate text-sm font-medium text-gray-100" title={target.banner.name}>{target.banner.name}</p>
-				<p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-gray-400">
+				<p className="text-lg leading-snug font-semibold wrap-anywhere text-gray-100 @xl:truncate" title={target.banner.name}>{target.banner.name}</p>
+				<p className="mt-0.5 flex flex-wrap items-center gap-x-1 text-sm text-gray-400">
 					<BannerTypeIcon type={target.type} paid={target.type === "StepUp" ? paidKind(target.banner) : undefined} className="h-3.5 w-3.5" />
 					<span>{targetLabel(target)}</span>
 					<span className="text-gray-500">· ends {formatDate(target.timeline.end_date)}</span>
@@ -126,22 +128,30 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 					{!counted && <span className="text-gray-500">· not counted in the plan</span>}
 				</p>
 				{planned !== null && (
-					<p className="mt-0.5 text-xs text-gray-300 sm:hidden">
+					<p className="mt-0.5 text-sm text-gray-300 @xl:hidden">
 						{target.type === "StepUp" ? planned : `${planned} pulls`} · your max {max}
 					</p>
 				)}
-				{/* Capped at the line length it had on a 1280px page, as About this plan is. */}
-				{note && <p className="mt-1 max-w-[45.375rem] whitespace-pre-line wrap-anywhere text-xs text-gray-300"><PlayerNote text={note} /></p>}
 			</div>
-			{planned !== null && (
-				<>
-					<span className="hidden text-right text-sm font-semibold text-gray-100 sm:block">{planned}</span>
-					<span className="hidden text-right text-sm text-gray-300 sm:block">{max}</span>
-				</>
-			)}
-			{action !== undefined && (
-				// Under the name on a phone; its own right-hand column from `sm` up.
-				<div className="col-start-2 mt-1.5 flex sm:col-start-5 sm:mt-0 sm:justify-end">{action}</div>
+			{/* The row's control sits under its figures, not in a column of its own:
+			    that column took its width from every note (the team, 2026-12-30).
+			    On a narrow list the figures are the line above, and it is under them. */}
+			<div className={`${FIGURES_GRID} col-start-2 @xl:col-start-3 ${beside}`}>
+				{planned !== null && (
+					<>
+						<span className="hidden text-lg leading-snug font-semibold text-gray-100 @xl:block">{planned}</span>
+						<span className="hidden text-lg leading-snug text-gray-300 @xl:block">{max}</span>
+					</>
+				)}
+				{action && <div className="col-span-2 mt-1.5 flex @xl:justify-end">{action}</div>}
+			</div>
+			{/* As big as the PvP guide's words or bigger, and no cap on the line:
+			    these are read off a video (the team, 2026-12-30). Under the whole
+			    row until the name's column is wide enough to read in. */}
+			{note && (
+				<p className="col-span-full mt-2 whitespace-pre-line wrap-anywhere text-base leading-relaxed text-gray-200 @5xl:col-span-1 @5xl:col-start-2 @5xl:mt-1">
+					<PlayerNote text={note} />
+				</p>
 			)}
 		</li>
 	)
@@ -159,9 +169,8 @@ const maxText = (row: UserPlannedBanner, resources: BannerResources | undefined,
  * once the rows have arrived. The rows are rebuilt against the catalogue the
  * way a guest copy is, so a banner that has left it drops off here too.
  *
- * `action`, when given, draws one control per row in a column of its own
- * (Community plans' "Add to my plan"); the share card passes none and keeps
- * its three columns.
+ * `action`, when given, draws one control per row under its figures
+ * (Community plans' "Add to my plan"); the share card passes none.
  *
  * `linkArt` makes each row's umas and cards links to their Encyclopedia
  * pages (EncyclopediaArt). The Pull Plan Library passes it (the team,
@@ -260,12 +269,15 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 	if (plannerRows.length === 0) return <p className="mt-4 text-sm text-gray-400">This plan has no banners in it yet.</p>
 	return (
 		<NoteMentions texts={noteTexts}>
+			<div className="@container">
 			{hasCounts && rows.length > 0 && (
 				<>
-					<p className="mt-2 text-xs text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
-					<div className={`${action === undefined ? ROW_GRID : ROW_GRID_WITH_ACTION} col-name mt-3 hidden px-3 sm:grid`} aria-hidden="true">
-						<span className="col-start-3 text-right">Pulls</span>
-						<span className="text-right">Your max</span>
+					<p className="mt-2 text-sm text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
+					<div className={`${ROW_GRID} col-name mt-3 px-3 @max-xl:hidden`} aria-hidden="true">
+						<div className={`${FIGURES_GRID} col-start-3`}>
+							<span>Pulls</span>
+							<span>Your max</span>
+						</div>
 					</div>
 				</>
 			)}
@@ -312,6 +324,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 					)
 				})}
 			</ul>
+			</div>
 		</NoteMentions>
 	)
 }

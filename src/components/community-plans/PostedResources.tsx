@@ -23,7 +23,7 @@ export function PostedResources({ resources }: { resources: PostedResourceFields
 						<img src={icon} alt="" className="h-8 w-8 shrink-0 object-contain" />
 						<span className="flex min-w-0 flex-col">
 							<span className="text-base font-bold leading-tight text-gray-100">{amount.toLocaleString()}</span>
-							<span className="text-xs leading-tight text-gray-400">{label}</span>
+							<span className="text-sm leading-tight text-gray-400">{label}</span>
 						</span>
 					</li>
 				))}
