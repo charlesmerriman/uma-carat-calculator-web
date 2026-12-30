@@ -1478,8 +1478,15 @@ sm:w-[calc(100%-2rem)] max-w-page-wide`, and hands `max-w-page-wide` to its `Scr
 INSIDE the capped box (`max-w-page-wide` around an `sm:mx-4`) looks the same on a laptop and
 costs 32px on a wide screen, which is how the Calculator sat 16px off the wordmark until 2026-12-30. The
 Timeline's gutter has to be inside its rows, so its list is that much wider instead
-(`--tl-gutter`, `timeline.md`). A scrollbar that takes up room still shifts an `/app` page half its width to
-the left of the bar, which is outside the scroller.
+(`--tl-gutter`, `timeline.md`).
+
+**The scrollbar's room is kept in both places.** On the desktop `/app` shell the bar is outside the
+scroller, so a scrollbar that takes up width (Windows, Linux) used to put the page half its width to
+the left of the bar. The scroller now has `scrollbar-gutter: stable`, and the bar ends in an empty
+box that always has a scrollbar of its own (`<Navbar aboveScroller />`, `ApplicationViews.tsx`), so
+both lose the same width and nothing is measured. Home and the info pages scroll the document, bar
+included, so they render a plain `<Navbar />`. Not `stable both-edges`: it leaves a gap at the left
+of every pinned bar.
 
 Since 2026-09-13 the desktop navbar is a plain bar on every page, and the branding
 cell has no indent of its own. Its gutter is `px-4` (`px-5` until 2026-12-30), the same 1rem every
