@@ -710,8 +710,12 @@
 		width: 100%;
 		flex-wrap: wrap;
 		align-items: center;
-		/* The row gap is the room a layered uma's ears take above her frame. */
 		gap: 0.375rem 0.25rem;
+	}
+	/* A layered uma's ears stand a sixth of her width above her frame. The rows
+	   leave that and a little more, so no ears touch the frame above them. */
+	.tl-paid-faces:has(.tl-paid-uma) {
+		row-gap: calc(var(--tl-paid-uma) / 6 + 0.25rem);
 	}
 	.tl-paid-uma {
 		width: var(--tl-paid-uma);
