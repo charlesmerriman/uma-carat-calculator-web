@@ -41,7 +41,7 @@ import { useToggleRoom } from "./rowCollapseContext"
  */
 export function StoryEventStrip({ events, lead, withoutBanner = false }: {
 	events: StoryEvent[]
-	/** Rows drawn first in the same strip: the banner's "Also on rate-up" row (RateUpRow). */
+	/** Rows drawn first in the same strip: the window's paid banners, the "Also on rate-up" rows, Legend Races. */
 	lead?: ReactNode
 	/** No card above it (EventStripCard): all four corners, and each event gives its own days. */
 	withoutBanner?: boolean

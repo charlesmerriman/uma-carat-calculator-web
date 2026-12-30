@@ -280,6 +280,24 @@ export interface BannerStepUp {
 	image: string | null
 	admin_comments: string
 	order: number
+	/**
+	 * What the game sells under this one row, in order: 8 for a batch of 8
+	 * scouts, 1 for a step-up. Only in the catalogue's own list: a planned row's
+	 * nested copy leaves it out, and so does an API older than the field.
+	 */
+	game_banners?: PaidGameBanner[]
+}
+
+/** One paid banner as the game sells it, to look at (PaidPictureShelf). The planner never reads it. */
+export interface PaidGameBanner {
+	id: number
+	game_id: number
+	/** What tells it from the others: "Mile", "Medium 2", "2024 releases", "Step-Up". */
+	label: string
+	/** The game's own 696 x 256 picture. */
+	image: string | null
+	/** The umas or cards a scout can give, by the game's ids. Empty on the other kinds. */
+	card_game_ids: number[]
 }
 
 /**

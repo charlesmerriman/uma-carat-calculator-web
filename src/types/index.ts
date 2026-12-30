@@ -23,6 +23,7 @@ export type {
 	BannerUma,
 	BannerSupport,
 	BannerStepUp,
+	PaidGameBanner,
 	BannerStepUpSummary,
 	BannerTimelineForViewing
 } from "./banner"
