@@ -4338,6 +4338,10 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   `SharedPlanLanding`), with an optional per-row `action`: "Add to my plan", through
   `hooks/useStageBanner.ts` (the Timeline's staging path). "Already staged" and "Already
   in calculator" by the Timeline's rules; an ended banner has no button.
+- **An opened plan is read off videos** (the team, 2026-12-30): notes and About are 16px, never
+  smaller than the PvP guide's words, with no cap on the line. The row's button sits under its
+  figures so the note gets the width, and the columns follow the LIST's width (`@container`),
+  not the window's, so zooming in moves the note under the row instead of squeezing it.
 - **A post's selectors and packs sit under their campaign's own line, among the rows**
   (`notes/selectors-sharing-plan.md`). `utils/postedCampaigns.ts` sorts the post's ids under
   the campaigns, skipping any the catalogue doesn't hold; `PlanRows` takes the result as

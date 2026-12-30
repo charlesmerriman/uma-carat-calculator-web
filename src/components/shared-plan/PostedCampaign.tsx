@@ -84,9 +84,8 @@ export function PostedCampaignContents({ campaign: { lines, stepUps, note }, car
 				<StepUpPicks key={stepUp.id} stepUp={stepUp} picks={picks} catalogue={catalogue} onPage />
 			))}
 			{/* The author's own words: line breaks kept, and a long run of letters
-			    broken anywhere, since nothing here may widen the post. The panel is
-			    as wide as the page, and the lines stop short of it to stay readable. */}
-			{note && <p className="mt-3.5 max-w-[74.25rem] border-l-4 border-brand/40 pl-3 text-sm whitespace-pre-line wrap-anywhere text-gray-200"><PlayerNote text={note} /></p>}
+			    broken anywhere, since nothing here may widen the post. */}
+			{note && <p className="mt-3.5 border-l-4 border-brand/40 pl-3 text-base leading-relaxed whitespace-pre-line wrap-anywhere text-gray-200"><PlayerNote text={note} /></p>}
 		</div>
 	)
 }
