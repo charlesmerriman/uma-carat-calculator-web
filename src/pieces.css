@@ -6,7 +6,7 @@
 
    WHAT IS IN THIS FILE, IN ORDER
    1. The numbers         every size and colour role below, in one place
-   2. Buttons             .btn, .btn-main, .btn-danger, .btn-sm, .btn-icon, .btn-row
+   2. Buttons             .btn, .btn-main, .btn-danger, .btn-sm, .btn-quiet, .btn-icon, .btn-row
    3. The small switch    .switch-tray
    4. Tabs inside a page  .page-tabs (components/PageTabs.tsx)
    5. Names               .page-title, .section-heading, .card-heading
@@ -211,6 +211,29 @@
 	.btn-sm svg {
 		width: 0.875rem;
 		height: 0.875rem;
+	}
+
+	/* No box until it is pointed at: small actions that repeat all down a list
+	   (Reply and the votes under every comment, Copy deck under every uma),
+	   where a key each outweighs what it sits under. With .btn-sm. */
+	.btn-quiet {
+		border-color: transparent;
+		background-color: transparent;
+		box-shadow: none;
+		font-weight: 500;
+		color: var(--color-gray-300);
+	}
+	.btn-quiet:hover {
+		border-color: transparent;
+		background-color: var(--color-gray-700);
+		color: var(--color-gray-100);
+	}
+	.btn-quiet:active {
+		box-shadow: none;
+	}
+	/* Pressed (your vote) is the brand's ink and a filled picture, still no box. */
+	.btn-quiet[aria-pressed="true"] {
+		border-color: transparent;
 	}
 
 	/* A picture and no words. The caller gives it an aria-label. */

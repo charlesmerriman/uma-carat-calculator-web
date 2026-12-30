@@ -112,7 +112,8 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `btn` | Any button, and a link that looks like one. 34px. Put the icon inside: it sizes itself | `<button type="button" className="btn"><Link2 aria-hidden="true" />Copy link</button>` |
 | `btn btn-main` | The one main action of a form, a pop-up or a page | `<button type="submit" className="btn btn-main">Save</button>` |
 | `btn btn-danger` | The step that can't be undone (the confirming one, not the button that asks) | `<button type="button" className="btn btn-danger">Delete</button>` |
-| `btn-sm`, `btn-icon` | Added to any of the three. Small (28px): a row of several, under a comment or on a tile. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
+| `btn btn-quiet btn-sm` | A small action that repeats down a list, with no box until it is pointed at: Reply and the votes under each comment, Copy deck under each uma | `<button type="button" className="btn btn-quiet btn-sm"><Reply aria-hidden="true" />Reply</button>` |
+| `btn-sm`, `btn-icon` | Added to any of them. Small (28px): a row of several, on a tile or beside a question. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
 | `btn-row` | Buttons side by side, wrapping. A `field` among them takes their height | `<div className="btn-row"><button type="button" className="btn">Open</button>…</div>` |
 | `switch-tray` | Two to four choices with one always picked, on one line. The buttons inside need no class | `<div role="group" aria-label="Sort" className="switch-tray"><button type="button" aria-pressed={isTop}>Top</button>…</div>` |
 | `<PageTabs>`, `<PageTabPanel>` (`components/PageTabs`) | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
@@ -148,12 +149,9 @@ screen's own places are `ScreenHeader`; `nav-control` and `tl-control` are the n
 Timeline bar's; Team Trials (`.tt-game`) wears the game's look; plan stickers, supporter badges,
 rarities and skill colours keep their own marks.
 
-**Moving an older page over.** `galleryStyles.ts` and the pages' own strings map straight across:
-`PRIMARY_BUTTON` is `btn btn-main`, `SECONDARY_BUTTON` and `ACTION_BUTTON` are `btn`,
-`DANGER_BUTTON` is `btn btn-danger`, a `…_SMALL` adds `btn-sm`, `FIELD` is `field`. Delete the
-constant with its last user. The Encyclopedia's `.enc-chip` is `.chip` with a 12px word, from the
-same rule, and its `EmptyNote` is `EmptyBox`. A page of admin markdown passes
-`<MarkdownContent pageHeadings>` to get the headings above; other callers keep the plain ones.
+The Encyclopedia's `.enc-chip` is `.chip` with a 12px word, from the same rule, and its
+`EmptyNote` is `EmptyBox`. A page of admin markdown passes `<MarkdownContent pageHeadings>` to
+get the headings above; other callers keep the plain ones.
 
 **A theme restyles a piece through its tokens** (`--btn-*`, `--main-*`, `--danger-*`,
 `--page-dim`), never with a rule on the class. The default family's come from the `--key-*` and

@@ -248,7 +248,7 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 				<div className="flex flex-wrap items-center gap-1">
 					<CommentVotes comment={comment} signedIn={signedIn} writes={writes} />
 					{canWrite && (
-						<button type="button" className="btn btn-sm" onClick={onReply}>
+						<button type="button" className="btn btn-quiet btn-sm" onClick={onReply}>
 							<Reply aria-hidden="true" />
 							Reply
 						</button>
@@ -266,11 +266,11 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 							</span>
 						) : (
 							<>
-								<button type="button" className="btn btn-sm" onClick={() => setEditing(true)}>
+								<button type="button" className="btn btn-quiet btn-sm" onClick={() => setEditing(true)}>
 									<Pencil aria-hidden="true" />
 									Edit
 								</button>
-								<button type="button" className="btn btn-sm" onClick={() => setConfirmDelete(true)}>
+								<button type="button" className="btn btn-quiet btn-sm" onClick={() => setConfirmDelete(true)}>
 									<Trash2 aria-hidden="true" />
 									Delete
 								</button>
@@ -278,7 +278,7 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
 						)
 					) : (
 						signedIn && (
-							<button type="button" className="btn btn-sm" onClick={onReport}>
+							<button type="button" className="btn btn-quiet btn-sm" onClick={onReport}>
 								<Flag aria-hidden="true" />
 								Report
 							</button>
@@ -315,7 +315,7 @@ function CommentVotes({ comment, signedIn, writes }: { comment: GalleryComment; 
 		return (
 			<button
 				type="button"
-				className={`btn btn-sm ${chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : ""}`}
+				className={`btn btn-quiet btn-sm ${chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : ""}`}
 				aria-pressed={chosen}
 				aria-label={chosen ? `Take back your ${word} (score ${score})` : `Give a ${word} (score ${score})`}
 				onClick={() =>

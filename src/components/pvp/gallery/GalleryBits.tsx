@@ -378,8 +378,8 @@ export function GalleryTeam({ members, rates, index, onCopyDeck }: {
 										type="button"
 										aria-label={`Copy ${uma?.name ?? "this uma"}'s deck`}
 										onClick={() => onCopyDeck(member)}
-										// As wide as the portrait above it; the widest font takes a second line.
-										className="btn btn-sm w-full gap-1 px-0.5 leading-4 whitespace-normal"
+										// A little wider than the portrait above it, so every theme's font keeps it on one line.
+										className="btn btn-quiet btn-sm -mx-1 gap-1 px-0"
 									>
 										<Copy aria-hidden="true" />
 										Copy deck
