@@ -281,8 +281,8 @@ html:has([data-screen-tabs]) {
 	--color-pull-over-border: #ef4444;
 
 	/* ── Banner category accent ────────────────────────────────────────────
-	   The chip on a Golden Week revival's timeline section (.category-chip--
-	   revival in timeline.css). Only this one category gets a hue of its own: it is
+	   The chip on a Golden Week revival's timeline section
+	   (timeline/CategoryChip.tsx). Only this one category gets a hue of its own: it is
 	   the headline case, the one that visibly breaks the card's usual layout,
 	   and the one a reader most needs to spot while scrolling. Reruns and race-
 	   prep batches use the gray ramp, so they read as annotations rather than
@@ -294,14 +294,13 @@ html:has([data-screen-tabs]) {
 	   the light one, where this value measures 1.49:1 on the chip's fill.
 
 	   Measured 6.90:1 (teal, the tightest) to 7.99:1 (purple) across the six
-	   dark themes; the border clears the 3:1 non-text minimum at 5.67:1.
+	   dark themes.
 
 	   Rose rather than a brand tint because the accent has to stay legible as
 	   "not the usual banner" against SEVEN different brand hues (gold, amber,
 	   racing blue, lavender, teal, orange). A brand-derived chip would vanish
 	   into the card's existing brand-colored labels on every one of them. */
 	--color-category-revival: #f3a9c6;
-	--color-category-revival-border: #d9739c;
 
 	/* ── Staging accent ────────────────────────────────────────────────────
 	   The amber that marks the staging area as provisional — its heading, its
@@ -988,7 +987,6 @@ html:has([data-screen-tabs]) {
 
 	/* Revival categories retain their rose accent, deepened for white cards. */
 	--color-category-revival: #a3325c;
-	--color-category-revival-border: #c04a78;
 
 	/* Recommended banners keep their gold foil treatment with deeper text on
 	   light menu surfaces. -fill and -ink inherit: the chip uses the same solid

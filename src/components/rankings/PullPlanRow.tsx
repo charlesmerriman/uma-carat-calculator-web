@@ -75,14 +75,15 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 			<span className="hidden items-center gap-1 @min-[47.5rem]:flex">{faces}</span>
 			<span className="flex min-w-0 flex-col gap-0.5">
 				<span className="flex min-w-0 items-center gap-1.5">
-					<span className="line-clamp-2 min-w-0 text-[15px] font-bold leading-tight text-balance text-gray-100" title={row.name}>{row.name}</span>
+					<span className="line-clamp-2 min-w-0 wrap-anywhere text-[15px] font-bold leading-tight text-balance text-gray-100" title={row.name}>{row.name}</span>
 					<Movement value={movement} />
 				</span>
 				<span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs tabular-nums text-gray-400">
 					<StatusPill status={statusOf(row)} />
-					<span className="@min-[47.5rem]:hidden">{dates} ·</span>
-					{/* The typical column's figure, for the widths that hide that column. */}
-					<span className="@min-[47.5rem]:hidden">
+					{/* The dates' and the typical column's figures, for the widths that hide those
+					    columns: a line each, so no dot between them is ever left on its own. */}
+					<span className="w-full @min-[47.5rem]:hidden">{dates}</span>
+					<span className="w-full @min-[47.5rem]:hidden">
 						typical {figure(row.median)} {row.unit}
 					</span>
 				</span>
@@ -110,10 +111,10 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 	// row is its own grid, so an `auto` column would size to that row alone. The dates' room fits
 	// "2026/12/26" in the widest theme's display face (Winning Live ran it into the badge at
 	// 5.9rem). Under 47.5rem the dates and faces go; the badge keeps its column so names line up.
-	// The two figure columns are fixed too (planners 5.75rem, typical 8.5rem), so the names have
-	// one width on every row.
+	// The two figure columns are fixed too (planners 5.75rem, or 4.25rem on a phone, where a
+	// long name needs the room; typical 8.5rem), so the names have one width on every row.
 	const grid =
-		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_5.75rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1fr)_5.75rem_8.5rem_14px]"
+		"grid w-full grid-cols-[4.6rem_minmax(0,1fr)_4.25rem_14px] items-center gap-3 rounded-xl px-1.5 py-2.5 text-left @min-[47.5rem]:grid-cols-[6.75rem_4.6rem_6.4rem_minmax(0,1fr)_5.75rem_8.5rem_14px]"
 	if (!opens) return <div className={grid}>{head}</div>
 	return (
 		<div>
@@ -172,7 +173,9 @@ function Spread({ spread, unit }: { spread: NonNullable<PlannedBannerRank["sprea
 					<span className="flex h-8 w-full items-end" aria-hidden="true">
 						<span className="block w-full rounded-t bg-brand" style={{ height: `${top ? Math.max(4, (share / top) * 100) : 4}%` }} />
 					</span>
-					<span className="truncate text-xs tabular-nums text-gray-400">{spreadLabel(spread.edges, index)}</span>
+					{/* Two lines on a phone, where "under 100" ran into "100 to 132"; as tall on
+					    every bar there, so the bars keep one floor. */}
+					<span className="min-h-[2lh] text-center text-xs leading-tight tabular-nums text-gray-400 @min-[47.5rem]:min-h-0">{spreadLabel(spread.edges, index)}</span>
 					<b className="font-display text-sm font-bold tabular-nums text-gray-100">{formatShare(share)}</b>
 				</li>
 			))}

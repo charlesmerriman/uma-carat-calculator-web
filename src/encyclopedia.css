@@ -189,6 +189,14 @@
 		}
 	}
 
+	/* Five names and five icons don't fit any phone in the themes whose letters are
+	   wide: Rankings read "Pull pla..." and "P..." at 402px. By name alone they do. */
+	@media (width < 30rem) {
+		.enc-tabs:has(> :nth-child(5)) .enc-tab b {
+			display: none;
+		}
+	}
+
 	/* The masthead, and the compact bar that pins once it has scrolled away. */
 	@media (width >= 64rem) {
 		.enc-head--mast {
@@ -242,6 +250,16 @@
 		}
 		.enc-tab__chip {
 			display: inline;
+		}
+		/* Five tabs beside a big title, on a small laptop: the row was wider than the
+		   window in Winning Live, whose title is wide. Closer together, and no chip. */
+		@media (width < 80rem) {
+			.enc-tabs:has(> :nth-child(5)) .enc-tab {
+				padding-inline: 0.75rem;
+			}
+			.enc-tabs:has(> :nth-child(5)) .enc-tab__chip {
+				display: none;
+			}
 		}
 
 		/* The compact bar (the box is ScreenHeader's `data-screen-tabs`): today's
@@ -1791,14 +1809,6 @@
 		.enc-two {
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		}
-	}
-
-	/* The small switch (.switch-tray, pieces.css), whose picked look reads aria-pressed. Here a
-	   pick can also be a radio (Compare's, one per column) or a tab (a Rankings list). */
-	.enc-switch > button:is([aria-checked="true"], [aria-selected="true"]) {
-		background-color: var(--card-fill);
-		box-shadow: 0 0 0 1px var(--color-gray-600);
-		color: var(--color-brand);
 	}
 
 	/* ---- Aptitudes -----------------------------------------------------------

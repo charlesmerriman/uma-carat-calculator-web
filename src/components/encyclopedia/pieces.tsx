@@ -304,7 +304,7 @@ export function Switch<T extends string | number>({ label, options, value, onCha
 		;(event.currentTarget.children[next] as HTMLElement).focus()
 	}
 	return (
-		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="switch-tray enc-switch" onKeyDown={oneStop ? arrows : undefined}>
+		<div role={oneStop ? "radiogroup" : "group"} aria-label={label} className="switch-tray" onKeyDown={oneStop ? arrows : undefined}>
 			{options.map((option) => {
 				const on = option.value === value
 				return (
