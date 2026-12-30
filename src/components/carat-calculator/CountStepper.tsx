@@ -260,7 +260,7 @@ export const CountStepper = ({
 	}
 
 	const chipClass =
-		`${roomy ? "h-11 min-w-11 px-2.5 text-sm" : "h-7 px-2 text-xs"} flex shrink-0 items-center justify-center whitespace-nowrap rounded border border-gray-600 bg-gray-700 font-medium text-gray-100 transition hover:border-gray-500 hover:bg-gray-600 disabled:cursor-default disabled:border-gray-700 disabled:bg-gray-800 disabled:text-gray-600`
+		`btn btn-sm ${roomy ? "min-h-11 min-w-11 px-2.5 text-sm" : ""}`
 
 	const renderChip = (chip: CountChip) => {
 		// One rule for both rows: a button that cannot change the value is spent.

@@ -262,7 +262,7 @@ export const PlanRows = ({ rows: payload, action, linkArt = false, campaigns = N
 			{hasCounts && rows.length > 0 && (
 				<>
 					<p className="mt-2 text-xs text-gray-400">Your max is what your own resources would cover on each banner if you copied this plan.</p>
-					<div className={`${action === undefined ? ROW_GRID : ROW_GRID_WITH_ACTION} mt-3 hidden px-3 text-xs font-semibold uppercase tracking-wide text-gray-400 sm:grid`} aria-hidden="true">
+					<div className={`${action === undefined ? ROW_GRID : ROW_GRID_WITH_ACTION} col-name mt-3 hidden px-3 sm:grid`} aria-hidden="true">
 						<span className="col-start-3 text-right">Pulls</span>
 						<span className="text-right">Your max</span>
 					</div>
@@ -336,10 +336,10 @@ export const MakeRoom = ({ plans, full, disabled, onDelete }: { plans: Plan[]; f
 						{confirmingId === plan.id ? (
 							<span className="flex shrink-0 items-center gap-2">
 								<span className="text-xs text-gray-400">Delete for good?</span>
-								<button type="button" disabled={disabled} onClick={() => onDelete(plan.id)} className="text-sm font-semibold text-red-400 transition hover:text-red-300 disabled:opacity-50">
+								<button type="button" disabled={disabled} onClick={() => onDelete(plan.id)} className="btn btn-danger btn-sm">
 									Yes, delete
 								</button>
-								<button type="button" onClick={() => setConfirmingId(null)} className="text-sm text-gray-400 transition hover:text-gray-100">
+								<button type="button" onClick={() => setConfirmingId(null)} className="btn btn-sm">
 									Keep
 								</button>
 							</span>
@@ -349,7 +349,7 @@ export const MakeRoom = ({ plans, full, disabled, onDelete }: { plans: Plan[]; f
 								aria-label={`Delete ${plan.name}`}
 								disabled={disabled}
 								onClick={() => setConfirmingId(plan.id)}
-								className="shrink-0 text-sm text-gray-400 transition hover:text-gray-100 disabled:opacity-50"
+								className="btn btn-sm"
 							>
 								Delete
 							</button>

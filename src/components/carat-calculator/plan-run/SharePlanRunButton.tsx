@@ -1,7 +1,6 @@
 import { useState } from "react"
 import { shareFileName } from "../../../utils/shareFileName"
 import type { PlanOdds } from "../../../utils/planLuck"
-import { SECONDARY_BUTTON } from "../../pvp/gallery/galleryStyles"
 import { ShareOption, SharePictureButton } from "../../share/SharePictureButton"
 import { PLAN_RESULTS } from "./planResults"
 import type { FinishedRun, RunExtremes } from "./planRunView"
@@ -20,7 +19,7 @@ export function SharePlanRunButton({ run, odds, extremes, planName }: {
 	return (
 		<SharePictureButton
 			className="ml-auto"
-			buttonClassName={`${SECONDARY_BUTTON} h-11`}
+			buttonClassName="btn min-h-11"
 			labelOnPhone
 			blurb="A picture of this run, to post anywhere."
 			shareTitle="My simulated Uma Musume pull plan"

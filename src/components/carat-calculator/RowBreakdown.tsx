@@ -244,21 +244,21 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 			tabIndex={-1}
 			data-row-breakdown=""
 			style={sheet ? undefined : { top, left, width: CARD_WIDTH, maxHeight: `calc(100dvh - ${EDGE * 2}px)` }}
-			className={`fixed z-[62] flex flex-col border border-gray-600 bg-gray-800 text-sm text-gray-100 outline-none ${
-				sheet ? "inset-x-0 bottom-0 max-h-[72dvh] rounded-t-2xl border-b-0 shadow-[0_-14px_40px_rgb(0_0_0/0.28)]" : "rounded-xl shadow-[0_16px_44px_rgb(0_0_0/0.28)]"
+			className={`popup fixed z-[62] flex flex-col text-sm outline-none ${
+				sheet ? "inset-x-0 bottom-0 max-h-[72dvh] rounded-b-none border-b-0" : ""
 			}`}
 		>
 			{sheet && <span aria-hidden="true" className="mt-2 h-1 w-10 self-center rounded-full bg-gray-600" />}
 			<div className="flex items-start justify-between gap-3 px-4 pt-3 pb-2">
 				<div className="flex min-w-0 flex-col">
 					<span className="text-xs font-semibold text-gray-400">{chosen.total}</span>
-					<span id={titleId} className="text-[1.05rem] leading-tight font-bold">{model.title}</span>
+					<span id={titleId} className="popup__title">{model.title}</span>
 				</div>
-				<button type="button" aria-label="Close" onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-gray-600 bg-gray-700 text-gray-100 hover:text-white">
-					<X aria-hidden="true" className="h-4 w-4" />
+				<button type="button" aria-label="Close" onClick={onClose} className="btn btn-icon">
+					<X aria-hidden="true" />
 				</button>
 			</div>
-			<div role="tablist" aria-label="Which balance" className="mx-4 flex gap-1 rounded-xl border border-gray-600 bg-gray-700 p-0.5">
+			<div role="tablist" aria-label="Which balance" className="switch-tray mx-4">
 				{BALANCES.map((item) => (
 					<button
 						key={item.key}
@@ -266,7 +266,8 @@ export const RowBreakdown = ({ index, rows, now, anchor, sheet, onClose, onOpenT
 						role="tab"
 						aria-selected={item.key === balance}
 						onClick={() => setBalance(item.key)}
-						className={`flex-1 rounded-lg px-1.5 py-1 text-center text-[0.8rem] font-semibold whitespace-nowrap ${item.key === balance ? "bg-gray-800 text-gray-100 shadow-sm" : "text-gray-400 hover:text-gray-200"}`}
+						// The tray lights aria-pressed; these are tabs, so it is said here.
+						className="flex-1 px-1.5 text-center aria-selected:bg-(--card-fill) aria-selected:text-brand aria-selected:shadow-[0_0_0_1px_var(--color-gray-600)]"
 					>
 						{item.label}
 					</button>

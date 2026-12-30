@@ -21,10 +21,6 @@ import { NO_PLAN_FILTERS } from "../../types/gallery"
 import { filtersSet } from "../../utils/planFeedView"
 import { SpendRange } from "./SpendRange"
 
-const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
-const SELECT =
-	"w-full rounded-lg border border-gray-600 bg-gray-900 px-2.5 py-2 text-sm text-gray-100 outline-none transition focus:border-brand"
-
 export function PlanFilters({ choices, value, onChange }: {
 	choices: PlanFilterChoices
 	value: Filters
@@ -47,14 +43,14 @@ export function PlanFilters({ choices, value, onChange }: {
 			{/* An API older than stickers sends no choices: no filter. */}
 			{choices.stickers && (
 				<div className="flex flex-col gap-1.5">
-					<label htmlFor={ids.sticker} className={HEADING}>
+					<label htmlFor={ids.sticker} className="field-label">
 						Sticker
 					</label>
 					<select
 						id={ids.sticker}
 						value={value.sticker ?? ""}
 						onChange={(e) => onChange({ ...value, sticker: (e.target.value || null) as PlanSticker | null })}
-						className={SELECT}
+						className="field w-full"
 					>
 						<option value="">Any</option>
 						{choices.stickers.map((choice) => (
@@ -67,14 +63,14 @@ export function PlanFilters({ choices, value, onChange }: {
 			)}
 
 			<div className="flex flex-col gap-1.5">
-				<label htmlFor={ids.range} className={HEADING}>
+				<label htmlFor={ids.range} className="field-label">
 					Range
 				</label>
 				<select
 					id={ids.range}
 					value={value.range ?? ""}
 					onChange={(e) => onChange({ ...value, range: e.target.value === "" ? null : Number(e.target.value) })}
-					className={SELECT}
+					className="field w-full"
 				>
 					<option value="">Any</option>
 					{choices.ranges.map((range) => (
@@ -87,15 +83,15 @@ export function PlanFilters({ choices, value, onChange }: {
 			</div>
 
 			<fieldset className="flex flex-col gap-1.5">
-				<legend className={`${HEADING} mb-1.5`}>Strategy</legend>
-				<div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+				<legend className="field-label mb-1.5">Strategy</legend>
+				<div className="flex flex-wrap gap-1.5">
 					{choices.strategies.map((style) => (
-						<label key={style.value} className="flex cursor-pointer items-center gap-2 text-sm text-gray-200">
+						<label key={style.value} className="chip relative">
 							<input
 								type="checkbox"
 								checked={value.strategies.includes(style.value)}
 								onChange={(e) => toggleStrategy(style.value, e.target.checked)}
-								className="h-4 w-4 accent-brand"
+								className="sr-only"
 							/>
 							{style.label}
 						</label>
@@ -108,19 +104,18 @@ export function PlanFilters({ choices, value, onChange }: {
 					stops={choices.spend_stops}
 					value={value}
 					onChange={(limits) => onChange({ ...value, ...limits })}
-					headingClass={HEADING}
 				/>
 			)}
 
 			<div className="flex flex-col gap-1.5">
-				<label htmlFor={ids.sweat} className={HEADING}>
+				<label htmlFor={ids.sweat} className="field-label">
 					Sweat level
 				</label>
 				<select
 					id={ids.sweat}
 					value={value.sweat ?? ""}
 					onChange={(e) => onChange({ ...value, sweat: (e.target.value || null) as PlanSweat | null })}
-					className={SELECT}
+					className="field w-full"
 				>
 					<option value="">Any</option>
 					{choices.sweat.map((level) => (

@@ -43,13 +43,9 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, now
 	return (
 		<SharePictureButton
 			// A flex box: in the add-banner row the button stretches to the add
-			// buttons' height beside it; on the PLANS bar it centres at the bar's 32px.
+			// buttons' height beside it; on the PLANS bar it centres.
 			className={inBar ? "self-center" : ""}
-			buttonClassName={`flex items-center gap-1.5 rounded-md border border-gray-600 font-medium transition ${
-				inBar
-					? "h-8 px-2 text-sm text-gray-300 hover:border-gray-400 hover:bg-gray-800 hover:text-gray-100"
-					: "px-3 text-gray-200 hover:border-brand hover:text-brand"
-			}`}
+			buttonClassName="btn"
 			blurb="A picture of your plan, to post anywhere."
 			shareTitle="My Uma Musume pull plan"
 			filename={(stamp) => shareFileName("uma-plan", [showName ? name : null, planName], stamp)}

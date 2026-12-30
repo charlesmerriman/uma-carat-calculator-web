@@ -1,6 +1,5 @@
 import { useRef } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Sparkles } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useSelectorPlanner } from "../../hooks/useSelectorPlanner"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
@@ -12,6 +11,7 @@ import {
 import { formatUsd } from "../../utils/formatCurrency"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
+import { EmptyBox } from "../EmptyBox"
 import { CampaignCard } from "./CampaignCard"
 import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
 import { pictureCampaigns } from "./share/selectorsPictureLayout"
@@ -175,37 +175,36 @@ export const Selectors = () => {
 		}
 
 	return (
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-[96rem] flex-col gap-4 sm:w-[calc(100%-2rem)]">
+		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]">
 			{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 			    First child, above the header, so returning to it returns to the top
 			    of the page. */}
 			<div ref={topRef} aria-hidden="true" />
 			<header className="flex flex-col gap-3">
-				<div>
-					<div className="flex items-center justify-between gap-3">
-						<h1 className="font-display flex items-center gap-2 text-xl font-bold text-brand">
-							<Sparkles className="h-5 w-5 shrink-0" />
-							Selectors &amp; Purchases
-						</h1>
-						{toShare.length > 0 && (
-							<ShareSelectorsButton
-								plan={plan}
-								campaigns={toShare}
-								umaBannerData={umaBannerData}
-								supportBannerData={supportBannerData}
-								planName={purchasesBelongToPlan ? openPlan.name : null}
-							/>
+				{/* The screen's own bar names the page, so the name is for a screen
+				    reader and the sentence shares its line with the button. */}
+				<h1 className="sr-only">Selectors &amp; Purchases</h1>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<div className="min-w-0 flex-1 basis-60">
+						<p className="text-sm text-gray-400">
+							Plan what you'd spend at each anniversary. Prices are for reference
+							only. Nothing here buys anything.
+						</p>
+						{purchasesBelongToPlan && (
+							<p className="mt-1 text-sm text-gray-400">
+								These purchases belong to {openPlan.name}, which uses separate
+								resources. Your other plans don't see them.
+							</p>
 						)}
 					</div>
-					<p className="mt-1 text-sm text-gray-400">
-						Plan what you'd spend at each anniversary. Prices are for reference
-						only. Nothing here buys anything.
-					</p>
-					{purchasesBelongToPlan && (
-						<p className="mt-1 text-sm text-gray-400">
-							These purchases belong to {openPlan.name}, which uses separate
-							resources. Your other plans don't see them.
-						</p>
+					{toShare.length > 0 && (
+						<ShareSelectorsButton
+							plan={plan}
+							campaigns={toShare}
+							umaBannerData={umaBannerData}
+							supportBannerData={supportBannerData}
+							planName={purchasesBelongToPlan ? openPlan.name : null}
+						/>
 					)}
 				</div>
 
@@ -227,7 +226,7 @@ export const Selectors = () => {
 					<Total label="Support selectors" value={String(plan.supportSelectors)} />
 				</div>
 
-				<div className="flex flex-col gap-3 rounded-lg border border-gray-700 bg-gray-800 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
+				<div className="flex flex-col gap-3 rounded-lg border border-edge bg-gray-800 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
 					<label className="flex flex-1 items-center gap-3">
 						<ToggleSwitch
 							checked={userStatsData.include_purchases_in_projection}
@@ -259,9 +258,7 @@ export const Selectors = () => {
 			</header>
 
 			{plan.campaigns.length === 0 ? (
-				<p className="rounded-lg border border-gray-700 bg-gray-800 px-4 py-8 text-center text-sm text-gray-400">
-					No campaigns have been added yet.
-				</p>
+				<EmptyBox>No campaigns have been added yet.</EmptyBox>
 			) : (
 				<div className="flex flex-col gap-4">
 					{/* Said once here; each campaign card used to repeat it. */}

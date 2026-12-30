@@ -6,7 +6,6 @@
  */
 
 import { cleanSpendText } from "../../utils/spendRange"
-import { FIELD } from "../pvp/gallery/galleryStyles"
 
 export function SpendInput({ value, onChange, describedBy }: {
 	value: string
@@ -23,7 +22,7 @@ export function SpendInput({ value, onChange, describedBy }: {
 			onChange={(change) => onChange(cleanSpendText(change.target.value))}
 			aria-invalid={describedBy !== undefined}
 			aria-describedby={describedBy}
-			className={`${FIELD} aria-invalid:border-highlight`}
+			className="field"
 		/>
 	)
 }

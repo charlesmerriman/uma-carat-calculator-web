@@ -1,4 +1,3 @@
-import { Stamp } from "lucide-react"
 import type { BannerStepUp } from "../../types"
 import { guaranteedCardsText } from "../../utils/paidBanner"
 import { STAMP_SHEETS } from "../../utils/stampBanner"
@@ -23,7 +22,6 @@ const REWARDS = [
 export const StampList = ({ stamps }: { stamps: BannerStepUp[] }) => (
 	<PaidBannerList
 		title="Stamp Banner"
-		Icon={Stamp}
 		banners={stamps}
 		detail={() => REWARDS}
 		sells={(stamp) => guaranteedCardsText(STAMP_SHEETS, stamp.card_type)}

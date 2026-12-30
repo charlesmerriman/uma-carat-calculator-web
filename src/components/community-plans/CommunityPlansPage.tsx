@@ -46,7 +46,7 @@ import { REMEMBER_KEY, VIEW_PARAMS, filtersSet, listState, readView, rowsIn, wri
 import { COMMENT_PARAM } from "../../utils/commentLink"
 import { planPostHref } from "../../utils/galleryPost"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
+import { EmptyBox } from "../EmptyBox"
 import { SavedLink, YourPostsLink } from "../pvp/gallery/GalleryBits"
 import { PostPlanDialog } from "./PostPlanDialog"
 import { PlanFeedHeading, PlanFeedRow } from "./PlanFeedRow"
@@ -55,7 +55,7 @@ import { PlanFilters } from "./PlanFilters"
 // Wider than the other tabs' 80rem: the list beside the 17rem sidebar needs
 // 64rem (PlanFeedRow's `@5xl/plans`) to draw the banner pictures, which a
 // 1440 screen gives it at 96rem and an 80rem page never would.
-const CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-[96rem] flex-col gap-4 sm:w-[calc(100%-2rem)]"
+const CONTAINER = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]"
 
 /** Top's windows, in the sort bar's order. */
 const WINDOWS: Array<{ value: PlanWindow; label: string }> = [
@@ -141,10 +141,11 @@ function Library() {
 
 	return (
 		<div className={CONTAINER}>
-			<header className="flex flex-wrap items-start gap-x-4 gap-y-2">
-				<div className="mr-auto min-w-0">
-					<h1 className="font-display text-xl font-bold text-gray-100 sm:text-2xl">Pull Plan Library</h1>
-					<p className="mt-1 text-sm text-gray-400">
+			<header className="flex flex-wrap items-center gap-x-4 gap-y-2">
+				{/* The page is named in the screen's bar above, on its open tab; this one is for a screen reader. */}
+				<h1 className="sr-only">Pull Plan Library</h1>
+				<div className="mr-auto min-w-0 basis-80 grow">
+					<p className="text-sm text-gray-400">
 						Pull plans other players have posted. Open one to see every banner and what your own resources would cover, then
 						copy it or take single banners.
 					</p>
@@ -152,10 +153,10 @@ function Library() {
 				{/* No "My plans" link: the Calculator screen's bar above is the
 				    way back (owner, 2026-11-24). Always "Post a plan": a posted
 				    plan may be posted again, and the dialog asks which. */}
-				<YourPostsLink className={SECONDARY_BUTTON} />
-				<SavedLink className={SECONDARY_BUTTON} />
+				<YourPostsLink className="btn" />
+				<SavedLink className="btn" />
 				{activePlan && activePlan.post_public_id !== undefined && (
-					<button type="button" onClick={() => setPosting(true)} className={PRIMARY_BUTTON}>
+					<button type="button" onClick={() => setPosting(true)} className="btn btn-main">
 						Post a plan
 					</button>
 				)}
@@ -168,11 +169,11 @@ function Library() {
 				{/* 17rem: a range option names its scenario ("Up to ..."), which has
 				    to fit the closed select beside its arrow. */}
 				<aside className="card-panel hidden w-68 shrink-0 p-3 lg:block" aria-label="Filters">
-					<h2 className="mb-3 text-sm font-semibold text-gray-100">Filters</h2>
+					<h2 className="card-heading mb-3">Filters</h2>
 					{feed.data && <PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />}
 				</aside>
-				<button type="button" onClick={() => setSheetOpen(true)} className={`${SECONDARY_BUTTON} self-start lg:hidden`}>
-					<SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+				<button type="button" onClick={() => setSheetOpen(true)} className="btn self-start lg:hidden">
+					<SlidersHorizontal aria-hidden="true" />
 					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
 				</button>
 				{sheetOpen && feed.data && (
@@ -194,9 +195,9 @@ function Library() {
 							type="button"
 							disabled={feed.isFetching}
 							onClick={loadMore}
-							className={`${SECONDARY_BUTTON} self-center`}
+							className="btn self-center"
 						>
-							{feed.isFetching && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							{feed.isFetching && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Load more
 						</button>
 					)}
@@ -211,25 +212,23 @@ function SortBar({ view, count, onChange }: {
 	count: number | undefined
 	onChange: (next: { sort: PlanSort; window?: PlanWindow }) => void
 }) {
-	const tab = (selected: boolean) =>
-		`rounded-md px-3 py-1.5 text-sm transition ${selected ? "bg-brand/15 font-semibold text-brand" : "text-gray-300 hover:bg-gray-700 hover:text-gray-100"}`
 	return (
 		<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
 			{/* On a phone "Top" takes its own line, so the four windows fit on one
 			    (canvas r4-10); from `sm` it sits beside them. */}
 			<span className="w-full text-sm text-gray-400 sm:mr-1 sm:w-auto">Top</span>
-			<span className="flex items-center gap-1">
+			<span className="switch-tray">
 				{WINDOWS.map((choice) => {
 					const selected = view.sort === "top" && view.window === choice.value
 					return (
-						<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })} className={`${tab(selected)} whitespace-nowrap`}>
+						<button key={choice.value} type="button" aria-pressed={selected} onClick={() => onChange({ sort: "top", window: choice.value })}>
 							{choice.label}
 						</button>
 					)
 				})}
 			</span>
 			<span className="mx-2 hidden h-5 w-px bg-gray-700 sm:block" aria-hidden="true" />
-			<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className={tab(view.sort === "new")}>
+			<button type="button" aria-pressed={view.sort === "new"} onClick={() => onChange({ sort: "new" })} className="btn">
 				New
 			</button>
 			{count !== undefined && (
@@ -251,7 +250,7 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 		return (
 			<div className="card-panel flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
 				The Pull Plan Library didn't load.
-				<button type="button" onClick={onRetry} className={SECONDARY_BUTTON}>
+				<button type="button" onClick={onRetry} className="btn">
 					Try again
 				</button>
 			</div>
@@ -267,7 +266,7 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 	}
 	if (feed.results.length === 0) {
 		return (
-			<div className="card-panel flex flex-col items-center gap-2 p-6 text-center text-sm text-gray-300">
+			<EmptyBox className="flex flex-col items-center gap-2">
 				{onClearFilters ? (
 					<>
 						No plans match these filters.
@@ -278,7 +277,7 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 				) : (
 					"Nobody has posted a plan yet."
 				)}
-			</div>
+			</EmptyBox>
 		)
 	}
 	return (

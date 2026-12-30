@@ -1,4 +1,3 @@
-import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import type { BannerStepUp } from "../../types"
 import { poolLabel } from "../../utils/paidBanner"
@@ -9,9 +8,8 @@ import { poolLabel } from "../../utils/paidBanner"
  * step-up has cards to pick. How much to buy is planned on the calculator.
  * ScoutList and StampList are the two.
  */
-export const PaidBannerList = ({ title, Icon, banners, detail, sells }: {
+export const PaidBannerList = ({ title, banners, detail, sells }: {
 	title: string
-	Icon: LucideIcon
 	banners: BannerStepUp[]
 	/** The small line under the name; null for none. */
 	detail: (banner: BannerStepUp) => ReactNode
@@ -20,10 +18,7 @@ export const PaidBannerList = ({ title, Icon, banners, detail, sells }: {
 	if (banners.length === 0) return null
 	return (
 		<div className="border-t border-gray-700 px-4 py-3">
-			<h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-brand">
-				<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-				{title}
-			</h4>
+			<h4 className="card-heading mb-2">{title}</h4>
 			{/* Two beside each other as the step-ups are, `grid-cols-1` for the same reason. */}
 			<ul className={`grid grid-cols-1 gap-x-8 divide-y divide-gray-700/80 ${banners.length > 1 ? "md:grid-cols-2 md:divide-y-0" : ""}`}>
 				{banners.map((banner) => {

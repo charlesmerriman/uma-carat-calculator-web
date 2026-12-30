@@ -12,9 +12,6 @@ import { EARLIEST_BALANCE_DAY, balanceDate, balancesFromDay, balancesFromNow } f
 
 type StoredDate = UserStats["balances_at"]
 
-const SMALL_BUTTON =
-	"h-8 shrink-0 whitespace-nowrap rounded-md border border-gray-600 bg-gray-700 px-2.5 text-xs font-medium text-gray-100 transition hover:border-gray-400 hover:bg-gray-600"
-
 /** A date's day on the player's own clock, as a date input holds one. */
 const inputDay = (at: Date | null): string => (at ? formatSheetsDate(at.toISOString()) : "")
 
@@ -55,10 +52,10 @@ export function BalanceDateField({ value, onChange }: { value: StoredDate; onCha
 						if (draft === "" && !event.target.validity.badInput && stored) commit(null)
 						else setDraft(null)
 					}}
-					className="h-8 w-[7.25rem] rounded-md border border-gray-600 bg-gray-700 px-1.5 text-xs text-gray-100 outline-none [color-scheme:dark] focus:border-gray-500 in-data-[theme-mode=light]:[color-scheme:light]"
+					className="field w-[7.75rem] px-1.5 text-xs [color-scheme:dark] in-data-[theme-mode=light]:[color-scheme:light]"
 				/>
 			</label>
-			<button type="button" onClick={() => commit(balancesFromNow())} className={SMALL_BUTTON}>
+			<button type="button" onClick={() => commit(balancesFromNow())} className="btn">
 				Use now
 			</button>
 			{set && (
@@ -67,9 +64,9 @@ export function BalanceDateField({ value, onChange }: { value: StoredDate; onCha
 					onClick={() => commit(null)}
 					aria-label="Clear the balance date"
 					title="Clear the date. The numbers count as from right now."
-					className="flex h-8 w-7 shrink-0 items-center justify-center rounded-md text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+					className="btn btn-icon"
 				>
-					<X className="h-4 w-4" aria-hidden="true" />
+					<X aria-hidden="true" />
 				</button>
 			)}
 		</div>
@@ -96,7 +93,7 @@ export function BalanceDatePrompt({ date, onSetNow, besideField = false, classNa
 	return (
 		<div role="status" className={`flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-gray-100 ${className}`}>
 			{!besideField && <span>{dated}</span>}
-			<button type="button" onClick={onSetNow} className={SMALL_BUTTON}>
+			<button type="button" onClick={onSetNow} className="btn">
 				{besideField && (
 					<>
 						<span className="sr-only">{dated}</span>{" "}

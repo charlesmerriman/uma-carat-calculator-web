@@ -606,14 +606,14 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					type="button"
 					onClick={toggleOpen}
 					aria-expanded={open}
-					className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-4 text-left transition hover:opacity-80"
+					className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-4 text-left"
 				>
 					<ChevronDown
-						className={`mt-0.5 h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "" : "-rotate-90"}`}
+						className={`mt-1 h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "" : "-rotate-90"}`}
 						aria-hidden="true"
 					/>
 					<div className="min-w-0 flex-1">
-						<h2 id="carat-forecast-heading" className="font-display text-sm font-semibold text-gray-100">
+						<h2 id="carat-forecast-heading" className="section-heading">
 							Forecast
 						</h2>
 						{/* Only a shortfall earns a line under the heading; a plan that
@@ -638,12 +638,12 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					onClick={onMove}
 					title={moveLabel}
 					aria-label={moveLabel}
-					className="mt-2 inline-flex shrink-0 items-center gap-1.5 rounded-md border border-edge px-2 py-1 text-xs font-medium text-gray-300 transition hover:bg-gray-700/40 hover:text-gray-100"
+					className="btn btn-sm mt-2.5"
 				>
 					{position === "top" ? (
-						<ArrowDownToLine className="h-3.5 w-3.5" aria-hidden="true" />
+						<ArrowDownToLine aria-hidden="true" />
 					) : (
-						<ArrowUpToLine className="h-3.5 w-3.5" aria-hidden="true" />
+						<ArrowUpToLine aria-hidden="true" />
 					)}
 					{/* The icon alone on a phone, where the headline needs the room. */}
 					<span className="hidden sm:inline" aria-hidden="true">
@@ -657,18 +657,13 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					    it never fights the headline for room. The legend drops below
 					    it there, where the ticks need the whole width. */}
 					<div className="flex flex-col items-start gap-x-3 gap-y-1.5 px-4 pb-1 sm:flex-row sm:items-center">
-						<div role="group" aria-label="Chart shows" className="inline-flex shrink-0 rounded-md border border-edge p-0.5 text-xs">
+						<div role="group" aria-label="Chart shows" className="switch-tray shrink-0">
 							{UNITS.map((option) => (
 								<button
 									key={option.value}
 									type="button"
 									aria-pressed={unit === option.value}
 									onClick={() => chooseUnit(option.value)}
-									className={`whitespace-nowrap rounded px-2.5 py-1 font-medium transition ${
-										unit === option.value
-											? "bg-gray-700 text-gray-100"
-											: "text-gray-400 hover:text-gray-200"
-									}`}
 								>
 									{option.label}
 								</button>

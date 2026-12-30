@@ -44,11 +44,6 @@ import { MakeRoom, PlanRows } from "./PlanRows"
 
 const DEFAULT_COPY_NAME = "Copied plan"
 
-const BUTTON_PRIMARY =
-	"rounded-md bg-brand px-4 py-2 text-sm font-semibold text-black transition hover:bg-brand/85 disabled:cursor-not-allowed disabled:opacity-50"
-const BUTTON_GHOST =
-	"rounded-md border border-gray-600 px-4 py-2 text-sm font-medium text-gray-300 transition hover:border-gray-500 hover:bg-gray-700 hover:text-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-
 type SummaryState =
 	| { status: "loading" }
 	| { status: "notFound" }
@@ -127,7 +122,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 	if (state.status === "notFound" || state.status === "error") {
 		return (
 			<div className="mx-auto max-w-xl px-4 py-16 text-center">
-				<h1 className="font-display text-2xl font-bold text-gray-100">
+				<h1 className="page-title justify-center">
 					{state.status === "notFound" ? "Plan not found" : "Couldn't load this plan"}
 				</h1>
 				<p className="mt-3 text-gray-400">
@@ -143,12 +138,12 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 								setState({ status: "loading" })
 								setAttempt((n) => n + 1)
 							}}
-							className={BUTTON_GHOST}
+							className="btn"
 						>
 							Try again
 						</button>
 					)}
-					<Link to="/app" className={BUTTON_PRIMARY}>
+					<Link to="/app" className="btn btn-main">
 						Go to the calculator
 					</Link>
 				</div>
@@ -199,8 +194,8 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 	const includes = includesLine(isAccount && summary.share_stats, summary.share_notes)
 
 	return (
-		<div className="mx-auto max-w-3xl px-4 py-10">
-			<h1 className="font-display text-2xl font-bold text-gray-100">Someone shared a pull plan with you</h1>
+		<div className="mx-auto max-w-read px-4 py-10">
+			<h1 className="page-title text-balance">Someone shared a pull plan with you</h1>
 			<p className="mt-2 text-sm text-gray-400">
 				Looking for more?{" "}
 				<Link to="/app/plans" className="font-medium text-brand underline-offset-2 hover:underline">
@@ -217,7 +212,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 						type="button"
 						disabled={isPlanBusy}
 						onClick={() => void openOwnPlan()}
-						className="font-medium text-brand underline-offset-2 hover:underline disabled:opacity-50"
+						className="font-medium text-brand underline-offset-2 hover:underline disabled:text-gray-400"
 					>
 						Open it
 					</button>
@@ -226,14 +221,14 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 
 			<form onSubmit={handleSubmit} className="mt-6">
 				{isAccount && (
-					<label className="flex max-w-sm flex-col gap-1.5 text-xs font-semibold uppercase tracking-wider text-gray-400">
+					<label className="field-label flex max-w-sm flex-col gap-1.5">
 						Name your copy
 						<input
 							type="text"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							maxLength={PLAN_NAME_MAX_LENGTH}
-							className="rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-sm font-normal normal-case tracking-normal text-gray-100 outline-none transition placeholder:text-gray-500 focus:border-brand"
+							className="field"
 						/>
 					</label>
 				)}
@@ -257,7 +252,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 				{isFull && <MakeRoom plans={plans} full={{ count: plans.length, ...planLimit }} disabled={isPlanBusy} onDelete={(planId) => void deletePlan(planId)} />}
 
 				{confirmingReplace ? (
-					<div className="mt-4 rounded-lg border border-gray-700 bg-gray-800/50 p-4">
+					<div className="card-panel mt-4 p-4">
 						<p className="text-sm font-semibold text-gray-100">Replace the plan on this device?</p>
 						<p className="mt-1 text-sm text-gray-400">
 							{includeStats
@@ -265,10 +260,10 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 								: "Your banners here will be replaced."}
 						</p>
 						<div className="mt-3 flex gap-2">
-							<button type="submit" disabled={isPlanBusy} className={BUTTON_PRIMARY}>
+							<button type="submit" disabled={isPlanBusy} className="btn btn-main">
 								Replace it
 							</button>
-							<button type="button" onClick={() => setConfirmingReplace(false)} className={BUTTON_GHOST}>
+							<button type="button" onClick={() => setConfirmingReplace(false)} className="btn">
 								Cancel
 							</button>
 						</div>
@@ -278,7 +273,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 						<button
 							type="submit"
 							disabled={isPlanBusy || isFull || (isAccount && name.trim() === "")}
-							className={BUTTON_PRIMARY}
+							className="btn btn-main"
 						>
 							{isAccount ? "Copy to my plans" : "Copy to this device"}
 						</button>
@@ -286,7 +281,7 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 				)}
 			</form>
 
-			<div className="mt-6 rounded-xl border border-edge bg-gray-800/50 p-4 sm:p-5">
+			<div className="card-panel mt-6 p-4 sm:p-5">
 				<p className="text-sm text-gray-400">
 					{[
 						plural(summary.row_count, "banner", "banners"),

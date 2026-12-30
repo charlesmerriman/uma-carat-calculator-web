@@ -31,11 +31,10 @@ const INPUT =
 
 const same = (a: SpendThumbs, b: SpendThumbs) => a[0] === b[0] && a[1] === b[1]
 
-export function SpendRange({ stops, value, onChange, headingClass }: {
+export function SpendRange({ stops, value, onChange }: {
 	stops: readonly number[]
 	value: SpendLimits
 	onChange: (next: SpendLimits) => void
-	headingClass: string
 }) {
 	const headingId = useId()
 	const resting = thumbsFor(stops, value)
@@ -90,7 +89,7 @@ export function SpendRange({ stops, value, onChange, headingClass }: {
 	return (
 		<div role="group" aria-labelledby={headingId} className="flex flex-col gap-1.5">
 			<div className="flex items-baseline justify-between gap-2">
-				<span id={headingId} className={headingClass}>
+				<span id={headingId} className="field-label">
 					Yearly spend
 				</span>
 				<span className="text-sm text-gray-100">{spendRangeLabel(same(thumbs, resting) ? value : limitsFor(stops, thumbs))}</span>

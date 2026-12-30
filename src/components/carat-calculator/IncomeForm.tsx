@@ -6,7 +6,7 @@ import { motion } from "framer-motion"
 import NumberFlow from "@number-flow/react"
 import Select from "react-select"
 import type { SingleValue, CSSObjectWithLabel, StylesConfig } from "react-select"
-import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, Ticket, Star, Sparkles, ChevronDown } from "lucide-react"
+import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, ChevronDown } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
@@ -26,6 +26,7 @@ import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
 import type { IncomeLedgerRow, LedgerRowKind } from "../../types/ledger"
 import { countLabel } from "../../utils/plural"
+import { fieldControl } from "../../utils/reactSelectStyles"
 import { rerollPackStart } from "../../utils/careerExpenses"
 import { formatDate } from "../../utils/dateFormat"
 import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
@@ -46,20 +47,11 @@ const RANK_PLACEHOLDER = "Choose a rank"
 
 // Colors reference the theme's CSS variables (the same gray tokens the Tailwind
 // utilities use) so these rank selects repaint with the active [data-theme]
-// instead of being locked to the dark palette. gray-700 = surface, gray-600 =
-// border/selected, gray-500 = hover border, gray-400 = indicator/placeholder,
-// gray-100 = text.
+// instead of being locked to the dark palette. The closed box is a .field
+// (fieldControl); in the open menu gray-700 = surface and gray-600 = border/selected.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const selectStyles: StylesConfig<any, false> = {
-	control: (base: CSSObjectWithLabel) => ({
-		...base,
-		border: "1px solid var(--color-gray-600)",
-		borderRadius: 4,
-		boxShadow: "none",
-		minHeight: 32,
-		backgroundColor: "var(--color-gray-700)",
-		"&:hover": { borderColor: "var(--color-gray-500)" },
-	}),
+	control: fieldControl,
 	valueContainer: (base: CSSObjectWithLabel) => ({ ...base, padding: "0 6px" }),
 	dropdownIndicator: (base: CSSObjectWithLabel) => ({
 		...base,
@@ -70,7 +62,7 @@ const selectStyles: StylesConfig<any, false> = {
 	menu: (base: CSSObjectWithLabel) => ({
 		...base,
 		zIndex: 100,
-		borderRadius: 4,
+		borderRadius: "var(--radius-md)",
 		backgroundColor: "var(--color-gray-700)",
 		border: "1px solid var(--color-gray-600)",
 	}),
@@ -102,7 +94,7 @@ const selectStyles: StylesConfig<any, false> = {
 // each field a hair under 4rem, the rank badges a full 5rem) and baking one in
 // meant overriding it at the site that disagreed.
 const numInputClass =
-	"border border-gray-600 rounded-md py-1 px-1 text-xs text-center bg-gray-700 text-gray-100 outline-none focus:border-gray-500 @income-wide:px-2 @income-wide:text-sm"
+	"field px-1 text-center text-xs @income-wide:px-2 @income-wide:text-sm"
 
 
 /**
@@ -129,7 +121,7 @@ function RankSelect<T extends { id: number; name: string }>({ ranks, value, onPi
 		return (
 			<select
 				// text-align-last centres the chosen name in WebKit's closed select.
-				className={`${className} h-8 rounded border border-gray-600 bg-gray-700 px-2 text-xs text-gray-100 [text-align-last:center]`}
+				className={`${className} field [text-align-last:center]`}
 				value={value?.id ?? ""}
 				onChange={(event) => {
 					if (event.target.value !== "") onPick(Number(event.target.value))
@@ -321,7 +313,7 @@ const RaceRewardBadge = ({
 	const single = range.min === range.max
 	return (
 		<div
-			className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded"
+			className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded @income-wide:h-9"
 			title={
 				single
 					? undefined
@@ -468,31 +460,31 @@ export const IncomeForm = () => {
 			label: "Carats",
 			kind: "carats",
 			value: monthlyStats.carats,
-			icon: <Carrot className={iconCls} />,
+			icon: "/item_icon_00043.png",
 		},
 		{
 			label: "Uma Tickets",
 			kind: "uma-tickets",
 			value: monthlyStats.umaTickets,
-			icon: <Ticket className={iconCls} />,
+			icon: "/item_icon_00041.png",
 		},
 		{
 			label: "Support Tickets",
 			kind: "support-tickets",
 			value: monthlyStats.supportTickets,
-			icon: <Ticket className={iconCls} />,
+			icon: "/item_icon_00111.png",
 		},
 		{
 			label: "SSR Shards",
 			kind: "ssr-shards",
 			value: monthlyStats.ssrShards,
-			icon: <Star className={iconCls} />,
+			icon: "/item_icon_00149.png",
 		},
 		{
 			label: "SR Shards",
 			kind: "sr-shards",
 			value: monthlyStats.srShards,
-			icon: <Sparkles className={iconCls} />,
+			icon: "/item_icon_00150.png",
 		},
 	]
 
@@ -537,7 +529,7 @@ export const IncomeForm = () => {
 				transition={{ duration: 0.2, ease: "easeInOut" }}
 				style={{ overflow: "hidden" }}
 			>
-				<div className="bg-gray-800">
+				<div className="fields-on-card bg-gray-800">
 					{/* ── Top row: Income Sources + Current Resources ──
 					    ONE column up to @income-wide, where the three-track desktop
 					    grid takes over. From @3xl (48rem of panel) each block spreads
@@ -585,7 +577,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{teamTrialsRank && (
-													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded">
+													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded @income-wide:h-9">
 														{`+${teamTrialsRank.income_amount.toLocaleString()}/week`}
 													</div>
 												)}
@@ -602,7 +594,7 @@ export const IncomeForm = () => {
 											/>
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{clubRank && (
-													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded">
+													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded @income-wide:h-9">
 														{`+${clubRank.income_amount.toLocaleString()}/mo`}
 													</div>
 												)}
@@ -764,7 +756,7 @@ export const IncomeForm = () => {
 																}}
 																mediumStep={1}
 																ariaLabel={`${field.label} tickets bought each month`}
-																className="w-10 rounded border border-gray-600 bg-gray-800 px-1 py-0.5 text-center text-sm text-gray-100"
+																className="field w-10 px-1 text-center"
 															/>
 															<span className="text-gray-400">of {max}</span>
 														</label>
@@ -897,11 +889,13 @@ export const IncomeForm = () => {
 								<TrendingUp className={iconCls} />
 								Average Monthly Income
 							</h3>
-							{/* Five stacked tiles cost ~395px on a phone — the panel's second
-							    worst block — for five numbers. Compact, each one is a row (label
-							    left, figure right) at ~34px; from `@income-wide:` all five sit
-							    across. Same markup either way: the tile is a flex box that runs
-							    across when it's a row and down when it's a tile.
+							{/* The game's own item pictures, the ones Current Resources draws
+							    (owner, 2026-12-29: pick 7D). From `@income-wide:` the five sit
+							    across, each a picture over its number over its name. Compact,
+							    each is a row (name left, picture and figure right) at ~41px:
+							    five stacked tiles cost ~395px on a phone. Same markup either
+							    way: the tile runs across when it's a row and up when it's a
+							    tile.
 
 							    Rows, not tiles, in the 2-column middle layout too (@3xl up to
 							    @income-wide): five tiles across a half-width column would be
@@ -923,12 +917,12 @@ export const IncomeForm = () => {
 									<div
 										key={item.label}
 										data-income={item.kind}
-										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col @income-wide:justify-center @income-wide:gap-1 @income-wide:p-2 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
+										className="flex items-center justify-between gap-2 border-b border-gray-700 bg-gray-900 px-3 py-1.5 last:border-b-0 @income-wide:flex-col-reverse @income-wide:justify-center @income-wide:gap-0.5 @income-wide:p-2 @income-wide:border-b-0 @income-wide:border-r @income-wide:last:border-r-0"
 									>
-										<span className="min-w-0 text-xs text-gray-400 leading-tight @income-wide:text-center">{item.label}</span>
-										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:justify-center">
-											<span className="text-brand">{item.icon}</span>
-											<NumberFlow value={item.value} className="income-value text-lg font-bold text-gray-100 @income-wide:text-2xl" />
+										<span className="num-label @income-wide:text-[0.8125rem]">{item.label}</span>
+										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:flex-col @income-wide:gap-1">
+											<img src={item.icon} alt="" className="h-7 w-7 object-contain @income-wide:h-11 @income-wide:w-11" />
+											<NumberFlow value={item.value} className="income-value font-display text-lg font-bold text-gray-100 @income-wide:text-[1.75rem] @income-wide:leading-8" />
 										</div>
 									</div>
 								))}

@@ -16,7 +16,6 @@ import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { SsrGlow } from "../SsrGlow"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON } from "../pvp/gallery/galleryStyles"
 import { MLBChanceDisplay } from "./MLBChanceDisplay"
 import { Ceremony } from "./sim-show/Ceremony"
 import { PullStage, type StageCard } from "./sim-show/PullStage"
@@ -478,7 +477,7 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 					if (total === 0) return null
 					return (
 						<section key={rarity} className="border-t border-gray-700 pt-3">
-							<h3 className={`${cards.length > 0 ? headingGap : ""} flex justify-between text-sm font-semibold text-gray-100`}>
+							<h3 className={`${cards.length > 0 ? headingGap : ""} card-heading flex justify-between`}>
 								{/* The row's own card has its line above. */}
 								<span>{named.some((card) => card.rarity === rarity) ? "Other " : ""}{mark(isUma, rarity)}</span>{" "}
 								<span className="tabular-nums">{total}</span>
@@ -499,13 +498,13 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 			{/* Disabled at the end, never removed: the buttons stay put under the
 			    finger, and a quick second press can't start the run over. */}
 			<div className="sticky -bottom-4 z-[1] -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
-				<button type="button" className={`${PRIMARY_BUTTON} h-11 min-w-20`} disabled={left === 0 || waiting} onClick={() => roll(TEN)}>
+				<button type="button" className="btn btn-main min-h-11 min-w-20" disabled={left === 0 || waiting} onClick={() => roll(TEN)}>
 					Pull {next || TEN}
 				</button>
-				<button type="button" className={`${SECONDARY_BUTTON} h-11`} disabled={left === 0 || waiting} onClick={() => roll(planned)}>
+				<button type="button" className="btn min-h-11" disabled={left === 0 || waiting} onClick={() => roll(planned)}>
 					Pull all
 				</button>
-				<button type="button" className={`${SECONDARY_BUTTON} ml-auto h-11`} disabled={rolled.length === 0} onClick={startOver}>
+				<button type="button" className="btn ml-auto min-h-11" disabled={rolled.length === 0} onClick={startOver}>
 					Start over
 				</button>
 			</div>

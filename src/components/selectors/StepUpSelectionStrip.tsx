@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { ChevronRight, Star } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { StepUpSelectionPicker } from "./StepUpSelectionPicker"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import {
@@ -85,7 +85,7 @@ const StepUpRow = ({
 			type="button"
 			disabled={disabled}
 			aria-haspopup="dialog"
-			className="flex w-full min-w-0 items-center gap-3 py-2 text-left transition hover:bg-gray-700/30 disabled:cursor-not-allowed disabled:opacity-60"
+			className="flex w-full min-w-0 items-center gap-3 py-2 text-left transition enabled:hover:bg-gray-700/30 disabled:cursor-not-allowed"
 			onClick={onOpen}
 		>
 			{/* Guaranteed pick → campaign art → typographic chip. The same order the
@@ -148,7 +148,7 @@ const StepUpRow = ({
 			<span className="shrink-0 text-right text-xs font-semibold tabular-nums text-gray-400">
 				{selections.length}/{SELECTION_SLOTS}
 				{isDefault && (
-					<span className="block text-[0.65rem] font-normal uppercase tracking-wide text-gray-600">
+					<span className="block font-normal text-gray-400">
 						default
 					</span>
 				)}
@@ -185,10 +185,7 @@ export const StepUpSelectionStrip = ({
 
 	return (
 		<div className="border-t border-gray-700 px-4 py-3">
-			<h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-brand">
-				<Star className="h-4 w-4 shrink-0" />
-				★3/SSR Select Step-Up Banners
-			</h4>
+			<h4 className="card-heading mb-2">★3/SSR Select Step-Up Banners</h4>
 			{/* Two step-ups share a row: an anniversary sells at most a ★3 one and an
 			    SSR one, and stacking two ~60px rows under a heading that spans the
 			    whole card wasted width the card already has. The columns are

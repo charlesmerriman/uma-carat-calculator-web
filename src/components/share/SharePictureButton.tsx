@@ -265,7 +265,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 						// Invisible, not unmounted, until placed: place() measures it.
 						visibility: position ? "visible" : "hidden",
 					}}
-					className="fixed z-50 w-72 max-w-[calc(100vw-1rem)] rounded-lg border border-gray-600 bg-gray-900 p-3 text-sm text-gray-300 shadow-lg"
+					className="popup fixed z-50 w-72 max-w-[calc(100vw-1rem)] p-3 text-sm text-gray-300"
 				>
 					<p className="mb-2 text-gray-400">{blurb}</p>
 					{options && <div className="mb-3 flex flex-col gap-1.5">{options}</div>}
@@ -274,24 +274,24 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 							Couldn't make the picture. Close this and try again.
 						</p>
 					) : (
-						<div className="flex flex-wrap gap-2">
+						<div className="btn-row">
 							{support.preferShare && (
-								<ActionButton disabled={!ready} onClick={share} icon={<Share2 className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={share} icon={<Share2 aria-hidden="true" />}>
 									Save or share
 								</ActionButton>
 							)}
 							{support.copy && (
-								<ActionButton disabled={!ready} onClick={copy} icon={<Copy className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={copy} icon={<Copy aria-hidden="true" />}>
 									Copy
 								</ActionButton>
 							)}
 							{support.share && !support.preferShare && (
-								<ActionButton disabled={!ready} onClick={share} icon={<Share2 className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={share} icon={<Share2 aria-hidden="true" />}>
 									Share
 								</ActionButton>
 							)}
 							{!support.preferShare && (
-								<ActionButton disabled={!ready} onClick={download} icon={<Download className="h-4 w-4" aria-hidden="true" />}>
+								<ActionButton disabled={!ready} onClick={download} icon={<Download aria-hidden="true" />}>
 									Download
 								</ActionButton>
 							)}
@@ -372,7 +372,7 @@ function ActionButton({ disabled, onClick, icon, children }: {
 			type="button"
 			disabled={disabled}
 			onClick={onClick}
-			className="flex items-center gap-1.5 rounded-md border border-gray-600 px-3 py-1.5 font-medium text-gray-100 transition enabled:hover:border-brand enabled:hover:text-brand disabled:cursor-not-allowed disabled:opacity-50"
+			className="btn"
 		>
 			{icon}
 			{children}

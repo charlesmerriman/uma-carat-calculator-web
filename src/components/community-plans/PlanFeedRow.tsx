@@ -52,16 +52,15 @@ export const PLAN_ROW_GRID =
 	"@5xl/plans:grid-cols-[3rem_13rem_minmax(0,1fr)_5.5rem_4.5rem_4.5rem_5.5rem_1.25rem]"
 
 const NUMBER = "hidden text-right text-sm font-semibold tabular-nums text-gray-100 @2xl/plans:block"
-const CHIP = "rounded-md border border-gray-700 bg-gray-900/70 px-1.5 py-0.5 text-[11px] text-gray-300"
 /** Above the title link's stretched ::after, so the control keeps its own click. */
 const ABOVE_ROW = "relative z-[2]"
 
 /** The column names, on the rows' grid. Hidden where the numbers fold into a line. */
 export function PlanFeedHeading() {
-	const cell = "text-right text-xs font-semibold uppercase tracking-wide text-gray-400"
+	const cell = "col-name text-right"
 	return (
 		<div className={`${PLAN_ROW_GRID} hidden px-3 @2xl/plans:grid`} aria-hidden="true">
-			<span className="col-start-2 text-xs font-semibold uppercase tracking-wide text-gray-400 @5xl/plans:col-start-3">Plan</span>
+			<span className="col-name col-start-2 @5xl/plans:col-start-3">Plan</span>
 			<span className={cell}>Pulls</span>
 			<span className={cell}>Views</span>
 			<span className={cell}>Copies</span>
@@ -165,7 +164,7 @@ export function PlanTags({ row, choices }: {
 	return (
 		<ul className="flex flex-wrap gap-1" aria-label="Tags">
 			{tags.map((tag, index) => (
-				<li key={`${tag}-${index}`} className={CHIP}>
+				<li key={`${tag}-${index}`} className="tag">
 					{tag}
 				</li>
 			))}
@@ -205,7 +204,7 @@ export function PlanFeedRow({ row, choices, onOpen }: {
 							to={planPostHref(row.public_id)}
 							state={fromLibraryState(search)}
 							onClick={onOpen}
-							className="line-clamp-2 break-words text-left text-base font-semibold text-gray-100 outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand"
+							className="card-heading line-clamp-2 break-words text-left outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-brand"
 						>
 							{row.caption}
 						</Link>

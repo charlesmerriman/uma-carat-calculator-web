@@ -52,12 +52,6 @@ export const MLBChanceDisplay = ({
 		pairedWith ? `${pairedWith} & ${label}` : label
 	)
 
-	// Bars use an absolute 0-100% scale, so a 33.5% cell is a third full. They
-	// used to be scaled against the tallest cell in the row, which kept small
-	// values visible but meant the most likely outcome always drew a full bar
-	// even at 30%. Players read the bar as the percentage, so it has to match.
-	// Slivers on a spread-out distribution are the honest picture.
-
 	return (
 		// Six across at every width, phones included. Wrapping to 3x2 below `sm`
 		// doubled the strip's height for six cells that each need ~30px — a 320px
@@ -80,7 +74,7 @@ export const MLBChanceDisplay = ({
 					// raw source text, and a token welded to an interpolation isn't
 					// recognised as one — the old `text-center${…}` meant `sm:px-1` was
 					// never actually generated. Keep interpolations space-separated.
-					className={`flex flex-col items-center justify-center px-0.5 ${header ? "py-1" : "py-1.5"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}${landed === i ? ` bg-brand/15 ring-2 ring-inset ring-brand ${ringCorners(i)}` : ""}`}
+					className={`flex flex-col items-center justify-center gap-0.5 px-0.5 ${header ? "py-1.5" : "py-2"} text-[10px] leading-tight text-center @banner-table:px-1 ${i < labels.length - 1 ? "border-r border-gray-600" : ""}${landed === i ? ` bg-brand/15 ring-2 ring-inset ring-brand ${ringCorners(i)}` : ""}`}
 				>
 					{landed === i && <span className="sr-only">Simulated result</span>}
 					<div className="mlb-label">{label}</div>
@@ -90,12 +84,6 @@ export const MLBChanceDisplay = ({
 					    looked like a chance that merely rounded down (a tester,
 					    2026-12-08). A tiny real chance still prints 0.0%. */}
 					<div className="mlb-value">{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}</div>
-					<div className={`h-1 bg-gray-500 rounded-full overflow-hidden mt-0.5 w-full ${values[i] === 0 ? "invisible" : ""}`}>
-						<div
-							className="h-full bg-blue-400 rounded-full"
-							style={{ width: `${values[i]}%` }}
-						/>
-					</div>
 				</div>
 			))}
 		</div>

@@ -24,17 +24,11 @@
  * whether its author counts any, so they are closed here (`careerPeriods`).
  */
 
-import type { ReactNode } from "react"
-import { Carrot, Sparkles, Star, Ticket } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
 import { miscEarningsMonthly, shopTicketsPerMonth } from "../../utils/cumulativeIncome"
 import type { PostedIncome as PostedIncomeFields } from "../../types/gallery"
 import type { UserStats } from "../../types"
-
-const ICON = "h-4 w-4 shrink-0 text-brand"
-const HEADING = "text-[11px] font-bold uppercase tracking-[0.08em] text-gray-400"
-const CHIP = "rounded-md border border-gray-700 bg-gray-900/70 px-2 py-0.5 text-xs text-gray-200"
 
 const onOff = (value: boolean): string => (value ? "on" : "off")
 
@@ -62,12 +56,13 @@ export function PostedIncome({ income, authorName }: { income: PostedIncomeField
 		constants: calculationConstants,
 	})
 
-	const figures: Array<{ label: string; value: number; icon: ReactNode }> = [
-		{ label: "Carats", value: monthly.carats, icon: <Carrot className={ICON} /> },
-		{ label: "Uma Tickets", value: monthly.umaTickets, icon: <Ticket className={ICON} /> },
-		{ label: "Support Tickets", value: monthly.supportTickets, icon: <Ticket className={ICON} /> },
-		{ label: "SSR Shards", value: monthly.ssrShards, icon: <Star className={ICON} /> },
-		{ label: "SR Shards", value: monthly.srShards, icon: <Sparkles className={ICON} /> },
+	// The Calculator's own tiles (IncomeForm): the item's picture over its number over its name.
+	const figures: Array<{ label: string; value: number; icon: string }> = [
+		{ label: "Carats", value: monthly.carats, icon: "/item_icon_00043.png" },
+		{ label: "Uma Tickets", value: monthly.umaTickets, icon: "/item_icon_00041.png" },
+		{ label: "Support Tickets", value: monthly.supportTickets, icon: "/item_icon_00111.png" },
+		{ label: "SSR Shards", value: monthly.ssrShards, icon: "/item_icon_00149.png" },
+		{ label: "SR Shards", value: monthly.srShards, icon: "/item_icon_00150.png" },
 	]
 
 	// A rank the author never picked is left out, not shown as "none".
@@ -95,38 +90,38 @@ export function PostedIncome({ income, authorName }: { income: PostedIncomeField
 
 	return (
 		<section className="rounded-xl border border-gray-700 bg-gray-800/50 p-3 sm:p-4" aria-label={`${authorName}'s income`}>
-			<h2 className="text-sm font-semibold text-gray-100">{authorName}'s income, as set when this was posted</h2>
-			<p className={`${HEADING} mt-2`}>Average a month</p>
+			<h2 className="section-heading">{authorName}'s income, as set when this was posted</h2>
+			<p className="field-label mt-2">Average a month</p>
 			<div className="mt-1.5 grid grid-cols-2 overflow-hidden rounded-lg border border-gray-700 sm:grid-cols-5">
 				{figures.map((figure) => (
 					<div
 						key={figure.label}
-						className="flex flex-col items-center justify-center gap-1 border-b border-r border-gray-700 bg-gray-900 px-2 py-2 sm:border-b-0 sm:last:border-r-0"
+						className="flex flex-col-reverse items-center justify-center gap-0.5 border-b border-r border-gray-700 bg-gray-900 px-2 py-2 sm:border-b-0 sm:last:border-r-0"
 					>
-						<span className="text-center text-xs leading-tight text-gray-400">{figure.label}</span>
-						<span className="flex items-center gap-1.5">
-							{figure.icon}
-							<span className="text-lg font-bold text-gray-100">{figure.value.toLocaleString()}</span>
+						<span className="num-label text-[0.8125rem]">{figure.label}</span>
+						<span className="flex flex-col items-center gap-1">
+							<img src={figure.icon} alt="" className="h-11 w-11 object-contain" />
+							<span className="font-display text-[1.75rem] leading-8 font-bold text-gray-100">{figure.value.toLocaleString()}</span>
 						</span>
 					</div>
 				))}
 			</div>
 			{ranks.length > 0 && (
 				<>
-					<p className={`${HEADING} mt-3`}>Ranks</p>
+					<p className="field-label mt-3">Ranks</p>
 					<ul className="mt-1.5 flex flex-wrap gap-1.5">
 						{ranks.map(([label, name]) => (
-							<li key={label} className={CHIP}>
+							<li key={label} className="tag">
 								{label}: {name}
 							</li>
 						))}
 					</ul>
 				</>
 			)}
-			<p className={`${HEADING} mt-3`}>Income settings</p>
+			<p className="field-label mt-3">Income settings</p>
 			<ul className="mt-1.5 flex flex-wrap gap-1.5">
 				{settings.map((setting) => (
-					<li key={setting} className={CHIP}>
+					<li key={setting} className="tag">
 						{setting}
 					</li>
 				))}

@@ -43,13 +43,9 @@ export function SimulatePlanButton({ userPlannedBannerData, constants, resources
 				type="button"
 				title="Simulate this plan"
 				onClick={press}
-				className={`flex shrink-0 items-center gap-1.5 rounded-md border border-gray-600 font-medium transition ${
-					inBar
-						? "h-8 self-center px-2 text-sm text-gray-300 hover:border-gray-400 hover:bg-gray-800 hover:text-gray-100"
-						: "px-3 text-gray-200 hover:border-brand hover:text-brand"
-				}`}
+				className={`btn ${inBar ? "self-center" : ""}`}
 			>
-				<Dices className="h-4 w-4" aria-hidden="true" />
+				<Dices aria-hidden="true" />
 				<span className="sr-only sm:not-sr-only">Simulate</span>
 			</button>
 			{open && (
