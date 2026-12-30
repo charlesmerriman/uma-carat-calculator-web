@@ -80,10 +80,8 @@ const FLOATING_POSITION = {
 	"48rem": "right-[max(1.5rem,calc((100vw-48rem)/2-4.5rem))]",
 	/** The FAQ, with its rail from lg. */
 	"64rem": "right-[max(1.5rem,calc((100vw-64rem)/2-4.5rem))]",
-	/** The wide pages (`max-w-page-wide`): the Timeline and Selectors. */
+	/** Every `max-w-page-wide` page: home, the Timeline, Selectors, Rankings, Legend Races, the Encyclopedia's lists. */
 	"96rem": "right-[max(1.5rem,calc((100vw-96rem)/2-4.5rem))]",
-	/** Pages with a single body (`max-w-page`): home, Rankings, Legend Races, the Encyclopedia's lists. */
-	"80rem": "right-[max(1.5rem,calc((100vw-80rem)/2-4.5rem))]",
 	/** The Encyclopedia's pages (`max-w-6xl`, utils/encyclopedia.ts PAGE_CONTAINER). */
 	"72rem": "right-[max(1.5rem,calc((100vw-72rem)/2-4.5rem))]",
 } as const

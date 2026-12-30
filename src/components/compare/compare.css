@@ -485,6 +485,12 @@
 		.cmp-next {
 			grid-row: span 3;
 		}
+		/* A card stops growing at 11.175rem, its size in five columns of a 1280px page:
+		   any bigger and it pushes the numbers down. A wider column is a wider plate. */
+		.cmp-head,
+		.cmp-next {
+			padding-inline: max(var(--cmp-inset), calc((100% - 11.175rem) / 2));
+		}
 		.cmp-card,
 		.cmp-lb {
 			grid-column: 1 / -1;

@@ -132,7 +132,7 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `<GalleryModal>` (`pvp/gallery/GalleryModal`) | A pop-up: the box, its name, Close, Escape, focus and the darker page behind | `<GalleryModal title="Report" onClose={close}>…</GalleryModal>`. `footer` is for buttons pressed again and again while the content grows: full height from the start, the bar never moves |
 | `popup-backdrop`, `popup`, `popup__head`, `popup__title` | The same look for a window that can't be a `<dialog>` (one that shows toasts over itself, as `OshiPicker` does) | see `account/OshiPicker.tsx` |
 | `card-panel` | A card (`App.css`; "`.card-panel`" below) | `<section className="card-panel p-5">…</section>` |
-| `max-w-page-wide`, `max-w-page`, `max-w-read` | The page widths: 1536px for filters beside a list or a wide table, 1280px for a single body, 768px for a column of words. There is no fourth; a rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |
+| `max-w-page-wide`, `max-w-read` | The page widths: 1536px for a page, the top bar's own width, so its edges sit under the logo; 768px for a column of words. There is no third (a 1280px one went on 2026-12-30: its pages started further in than the logo). On a wide page, long text and art are capped where they are drawn. A rail beside a reading column adds its own width, as the FAQ's does | `<div className="mx-auto max-w-read px-4 py-8">` |
 
 **A field is always a different tone from what it stands on, by itself.** `.field` paints
 `--field-fill`. On the bare page that is the card's tone; `.card-panel`, `.popup`, every
@@ -1255,8 +1255,8 @@ training), **Umas** and **Support cards** (what they own, `RosterGrids.tsx`), **
 history** (`CmHistoryTab.tsx`) and **Pulls** (`pulls/PullsTab.tsx`). Each tab is a card with its count (veterans; owned of the
 Global umas or cards, with a bar; events with runs logged; banners recorded), five across, or
 three and two on a phone. "Import from the game"
-sits in the header: one import fills every tab but CM history. The page is `max-w-7xl` (1280px) since the
-redesign (owner, 2026-10-27; `notes/collection-redesign-plan.md`, with the mockup's link).
+sits in the header: one import fills every tab but CM history. The page was redesigned
+on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
 
 - **CM history** (`CmHistoryTab.tsx`, `GET /pvp-runs`): read only. One card per event with
   runs logged, newest first (win rate, tickets used, each round's best ticket and the Finals
@@ -3710,6 +3710,8 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   it, in the pinned row too. From 64rem Copy and Remove sit at the two sides of Unique, so Unique
   stays on the line in a full table, which has no Copy. There are always five places from 48rem, so
   the page looks the same with one card as with five.
+- **A card's art stops growing at 11.175rem** (2026-12-30), and a wider column only widens the plate
+  round it (`.cmp-head`'s sides). Bigger art would push the numbers down the page.
 - **No row says which card is better, or which number is best**: a bigger one may be conditional.
   Bars under the numbers were built and taken out before release (the owner, 2026-12-27).
 - **On a phone each effect's name sits over its numbers**, and nothing scrolls sideways: a pinned row

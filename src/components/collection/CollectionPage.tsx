@@ -52,7 +52,7 @@ import { cardReleases } from "../../utils/cardRelease"
 import { formatDate } from "../../utils/dateFormat"
 import type { RosterChanges } from "../../types/roster"
 
-const PAGE = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page flex-col gap-5 sm:w-[calc(100%-2rem)]"
+const PAGE = "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-5 sm:w-[calc(100%-2rem)]"
 
 function PageHeader({ actions }: { actions?: ReactNode }) {
 	return (

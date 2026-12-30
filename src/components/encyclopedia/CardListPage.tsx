@@ -45,7 +45,7 @@ import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/l
 const GOLD_VALUES = values(TYPE_FILTERS)
 
 export const CardListPage = () => (
-	<EncyclopediaFrame column="80rem">
+	<EncyclopediaFrame column="96rem">
 		<CardListBody />
 	</EncyclopediaFrame>
 )
