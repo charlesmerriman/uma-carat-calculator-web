@@ -12,7 +12,6 @@ import { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { GalleryModal } from "./GalleryModal"
-import { FIELD, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { galleryReport, refusalText, type GalleryReportTarget } from "../../../services/galleryFetchCalls"
 import { GALLERY_REPORT_NOTE_MAX, GALLERY_REPORT_REASONS, type GalleryReportReason } from "../../../types/gallery"
 
@@ -79,7 +78,7 @@ export function ReportDialog({ target, what, onClose }: {
 						maxLength={GALLERY_REPORT_NOTE_MAX}
 						onChange={(change) => setNote(change.target.value)}
 						rows={2}
-						className={FIELD}
+						className="field"
 					/>
 				</label>
 				{error && (
@@ -88,11 +87,11 @@ export function ReportDialog({ target, what, onClose }: {
 					</p>
 				)}
 				<div className="flex justify-end gap-2">
-					<button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
+					<button type="button" onClick={onClose} className="btn">
 						Cancel
 					</button>
-					<button type="submit" disabled={!reason || sending} className={PRIMARY_BUTTON}>
-						{sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+					<button type="submit" disabled={!reason || sending} className="btn btn-main">
+						{sending && <Loader2 className="animate-spin" aria-hidden="true" />}
 						Send report
 					</button>
 				</div>

@@ -39,7 +39,6 @@ import { CommunityGuideContext } from "../communityGuideContext"
 import { UntrustedTextContext } from "../../info/untrustedText"
 import { EditorBody } from "./GuideEditor"
 import { SaveLine } from "./EditorHeader"
-import { ACTION_BUTTON, INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { ConfirmDialog, PostGuideDialog, StartOverDialog } from "./CommunityWriterDialogs"
 import { FormattingHelp } from "./FormattingHelp"
 import { canStartFromSiteGuide } from "../../../hooks/usePvpAccess"
@@ -65,7 +64,7 @@ interface WriterAnswer {
 type ReadyEditor = Extract<ReturnType<typeof useGuideDocument>, { document: unknown }>
 
 function Notice({ children }: { children: string }) {
-	return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">{children}</p>
+	return <p className="card-panel p-4 text-sm text-gray-300">{children}</p>
 }
 
 function CommunityGuideWriter({ event, guideId, onClose, autosaveMs }: {
@@ -274,20 +273,20 @@ function ReadyWriter({ event, editor, index, scenarios, tab, onTab, dialog, onDi
 		return (
 			<div className="flex flex-col gap-4">
 				{locked && back}
-				<div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
+				<div className="card-panel flex flex-wrap items-center gap-2 px-3 py-2">
 					<span className="font-semibold text-gray-100">{document.title || "Untitled guide"}</span>
 					{locked ? (
 						<>
 							<span className="text-sm text-gray-300">You can't edit or post guides right now.</span>
 							{document.post && (
-								<button type="button" className={`${SECONDARY_BUTTON} ml-auto`} onClick={() => onDialog("take-down")}>
+								<button type="button" className="btn ml-auto" onClick={() => onDialog("take-down")}>
 									Take my post down
 								</button>
 							)}
 						</>
 					) : (
-						<button type="button" className={`${PRIMARY_BUTTON} ml-auto`} onClick={() => onReading(false)}>
-							<PenLine className="h-4 w-4" aria-hidden="true" />
+						<button type="button" className="btn btn-main ml-auto" onClick={() => onReading(false)}>
+							<PenLine aria-hidden="true" />
 							Back to editing
 						</button>
 					)}
@@ -431,8 +430,8 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 		posted ? ["take-down", "Take my post down"] : ["delete", "Delete this guide"],
 	]
 	return (
-		<div className="flex flex-col gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
-			<label className="flex flex-col gap-1 text-xs font-medium text-gray-400">
+		<div className="card-panel flex flex-col gap-2 px-3 py-2">
+			<label className="field-label flex flex-col gap-1">
 				Title
 				<input
 					type="text"
@@ -440,44 +439,42 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 					maxLength={TITLE_MAX}
 					onChange={(change) => onTitle(change.target.value)}
 					placeholder="Give your guide a title"
-					className={`${INPUT} text-base font-semibold text-gray-100`}
+					className="field text-base font-semibold text-gray-100"
 				/>
 			</label>
 			<div className="flex flex-wrap items-center gap-2">
 				<span
-					className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-						posted ? "border-brand/50 bg-brand/10 text-brand" : "border-staging/60 bg-staging/10 text-gray-100"
-					}`}
+					className={`tag tag-tint ${posted ? "text-brand" : "text-staging"}`}
 				>
 					{posted ? (document.changed_since_posted ? "Posted, edited since" : "Posted") : "Not posted"}
 				</span>
 				<SaveLine saveState={saveState} saveError={saveError} problems={problems} />
 				<span className="ml-auto flex flex-wrap items-center gap-1.5">
-					<button type="button" className={ACTION_BUTTON} title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
-						<Undo2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
+						<Undo2 aria-hidden="true" />
 						Undo
 					</button>
-					<button type="button" className={ACTION_BUTTON} title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
-						<Redo2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
+						<Redo2 aria-hidden="true" />
 						Redo
 					</button>
 					{(saveState === "pending" || saveState === "error") && (
-						<button type="button" className={SECONDARY_BUTTON} onClick={onSaveNow}>
+						<button type="button" className="btn" onClick={onSaveNow}>
 							Save now
 						</button>
 					)}
-					<button type="button" className={ACTION_BUTTON} onClick={onRead}>
-						<Eye className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn" onClick={onRead}>
+						<Eye aria-hidden="true" />
 						View as a reader
 					</button>
 					<FormattingHelp />
-					<button type="button" className={`${ACTION_BUTTON} hidden 2xl:inline-flex`} aria-pressed={beside} onClick={() => onBeside(!beside)}>
-						<Columns2 className="h-4 w-4" aria-hidden="true" />
+					<button type="button" className="btn hidden 2xl:inline-flex" aria-pressed={beside} onClick={() => onBeside(!beside)}>
+						<Columns2 aria-hidden="true" />
 						{beside ? "Hide the guide" : "Guide beside"}
 					</button>
 					<button
 						type="button"
-						className={PRIMARY_BUTTON}
+						className="btn btn-main"
 						disabled={!canPost}
 						title={blocked ? "Fix the problems first." : undefined}
 						onClick={() => onOpen("post")}
@@ -485,18 +482,18 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 						{posted ? "Update my post" : "Post my guide"}
 					</button>
 					<details ref={menu} className="relative">
-						<summary className={`${ACTION_BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label="More actions">
-							<MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+						<summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
+							<MoreHorizontal aria-hidden="true" />
 							More
 						</summary>
-						<ul className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-gray-600 bg-gray-900 py-1 text-sm shadow-lg" role="menu">
+						<ul className="popup absolute right-0 top-full z-30 mt-1 w-56 py-1 text-sm" role="menu">
 							{items.map(([dialog, label]) => (
 								<li key={dialog} role="none">
 									<button
 										type="button"
 										role="menuitem"
 										onClick={() => choose(dialog)}
-										className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-800 ${dialog === "start-over" ? "text-gray-200" : "text-highlight"}`}
+										className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-700 ${dialog === "start-over" ? "text-gray-200" : "text-highlight"}`}
 									>
 										{label}
 									</button>

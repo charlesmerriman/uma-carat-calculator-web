@@ -25,7 +25,6 @@ import { AnyTypeLine, InlineNote, SkillMention, SupportTile, UmaMention } from "
 import { RankingPreview } from "../GuideBand"
 import { SkillMentionsContext, UmaMentionsContext } from "../skillMentionsContext"
 import { useGuideEditor } from "./GuideEditorContext"
-import { ACTION_BUTTON } from "./editorStyles"
 import { Example, HelpWindow } from "./HelpWindow"
 import { pickExamples, type FormattingExamples } from "../../../utils/formattingExamples"
 import { hydrateGuide } from "../../../utils/guideDocument"
@@ -71,7 +70,7 @@ function exampleDocument(document: GuideDocument, index: PvpCatalogueIndex, exam
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
 		<section className="flex flex-col gap-1.5">
-			<h3 className="text-sm font-semibold text-brand">{title}</h3>
+			<h3 className="card-heading">{title}</h3>
 			{children}
 		</section>
 	)
@@ -172,7 +171,7 @@ export function FormattingHelpBody() {
 /** The editor strip's button, and the window it opens. */
 export function FormattingHelp() {
 	return (
-		<HelpWindow className={ACTION_BUTTON} label="Formatting help">
+		<HelpWindow className="btn" label="Formatting help">
 			<FormattingHelpBody />
 		</HelpWindow>
 	)

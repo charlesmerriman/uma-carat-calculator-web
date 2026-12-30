@@ -28,7 +28,6 @@ import { knownAccountId } from "../../services/gameAccount"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
 import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { mergeReplays, planReplays, type PlannedGroup, type ReplayContext } from "../../utils/replayTickets"
-import { ACTION_BUTTON, PRIMARY_BUTTON } from "./gallery/galleryStyles"
 import type { SlotChange } from "../../services/pvpRunQueries"
 import type { PvpRun, PvpRunSlot } from "../../types/pvpRun"
 
@@ -161,12 +160,11 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					aria-expanded={open}
 					aria-controls={BODY_ID}
 					onClick={onToggle}
-					className="flex min-h-9 w-full items-center justify-between gap-3 text-left text-sm font-semibold text-gray-100 hover:text-brand"
+					className="card-heading flex min-h-9 w-full items-center justify-between gap-3 text-left hover:text-brand"
 				>
 					<span className="flex items-center gap-2">
-						<FileUp className="h-4 w-4 shrink-0" aria-hidden="true" />
 						Fill from replays
-						{!open && read && <span className="text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
+						{!open && read && <span className="font-sans text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
 					</span>
 					<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 				</button>
@@ -198,13 +196,13 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					>
 						Drop the replay files or their folder here, or
 						<span className="flex flex-wrap justify-center gap-2">
-							<label className={`${ACTION_BUTTON} cursor-pointer`}>
-								<FileUp className="h-4 w-4" aria-hidden="true" />
+							<label className="btn cursor-pointer">
+								<FileUp aria-hidden="true" />
 								Choose files
 								<input type="file" multiple accept=".json,application/json" className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
 							</label>
-							<label className={`${ACTION_BUTTON} cursor-pointer`}>
-								<FolderOpen className="h-4 w-4" aria-hidden="true" />
+							<label className="btn cursor-pointer">
+								<FolderOpen aria-hidden="true" />
 								Choose the folder
 								<input type="file" {...FOLDER_PICKER} className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
 							</label>
@@ -245,11 +243,11 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 
 					{/* Nothing to save or clear until files are read. */}
 					{read && (
-						<div className="flex justify-end gap-2">
-							<button type="button" className={ACTION_BUTTON} onClick={onClear}>
+						<div className="btn-row justify-end">
+							<button type="button" className="btn" onClick={onClear}>
 								Clear
 							</button>
-							<button type="button" className={PRIMARY_BUTTON} disabled={saving.length === 0} onClick={save}>
+							<button type="button" className="btn btn-main" disabled={saving.length === 0} onClick={save}>
 								{/* Mock 06's label: the races the save writes. */}
 								{savedRaces > 1 ? `Save ${savedRaces} races` : "Save"}
 							</button>

@@ -15,7 +15,7 @@ export function EditorTabs({ tabs, tab, rows, errors, onChange }: {
 	onChange: (tab: EditorTab) => void
 }) {
 	return (
-		<div role="tablist" aria-label="Guide section" className="flex flex-wrap gap-1 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
+		<div role="tablist" aria-label="Guide section" className="switch-tray flex-wrap self-start">
 			{tabs.map((candidate) => {
 				const active = candidate === tab
 				const count = rows.get(candidate) ?? 0
@@ -27,14 +27,12 @@ export function EditorTabs({ tabs, tab, rows, errors, onChange }: {
 						role="tab"
 						aria-selected={active}
 						onClick={() => onChange(candidate)}
-						className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition ${
-							active ? "border-brand/50 bg-brand/10 text-brand" : "border-transparent text-gray-400 hover:bg-gray-700/70 hover:text-gray-100"
-						}`}
+						className="flex min-h-9 items-center gap-1.5"
 					>
 						{candidate === "guide" ? "Guide" : STYLE_LABELS[candidate]}
-						{count > 0 && <span className="rounded-full bg-gray-900/70 px-1.5 text-[11px] text-gray-400">{count}</span>}
+						{count > 0 && <span className="font-normal text-gray-400">{count}</span>}
 						{problems > 0 && (
-							<span className="rounded-full bg-highlight/20 px-1.5 text-[11px] font-semibold text-highlight" aria-label={`${problems} problems`}>
+							<span className="tag tag-tint px-1.5 text-highlight" aria-label={`${problems} problems`}>
 								{problems}
 							</span>
 						)}

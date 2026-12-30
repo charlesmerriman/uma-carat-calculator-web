@@ -4,9 +4,9 @@
  */
 
 import { useState } from "react"
-import { Loader2, PenLine } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { useCalculatorData } from "../../../services/CalculatorContext"
-import { PRIMARY_BUTTON, SECONDARY_BUTTON, SECTION, SELECT } from "./editorStyles"
+import { SECTION } from "./editorStyles"
 import type { EditableGuideRow } from "../../../types/guideDocument"
 import { visibilityNote } from "../../../utils/guideDocument"
 import type { RaceEvent } from "../../../types"
@@ -33,15 +33,14 @@ export function StartGuide({ event, guides, onCreate }: {
 	return (
 		<section className={`${SECTION} flex flex-col gap-4`} aria-labelledby="start-guide">
 			<div>
-				<h3 id="start-guide" className="flex items-center gap-2 text-base font-semibold text-gray-100">
-					<PenLine className="h-4 w-4 text-brand" aria-hidden="true" />
+				<h3 id="start-guide" className="card-heading">
 					No guide for {event.name} yet
 				</h3>
 				<p className="mt-1 text-sm text-gray-400">Start one as a draft. Only editors see it until you publish.</p>
 			</div>
-			<label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-gray-400 sm:w-72">
+			<label className="field-label flex flex-col gap-1 sm:w-72">
 				Scenario
-				<select value={scenario ?? ""} onChange={(change) => setScenario(change.target.value === "" ? null : Number(change.target.value))} className={`${SELECT} normal-case tracking-normal`}>
+				<select value={scenario ?? ""} onChange={(change) => setScenario(change.target.value === "" ? null : Number(change.target.value))} className="field">
 					<option value="">Not set</option>
 					{scenarioData.map((row) => (
 						<option key={row.id} value={row.id}>
@@ -51,15 +50,15 @@ export function StartGuide({ event, guides, onCreate }: {
 				</select>
 			</label>
 			<div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-				<button type="button" className={`${PRIMARY_BUTTON} sm:w-auto`} disabled={busy !== null} onClick={() => start("empty")}>
-					{busy === "empty" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+				<button type="button" className="btn btn-main sm:w-auto" disabled={busy !== null} onClick={() => start("empty")}>
+					{busy === "empty" && <Loader2 className="animate-spin" aria-hidden="true" />}
 					Start empty
 				</button>
 				{guides.length > 0 && (
 					<div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:gap-2">
-						<label className="flex flex-col gap-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
+						<label className="field-label flex flex-col gap-1">
 							Or start from
-							<select value={copyFrom ?? ""} onChange={(change) => setCopyFrom(Number(change.target.value))} className={`${SELECT} normal-case tracking-normal sm:w-72`}>
+							<select value={copyFrom ?? ""} onChange={(change) => setCopyFrom(Number(change.target.value))} className="field sm:w-72">
 								{guides.map((guide) => (
 									<option key={guide.id} value={guide.id}>
 										{guide.name}
@@ -68,8 +67,8 @@ export function StartGuide({ event, guides, onCreate }: {
 								))}
 							</select>
 						</label>
-						<button type="button" className={SECONDARY_BUTTON} disabled={busy !== null || copyFrom === null} onClick={() => start("copy")}>
-							{busy === "copy" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+						<button type="button" className="btn" disabled={busy !== null || copyFrom === null} onClick={() => start("copy")}>
+							{busy === "copy" && <Loader2 className="animate-spin" aria-hidden="true" />}
 							Copy it in
 						</button>
 					</div>

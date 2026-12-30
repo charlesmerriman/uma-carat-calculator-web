@@ -47,7 +47,7 @@ export function GuideChangelog({ guide }: { guide: PvpGuide }) {
 		<section className={SECTION} aria-labelledby="pvp-guide-changelog">
 			{/* The heading covers the box's padding, so the whole closed row is the
 			    button and a thumb can't miss it. */}
-			<h3 id="pvp-guide-changelog" className="-m-3 text-sm font-semibold text-gray-100">
+			<h3 id="pvp-guide-changelog" className="card-heading -m-3">
 				<button
 					type="button"
 					aria-expanded={open}

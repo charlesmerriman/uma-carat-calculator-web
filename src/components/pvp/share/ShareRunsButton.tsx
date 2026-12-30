@@ -44,7 +44,7 @@ export function ShareRunsButton({ event, runs, umasById, oshiIds, veterans }: {
 	return (
 		<SharePictureButton
 			// The umadump button's look, which it stands beside.
-			buttonClassName="flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-edge px-2 text-xs font-medium text-gray-300 hover:border-gray-500 hover:text-gray-100"
+			buttonClassName="btn btn-sm"
 			blurb="A picture of your results, to post anywhere."
 			shareTitle={`My ${isLoh ? "League of Heroes" : "Champions Meeting"} results`}
 			filename={(stamp) => runsPictureFilename(event, stamp, showName ? name : null)}

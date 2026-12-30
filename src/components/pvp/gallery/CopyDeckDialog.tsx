@@ -23,7 +23,6 @@ import { Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
 import { GalleryModal } from "./GalleryModal"
 import { UmaPortrait } from "./GalleryBits"
-import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./galleryStyles"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
 import { useCardReleases } from "../../../hooks/useCardReleases"
 import type { PvpCatalogueIndex } from "../../../hooks/usePvpCatalogue"
@@ -166,11 +165,11 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 							</p>
 						</div>
 						<div className="flex justify-end gap-2">
-							<button type="button" disabled={copying} onClick={() => setReplacing(null)} className={SECONDARY_BUTTON}>
+							<button type="button" disabled={copying} onClick={() => setReplacing(null)} className="btn">
 								Keep them
 							</button>
-							<button type="button" disabled={copying} onClick={() => void put(replacing)} className={PRIMARY_BUTTON}>
-								{copying && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+							<button type="button" disabled={copying} onClick={() => void put(replacing)} className="btn btn-main">
+								{copying && <Loader2 className="animate-spin" aria-hidden="true" />}
 								Replace
 							</button>
 						</div>
@@ -212,9 +211,9 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 								type="button"
 								disabled={copying}
 								onClick={() => void put({ team: null, position: 0, current: undefined })}
-								className={`self-start ${ACTION_BUTTON}`}
+								className="self-start btn"
 							>
-								<Plus className="h-4 w-4" aria-hidden="true" />
+								<Plus aria-hidden="true" />
 								New team
 							</button>
 						)}

@@ -77,13 +77,9 @@ import {
 } from "../../services/pvpPageMemory"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { MarkdownContent } from "../info/MarkdownContent"
+import { EmptyBox } from "../EmptyBox"
 import PredictedBadge from "../PredictedBadge"
-import {
-	categorySelectClass,
-	controlButtonClass,
-	getCountdownLabel,
-	paginationButtonClass,
-} from "../timeline/timelineShared"
+import { getCountdownLabel } from "../timeline/timelineShared"
 import { usePvpGuide } from "../../hooks/usePvpGuide"
 import { usePvpStickyOffsets } from "../../hooks/usePvpStickyOffsets"
 import { announcedCoursePairs } from "../../utils/courseDetails"
@@ -118,6 +114,7 @@ import { PvpEarlyAccess } from "./PvpEarlyAccess"
 import { PVP_BAND, PVP_BAND_ROW, PVP_TABS_SLOT, setPvpTabsSlot, useTeamTrialsOpen } from "./pvpTabs"
 import { earlyAccessText, guideForSupporters, nearestFreeGuideEvent, usePvpAccess } from "../../hooks/usePvpAccess"
 import { SupportTile, UmaTile } from "./PvpTiles"
+import { SECTION } from "./guideStyles"
 import { TeamBuilder } from "./TeamBuilder"
 import { loadRunsView } from "./loadRunsView"
 import { loadGalleryView } from "./gallery/loadGallery"
@@ -468,7 +465,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 
 				{event === null ? (
 					<div>
-						<h1 className="font-display text-lg font-bold text-brand">{page?.title ?? FALLBACK_TITLE}</h1>
+						<h1 className="page-title">{page?.title ?? FALLBACK_TITLE}</h1>
 						<p className="mt-1 text-sm text-gray-400">
 							No Champions Meeting or League of Heroes events are listed yet.
 						</p>
@@ -550,12 +547,10 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 										</div>
 									)}
 									{guideState.status === "none" && (
-										<p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">
-											No guide for this event yet.
-										</p>
+										<EmptyBox>No guide for this event yet.</EmptyBox>
 									)}
 									{guideState.status === "error" && (
-										<p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">
+										<p className="card-panel p-4 text-sm text-gray-300">
 											The guide didn't load. Try another event, or reload the page.
 										</p>
 									)}
@@ -652,11 +647,9 @@ function prefetchCommunityGuides() {
 function GuideSwitch({ event, community, onChange }: { event: RaceEvent; community: boolean; onChange: (community: boolean) => void }) {
 	const feed = useGuideFeed(refForRaceEvent(event), "top")
 	const count = feed.data?.count
-	const pill = (active: boolean) =>
-		`rounded-md px-3 py-1.5 text-sm font-medium transition ${active ? "bg-gray-700 text-brand shadow-sm" : "text-gray-400 hover:bg-gray-800 hover:text-gray-100"}`
 	return (
-		<div className="flex gap-1 rounded-lg bg-gray-900/70 p-1" role="group" aria-label="Whose guide">
-			<button type="button" aria-pressed={!community} onClick={() => onChange(false)} className={pill(!community)}>
+		<div className="switch-tray max-sm:[&>button]:py-1.5" role="group" aria-label="Whose guide">
+			<button type="button" aria-pressed={!community} onClick={() => onChange(false)}>
 				Site guide
 			</button>
 			<button
@@ -665,13 +658,12 @@ function GuideSwitch({ event, community, onChange }: { event: RaceEvent; communi
 				onClick={() => onChange(true)}
 				onPointerEnter={prefetchCommunityGuides}
 				onFocus={prefetchCommunityGuides}
-				className={pill(community)}
 			>
 				Community guides
 				{count !== undefined && (
 					<>
 						{" "}
-						<span className="ml-1 font-normal tabular-nums text-gray-400">{count}</span>
+						<span className="ml-1 font-normal tabular-nums">{count}</span>
 					</>
 				)}
 			</button>
@@ -679,24 +671,15 @@ function GuideSwitch({ event, community, onChange }: { event: RaceEvent; communi
 	)
 }
 
-const GRID_COLUMNS: Record<number, string> = { 4: "grid-cols-4", 5: "grid-cols-5" }
-
 function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: Reader; league: boolean; onChange: (view: PvpView) => void }) {
 	const shown = viewsFor(reader)
 	return (
-		// No overflow-x-auto here: overflow on one axis makes the other "auto"
-		// too, and each tab's -mb-px underline (which sits on the row's border)
-		// overflowed by 1px and drew a vertical scrollbar. A grid with a column
-		// per tab, so the tabs share the width and never wrap: at 390px a flex
-		// row dropped "Gallery" alone onto a second line. On a phone a tab with
-		// a `short` label shows that, while its full label stays its name for a
-		// screen reader (and for tests querying by name). Four tabs for
-		// everyone, a fifth (Edit guide) for an editor; the class strings are
-		// literal so Tailwind sees them. Five fit a 390px phone with their
-		// icons. A sixth tab would not ("Gallery" alone is ~75px of a ~62px
-		// column): it would need the icons hidden below `sm`, as the Rankings
-		// tab once did.
-		<div role="tablist" aria-label="View" className={`grid gap-1 border-b border-gray-700 ${GRID_COLUMNS[shown.length] ?? "grid-cols-5"}`}>
+		// PageTabs' look (.page-tabs) without the component, which has no short
+		// label and no prefetch. On a phone a tab with a `short` label shows
+		// that, while its full label stays its name for a screen reader (and
+		// for tests querying by name), and the tabs share the row's width. Four
+		// tabs for everyone, a fifth (Edit guide) for an editor.
+		<div role="tablist" aria-label="View" className="page-tabs">
 			{shown.map((entry) => {
 				const Icon = entry.icon
 				const active = entry.id === view
@@ -713,13 +696,9 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 						// means the lazy() fetches it on render instead.
 						onPointerEnter={PREFETCH[entry.id]}
 						onFocus={PREFETCH[entry.id]}
-						className={`-mb-px flex min-w-0 items-center justify-center gap-1.5 border-b-2 px-2 py-2 text-sm font-semibold transition sm:px-3 ${
-							active
-								? "border-brand text-brand"
-								: "border-transparent text-gray-400 hover:border-gray-500 hover:text-gray-100"
-						}`}
+						className="page-tab max-sm:flex-auto max-sm:justify-center"
 					>
-						<Icon className="h-4 w-4 shrink-0" />
+						<Icon aria-hidden="true" />
 						{entry.short ? (
 							<>
 								<span className="sm:hidden" aria-hidden="true">{entry.short}</span>
@@ -728,11 +707,7 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 						) : (
 							label
 						)}
-						{entry.soon && (
-							<span className="rounded-full border border-gray-600 px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-gray-400">
-								Soon
-							</span>
-						)}
+						{entry.soon && <span className="tag">Soon</span>}
 					</button>
 				)
 			})}
@@ -813,14 +788,14 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 					<button
 						type="button"
 						aria-label={showPast ? "Hide past events" : "Show past events"}
-						className={`${controlButtonClass} md:col-start-1 md:justify-self-start ${
+						className={`btn max-md:min-h-10 md:col-start-1 md:justify-self-start ${
 							withTabs
 								? `shrink-0 max-lg:px-2 ${showPast ? "max-lg:border-brand/55 max-lg:bg-brand/16" : ""}`
 								: "w-full md:w-auto"
 						}`}
 						onClick={onTogglePast}
 					>
-						<History className={`h-4 w-4 text-brand ${withTabs ? "max-lg:hidden" : ""}`} />
+						<History className={`text-brand ${withTabs ? "max-lg:hidden" : ""}`} />
 						{withTabs && <span className="lg:hidden">Past</span>}
 						<span className={withTabs ? "max-lg:hidden" : undefined}>
 							{showPast ? "Hide past" : "Show past"}
@@ -831,17 +806,17 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 				<div className={`flex items-center justify-center gap-2 md:col-start-2 ${withTabs ? "min-w-0 max-md:flex-1 md:max-lg:gap-1" : ""}`}>
 					<button
 						type="button"
-						className={`${paginationButtonClass} ${step}`}
+						className={`btn min-w-28 max-md:min-h-10 ${step}`}
 						disabled={index <= 0}
 						onClick={() => onSelect(events[index - 1])}
 					>
-						<ChevronLeft className="h-4 w-4" />
+						<ChevronLeft aria-hidden="true" />
 						<span className={stepWord}>Previous</span>
 					</button>
 					<select
 						aria-label="Event"
-						className={`${categorySelectClass} flex-1 md:w-[24rem] ${
-							withTabs ? "min-w-0 max-lg:px-2 md:flex-initial" : "min-w-0 max-w-[24rem] md:flex-none"
+						className={`field max-md:h-10 flex-1 md:w-[24rem] ${
+							withTabs ? "max-lg:pl-2 md:flex-initial" : "max-w-[24rem] md:flex-none"
 						}`}
 						value={event ? formatPvpEvent(refForRaceEvent(event)) : ""}
 						onChange={(change) =>
@@ -864,12 +839,12 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 					</select>
 					<button
 						type="button"
-						className={`${paginationButtonClass} ${step}`}
+						className={`btn min-w-28 max-md:min-h-10 ${step}`}
 						disabled={index < 0 || index >= events.length - 1}
 						onClick={() => onSelect(events[index + 1])}
 					>
 						<span className={stepWord}>Next</span>
-						<ChevronRight className="h-4 w-4" />
+						<ChevronRight aria-hidden="true" />
 					</button>
 					{onAdd && (
 						<button
@@ -877,10 +852,10 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 							data-admin-chrome=""
 							aria-label="Add a Champions Meeting"
 							title="Add a Champions Meeting (the League of Heroes add is under Add in the admin bar)"
-							className={`${paginationButtonClass} ${withTabs ? step : ""} border-admin/60 text-admin`}
+							className={`btn min-w-28 max-md:min-h-10 ${withTabs ? step : ""} border-admin/60 text-admin`}
 							onClick={onAdd}
 						>
-							<Plus className="h-4 w-4" />
+							<Plus aria-hidden="true" />
 						</button>
 					)}
 				</div>
@@ -1049,13 +1024,13 @@ function NewCardsSection({ event, previous, umaBanners, supportBanners }: {
 	const count = cards.umas.length + cards.supports.length
 	if (count === 0) return null
 	return (
-		<section className="rounded-xl border border-edge bg-gray-800/60 p-3" aria-labelledby="pvp-new-cards">
-			<h3 id="pvp-new-cards" className="text-sm font-semibold text-gray-100">
+		<section className={SECTION} aria-labelledby="pvp-new-cards">
+			<h3 id="pvp-new-cards" className="card-heading">
 				<button
 					type="button"
 					aria-expanded={open}
 					onClick={() => setOpen(!open)}
-					className="flex items-center gap-1.5 transition hover:text-brand"
+					className="flex items-center gap-1.5 text-left transition hover:text-brand"
 				>
 					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
 					New since {previous.name} ({count})

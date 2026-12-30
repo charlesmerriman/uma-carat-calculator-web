@@ -64,14 +64,14 @@ export function UseDeckBanner({ deckName, spots, newTeamBlocked, onUse, onPickUm
 						<button
 							type="button"
 							onClick={() => onUse(confirming.position)}
-							className="rounded-md bg-brand px-3 py-1 text-xs font-semibold text-black transition hover:bg-brand/85"
+							className="btn btn-main btn-sm"
 						>
 							Replace
 						</button>
 						<button
 							type="button"
 							onClick={() => setConfirming(null)}
-							className="rounded-md border border-gray-600 px-3 py-1 text-xs font-semibold text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
+							className="btn btn-sm"
 						>
 							Keep them
 						</button>
@@ -84,12 +84,12 @@ export function UseDeckBanner({ deckName, spots, newTeamBlocked, onUse, onPickUm
 							key={spot.position}
 							type="button"
 							onClick={() => choose(spot)}
-							className="rounded-lg border border-gray-600 bg-gray-800 px-3 py-1.5 text-sm text-gray-100 transition hover:border-brand/60 hover:bg-gray-700"
+							className="btn max-w-full whitespace-normal"
 						>
 							{/* The space between the two spans, not inside the second:
 							    an accessible name drops a span's leading space. */}
-							<span className="font-semibold">Spot {spot.position + 1}</span>{" "}
-							<span className="text-gray-400">· {spot.umaName ?? "empty, pick an uma"}</span>
+							<span>Spot {spot.position + 1}</span>{" "}
+							<span className="font-normal">· {spot.umaName ?? "empty, pick an uma"}</span>
 						</button>
 					))}
 					<button
@@ -97,9 +97,9 @@ export function UseDeckBanner({ deckName, spots, newTeamBlocked, onUse, onPickUm
 						onClick={onNewTeam}
 						disabled={newTeamBlocked !== null}
 						title={newTeamBlocked ?? undefined}
-						className="inline-flex items-center gap-1 rounded-lg border border-dashed border-gray-600 px-3 py-1.5 text-sm text-gray-300 transition enabled:hover:border-brand/60 enabled:hover:text-gray-100 disabled:opacity-50"
+						className="btn"
 					>
-						<Plus className="h-3.5 w-3.5" aria-hidden="true" />
+						<Plus aria-hidden="true" />
 						New team
 					</button>
 				</div>

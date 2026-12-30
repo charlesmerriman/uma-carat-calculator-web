@@ -125,13 +125,13 @@ export default function CourseLayersMenu({ view, signedIn, veteransNote, veteran
 				}}
 				aria-expanded={open}
 				aria-controls={panelId}
-				className="flex items-center gap-1.5 rounded-lg border border-gray-600 px-2.5 py-1 text-xs font-semibold text-gray-200 transition hover:bg-gray-700/60"
+				className="btn btn-sm"
 			>
-				<Layers className="h-3.5 w-3.5" aria-hidden="true" />
+				<Layers aria-hidden="true" />
 				Layers
 			</button>
 			{open && (
-				<div ref={panel} id={panelId} style={{ maxHeight: room }} className="absolute right-0 z-30 mt-1 w-80 overflow-y-auto rounded-lg border border-gray-700 bg-gray-800 p-3 text-sm shadow-lg">
+				<div ref={panel} id={panelId} style={{ maxHeight: room }} className="popup absolute right-0 z-30 mt-1 w-80 overflow-y-auto p-3 text-sm">
 					{view && <div className="mb-3 border-b border-gray-700 pb-3">{view}</div>}
 					<label className="flex items-start gap-2">
 						<input

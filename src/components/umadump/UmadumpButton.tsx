@@ -12,7 +12,7 @@ import { closeUmadumpPanel, openUmadumpPanel, useUmadumpPanel } from "../../serv
 import { useWatchSign } from "../../services/umadumpWatch/useWatchSign"
 import { SignDot } from "./SignDot"
 
-/** The save state's look, on the bars of Team Trials and CM Runs. The Collection's header passes the shared button instead. */
+/** The save state's look, on Team Trials' bar. The Collection and CM Runs pass the shared button instead. */
 const QUIET =
 	"flex min-h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-edge px-2 text-xs font-medium text-gray-300 hover:border-gray-500 hover:text-gray-100"
 

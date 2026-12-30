@@ -10,7 +10,6 @@ import { CloudAlert, CloudCheck, Columns2, Eye, Globe, Heart, Loader2, Lock, Mor
 import type { GuideSaveState } from "../../../hooks/useGuideDocument"
 import type { GuideVisibility } from "../../../types/pvpGuide"
 import { GUIDE_VISIBILITY_LABELS } from "../../../utils/guideDocument"
-import { ACTION_BUTTON, PRIMARY_BUTTON, SECONDARY_BUTTON } from "./editorStyles"
 import { FormattingHelp } from "./FormattingHelp"
 
 export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "changelog" | "delete"
@@ -79,13 +78,11 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 		onOpen(dialog)
 	}
 	return (
-		<div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-gray-800/60 px-3 py-2">
+		<div className="card-panel flex flex-wrap items-center gap-2 px-3 py-2">
 			{/* Who may read the guide (guide-visibility-plan.md): amber while
 			    it is a staff-only draft, the brand colour once anyone else can. */}
 			<span
-				className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
-					isPrivate ? "border-staging/60 bg-staging/10 text-gray-100" : "border-brand/50 bg-brand/10 text-brand"
-				}`}
+				className={`tag tag-tint ${isPrivate ? "text-staging" : "text-brand"}`}
 			>
 				<VisibilityIcon className="h-3.5 w-3.5" aria-hidden="true" />
 				{GUIDE_VISIBILITY_LABELS[visibility]}
@@ -94,40 +91,40 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 			<span className="ml-auto flex flex-wrap items-center gap-1.5">
 				{/* Named, not bare arrows: as icons they went unseen (the team asked
 				    for undo and redo, board 1575585787553128458, 2026-11-26). */}
-				<button type="button" className={ACTION_BUTTON} title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
-					<Undo2 className="h-4 w-4" aria-hidden="true" />
+				<button type="button" className="btn" title="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
+					<Undo2 aria-hidden="true" />
 					Undo
 				</button>
-				<button type="button" className={ACTION_BUTTON} title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
-					<Redo2 className="h-4 w-4" aria-hidden="true" />
+				<button type="button" className="btn" title="Ctrl+Shift+Z" disabled={!canRedo} onClick={onRedo}>
+					<Redo2 aria-hidden="true" />
 					Redo
 				</button>
 				{(saveState === "pending" || saveState === "error") && (
-					<button type="button" className={SECONDARY_BUTTON} onClick={onSaveNow}>
+					<button type="button" className="btn" onClick={onSaveNow}>
 						Save now
 					</button>
 				)}
-				<button type="button" className={ACTION_BUTTON} onClick={onViewAsVisitor}>
-					<Eye className="h-4 w-4" aria-hidden="true" />
+				<button type="button" className="btn" onClick={onViewAsVisitor}>
+					<Eye aria-hidden="true" />
 					View as visitor
 				</button>
 				<FormattingHelp />
 				{/* Only where there is room for two columns (review item 18, 2026-11-24). */}
-				<button type="button" className={`${ACTION_BUTTON} hidden 2xl:inline-flex`} aria-pressed={beside} onClick={() => onBeside(!beside)}>
-					<Columns2 className="h-4 w-4" aria-hidden="true" />
+				<button type="button" className="btn hidden 2xl:inline-flex" aria-pressed={beside} onClick={() => onBeside(!beside)}>
+					<Columns2 aria-hidden="true" />
 					{beside ? "Hide the guide" : "Guide beside"}
 				</button>
 				{/* One dialog either way: "Publish" while it's a draft, then
 				    "Visibility" to change who sees it. */}
-				<button type="button" className={isPrivate ? PRIMARY_BUTTON : SECONDARY_BUTTON} onClick={() => onOpen("visibility")}>
+				<button type="button" className={isPrivate ? "btn btn-main" : "btn"} onClick={() => onOpen("visibility")}>
 					{isPrivate ? "Publish" : "Visibility"}
 				</button>
 				<details ref={menu} className="relative">
-					<summary className={`${ACTION_BUTTON} cursor-pointer list-none [&::-webkit-details-marker]:hidden`} aria-label="More actions">
-						<MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+					<summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
+						<MoreHorizontal aria-hidden="true" />
 						Actions
 					</summary>
-					<ul className="absolute right-0 top-full z-30 mt-1 w-60 rounded-lg border border-gray-600 bg-gray-900 py-1 text-sm shadow-lg" role="menu">
+					<ul className="popup absolute right-0 top-full z-30 mt-1 w-60 py-1 text-sm" role="menu">
 						{(
 							[
 								["copy", "Copy from another guide"],
@@ -144,7 +141,7 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 									type="button"
 									role="menuitem"
 									onClick={() => choose(dialog)}
-									className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-800 ${dialog === "delete" ? "text-highlight" : "text-gray-200"}`}
+									className={`block w-full px-3 py-1.5 text-left transition hover:bg-gray-700 ${dialog === "delete" ? "text-highlight" : "text-gray-200"}`}
 								>
 									{label}
 								</button>
