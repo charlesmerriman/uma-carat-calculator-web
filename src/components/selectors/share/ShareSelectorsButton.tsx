@@ -39,7 +39,7 @@ export function ShareSelectorsButton({ plan, campaigns, umaBannerData, supportBa
 		<SharePictureButton
 			buttonClassName="btn"
 			blurb="A picture of your selectors and packs, to post anywhere."
-			shareTitle="My Uma Musume selectors and packs"
+			shareTitle="My Uma Musume Selectors and Packs"
 			filename={(stamp) => shareFileName("uma-selectors", [showName ? name : null, planName], stamp)}
 			optionsKey={`${showName && !!name}|${showDollarTotals}|${showNotes}`}
 			options={

@@ -3913,21 +3913,18 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   The pick is load-bearing, not decoration: a purchased selector pays for a reserved
   copy only on a banner featuring the picked card, and with no pick it pays for nothing
   (`resource-projection-logic.md`, "A purchased selector pays only for the card picked").
-- **`StepUpSelectionStrip.tsx`** — the band below a campaign card's three columns, one
-  disclosure row per step-up the campaign sells. It filters `stepUpBannerData` on
-  `anniversary_event` and renders nothing when a campaign sells none, so almost every
-  card is untouched by it. **Two step-ups share a row** (`md:grid-cols-2`) — an
-  anniversary sells at most a ★3 one and an SSR one, and the band already spans the
-  whole card. The columns are conditional on there being two: a half-anniversary sells
-  one, and a lone row across half the band is the dead space this page keeps shedding.
-  Each row's thumbnail resolves
-  **guaranteed pick → `BannerStepUp.image` → `★3`/`SSR` chip** — the same order the
-  planner row uses, so a step-up looks the same in both places. A step-up with a different
-  card on a later climb shows and names them all. The campaign's guaranteed scouts are
+- **`StepUpSelectionStrip.tsx`**: a campaign card's step-ups, one box each with **all ten
+  cards in view** (five to a line on a phone). The box is the button that opens the picker. It
+  filters `stepUpBannerData` on `anniversary_event` and renders nothing when a campaign sells none.
+  Two boxes share a row from 72rem; a lone one stops at 44rem, the width ten faces look right at.
+  The guaranteed cards glow and are named under the ten; a step-up with a different card on a later
+  climb numbers them all. **A pick the cutoff no longer covers says "stale" in its slot, and is
+  still named if step 5 is set to it** (`findStepFiveCards` reads every banner, not the eligible
+  cards). Its rules are in `src/selectors.css`. The campaign's guaranteed scouts are
   under it (`ScoutList.tsx`): each by its own picture, with its cards and a Stage button
   (`PaidPictureShelf`, "The paid banners' own pictures" in `timeline.md`), or a read-only line for a
-  batch with no pictures entered. Its Stamp Banners are another list (`StampList.tsx`), with what
-  the sheets give.
+  batch with no pictures entered. Its Stamp Banners are another list (`StampList.tsx`): the game's
+  picture, the guaranteed cards, and what the sheets give as tags.
 - **`StepUpSelectionPicker.tsx`** — the ten-slot dialog, laid out like the source
   sheet's own block: the Selection 1–10 columns across the top, the eligible pool as a
   searchable grid beneath. A dialog rather than an inline grid because the campaign card
@@ -3938,7 +3935,7 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
   three times has a numbered marker per climb instead, with each round's card named below.
 
 An untouched step-up renders a **default selection** — the ten most recently available
-cards, most recent starred — labelled `default` on the row and `(default)` in the dialog
+cards, most recent starred — labelled `default` on the box and `(default)` in the dialog
 so it never passes as a choice the user made. It is virtual until they edit something.
 Because that leaves all ten slots full from the outset, a candidate tile that cannot be
 picked carries a `title` saying why; "full" is now the state a first-time user meets.

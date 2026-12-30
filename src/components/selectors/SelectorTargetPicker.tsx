@@ -202,7 +202,7 @@ export const SelectorTargetPicker = ({
 					isUma={isUma}
 					options={options}
 					selectedId={selectedId}
-					title={viewOnly ? product.name : `Choose ${isUma ? "an Uma" : "a support card"}`}
+					title={viewOnly ? product.name : `Choose ${isUma ? "an Uma" : "a Support Card"}`}
 					onChoose={viewOnly ? null : choose}
 					onClose={() => setIsOpen(false)}
 				/>

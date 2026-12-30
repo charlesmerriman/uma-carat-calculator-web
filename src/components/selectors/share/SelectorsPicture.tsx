@@ -73,7 +73,7 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 						{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 						<div className="min-w-0">
 							<PictureHeadline>
-								{ownerName ? `${ownerName}'s selectors and packs` : "My selectors and packs"}
+								{ownerName ? `${ownerName}'s Selectors and Packs` : "My Selectors and Packs"}
 							</PictureHeadline>
 							<p className="mt-2 text-[16.5px] text-gray-300">
 								{campaigns.length} {campaigns.length === 1 ? "campaign" : "campaigns"}
