@@ -935,9 +935,10 @@ from seeing a campaign to planning what you'd spend at it.
 - **A plain `#hash` would not do**, even though this page renders every campaign at once
   with no windowing: the browser acts on a hash only for a document it is loading, not for
   a client-side route change, so the element it names does not exist when it would look.
-- **The target legitimately may not be here.** `useSelectorPlanner` drops campaigns whose
-  last banner has closed, so a link followed from the Timeline's *past* view resolves to
-  nothing. It degrades to the ordinary page, like a malformed timeline focus.
+- **The target may have ended.** A link followed from the Timeline's *past* view names a
+  campaign whose last banner has closed, so the page opens on its past campaigns
+  (`ui-conventions.md`, "Past selectors"). An id no campaign has degrades to the ordinary
+  page, like a malformed timeline focus.
 - **Keyed on the resolved INDEX, not the raw id** — campaigns arrive after mount, so the
   id is known one commit before the card it names exists.
 - Both pages share `hooks/useFocusScroll` (the instant scroll plus settle loop) and its

@@ -3923,6 +3923,23 @@ Because that leaves all ten slots full from the outset, a candidate tile that ca
 picked carries a `title` saying why; "full" is now the state a first-time user meets.
 → `frontend/docs/resource-projection-logic.md` ("The default selection")
 
+### Past selectors
+
+"Show past selectors", above the list, trades the upcoming campaigns for the ended ones, the
+latest first, as the Timeline's button does for its events. It is not remembered, it isn't drawn
+while nothing has ended, and a `?campaign=` link to an ended campaign opens that list itself.
+
+- **An ended campaign is in no total.** `useSelectorPlanner` returns it in `pastCampaigns`, apart
+  from `campaigns`, which alone feeds the tiles, the cumulative figures and the share picture. Its
+  type has no cumulative fields.
+- **"Ended" is said once, by the name.** Quantities and claimed tickets are plain text and a tick,
+  never faded controls, and "Carats not counted" is left out.
+- **A claimed ticket's card can still be changed.** A ticket outlives its campaign, nothing stores
+  an expiry for one, the API judges a pick on the cutoff alone, and the planner banks the ticket
+  whatever the date. A pick moves no carats, but it decides which reserved copy the ticket pays for.
+- **A ticket nobody claimed** has a "See cards" tile: the picker with nothing to press
+  (`SelectorTargetPicker` with `onChange={null}`).
+
 ### The selector block is the source sheet's shape
 
 One narrow column of tickets, and everything to the right of it is the cards they take —

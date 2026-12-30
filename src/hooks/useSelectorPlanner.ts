@@ -32,7 +32,7 @@ export interface PlannedProduct {
 	isPaidOut: boolean
 }
 
-export interface PlannedCampaign {
+interface CampaignPurchases {
 	event: AnniversaryEvent
 	lines: PlannedProduct[]
 	/** This campaign's own totals. */
@@ -41,16 +41,28 @@ export interface PlannedCampaign {
 	usd: number
 	/** The part of `paidCarats` that is already out (`isPaidOut`). */
 	paidOutCarats: number
-	/** Running totals through this campaign, in date order — the sheet's "Cumulative". */
-	cumulativePaidCarats: number
-	cumulativeFreeCarats: number
-	cumulativeUsd: number
 	/** True when the campaign has no linked banner parts to take dates from. */
 	isUndated: boolean
 }
 
+/** A campaign still ahead or running: the page's list, and all the totals count. */
+export interface PlannedCampaign extends CampaignPurchases {
+	hasEnded: false
+	/** Running totals through this campaign, in date order — the sheet's "Cumulative". */
+	cumulativePaidCarats: number
+	cumulativeFreeCarats: number
+	cumulativeUsd: number
+}
+
+/** A campaign whose last banner has closed. It is in no total, so it has no running ones. */
+export interface PastCampaign extends CampaignPurchases {
+	hasEnded: true
+}
+
 export interface SelectorPlan {
 	campaigns: PlannedCampaign[]
+	/** The ended campaigns, the latest first. Nothing below counts them. */
+	pastCampaigns: PastCampaign[]
 	totalPaidCarats: number
 	totalFreeCarats: number
 	totalUsd: number
@@ -73,17 +85,19 @@ export function useSelectorPlanner(
 		// have one answer here and in the calculator.
 		const { now } = projectionAnchor(userStatsData)
 
+		// A campaign stops being actionable the instant its final banner closes.
+		// Listing it apart also means the summary is a useful total for upcoming
+		// purchases, rather than a mixture of history and plan.
+		const hasEnded = (event: AnniversaryEvent): boolean => {
+			const endDate = event.end_date ? parseApiDate(event.end_date) : null
+			return endDate !== null && endDate.getTime() <= now.getTime()
+		}
+
 		// Undated campaigns sort last. They can't be projected (see the projection
 		// hook — no honest instant to credit them at), so they belong out of the
 		// way rather than at the top where a null date would otherwise put them.
 		const ordered = [...anniversaryEventData]
-			// A campaign stops being actionable the instant its final banner closes.
-			// Keeping it out of this view model also means the summary is a useful
-			// total for upcoming purchases, rather than a mixture of history and plan.
-			.filter((event) => {
-				const endDate = event.end_date ? parseApiDate(event.end_date) : null
-				return !endDate || endDate.getTime() > now.getTime()
-			})
+			.filter((event) => !hasEnded(event))
 			.sort((a, b) => {
 				if (!a.start_date && !b.start_date) return a.name.localeCompare(b.name)
 				if (!a.start_date) return 1
@@ -91,18 +105,7 @@ export function useSelectorPlanner(
 				return new Date(a.start_date).getTime() - new Date(b.start_date).getTime()
 			})
 
-		let cumulativePaidCarats = 0
-		let cumulativeFreeCarats = 0
-		let cumulativeUsd = 0
-		let umaSelectors = 0
-		let supportSelectors = 0
-
-		// An explicit loop rather than .map: the cumulative columns are a running
-		// total, and accumulating into a closure from inside a map callback is
-		// both harder to follow and something the hooks lint rule (rightly)
-		// refuses in render.
-		const campaigns: PlannedCampaign[] = []
-		for (const event of ordered) {
+		const purchasesOf = (event: AnniversaryEvent): CampaignPurchases => {
 			const lines: PlannedProduct[] = event.products.map((product) => {
 				const purchase = byProduct.get(product.id)
 				const quantity = purchase?.quantity ?? 0
@@ -121,16 +124,33 @@ export function useSelectorPlanner(
 					isPaidOut: paidCarats > 0 && creditAt !== null && !purchaseStillPays(creditAt, now),
 				}
 			})
+			const sum = (of: (line: PlannedProduct) => number) =>
+				lines.reduce((total, line) => total + of(line), 0)
+			return {
+				event,
+				lines,
+				paidCarats: sum((line) => line.paidCarats),
+				freeCarats: sum((line) => line.freeCarats),
+				usd: sum((line) => line.usd),
+				paidOutCarats: sum((line) => (line.isPaidOut ? line.paidCarats : 0)),
+				isUndated: !event.start_date,
+			}
+		}
 
-			let paidCarats = 0
-			let freeCarats = 0
-			let usd = 0
-			let paidOutCarats = 0
-			for (const line of lines) {
-				paidCarats += line.paidCarats
-				freeCarats += line.freeCarats
-				usd += line.usd
-				if (line.isPaidOut) paidOutCarats += line.paidCarats
+		let cumulativePaidCarats = 0
+		let cumulativeFreeCarats = 0
+		let cumulativeUsd = 0
+		let umaSelectors = 0
+		let supportSelectors = 0
+
+		// An explicit loop rather than .map: the cumulative columns are a running
+		// total, and accumulating into a closure from inside a map callback is
+		// both harder to follow and something the hooks lint rule (rightly)
+		// refuses in render.
+		const campaigns: PlannedCampaign[] = []
+		for (const event of ordered) {
+			const purchases = purchasesOf(event)
+			for (const line of purchases.lines) {
 				if (line.quantity <= 0) continue
 				if (line.product.product_type === "uma_selector") {
 					umaSelectors += line.quantity
@@ -139,26 +159,28 @@ export function useSelectorPlanner(
 				}
 			}
 
-			cumulativePaidCarats += paidCarats
-			cumulativeFreeCarats += freeCarats
-			cumulativeUsd += usd
+			cumulativePaidCarats += purchases.paidCarats
+			cumulativeFreeCarats += purchases.freeCarats
+			cumulativeUsd += purchases.usd
 
 			campaigns.push({
-				event,
-				lines,
-				paidCarats,
-				freeCarats,
-				usd,
-				paidOutCarats,
+				...purchases,
+				hasEnded: false,
 				cumulativePaidCarats,
 				cumulativeFreeCarats,
 				cumulativeUsd,
-				isUndated: !event.start_date,
 			})
 		}
 
+		// The latest first: it is the one whose tickets are still unspent.
+		const pastCampaigns = anniversaryEventData
+			.filter(hasEnded)
+			.sort((a, b) => new Date(b.end_date ?? 0).getTime() - new Date(a.end_date ?? 0).getTime())
+			.map((event): PastCampaign => ({ ...purchasesOf(event), hasEnded: true }))
+
 		return {
 			campaigns,
+			pastCampaigns,
 			totalPaidCarats: cumulativePaidCarats,
 			totalFreeCarats: cumulativeFreeCarats,
 			totalUsd: cumulativeUsd,
