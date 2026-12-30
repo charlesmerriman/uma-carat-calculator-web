@@ -3,7 +3,9 @@
  * (notes/encyclopedia-plan.md, Phase 2): pick a limit break or step the level,
  * and every effect shows its value there, with the game's own help text under
  * its name. An effect the card doesn't have yet at that level is greyed and
- * says when it unlocks; so is the unique effect below its level.
+ * says when it unlocks; so is the unique effect below its level. A card Global
+ * doesn't have yet has no level we know, so its unique effect says none and is
+ * never greyed.
  *
  * The numbers come ready from the API (backend support_effects.py, where the
  * growth rule and its check are): `values` holds one per level from 1 to the
@@ -23,7 +25,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react"
 import { Lock, Minus, Plus } from "lucide-react"
 import type { CardEffect, CardUniqueEffect } from "../../types/encyclopedia"
-import { effectValue } from "../../utils/encyclopedia"
+import { effectValue, unlockLevel } from "../../utils/encyclopedia"
 
 /**
  * "Speed Bonus 1, Skill Point Bonus 1": a unique effect's numbers, which no
@@ -66,6 +68,8 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 	const level = picked ?? (limitBreak !== undefined ? caps[Math.min(limitBreak, caps.length - 1)] : top)
 	// The fewest limit breaks a copy needs to reach this level: how many caps sit below it.
 	const breaksNeeded = caps.filter((cap) => cap < level).length
+	const unlock = unique && unlockLevel(unique)
+	const uniqueLocked = unlock !== null && level < unlock
 	const step = (by: number) => setPicked(Math.min(top, Math.max(1, level + by)))
 	// Where a level sits along the track, 0 to 1 (level 1 is the left end).
 	const portion = (at: number) => (top > 1 ? (at - 1) / (top - 1) : 1)
@@ -123,16 +127,16 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 			</div>
 
 			{unique && (
-				<div className="enc-unique" data-locked={level < unique.level}>
+				<div className="enc-unique" data-locked={uniqueLocked}>
 					<span className="enc-unique__label">
-						{level < unique.level && <Lock aria-hidden="true" />}
+						{uniqueLocked && <Lock aria-hidden="true" />}
 						Unique effect
 					</span>
 					<span className="enc-unique__text">
 						{unique.text}
 						{uniqueAmounts(unique) && <span className="enc-unique__amounts">{uniqueAmounts(unique)}</span>}
 					</span>
-					<span className="enc-unique__level">{level < unique.level ? `Unlocks at level ${unique.level}` : `From level ${unique.level}`}</span>
+					{unlock !== null && <span className="enc-unique__level">{uniqueLocked ? "Unlocks at" : "From"} level {unlock}</span>}
 				</div>
 			)}
 

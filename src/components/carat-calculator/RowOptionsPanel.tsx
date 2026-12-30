@@ -91,7 +91,7 @@ interface RowOptionsPanelProps {
 	onBalancesFromNow?: () => void
 	/** The banner's record in the Collection: only on a banner that has ended, signed in. */
 	recordHref?: string
-	/** The pull simulator's button on a paid banner's row, which has no Odds title to hold it. */
+	/** The pull simulator's button: every row's on the phone card, only a paid row's in the drawer, whose Odds title holds the others'. */
 	simulateButton?: ReactNode
 	pullShortcuts: PullShortcut[]
 	onChange: (change: RowOptionsChange) => void

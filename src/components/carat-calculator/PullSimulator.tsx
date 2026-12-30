@@ -385,8 +385,25 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 			<ShowCanvas key={batch.from} bursts={batch.confetti} className="z-[11]" />
 		</>
 	)
+
+	// Disabled at the end, never removed: the buttons stay put under the finger,
+	// and a quick second press can't start the run over.
+	const footer = (
+		<>
+			<button type="button" className="btn btn-main min-h-11 min-w-20" disabled={left === 0 || waiting} onClick={() => roll(TEN)}>
+				Pull {next || TEN}
+			</button>
+			<button type="button" className="btn min-h-11" disabled={left === 0 || waiting} onClick={() => roll(planned)}>
+				Pull all
+			</button>
+			<button type="button" className="btn ml-auto min-h-11" disabled={rolled.length === 0} onClick={startOver}>
+				Start over
+			</button>
+		</>
+	)
+
 	return (
-		<GalleryModal wide anchored title={`Simulated: ${bannerName}`} onClose={onClose} action={<SimpleSwitch />} overlay={overlay}>
+		<GalleryModal wide title={`Simulated: ${bannerName}`} onClose={onClose} action={<SimpleSwitch />} overlay={overlay} footer={footer}>
 			<div ref={topRef} className="flex flex-col gap-4">
 				{/* A container of its own, so the strip never takes the table's box
 				    from the sheet this window opened over. */}
@@ -494,19 +511,6 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 						</section>
 					)
 				})}
-			</div>
-			{/* Disabled at the end, never removed: the buttons stay put under the
-			    finger, and a quick second press can't start the run over. */}
-			<div className="sticky -bottom-4 z-[1] -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
-				<button type="button" className="btn btn-main min-h-11 min-w-20" disabled={left === 0 || waiting} onClick={() => roll(TEN)}>
-					Pull {next || TEN}
-				</button>
-				<button type="button" className="btn min-h-11" disabled={left === 0 || waiting} onClick={() => roll(planned)}>
-					Pull all
-				</button>
-				<button type="button" className="btn ml-auto min-h-11" disabled={rolled.length === 0} onClick={startOver}>
-					Start over
-				</button>
 			</div>
 		</GalleryModal>
 	)

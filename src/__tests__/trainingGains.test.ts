@@ -155,6 +155,15 @@ describe("a unique that depends on something", () => {
 		expect(table([later])[0]).toEqual(["Speed", "up to 24"])
 	})
 
+	it("is an estimate only where an unknown unlock level could change the number", () => {
+		const ahead = (limitBreak: number) => card("speed", { "8": [5, 6, 8, 10, 10] }, { level: 30, level_latest: 40, values: { "8": 10 }, ...steady }, { limitBreak })
+		const marks = (one: TrainedCard) => trainingRows(URA, [one], START).map((row) => row.cells[0]?.estimated)
+		// Speed 11 x 1.2 x 1.15 x 1.05 = 15.9, or 14.5 without it; Power 8.7 or 7.9; skill points 5.8 or 5.3, 5 both ways.
+		expect(marks(ahead(0))).toEqual([true, true, false])
+		expect(marks({ ...ahead(0), unique: false })).toEqual([false, false, false])
+		expect(marks(ahead(2))).toEqual([false, false, false])
+	})
+
 	it("keeps the \"+?\" of a unique with a part nobody decoded", () => {
 		const unsure = card("speed", {}, { level: 45, values: {}, varies: [], conditional: true })
 		expect([4, 3, 2].map((limitBreak) => trainingRows(URA, [{ ...unsure, limitBreak }], START)[0].cells[0]?.unsure)).toEqual([true, true, false])

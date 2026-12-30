@@ -145,8 +145,22 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		</>
 	)
 
+	const footer = finished && odds && extremes ? (
+		<>
+			<button type="button" className="btn btn-main min-h-11" onClick={() => runAgain(odds)}>
+				<Dices aria-hidden="true" />
+				Run again
+			</button>
+			<SharePlanRunButton run={finished} odds={odds} extremes={extremes} planName={planName} />
+		</>
+	) : (
+		<button type="button" className="btn ml-auto min-h-11 min-w-24" disabled={!run} onClick={toEnd}>
+			Skip
+		</button>
+	)
+
 	return (
-		<GalleryModal wide title={title} onClose={onClose} action={<SimpleSwitch />} overlay={overlay}>
+		<GalleryModal wide title={title} onClose={onClose} action={<SimpleSwitch />} overlay={overlay} footer={footer}>
 			<div ref={topRef} className="flex flex-col gap-5">
 				{finished && result && place ? (
 					<Header
@@ -209,21 +223,6 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 			<p role="status" className="sr-only">
 				{result && place && `${result.name}. ${place.lead} ${place.percent} of runs.`}
 			</p>
-			<div className="sticky -bottom-4 -mx-4 mt-5 -mb-4 flex min-h-17 gap-2 border-t border-gray-700 bg-gray-800 px-4 py-3">
-				{finished && odds && extremes ? (
-					<>
-						<button type="button" className="btn btn-main min-h-11" onClick={() => runAgain(odds)}>
-							<Dices aria-hidden="true" />
-							Run again
-						</button>
-						<SharePlanRunButton run={finished} odds={odds} extremes={extremes} planName={planName} />
-					</>
-				) : (
-					<button type="button" className="btn ml-auto min-h-11 min-w-24" disabled={!run} onClick={toEnd}>
-						Skip
-					</button>
-				)}
-			</div>
 		</GalleryModal>
 	)
 }

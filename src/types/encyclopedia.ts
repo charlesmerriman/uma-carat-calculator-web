@@ -148,9 +148,19 @@ export interface CardUniqueAmount {
 	scope?: "card" | "deck"
 }
 
-/** A card's unique effect: the level that unlocks it and the game's sentence for it. */
-export interface CardUniqueEffect {
+/** The level that unlocks a unique effect. */
+export interface UniqueUnlock {
 	level: number
+	/**
+	 * Only while nobody knows the level: the card isn't in Global's files yet.
+	 * `level` is then an assumption and the real one may be as late as this.
+	 * Never show `level` without checking: `unlockLevel` (utils/encyclopedia.ts).
+	 */
+	level_latest?: number
+}
+
+/** A card's unique effect: the level that unlocks it and the game's sentence for it. */
+export interface CardUniqueEffect extends UniqueUnlock {
 	/** The game's sentence, else UmaTL's (`translated`), else the parts' own lines (`from_amounts`). */
 	text: string
 	/** The text is UmaTL's fan translation. Absent from an older API. */
@@ -234,8 +244,8 @@ export interface CardEffectsRow {
 	 * is on the few whose amount the training itself settles, by effect type
 	 * (utils/trainingGains.ts).
 	 */
-	unique: {
-		level: number; values: Record<string, number>; varies?: number[]; conditional: boolean
+	unique: (UniqueUnlock & {
+		values: Record<string, number>; varies?: number[]; conditional: boolean
 		training?: Record<string, { rule: "level" | "card" | "friendship" | "off_type"; value: number }>
-	} | null
+	}) | null
 }
