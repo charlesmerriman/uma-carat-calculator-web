@@ -163,6 +163,19 @@ describe("ComparePage", () => {
 	})
 })
 
+describe("a card Global doesn't have yet", () => {
+	it("marks what its unique adds as an estimate, and says no level for it", async () => {
+		effects = { ...EFFECTS, cards: { "9": { caps, effects: { "19": [20, 25, 30, 35, 35] }, unique: { level: 30, level_latest: 40, values: { "8": 20 }, varies: [8], conditional: false } } } }
+		PAGES["30300"] = { unique_effect: { level: 30, level_latest: 40, text: "Its own lines", from_amounts: true, amounts: null } }
+		await open("/app/compare?cards=30300:0,30300:4")
+		expect(row("Training Effectiveness")).toEqual(["est. up to 20%", "up to 20%"])
+		expect(row("Specialty Priority")).toEqual(["20", "35"])
+		expect(await screen.findByText("Its own lines")).toBeInTheDocument()
+		expect(screen.queryByText(/^From level/)).toBeNull()
+		delete PAGES["30300"]
+	})
+})
+
 describe("the Training table", () => {
 	const pick = (name: string, value: string) => fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } })
 	const picked = (name: string) => within(screen.getByRole<HTMLSelectElement>("combobox", { name })).getByRole("option", { selected: true }).textContent

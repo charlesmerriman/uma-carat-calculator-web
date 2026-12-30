@@ -23,7 +23,7 @@ import {
 	type ComparedCard,
 } from "../../utils/compareCards"
 import { CARD_TYPE_COLORS } from "../../utils/cardTypes"
-import { LIST_CONTAINER } from "../../utils/encyclopedia"
+import { LIST_CONTAINER, unlockLevel } from "../../utils/encyclopedia"
 import { CARD_PAGE_STALE_MS, uniqueWords } from "../../utils/hoverCards"
 import { FramedCard } from "../FramedCard"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
@@ -146,7 +146,7 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 	const pages = useCardPages(cards.map(([gameId]) => gameId), { staleTime: CARD_PAGE_STALE_MS })
 	const uniques = cards.flatMap(([gameId, card], index) => {
 		const unique = pages[index].data?.unique_effect
-		return unique ? [{ gameId, card, level: unique.level, ...uniqueWords(unique) }] : []
+		return unique ? [{ gameId, card, level: unlockLevel(unique), ...uniqueWords(unique) }] : []
 	})
 	const failed = pages.some((page) => page.isError)
 	if (uniques.length === 0 && !failed) return null
@@ -161,7 +161,7 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 								<b>{card.name}</b>
 								<span className="enc-unique__text">{text}</span>
 							</span>
-							<span className="enc-unique__level">From level {level}</span>
+							{level !== null && <span className="enc-unique__level">From level {level}</span>}
 						</li>
 					))}
 				</ul>

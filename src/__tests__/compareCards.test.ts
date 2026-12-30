@@ -54,6 +54,19 @@ describe("the table", () => {
 		expect(table(column(old, 4))).toContainEqual(["Training Effectiveness", "20%"])
 	})
 
+	it("marks a number counted on an assumed unlock level, and not with the unique off", () => {
+		const ahead = { ...KITASAN, unique: { ...KITASAN.unique!, level_latest: 40 } }
+		const marks = (...columns: ReturnType<typeof column>[]) => compareRows(columns, DATA).map((row) => [row.label, ...row.cells.map((cell) => cell?.estimated)])
+		expect(marks(column(ahead, 0), column(ahead, 0, false), column(ahead, 2))).toEqual([
+			["Friendship Bonus", false, false, false],
+			["Power Bonus", undefined, undefined, false],
+			["Training Effectiveness", true, false, false],
+			["Specialty Priority", true, undefined, false],
+		])
+		// The numbers are the ones a known level 30 gives.
+		expect(table(column(ahead, 0))).toEqual(table(column(KITASAN, 0)))
+	})
+
 	it("keeps the same rows whatever the limit breaks and switches", () => {
 		const names = (limitBreak: number, unique: boolean) => table(column(KITASAN, limitBreak, unique), column(TOP_ROAD, limitBreak, unique)).map(([name]) => name)
 		expect(names(4, true)).toEqual(["Friendship Bonus", "Speed Bonus", "Power Bonus", "Training Effectiveness", "Specialty Priority"])

@@ -109,6 +109,8 @@ export interface CompareCell {
 	upTo: boolean
 	/** The unique has a part nobody has decoded, so the card may give more. */
 	unsure: boolean
+	/** The unique may not be unlocked yet at this limit break, so the card may give less. */
+	estimated: boolean
 }
 
 export interface CompareRow {
@@ -132,7 +134,7 @@ export function compareRows(cards: readonly { row: CardEffectsRow | undefined; l
 			label: type.name,
 			cells: cards.map(({ row, limitBreak, unique }) => {
 				const reading = row ? effectReading(unique ? row : { ...row, unique: null }, type.type, limitBreak) : null
-				return reading && { text: effectValue(reading.value, type.format), upTo: reading.varies, unsure: reading.unsure }
+				return reading && { text: effectValue(reading.value, type.format), upTo: reading.varies, unsure: reading.unsure, estimated: reading.estimated }
 			}),
 		}))
 }

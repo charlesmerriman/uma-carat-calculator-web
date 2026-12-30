@@ -243,6 +243,10 @@
 		line-height: 1.1;
 		color: var(--color-gray-300);
 	}
+	.cmp-cell__upto abbr {
+		text-decoration: none;
+		cursor: help;
+	}
 
 	/* ---- The pinned row ----
 	   Under the screen's bar, wherever that is: the same three cases as

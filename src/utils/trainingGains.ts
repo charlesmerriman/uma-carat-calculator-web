@@ -24,7 +24,7 @@
 
 import type { CardEffectsRow, TrainingScenario } from "../types/encyclopedia"
 import type { CompareCell, CompareRow } from "./compareCards"
-import { effectReading } from "./encyclopedia"
+import { effectReading, unlockIsAssumed } from "./encyclopedia"
 
 export const TRAININGS = ["speed", "stamina", "power", "guts", "wit"] as const
 export type Training = (typeof TRAININGS)[number]
@@ -145,6 +145,8 @@ function gainWith({ row, limitBreak, unique, type }: TrainedCard, gain: Gain, ba
 		text: String(Math.max(met, unmet)),
 		upTo: met !== unmet,
 		unsure: Boolean(there?.conditional && there.level <= (row.caps[limitBreak] ?? 0)),
+		// Only where the unique not being there would change what is written.
+		estimated: there !== null && unlockIsAssumed(row, limitBreak) && [met, unmet].some((value) => value !== give(null)),
 	}
 }
 
