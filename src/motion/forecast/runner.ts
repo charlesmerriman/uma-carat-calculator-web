@@ -1,5 +1,5 @@
 import { canPlay } from "../play"
-import { between } from "./bendLine"
+import { between, type Corner } from "./bendLine"
 import { RUN_MS, caratsOn, reaches, runSteps, type RunStep } from "./runPath"
 import { create, createLine, dates, heights, paintDot, samePlot, tenth, type ForecastShape } from "./shape"
 import "./runner.css"
@@ -82,6 +82,10 @@ interface Run {
 	frame: number
 }
 
+/** The plan is worked out again for more than an edit, and often comes out the same. */
+const sameLine = (one: readonly Corner[], other: readonly Corner[]) =>
+	one === other || (one.length === other.length && one.every(({ t, value, top }, index) => t === other[index].t && value === other[index].value && top === other[index].top))
+
 export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	const svg = chart.querySelector<SVGSVGElement>("svg.recharts-surface")!
 	let shape: ForecastShape | null = null
@@ -128,6 +132,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		cancelAnimationFrame(run.frame)
 		for (const animation of run.animations) animation.cancel()
 		run.laid.remove()
+		uma.style.transform = ""
 		run = null
 		running = false
 	}
@@ -196,16 +201,18 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		noteRun()
 		run.timer = window.setTimeout(set, GATE_MS)
 	}
-	const watchers = !due ? [] : [
-		new IntersectionObserver((entries) => {
-			near = entries[entries.length - 1].isIntersecting
-			consider()
-		}, { rootMargin: NEAR }),
+	const watchers = [
 		new IntersectionObserver((entries) => {
 			seen = entries[entries.length - 1].intersectionRatio
 			consider()
 		}, { threshold: [0, SEEN] }),
 	]
+	if (due) {
+		watchers.push(new IntersectionObserver((entries) => {
+			near = entries[entries.length - 1].isIntersecting
+			consider()
+		}, { rootMargin: NEAR }))
+	}
 	for (const watcher of watchers) watcher.observe(chart)
 
 	/** Whatever is left of the run is over: she is the pointer from here. */
@@ -229,7 +236,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		const [t, from, to] = [now.end, ride ? riding() : caratsOn(was.line, was.end), caratsOn(now.line, now.end)]
 		stopRiding()
 		stand()
-		if (from === to || !canPlay()) return
+		if (from === to || seen === 0 || !canPlay()) return
 		say(from)
 		const animation = point.animate({ transform: [placeOf(was, t, from), placeOf(now, t, to)] }, RIDE)
 		const mine = { animation, from, to, frame: 0 }
@@ -251,7 +258,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		/** What the chart shows now, and the day its readout is about. `bends` is false while an edit lands at once. */
 		show(now: ForecastShape, at: PointedAt | null, bends: boolean): void {
 			const was = shape
-			const edited = Boolean(was && was.line !== now.line)
+			const edited = Boolean(was && !sameLine(was.line, now.line))
 			shape = now
 			pointed = at
 			if (due) {
