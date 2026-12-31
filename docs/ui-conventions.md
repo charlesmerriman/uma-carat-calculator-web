@@ -4345,6 +4345,22 @@ Preview, on the Selectors card and its picture, on an opened Library post and on
 - **Where a note is drawn plain** (the row button's tooltip, the picture's line count) it goes
   through `plainPlayerNote`, never raw. The API does the same for a shared link's preview.
 
+## Changelog page (`components/info/Changelog.tsx`, `/changelog`)
+
+An entry is free text, drawn by `ChangelogNotes.tsx`: headings by part of the site, and a
+line's details indented under it. The API refuses anything outside that small slice of
+Markdown (`backend/docs/data-model.md`), so the page, Discord and the admin agree. An entry
+from before 2026-12-31 has `notes: ""` and keeps its Added / Fixed / Changed lines, their
+labels in one shared column (a subgrid) so the words share an edge in every theme.
+
+- **A link to one entry** is `/changelog#<anchor>`. The API picks the anchor (the version, or
+  the key or id of an entry without one); the page only looks it up, opens that entry and goes
+  to it. The bell and the Discord post link the same way.
+- **New** marks what came out since this browser's last visit, and those entries are open
+  (`utils/changelogSeen.ts`, the newest id seen, in localStorage). A first visit marks nothing.
+  It is worked out as the entries land and set in the same update, so no tag appears late and
+  the prerendered page never reads storage.
+
 ## Shared plans: the old share links and their landing card
 
 **Since 2026-12-01 sharing a plan is a Library post at a level** (Only me, Anyone with the

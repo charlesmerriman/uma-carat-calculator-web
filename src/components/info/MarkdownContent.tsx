@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown"
 import type { Components } from "react-markdown"
 import remarkGfm from "remark-gfm"
 import { childrenToText, slugify } from "../../utils/guideMarkdown"
+import { isInternalHref } from "../../utils/internalHref"
 import { remarkHighlight } from "../../utils/remarkHighlight"
 import { useUntrustedText } from "./untrustedText"
 
@@ -29,11 +30,6 @@ const PLAIN_HEADINGS = {
 // Module scope so every render passes the same array, and react-markdown does
 // not re-run its pipeline setup for an identity change.
 const REMARK_PLUGINS = [remarkGfm, remarkHighlight]
-
-/** A site-relative href: "/faq", "/faq#anchor". Not "//host" and not "#anchor". */
-function isInternalHref(href: string): boolean {
-	return href.startsWith("/") && !href.startsWith("//")
-}
 
 /**
  * Maps markdown elements onto the site's styles.
