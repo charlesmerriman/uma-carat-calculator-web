@@ -433,8 +433,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const [scaleLow, scaleHigh] = [Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high)]
 	const caratTicks = niceTicks(scaleLow, scaleHigh, 4)
 	// What Full's animations are told of the chart, once their code is here.
-	const drawn = useMemo<DrawnShape | null>(() => {
-		if (!motion) return null
+	// Worked out where it is used, which on a first draw is after the chart is painted.
+	const describe = useCallback((): DrawnShape => {
 		const ticks = niceTicks(scaleLow, scaleHigh, 4)
 		return {
 			start, end,
@@ -450,7 +450,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			dots: bendingDots(lineData, hasPaid),
 			say: formatCarats,
 		}
-	}, [motion, start, end, scaleLow, scaleHigh, showCaratPity, pityCarats, pityLabel, lineData, hasPaid])
+	}, [start, end, scaleLow, scaleHigh, showCaratPity, pityCarats, pityLabel, lineData, hasPaid])
 	const pullHigh = Math.max(
 		pityPulls,
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
@@ -654,9 +654,9 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							/>
 							{/* The one direct label: where the line ends up. */}
 							<EndFigure {...endFigure} />
-							{motion && drawn && (
+							{motion && (
 								<MovingForecast
-									motion={motion} drawn={drawn} figure={endFigure} entered={!animate}
+									motion={motion} describe={describe} figure={endFigure} entered={!animate}
 									hovered={hovered && "value" in hovered ? hovered : null} markers={markers}
 								/>
 							)}
@@ -1038,7 +1038,8 @@ function bendingDots(rows: readonly LineDatum[], paidBand: boolean): ForecastDot
 
 interface MovingForecastProps {
 	motion: Awaited<ReturnType<typeof loadForecastMotion>>
-	drawn: DrawnShape
+	/** The chart in carats and dates. */
+	describe: () => DrawnShape
 	figure: EndFigureProps
 	/** The chart has drawn itself in; until then an edit lands at once. */
 	entered: boolean
@@ -1052,7 +1053,7 @@ interface MovingForecastProps {
  * itself. The chart is painted with only that, and the rest is made ready after.
  */
 const MovingForecast: React.FC<MovingForecastProps> = (props) => {
-	const { willRun } = props.motion
+	const { clearTheWay } = props.motion
 	// State, not a ref: a layer's children are on the page a moment after its first effects run.
 	const [host, setHost] = useState<SVGGElement | null>(null)
 	const onHost = useCallback((group: SVGGElement | null) => {
@@ -1061,8 +1062,8 @@ const MovingForecast: React.FC<MovingForecastProps> = (props) => {
 	}, [])
 	// In the chart itself, which is painted before that layer is there.
 	const onChart = useCallback((mark: SVGGElement | null) => {
-		if (mark && willRun()) mark.ownerSVGElement!.dataset.runner = "readying"
-	}, [willRun])
+		if (mark) clearTheWay(mark.ownerSVGElement!)
+	}, [clearTheWay])
 	return (
 		<>
 			<g ref={onChart} />
@@ -1080,9 +1081,10 @@ const MovingForecast: React.FC<MovingForecastProps> = (props) => {
  * layout effect, so the new line is never painted before it bends.
  */
 const ForecastMotion: React.FC<MovingForecastProps & { host: SVGGElement }> = ({
-	motion: { createBend, ForecastRunner }, drawn, figure, entered, hovered, markers, host,
+	motion: { createBend, ForecastRunner }, describe, figure, entered, hovered, markers, host,
 }) => {
 	const pixels = usePlotPixels(figure)
+	const drawn = useMemo(describe, [describe])
 	const shape = useMemo<ForecastShape | null>(
 		() => (pixels ? { ...drawn, area: pixels.plot, figure: pixels.endLabel } : null),
 		[drawn, pixels]

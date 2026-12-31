@@ -42,8 +42,19 @@ function noteRun(): void {
 	}
 }
 
-/** She has still to run in this tab: her chart opens without its line (`data-runner="readying"`). */
 export const willRun = (): boolean => !hasRun() && canPlay()
+
+/** With no uma to run, or a picture that is slow to come, the chart shows itself after this long. */
+const READY_WITHIN_MS = 1_000
+
+/** Her chart opens without its line: a finished one would only be taken away again. */
+export function clearTheWay(svg: SVGSVGElement): void {
+	if (!willRun()) return
+	svg.dataset.runner = "readying"
+	window.setTimeout(() => {
+		if (svg.dataset.runner === "readying") delete svg.dataset.runner
+	}, READY_WITHIN_MS)
+}
 
 /** Standing at the gate, before she goes. */
 const GATE_MS = 350
