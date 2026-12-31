@@ -10,7 +10,7 @@ import { projectBannerResources, type BannerResourcesParams } from "../hooks/use
 import { ssrCrystalsLeft } from "../hooks/useUncapCrystals"
 import { CalculatorContext } from "../services/CalculatorContext"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
-import type { BannerSupport, BannerUma, CalculatorContextType, IncomeLedgerRow, UserPlannedBanner, UserStats } from "../types"
+import type { BannerStepUp, BannerSupport, BannerUma, CalculatorContextType, IncomeLedgerRow, UserPlannedBanner, UserStats } from "../types"
 import { createUncapCount } from "../utils/uncapCrystals"
 
 beforeEach(() => {
@@ -89,6 +89,13 @@ describe("the crystals left for a banner", () => {
 	])("take nothing off for a copy %s", (_, plan) => {
 		expect(ssrCrystalsLeft(FEB, plan)).toBe(5)
 		expect(totalBy(FEB, plan)).toBe(5)
+	})
+
+	it("take off what a support step-up on the same plan takes", () => {
+		const stepUp = { ...JAN, card_type: "support", banner_count: 2, max_steps: 10, jp_cutoff_date: null, image: null } as unknown as BannerStepUp
+		const plan = planOf([row(JAN, 2, { banner_support: undefined, banner_step_up: stepUp })])
+		expect(projectBannerResources(plan).rows[0].reservedFunding.crystals).toBe(2)
+		expect(ssrCrystalsLeft(FEB, plan)).toBe(3)
 	})
 
 	it("take off only the crystals there were, not every copy asked for", () => {

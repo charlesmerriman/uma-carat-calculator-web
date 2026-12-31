@@ -67,7 +67,7 @@ export function useUncapCrystals(
  */
 export function ssrCrystalsLeft(banner: BannerSupport, plan: BannerResourcesParams): number | null {
 	const planned = plan.userPlannedBannerData
-	if (!planned.some((row) => row.reserved_copies > 0)) return null
+	if (!plan.userStatsData || !planned.some((row) => row.reserved_copies > 0)) return null
 
 	const asking: UserPlannedBanner = { tempId: -1, number_of_pulls: 0, reserved_copies: 0, banner_support: banner }
 	const first = planned.findIndex((row) => plannedBannerKey(row) === plannedBannerKey(asking))
