@@ -169,7 +169,7 @@ function UmaShareRow({ uma: id, place, count, share, sub, muted, detail, catalog
 		<RankRow
 			place={place}
 			muted={muted}
-			art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(id)} className="w-14" />}
+			art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(id)} className="w-14" />}
 			name={uma?.name ?? "Unknown uma"}
 			sub={sub}
 			count={count}
@@ -225,7 +225,7 @@ export function TrainingDetail({ cards, parents, catalogue }: Pick<TrialsUmaTrai
 							const uma = catalogue.umasById.get(row.uma)
 							return (
 								<Tile key={row.uma} share={row.share} name={uma?.name}>
-									<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-11" />
+									<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(row.uma)} className="w-11" />
 								</Tile>
 							)
 						})}

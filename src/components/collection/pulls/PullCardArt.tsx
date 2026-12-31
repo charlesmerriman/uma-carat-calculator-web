@@ -22,7 +22,7 @@ export function PullCardArt({ card, size, alt = "" }: { card: PullCard | undefin
 	const oshiIds = useOshiIds()
 	if (card?.kind === "uma") {
 		const { uma } = card
-		return <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} alt={alt} className={`${SIZES[size].uma} shrink-0`} />
+		return <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} alt={alt} className={`${SIZES[size].uma} shrink-0`} />
 	}
 	const art = card ? cardFrameArt(card.card) : { image: null, card_type: null, rarity: null }
 	return <FramedCard card={art} alt={alt} className={`${SIZES[size].card} shrink-0`} />

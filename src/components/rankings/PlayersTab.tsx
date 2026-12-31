@@ -294,7 +294,7 @@ function SelectorPicks({ selector, catalogue }: { selector: Selector; catalogue:
 						className="flex min-w-0 items-center gap-2.5 rounded-xl bg-(--enc-inset) py-2 pl-2 pr-3.5"
 						{...(uma ? hoverCardProps("uma", uma.id) : hoverCardProps("card", card?.id))}
 					>
-						{uma ? <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className="w-10" /> : <CardArt card={card} className="w-8" />}
+						{uma ? <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} className="w-10" /> : <CardArt card={card} className="w-8" />}
 						<span className="flex min-w-0 flex-col">
 							<EncyclopediaName
 								href={uma ? hrefs.uma(uma.id) : hrefs.card(card?.id)}

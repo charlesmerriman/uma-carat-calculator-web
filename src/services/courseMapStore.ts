@@ -37,7 +37,7 @@ export interface CourseFocus {
 	 * knows her portrait; a guide's chip knows her row id (`id`, from the
 	 * skill's sources) and the verdict card looks the portrait up.
 	 */
-	owner?: { name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; inherited: boolean; id?: number }
+	owner?: { name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null; inherited: boolean; id?: number }
 }
 
 export interface CourseLayers {

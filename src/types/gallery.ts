@@ -40,6 +40,8 @@ export interface GalleryPoster {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	/** Their Patreon tier's name, or null (no pledge, or they hid it). */
 	tier_name: string | null
 	gallery_style: GalleryStyle | null
@@ -57,7 +59,7 @@ export type ProfileCardTarget = { kind: "post"; id: string } | { kind: "comment"
  */
 export interface ProfileCardData {
 	/** Every favorite their tier covers, in their order. */
-	favorites: { uma: number; label: string; image: string; layers?: PortraitLayers | null }[]
+	favorites: { uma: number; label: string; image: string; layers?: PortraitLayers | null; layers_small?: PortraitLayers | null }[]
 	/** Their visible posts, teams and plans, newest first, ten at most. */
 	posts: Array<
 		| { kind?: "pvp_team"; public_id: string; caption: string; score: number; event: { kind: PvpEventKind; id: number; label: string } }

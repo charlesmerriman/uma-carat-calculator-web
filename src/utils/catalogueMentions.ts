@@ -144,7 +144,7 @@ export function catalogueMentions(
 		for (const name of umaMentionsIn(text)) {
 			const key = name.toLowerCase()
 			const uma = umasByLowerName.get(key)
-			if (uma && !umas[key]) umas[key] = { id: uma.id, name: uma.name, portrait: uma.portrait, portrait_layers: uma.portrait_layers ?? null }
+			if (uma && !umas[key]) umas[key] = { id: uma.id, name: uma.name, portrait: uma.portrait, portrait_layers: uma.portrait_layers ?? null, portrait_layers_small: uma.portrait_layers_small ?? null }
 		}
 	}
 	return { skills, umas }

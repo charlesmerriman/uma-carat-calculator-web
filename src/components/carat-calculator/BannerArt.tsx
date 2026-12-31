@@ -78,7 +78,7 @@ function StepFivePictures({ cards, large, choice }: { cards: StepFiveCard[]; lar
 		const title = `Guaranteed at step 5, ${roundsText(card.climbs)}: ${card.name}`
 		const art = card.uma ? (
 			<FramedUma
-				src={card.uma.portrait ?? card.image} layers={card.uma.portrait_layers}
+				src={card.uma.portrait ?? card.image} layers={card.uma.portrait_layers} small={card.uma.portrait_layers_small}
 				alt={card.name}
 				oshi={oshiIds.has(card.uma.id)}
 				className={umaSize}
@@ -159,7 +159,7 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 		if (guaranteedCard?.uma) {
 			return (
 				<FramedUma
-					src={guaranteedCard.uma.portrait ?? guaranteedCard.image} layers={guaranteedCard.uma.portrait_layers}
+					src={guaranteedCard.uma.portrait ?? guaranteedCard.image} layers={guaranteedCard.uma.portrait_layers} small={guaranteedCard.uma.portrait_layers_small}
 					alt={guaranteedCard.name}
 					oshi={oshiIds.has(guaranteedCard.uma.id)}
 					title={`Guaranteed at step 5: ${guaranteedCard.name}`}
@@ -204,7 +204,7 @@ export function BannerArt({ target, userStepUpSelectionData, umaBannerData, supp
 				? target.banner.umas.slice(0, 2).map((uma) => (
 						<FramedUma
 							key={uma.id}
-							src={uma.portrait ?? uma.image} layers={uma.portrait_layers}
+							src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small}
 							alt={uma.name}
 							oshi={oshiIds.has(uma.id)}
 							className={umaSize}

@@ -237,7 +237,7 @@ function ScoutFaces({ item: { banner, game } }: { item: ShelfItem }) {
 				<li key={uma.id}>
 					<FramedUma
 						src={uma.portrait ?? uma.image}
-						layers={uma.portrait_layers}
+						layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={64}
 						oshi={oshiIds.has(uma.id)}
 						alt={uma.name}
 						title={uma.name}

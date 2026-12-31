@@ -60,6 +60,8 @@ export interface ChampionsMeeting {
 	applied_offset_days: number
 	// Null when no art is uploaded yet; DRF serializes an empty ImageField as null.
 	image: string | null
+	/** The 480px copy of `image` (utils/smallArt); null until one is made. */
+	image_small?: string | null
 	track: string
 	surface_type: string
 	distance: string
@@ -124,6 +126,8 @@ export interface LeagueOfHeroes {
 	applied_offset_days: number
 	// Null when no art is uploaded yet; DRF serializes an empty ImageField as null.
 	image: string | null
+	/** The 480px copy of `image` (utils/smallArt); null until one is made. */
+	image_small?: string | null
 	track: string
 	surface_type: string
 	distance: string

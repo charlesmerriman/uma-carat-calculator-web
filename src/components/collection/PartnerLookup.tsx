@@ -233,7 +233,7 @@ function FoundHeader({ veteran, name, index, oshi }: { veteran: ImportedVeteran;
 	const grade = gradeLabel(typeof veteran.game_data.rank === "number" ? veteran.game_data.rank : null)
 	return (
 		<div className="flex items-start gap-4 px-4 py-4 sm:px-5">
-			<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={oshi} alt="" className="w-20 shrink-0" />
+			<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshi} alt="" className="w-20 shrink-0" />
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<h4 className="font-display text-lg font-bold leading-tight text-gray-100">{name}</h4>
 				<p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-300">

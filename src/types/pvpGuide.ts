@@ -33,6 +33,8 @@ export interface PvpUmaMention {
 	name: string
 	portrait: string | null
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 }
 
 export interface PvpUmaRef {
@@ -43,6 +45,8 @@ export interface PvpUmaRef {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	/**
 	 * Its ten aptitudes, 1..8 (G..S) or null, as /pvp-catalogue sends them: the
 	 * guide prints this course's distance and the row's style as letters.
@@ -300,7 +304,7 @@ export interface PvpGuide {
 	/** "private" only for staff previewing a draft; nobody else receives one. */
 	visibility: GuideVisibility
 	updated_at: string
-	scenario: { id: number; name: string; image: string | null } | null
+	scenario: { id: number; name: string; image: string | null; image_small?: string | null } | null
 	style_ranking: string
 	/** Markdown. */
 	short_description: string

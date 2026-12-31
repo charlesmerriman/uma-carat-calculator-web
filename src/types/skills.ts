@@ -16,6 +16,8 @@ export interface SkillOwnerUma {
 	portrait: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 }
 
 /** One row of GET /skills. */
@@ -57,6 +59,8 @@ export interface SkillSourceUma {
 	image: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	/** unique / innate / awakening / evolved */
 	source: string
 	level: number | null

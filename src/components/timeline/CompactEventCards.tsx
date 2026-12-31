@@ -44,7 +44,7 @@ export function CompactRaceCard({ event, today, onOpen, focusRef, isFocused }: {
 			<CompactLine
 				name={event.name}
 				onOpen={onOpen}
-				art={<CompactArt src={event.image} icon={Trophy} />}
+				art={<CompactArt src={event.image} small={event.image_small} icon={Trophy} />}
 				when={<CompactWhen start={event.start_date} end={event.end_date} isPredicted={event.is_predicted} today={today} jpRows={[event]} />}
 			>
 				<Words name={event.name} line={availableCourseDetails(event).map((detail) => detail.value).join(", ")} />
@@ -91,7 +91,7 @@ function MarkerLine({ marker, onOpen }: { marker: TimelineMarker; onOpen?: () =>
 			adminTarget={adminTarget}
 			name={marker.name}
 			onOpen={onOpen}
-			art={<CompactArt src={marker.image} icon={Sparkles} whole={marker.kind === "scenario"} />}
+			art={<CompactArt src={marker.image} small={marker.imageSmall} icon={Sparkles} whole={marker.kind === "scenario"} />}
 			when={<CompactWhen start={marker.startDate} end={marker.endDate} isPredicted={marker.isPredicted} />}
 		>
 			<Words name={marker.name} chip={<MarkerChip kind={marker.kind} />} />

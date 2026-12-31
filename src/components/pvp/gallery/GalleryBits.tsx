@@ -110,7 +110,7 @@ export function PosterLine({ poster, extra, mine = false, card, avatarClassName 
 	)
 	const who = (
 		<>
-			<Avatar src={poster.portrait} layers={poster.portrait_layers} size="sm" oshi={mine} className={avatarClassName} />
+			<Avatar src={poster.portrait} layers={poster.portrait_layers} small={poster.portrait_layers_small} size="sm" oshi={mine} className={avatarClassName} />
 			<span className={`min-w-0 truncate text-sm font-semibold text-gray-100 ${nameClassName}`}>{posterName(poster)}</span>
 		</>
 	)
@@ -147,14 +147,14 @@ export function PosterLine({ poster, extra, mine = false, card, avatarClassName 
  * first) or a /umas entry (`image`, already the borderless cut).
  */
 export function UmaPortrait({ uma, className }: {
-	uma: (Pick<CatalogueUma, "id" | "image"> & Partial<Pick<CatalogueUma, "portrait" | "portrait_layers">>) | undefined
+	uma: (Pick<CatalogueUma, "id" | "image"> & Partial<Pick<CatalogueUma, "portrait" | "portrait_layers" | "portrait_layers_small">>) | undefined
 	className: string
 }) {
 	const oshiIds = useOshiIds()
 	return (
 		<FramedUma
 			src={uma?.portrait ?? uma?.image}
-			layers={uma?.portrait_layers}
+			layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 			oshi={uma !== undefined && oshiIds.has(uma.id)}
 			className={className}
 		/>

@@ -114,7 +114,7 @@ function LeadTile({ lead }: { lead: PlanLeadBanner }) {
 		if (uma) {
 			return (
 				<EncyclopediaArt kind="uma" id={uma.id} gameId={umaPageId(uma)} name={uma.name} className={`${ABOVE_ROW} block ${tile}`}>
-					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-12 w-12" />
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-12 w-12" />
 				</EncyclopediaArt>
 			)
 		}

@@ -19,6 +19,7 @@ type ThumbnailCard = {
 	image: string
 	portrait?: string | null
 	portrait_layers?: PortraitLayers | null
+	portrait_layers_small?: PortraitLayers | null
 	/** A support card's FramedCard inputs (utils/cardFrame.ts). */
 	image_borderless?: string | null
 	card_type?: string | null
@@ -169,7 +170,7 @@ const Thumbnails = ({
 						framed ? (
 							<FramedUma
 								key={img.id}
-								src={img.portrait ?? img.image} layers={img.portrait_layers}
+								src={img.portrait ?? img.image} layers={img.portrait_layers} small={img.portrait_layers_small}
 								alt={img.name}
 								oshi={oshiIds.has(img.id)}
 								className="w-12"

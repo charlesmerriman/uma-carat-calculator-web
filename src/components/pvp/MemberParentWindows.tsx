@@ -73,7 +73,7 @@ function Portrait({ uma, grade }: { uma: CatalogueUma; grade?: string | null }) 
 	const oshiIds = useOshiIds()
 	return (
 		<span className="flex w-14 shrink-0 flex-col items-center gap-0.5">
-			<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className="w-full" />
+			<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={56} oshi={oshiIds.has(uma.id)} className="w-full" />
 			{grade && <span className="text-[11px] font-bold leading-4 text-gray-200">{grade}</span>}
 		</span>
 	)

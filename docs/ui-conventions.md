@@ -992,6 +992,17 @@ the PvP catalogue; `GET /umas` and the account's oshis send the portrait as `ima
   2026-11-18). The base keeps the img clip above: it sits under the opaque band, so it
   hides nothing and keeps the WebKit fix. A route that sends `portrait` sends
   `portrait_layers` beside it; pass it wherever the `src` comes from (`layers={x.portrait_layers}`).
+- **Small copies** (`utils/smallArt.ts`). The API sends a second, lighter file beside a heavy one:
+  `portrait_layers_small` (192px, a third of the weight) for an uma's layered art, `image_small`
+  (480px) for a race, campaign or scenario picture. Null until one is made, and then the full file
+  is drawn as before. Pass it wherever the full one goes (`small={x.portrait_layers_small}`; a plain
+  `<img>` spreads `smallCopy(...)`), and the browser takes it only where it has a pixel for each of
+  the screen's: up to 64px wide on a phone (3x), 96px on a 2x laptop, 192px on a plain monitor. So a
+  tile on a phone's list still loads the full art, on purpose: the copy would look soft there.
+  The browser has to know how wide the picture is drawn. `FramedUma` reads it from a class
+  like `w-14`; a width that comes from a stylesheet or the parent (`w-full`) needs `sizes`, and
+  without it nothing small is ever loaded. Too small a `sizes` is a blurry picture, so round up.
+  Pictures made to share always use the full file (`shareImage.ts` drops the `srcset`).
 - **Support cards are not `FramedUma`**: in the PvP places they are `FramedCard` ("Card
   frames" below), elsewhere their own bordered picture. A list that can
   hold either pool decides per item from data, never from shape: a catalogue option's
@@ -1599,8 +1610,8 @@ marked have their Star Pieces. Plans and decisions, in the workspace's notes rep
   (Anime)" is "Mejiro McQueen" over a smaller "Anime"). The outfit is what tells two
   versions of an uma apart and it sits at the end of the name, so one clamp over the
   whole name cut off exactly that part. The full name is the tile's `title`.
-- **The small copy of her art** (`portrait_layers_small`), the full one where there is none yet.
-  No face here is drawn past 52px.
+- **No face here is drawn past 52px**, so every screen takes the small copy of her art ("Small
+  copies" above).
 - **A far-off countdown is rounded** (`arrivalCountdown`): days up to 90, then "in
   about 6 months", then years to the nearest half. Nearly every far date is an
   estimate, and "in 720 days" claimed a precision it does not have.

@@ -96,7 +96,7 @@ export function MemberParents({ uma, family, book, byGameId, edit }: {
 	}
 
 	const face = (who: CatalogueUma | undefined, className: string, key?: number) => (
-		<FramedUma key={key} src={who?.portrait ?? who?.image ?? null} layers={who?.portrait_layers} oshi={who ? oshiIds.has(who.id) : false} title={who?.name} className={className} />
+		<FramedUma key={key} src={who?.portrait ?? who?.image ?? null} layers={who?.portrait_layers} small={who?.portrait_layers_small} oshi={who ? oshiIds.has(who.id) : false} title={who?.name} className={className} />
 	)
 
 	return (

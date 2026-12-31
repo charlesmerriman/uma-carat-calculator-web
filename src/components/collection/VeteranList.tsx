@@ -116,7 +116,7 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 									veteran={veteran}
 									umaName={uma?.name ?? "Unknown uma"}
 									portrait={uma?.portrait ?? null}
-									layers={uma?.portrait_layers}
+									layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 									oshi={oshiIds.has(veteran.uma)}
 									her={sparks?.her}
 									parents={sparks?.parents}
@@ -132,11 +132,12 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 	)
 }
 
-const VeteranTile = memo(function VeteranTile({ veteran, umaName, portrait, layers, oshi, her, parents, open, onOpen }: {
+const VeteranTile = memo(function VeteranTile({ veteran, umaName, portrait, layers, small, oshi, her, parents, open, onOpen }: {
 	veteran: TrainedUma
 	umaName: string
 	portrait: string | null
 	layers?: PortraitLayers | null
+	small?: PortraitLayers | null
 	oshi: boolean
 	her?: readonly Spark[]
 	parents?: readonly Spark[]
@@ -158,7 +159,7 @@ const VeteranTile = memo(function VeteranTile({ veteran, umaName, portrait, laye
 		>
 			<span className="flex min-w-0 items-center gap-3">
 				<span className="relative shrink-0">
-					<FramedUma src={portrait} layers={layers} oshi={oshi} alt="" className="w-15" />
+					<FramedUma src={portrait} layers={layers} small={small} oshi={oshi} alt="" className="w-15" />
 					{grade && (
 						<GradeBadge
 							grade={grade}

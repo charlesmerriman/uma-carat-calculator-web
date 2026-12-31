@@ -58,7 +58,7 @@ export function YourTeam({ event, ranked, catalogue }: {
 						const place = ranked.indexOf(member.uma) + 1
 						return (
 							<li key={member.position} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-(--enc-inset) py-2 pl-2 pr-3.5" {...hoverCardProps("uma", member.uma)}>
-								<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(member.uma)} className="w-12" />
+								<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(member.uma)} className="w-12" />
 								<span className="flex min-w-0 flex-col">
 									<EncyclopediaName href={hrefs.uma(member.uma)} name={uma?.name ?? "Unknown uma"} className="truncate text-sm font-bold text-gray-100" />
 									<span className="text-xs tabular-nums text-gray-400">

@@ -87,6 +87,7 @@ import CourseFold from "../course/CourseFold"
 import { formatDate, formatTime, localZoneName } from "../../utils/dateFormat"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import { guideLinkPath } from "../../utils/appRoutes"
+import { SMALL_PICTURE_WIDTH, smallCopy } from "../../utils/smallArt"
 import {
 	PVP_EVENT_PARAM,
 	formatPvpEvent,
@@ -179,6 +180,9 @@ function viewsFor({ isEditor }: Reader) {
 function parseView(value: string | null, reader: Reader): PvpView {
 	return viewsFor(reader).find((candidate) => candidate.id === value)?.id ?? "recommendations"
 }
+
+/** How wide the event's picture is (.pvp-hero__art): beside the name on a desktop, the whole card on a phone. */
+const HERO_SIZES = "(min-width: 64rem) 480px, 100vw"
 
 // The editor and dnd-kit are a chunk of their own, fetched the first time
 // an editor opens the tab (components/pvp/editor/loadGuideEditor.ts).
@@ -914,7 +918,7 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 							<p className="pvp-hero__scenario">
 								{/* The logo and the name say it on screen; a screen reader still gets the word. */}
 								<span className="sr-only">Scenario: </span>
-								{scenario.image && <img src={scenario.image} alt="" loading="lazy" decoding="async" />}
+								{scenario.image && <img {...smallCopy(scenario.image_small, scenario.image, SMALL_PICTURE_WIDTH, 56)} src={scenario.image} alt="" loading="lazy" decoding="async" />}
 								<span className="min-w-0">{scenario.name}</span>
 							</p>
 						)}
@@ -958,7 +962,7 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 				{event.image ? (
 					<div className="pvp-hero__art">
 						<span className="pvp-hero__stripes" aria-hidden="true"><i /><i /></span>
-						<img src={event.image} alt="" decoding="async" />
+						<img {...smallCopy(event.image_small, event.image, SMALL_PICTURE_WIDTH, HERO_SIZES)} src={event.image} alt="" decoding="async" />
 						{countdown}
 					</div>
 				) : (

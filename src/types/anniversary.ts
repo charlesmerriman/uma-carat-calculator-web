@@ -60,6 +60,8 @@ export interface AnniversaryEvent {
 	event_type: AnniversaryEventType
 	jp_cutoff_date: string | null
 	image: string | null
+	/** The 480px copy of `image` (utils/smallArt); null until one is made. */
+	image_small?: string | null
 	accent_label: string
 	/**
 	 * Resolved from the campaign's banner parts. Null when it has no linked

@@ -23,7 +23,7 @@ export interface DailyLegendRaceUma {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
-	/** The same pair at 176 px wide, or null until she has one. Absent from an older API. */
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
 	portrait_layers_small?: PortraitLayers | null
 	/**
 	 * Initial star count, 1-3. Resolved on the server (a blank rarity counts

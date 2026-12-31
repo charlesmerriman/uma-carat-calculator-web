@@ -1,4 +1,5 @@
 import type { PortraitLayers } from "../types/portraitLayers"
+import { smallCopy, SMALL_UMA_WIDTH, widthInClass } from "../utils/smallArt"
 
 /**
  * An uma's borderless art inside the site's own frame: the silver frame for
@@ -21,17 +22,27 @@ import type { PortraitLayers } from "../types/portraitLayers"
  * exactly as before: the frameless places keep the borderless art (owner,
  * 2026-11-18).
  *
+ * SMALL ART. `small` (the API's `portrait_layers_small`) is the same two layers
+ * at half the size and a third of the weight. The browser takes them wherever
+ * they have the pixels for this screen (utils/smallArt.ts), once it knows how
+ * wide she is drawn: from a `w-14` in `className`, else from `sizes`. With
+ * neither the full art is drawn, as the pages' large portraits want.
+ *
  * The frames are SVGs in src/assets, laid over the art by App.css
  * ("Uma frames"); `className` sizes the square. With no picture the frame
  * still draws, round a grey square. The frame is only a look: where being a
  * favorite matters to a screen reader, the caller says so beside the name.
  */
 
-export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", title, word, className = "", onError, hover, first = false }: {
+export function FramedUma({ src, layers, small, sizes, oshi = false, frame = true, alt = "", title, word, className = "", onError, hover, first = false }: {
 	/** The borderless art (`portrait`), falling back to the bordered `image`. */
 	src: string | null | undefined
 	/** The layered art (`portrait_layers`), drawn instead of `src` when the frame is on. */
 	layers?: PortraitLayers | null
+	/** Small copies of `layers` (`portrait_layers_small`), or null until she has them. */
+	small?: PortraitLayers | null
+	/** How wide she is drawn, where `className` can't say it: her tile fills its parent, or changes with the window. */
+	sizes?: number | string
 	oshi?: boolean
 	/**
 	 * False only where the owner has named an exception to the frame rule
@@ -61,6 +72,10 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 }) {
 	const loading = first ? ({ loading: "eager", fetchPriority: "high" } as const) : ({ loading: "lazy" } as const)
 	const layered = frame && layers ? layers : null
+	// Both layers switch together: the foreground's copy is as much wider than the
+	// base's as it is drawn.
+	const width = sizes ?? widthInClass(className)
+	const copy = (layer: keyof PortraitLayers) => layered ? smallCopy(small?.[layer], layered[layer], SMALL_UMA_WIDTH, width) : {}
 	return (
 		<span
 			className={`uma-frame ${frame ? "" : "uma-frame--bare"} ${layered ? "uma-frame--layered" : ""} ${className}`}
@@ -75,9 +90,9 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 			)}
 			{layered ? (
 				<>
-					<img src={layered.base} alt={alt} {...loading} decoding="async" onError={onError} />
+					<img {...copy("base")} src={layered.base} alt={alt} {...loading} decoding="async" onError={onError} />
 					{/* Decoration over the frame: the base above carries the alt text. */}
-					<img className="uma-frame__over" src={layered.foreground} alt="" aria-hidden="true" {...loading} decoding="async" />
+					<img className="uma-frame__over" {...copy("foreground")} src={layered.foreground} alt="" aria-hidden="true" {...loading} decoding="async" />
 				</>
 			) : (
 				src && <img src={src} alt={alt} {...loading} decoding="async" onError={onError} />

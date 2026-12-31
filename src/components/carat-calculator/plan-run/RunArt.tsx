@@ -23,7 +23,7 @@ export function RunArt({ row, id, className = "w-full" }: { row: PlanRow; id: nu
 			return (
 				<FramedUma
 					src={uma.portrait ?? uma.image}
-					layers={uma.portrait_layers}
+					layers={uma.portrait_layers} small={uma.portrait_layers_small}
 					alt={uma.name}
 					oshi={oshiIds.has(uma.id)}
 					className={className}

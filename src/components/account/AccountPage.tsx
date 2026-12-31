@@ -492,7 +492,7 @@ const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut })
 								}`}
 							>
 								<span className={covered ? "" : "grayscale"}>
-									<Avatar src={oshi.image || null} layers={oshi.layers} size="lg" oshi={covered} />
+									<Avatar src={oshi.image || null} layers={oshi.layers} small={oshi.layers_small} size="lg" oshi={covered} />
 								</span>
 								<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
 									{oshi.name}

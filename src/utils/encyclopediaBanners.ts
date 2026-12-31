@@ -33,6 +33,7 @@ export interface BannerFace {
 	art: string | null
 	/** An uma's layered art (FramedUma `layers`); a card has none. */
 	layers?: PortraitLayers | null
+	small?: PortraitLayers | null
 }
 
 export interface Releases {
@@ -48,7 +49,7 @@ export interface Releases {
 
 const startOf = (link: BannerLink) => parseApiDate(link.start)?.getTime() ?? 0
 
-function releases<B extends { name: string; banner_timeline: BannerUma["banner_timeline"] }, C extends { id: number; name: string; image: string; portrait?: string | null; portrait_layers?: PortraitLayers | null; first_jp_date: string | null }>(
+function releases<B extends { name: string; banner_timeline: BannerUma["banner_timeline"] }, C extends { id: number; name: string; image: string; portrait?: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null; first_jp_date: string | null }>(
 	banners: B[],
 	cardsOf: (banner: B) => C[],
 	id: number,
@@ -71,7 +72,7 @@ function releases<B extends { name: string; banner_timeline: BannerUma["banner_t
 			image: timeline.image || null,
 			featured: cardsOf(banner)
 				.filter((entry) => entry.id !== id)
-				.map((entry) => ({ id: entry.id, name: entry.name, art: entry.portrait || entry.image || null, layers: entry.portrait_layers })),
+				.map((entry) => ({ id: entry.id, name: entry.name, art: entry.portrait || entry.image || null, layers: entry.portrait_layers, small: entry.portrait_layers_small })),
 			kind,
 		})
 	}

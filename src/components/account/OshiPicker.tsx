@@ -210,7 +210,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							    picked has its picture in gray, its words at full strength. */}
 							<FramedUma
 								src={option.image}
-								layers={option.portrait_layers}
+								layers={option.portrait_layers} small={option.portrait_layers_small}
 								oshi={oshiIds.has(option.id)}
 								className={`w-20 ${isTaken || isLocked ? "grayscale" : isSaving ? "opacity-50" : ""}`}
 							/>

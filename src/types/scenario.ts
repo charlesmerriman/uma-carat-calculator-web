@@ -16,6 +16,8 @@ export interface Scenario {
 	 * without it — see EventMarkerCard's placeholder branch.
 	 */
 	image: string | null
+	/** The 480px copy of `image` (utils/smallArt); null until one is made. */
+	image_small?: string | null
 	/**
 	 * The banner this scenario launched alongside, as a bare id. The planner
 	 * pins the scenario's band directly above this banner's row, so the id is

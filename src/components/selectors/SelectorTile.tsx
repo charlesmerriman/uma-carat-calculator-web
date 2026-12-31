@@ -29,7 +29,7 @@ function CardArt({ card, onPage, umaClass, cardClass }: { card: EligibleCard; on
 	const alt = onPage ? card.label : ""
 	const isUma = card.portrait != null
 	const art: ReactNode = card.portrait ? (
-		<FramedUma src={card.portrait} layers={card.portrait_layers} alt={alt} oshi={oshiIds.has(card.value)} className={umaClass} />
+		<FramedUma src={card.portrait} layers={card.portrait_layers} small={card.portrait_layers_small} alt={alt} oshi={oshiIds.has(card.value)} className={umaClass} />
 	) : (
 		card.frame && <FramedCard card={card.frame} alt={alt} className={cardClass} />
 	)

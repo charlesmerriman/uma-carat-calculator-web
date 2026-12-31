@@ -227,7 +227,7 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 				uma && (
 					<FramedUma
 						src={uma.portrait ?? uma.image}
-						layers={uma.portrait_layers}
+						layers={uma.portrait_layers} small={uma.portrait_layers_small}
 						alt={uma.name}
 						oshi={oshiIds.has(uma.id)}
 						className={className}
@@ -247,7 +247,7 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 				src && (
 					<FramedUma
 						src={src}
-						layers={card.portrait_layers}
+						layers={card.portrait_layers} small={card.portrait_layers_small}
 						alt={card.name}
 						oshi={card.id !== null && oshiIds.has(card.id)}
 						className={className}

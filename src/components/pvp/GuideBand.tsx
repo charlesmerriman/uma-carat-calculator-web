@@ -143,7 +143,7 @@ function RankingLine({ guide, steps, active, onStyleChange, label = "Style Ranki
 								<span className="pvp-rank__faces">
 									<span className="inline-block" {...hoverCardProps("uma", named.id, { tap: true })}>
 										<FramedUma
-											src={named.portrait} layers={named.portrait_layers}
+											src={named.portrait} layers={named.portrait_layers} small={named.portrait_layers_small} sizes={64}
 											alt=""
 											title={named.name}
 											oshi={oshiIds.has(named.id)}
@@ -160,7 +160,7 @@ function RankingLine({ guide, steps, active, onStyleChange, label = "Style Ranki
 										// plain; inside a style's button the click switches the tab.
 										<span key={row.uma.id} className="inline-block" {...hoverCardProps("uma", row.uma.id)}>
 											<FramedUma
-												src={row.uma.portrait ?? row.uma.image} layers={row.uma.portrait_layers}
+												src={row.uma.portrait ?? row.uma.image} layers={row.uma.portrait_layers} small={row.uma.portrait_layers_small} sizes={64}
 												alt=""
 												title={row.uma.name}
 												oshi={oshiIds.has(row.uma.id)}

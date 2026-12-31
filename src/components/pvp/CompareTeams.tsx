@@ -162,7 +162,7 @@ function UmaSide({ member, event, index, book }: { member: PvpTeamMember; event:
 	const family = useMemberFamily(member, uma, book)
 	return (
 		<div className={ART_ROW}>
-			<FramedUma src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} oshi={oshiIds.has(member.uma)} className="w-full" />
+			<FramedUma src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} sizes={52} oshi={oshiIds.has(member.uma)} className="w-full" />
 			<div className="min-w-0">
 				<p className={`${NAME} font-bold`}>{uma?.name ?? "Unknown uma"}</p>
 				<StyleChip style={member.style} debuffer={member.is_debuffer === true} />

@@ -147,7 +147,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 						{discounted ? hintedCost(skill.cost, hintLevel) : skill.cost} <small>SP</small>
 					</span>
 				)}
-				{owner && <FramedUma src={owner.portrait} layers={owner.portrait_layers} oshi={oshiIds.has(owner.id)} className="enc-skill__face" />}
+				{owner && <FramedUma src={owner.portrait} layers={owner.portrait_layers} small={owner.portrait_layers_small} sizes={50} oshi={oshiIds.has(owner.id)} className="enc-skill__face" />}
 			</Link>
 			{popup}
 			{after}

@@ -160,7 +160,7 @@ export function LineageCard({ uma, line, sparks, grandparents, byGameId, oshiIds
 	return (
 		<div className={`flex min-w-0 flex-col gap-2 rounded-xl p-2.5 ${INSET}${className && ` ${className}`}`}>
 			<div className="flex min-w-0 items-center gap-2.5">
-				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} alt="" className="w-11 shrink-0" hover={cardOf(uma?.id)} />
+				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={uma ? oshiIds.has(uma.id) : false} alt="" className="w-11 shrink-0" hover={cardOf(uma?.id)} />
 				<span className="flex min-w-0 flex-col">
 					<span className="truncate text-sm font-semibold text-gray-100">{uma?.name ?? "Unknown uma"}</span>
 					<span className="truncate text-xs text-gray-400">{line}</span>
@@ -203,7 +203,7 @@ export function GrandparentRow({ uma, sparks, oshi, hover, action }: { uma: Cata
 	return (
 		<li className="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
 			<div className="flex min-w-0 items-center gap-2">
-				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={oshi} alt="" className="w-6.5 shrink-0" hover={hover} />
+				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshi} alt="" className="w-6.5 shrink-0" hover={hover} />
 				<span className="min-w-0 flex-1 truncate">{uma?.name ?? "Unknown uma"}</span>
 				{blue && !all && (
 					<span className="shrink-0 whitespace-nowrap">

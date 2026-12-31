@@ -12,6 +12,7 @@ import type {
 } from "../../types"
 import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
+import type { CampaignPicture } from "../../utils/campaignArt"
 import { paidKind } from "../../utils/paidBanner"
 import { BannerNoteEditor } from "../carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
@@ -26,7 +27,7 @@ import { StepUpSelectionStrip } from "./StepUpSelectionStrip"
 interface CampaignCardProps {
 	campaign: PlannedCampaign | PastCampaign
 	/** Its picture (utils/campaignArt); null when it has none. */
-	art: string | null
+	art: CampaignPicture | null
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	/** Every step-up in the catalogue; the card filters to its own campaign. */
@@ -63,6 +64,9 @@ function plannedCarats(campaign: PlannedCampaign | PastCampaign, open: boolean):
 	if (open || campaign.hasEnded || paidOutCarats === 0) return sum
 	return paidOutCarats === paidCarats ? `${sum}, not counted` : `${sum}, ${paidOutCarats.toLocaleString()} not counted`
 }
+
+/** How wide the open card's picture is (.sel-art): its column's 22rem from lg, the whole card below. */
+const OPEN_SIZES = "(min-width: 64rem) 352px, 100vw"
 
 /** One campaign, drawn as the Timeline draws a banner: its picture, dates and what it sells. */
 export const CampaignCard = ({
@@ -127,7 +131,7 @@ export const CampaignCard = ({
 	return (
 		<section ref={focusRef} className={`card-panel ${FOCUS_SCROLL_MARGIN}`}>
 			<header className="sel-head" data-folded={!open || undefined}>
-				{!showsBody && <CampaignArt src={art} className="w-24 sm:w-32" />}
+				{!showsBody && <CampaignArt picture={art} sizes="(min-width: 40rem) 128px, 96px" className="w-24 sm:w-32" />}
 				<div className="min-w-0 flex-1 gap-x-6 sm:flex sm:items-center">
 					<div className="min-w-0 flex-1">
 						<h3 className="card-heading text-lg leading-snug">{event.name}</h3>
@@ -164,7 +168,7 @@ export const CampaignCard = ({
 
 			{showsBody && (
 				<div className="sel-body" data-both={(packs.length > 0 && tickets.length > 0) || undefined}>
-					<CampaignArt src={art} />
+					<CampaignArt picture={art} sizes={OPEN_SIZES} />
 					{packs.length > 0 && (
 						<div className="min-w-0">
 							<h4 className="card-heading mb-1">Discounted Carat Packs</h4>

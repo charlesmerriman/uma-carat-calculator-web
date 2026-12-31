@@ -176,7 +176,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 		return (
 			<>
 				{on.umas.slice(0, FACES).map((uma) => (
-					<FramedUma key={`u-${uma.id}`} src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className={umaClass} />
+					<FramedUma key={`u-${uma.id}`} src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} className={umaClass} />
 				))}
 				{on.cards.slice(0, FACES).map((card) => (
 					<FramedCard key={`c-${card.id}`} card={cardFrameArt(card)} className={cardClass} />
