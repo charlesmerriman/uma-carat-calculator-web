@@ -41,7 +41,7 @@ export const StampChances = ({ pulls, pool, constants }: {
 					className={`flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-center text-[10px] leading-tight ${index < cells.length - 1 ? "border-r border-gray-600" : ""}`}
 				>
 					<div className="mlb-label whitespace-nowrap">{label}</div>
-					<div className="mlb-value text-xs tabular-nums">{value}</div>
+					<div data-figure="" className="mlb-value text-xs tabular-nums">{value}{null}</div>
 				</div>
 			))}
 		</div>

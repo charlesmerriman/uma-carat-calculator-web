@@ -837,8 +837,8 @@ export const BannerRow = ({
 	const maxCountCell = (
 		<div title={derivedStats[3].title} className="flex min-w-0 flex-col items-center">
 			<span className="banner-stat-box-label mb-0.5 whitespace-normal">{derivedStats[3].label}</span>
-			<span className={`banner-stat-box-value flex h-9 items-center ${derivedStats[3].valueClass ?? ""}`}>
-				{derivedStats[3].value}
+			<span data-figure="" className={`banner-stat-box-value flex h-9 items-center ${derivedStats[3].valueClass ?? ""}`}>
+				{derivedStats[3].value}{null}
 			</span>
 		</div>
 	)
@@ -858,7 +858,7 @@ export const BannerRow = ({
 			className={`flex min-w-0 flex-col items-center justify-center px-1 py-1.5 text-center${index < 2 ? " border-r border-gray-700" : ""}`}
 		>
 			<span className="banner-stat-box-label whitespace-normal @card-wide:mb-0.5">{stat.label}</span>
-			<span className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}${opensClass(index)}`}>{stat.value}</span>
+			<span data-figure="" className={`banner-stat-box-value @card-wide:flex @card-wide:h-9 @card-wide:items-center ${stat.valueClass ?? ""}${opensClass(index)}`}>{stat.value}{null}</span>
 		</div>
 	)
 
@@ -1181,7 +1181,7 @@ export const BannerRow = ({
 		>
 			<NumberField
 				value={plannedCount}
-				className={`pull-input pull-input--${countStatus} w-14`}
+				className={`pull-count pull-input pull-input--${countStatus} w-14`}
 				title={countStatusHint}
 				ariaLabel={countLabel}
 				ariaInvalid={countStatus === "over"}
@@ -1275,7 +1275,7 @@ export const BannerRow = ({
 		{/* Column widths come from .banner-grid (App.css), shared with the header
 		    row and StagedBannerRow — never re-declare a width on a cell here. */}
 		{layouts.table && (
-		<div className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
+		<div data-plan-row="" className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
 			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
 
@@ -1337,7 +1337,7 @@ export const BannerRow = ({
 							{statIndex > 0 && <div className="w-px bg-gray-600 self-stretch" />}
 							<div title={stat.title} className="flex flex-col items-center justify-center px-1 py-1.5 flex-1">
 								<span className="banner-stat-box-label">{stat.label}</span>
-								<span className={`banner-stat-box-value ${stat.valueClass ?? ""}${opensClass(statIndex)}`}>{stat.value}</span>
+								<span data-figure="" className={`banner-stat-box-value ${stat.valueClass ?? ""}${opensClass(statIndex)}`}>{stat.value}{null}</span>
 							</div>
 						</React.Fragment>
 					))}

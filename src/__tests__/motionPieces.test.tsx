@@ -48,7 +48,9 @@ beforeEach(() => {
 })
 afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "animate")
+	vi.useRealTimers()
 	vi.unstubAllGlobals()
+	vi.restoreAllMocks()
 	localStorage.clear()
 })
 
@@ -191,6 +193,49 @@ describe("the roller", () => {
 		passFrames()
 		expect(runs).toHaveLength(0)
 		expect(element.outerHTML).toBe("<span>2</span>")
+	})
+
+	it("builds its digits once the page's redraw is over, or once it has waited long enough", () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "performance"] })
+		let idles: Array<() => void> = []
+		const beIdle = () => idles.splice(0).forEach((work) => work())
+		vi.stubGlobal("requestIdleCallback", (work: () => void) => idles.push(work))
+		vi.stubGlobal("cancelIdleCallback", () => { idles = [] })
+		const change = (roller: ReturnType<typeof createRoller>) => {
+			const element = document.createElement("span")
+			element.append("1")
+			roller.learn([element])
+			element.firstChild!.nodeValue = "2"
+			roller.play([{ figures: [element], delay: 0 }])
+		}
+		const own = createRoller({ afterRedraw: true })
+		change(own)
+		passFrames(5)
+		beIdle()
+		expect(runs).toHaveLength(0)
+		// Idle once is not the end of it: a frame may still have the redraw to show.
+		passFrames(1)
+		expect(runs).toHaveLength(0)
+		vi.advanceTimersByTime(100)
+		beIdle()
+		passFrames(6)
+		vi.advanceTimersByTime(100)
+		passFrames(1)
+		expect(runs).toHaveLength(1)
+		// With digits still turning, the next one doesn't wait.
+		change(own)
+		passFrames()
+		expect(runs).toHaveLength(2)
+		const busy = createRoller({ afterRedraw: true })
+		change(busy)
+		vi.advanceTimersByTime(440)
+		passFrames()
+		expect(runs).toHaveLength(2)
+		vi.advanceTimersByTime(100)
+		passFrames()
+		vi.advanceTimersByTime(100)
+		passFrames()
+		expect(runs).toHaveLength(3)
 	})
 
 	it("changes at once where nothing can play, past the most it moves, and once forgotten", () => {
