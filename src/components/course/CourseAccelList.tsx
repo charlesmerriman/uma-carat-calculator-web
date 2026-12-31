@@ -33,6 +33,12 @@
  * An Accels / Speed switch in the header (lane B of course-map-feedback-plan.md;
  * the team asked for the speed skills too) turns the column into the speed skills,
  * ranked by the API's `speed_rank` (speedRows), the title following it.
+ *
+ * "Uniques & Evolved" beside it hides the skills only one uma can have (owner,
+ * 2026-12-30: for a reader who has picked their umas and is hunting for more
+ * skills). Both kinds, because they fill most of the first rows together, and
+ * not the inherited uniques, which any uma can take. Like the pills it doesn't
+ * hide a skill from the search, only from the rows that come first.
  */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { FramedUma } from "../FramedUma"
@@ -41,8 +47,8 @@ import type { CatalogueUma } from "../../types/pvpTeam"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useCourseZones } from "../../services/courseQueries"
-import { LIT_SLOT_COLOURS, toggleCoursePin, useCoursePins, useStyleTab, type StyleChoice } from "../../services/courseMapStore"
-import { accelRows, grade, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
+import { LIT_SLOT_COLOURS, setUmaSkillsShown, toggleCoursePin, useCoursePins, useStyleTab, useUmaSkillsShown, type StyleChoice } from "../../services/courseMapStore"
+import { accelRows, grade, onlyOneUmas, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
 import { GradePill, ZoneBar } from "./CourseVerdictCard"
 import { searchCourseSkills } from "../../utils/courseSkillSearch"
 import { nicknamesOf } from "../../utils/characterNicknames"
@@ -244,6 +250,7 @@ export default function CourseAccelList({
 	const [query, setQuery] = useState("")
 	const [list, setList] = useState<ListKind>("accel")
 	const words = LISTS[list]
+	const umaSkills = useUmaSkillsShown()
 	const zones = useCourseZones(course.id)
 	const catalogue = usePvpCatalogue()
 	const ready = catalogue.status === "ready" ? catalogue : null
@@ -270,9 +277,14 @@ export default function CourseAccelList({
 		() => {
 			if (!zones.data) return []
 			const ranked = list === "speed" ? speedRows : accelRows
-			return ranked(zones.data, style, (skillId) => (owners.has(skillId) ? 0 : 1), fieldSize)
+			const all = ranked(zones.data, style, (skillId) => (owners.has(skillId) ? 0 : 1), fieldSize)
+			if (umaSkills) return all
+			return all.filter(({ skillId }) => {
+				const skill = ready?.skillsById.get(skillId)
+				return !skill || !onlyOneUmas(skill)
+			})
 		},
-		[zones.data, list, style, owners, fieldSize],
+		[zones.data, list, style, owners, fieldSize, umaSkills, ready],
 	)
 	// The search reads every skill of the catalogue. Deferred, so a keystroke is
 	// drawn before the rows it finds: one letter matches most of a thousand.
@@ -333,17 +345,23 @@ export default function CourseAccelList({
 				<h4 className="card-heading">{words.title}</h4>
 				{loaded && <span className="shrink-0 text-[11px] text-gray-500">{found.length} {search ? "found" : "here"}</span>}
 			</div>
-			<div role="group" aria-label="Which skills" className="switch-tray mt-2 self-start">
-				{(Object.keys(LISTS) as ListKind[]).map((kind) => (
-					<button
-						key={kind}
-						type="button"
-						aria-pressed={list === kind}
-						onClick={() => setList(kind)}
-					>
-						{LISTS[kind].label}
-					</button>
-				))}
+			<div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+				<div role="group" aria-label="Which skills" className="switch-tray">
+					{(Object.keys(LISTS) as ListKind[]).map((kind) => (
+						<button
+							key={kind}
+							type="button"
+							aria-pressed={list === kind}
+							onClick={() => setList(kind)}
+						>
+							{LISTS[kind].label}
+						</button>
+					))}
+				</div>
+				<label className="flex items-center gap-1.5 text-xs font-semibold text-gray-200">
+					<input type="checkbox" checked={umaSkills} onChange={(event) => setUmaSkillsShown(event.target.checked)} />
+					Uniques & Evolved
+				</label>
 			</div>
 			<input
 				type="search"
