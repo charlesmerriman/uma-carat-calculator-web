@@ -1159,7 +1159,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`.
+   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
@@ -1172,6 +1173,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   `useOguriLeaves`). She is a copy over a page that already works.
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
   (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
+- What joins the Collection turns from grey to colour, from the finger or, after an import, one after
+  another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 
 ---
 

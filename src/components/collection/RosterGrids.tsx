@@ -37,6 +37,7 @@ import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
 import { GlidingList } from "../../motion/library/GlidingList"
+import { useColourIn } from "../../motion/library/useColourIn"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { LIMIT_BREAKS, STAR_LEVELS, cardSummary, limitBreakLabel, umaSummary, type RosterView } from "../../utils/roster"
 import {
@@ -454,7 +455,7 @@ const UmaTile = memo(function UmaTile({ uma, owned, stars, potential, oshi, vete
 			<button
 				ref={buttonRef}
 				type="button"
-				data-tile=""
+				data-tile={uma.id}
 				aria-label={owned ? `${uma.name}, owned` : uma.name}
 				aria-haspopup={owned ? "dialog" : undefined}
 				aria-expanded={owned ? open : undefined}
@@ -541,7 +542,7 @@ function AddBadge() {
 	)
 }
 
-export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, status, onEdit, onClear }: {
+export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, isImporting, status, onEdit, onClear }: {
 	umas: CatalogueUma[]
 	owned: OwnedUmaRow[]
 	/** First Global banner start per uma, in ms (utils/cardRelease.ts). */
@@ -549,6 +550,8 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	oshiIds: ReadonlySet<number>
 	/** How many veterans the player has of each outfit. */
 	veteranCounts: ReadonlyMap<number, number>
+	/** The import panel is open over the grid. */
+	isImporting: boolean
 	/** The save line (SaveStatus), drawn in the summary. */
 	status: ReactNode
 	onEdit: (changes: RosterChanges) => void
@@ -561,6 +564,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	const [editing, onToggle] = useOpenTile()
 	const listRef = useRef<HTMLUListElement>(null)
 	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
+	useColourIn(listRef, byUma, isImporting)
 	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
 	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
 	const summary = useMemo(() => umaSummary(ownedOffered), [ownedOffered])
@@ -655,7 +659,7 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 			<button
 				ref={buttonRef}
 				type="button"
-				data-tile=""
+				data-tile={card.id}
 				aria-label={`${named}${owned ? ", owned" : ""}`}
 				aria-haspopup={owned ? "dialog" : undefined}
 				aria-expanded={owned ? open : undefined}
@@ -755,11 +759,13 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 	)
 })
 
-export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear }: {
+export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, onEdit, onClear }: {
 	cards: CatalogueSupportCard[]
 	owned: OwnedCardRow[]
 	/** First Global banner start per card, in ms (utils/cardRelease.ts). */
 	releases: ReadonlyMap<number, number>
+	/** The import panel is open over the grid. */
+	isImporting: boolean
 	/** The save line (SaveStatus), drawn in the summary. */
 	status: ReactNode
 	onEdit: (changes: RosterChanges) => void
@@ -774,6 +780,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	const [editing, onToggle] = useOpenTile()
 	const listRef = useRef<HTMLUListElement>(null)
 	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
+	useColourIn(listRef, byCard, isImporting)
 	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
 	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
 	const asked = useDeferredValue(
