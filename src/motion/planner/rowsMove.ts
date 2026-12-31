@@ -18,8 +18,8 @@ import "./rowsMove.css"
  * so here it gives its room up from the start (`lift`).
  */
 
-const LIST = "[data-plan-rows]"
-const CARD = "[data-plan-row]"
+export const LIST = "[data-plan-rows]"
+export const CARD = "[data-plan-row]"
 
 const GLIDE_MS = 430
 const FLIGHT_MS = 560
@@ -27,39 +27,42 @@ const FLIGHT_MS = 560
 const PEEK = 56
 
 const names = new WeakMap<Element, string>()
-let named = 0
+let nameless = 0
 /** A row goes by its banner, anything else by being itself. */
 const nameOf = (piece: HTMLElement): string => {
-	const name = piece.dataset.planKey ?? names.get(piece) ?? `piece-${named++}`
+	const name = piece.dataset.planKey ?? names.get(piece) ?? `piece-${nameless++}`
 	names.set(piece, name)
 	return name
 }
 
-/** The rows, and what stands over and under them: the heading, the table's header, the forecast. */
-function piecesOf(list: HTMLElement): Array<readonly [string, HTMLElement]> {
+const named = (pieces: Element[]) => (pieces as HTMLElement[]).map((piece) => [nameOf(piece), piece] as const)
+
+/** What stands over and under the rows: the heading, the table's header, the forecast. */
+export function piecesRound(list: HTMLElement): Array<readonly [string, HTMLElement]> {
 	const sheet = list.parentElement
 	const round = [...(sheet?.parentElement?.children ?? [])].filter((one) => one !== sheet)
 	const inside = [...(sheet?.children ?? [])].filter((one) => one !== list)
-	return ([...round, ...inside, ...list.children] as HTMLElement[]).map((piece) => [nameOf(piece), piece] as const)
+	return named([...round, ...inside])
 }
+const piecesOf = (list: HTMLElement) => [...piecesRound(list), ...named([...list.children])]
 
 /** The layout on show, the card or the table row. A hidden one has no width. */
 const boxOf = (wrapper: Element | null): DOMRect | null =>
 	[...(wrapper?.querySelectorAll(CARD) ?? [])].map((card) => card.getBoundingClientRect()).find((box) => box.width > 0) ?? null
 
 /** The buttons over the list never change places: if they moved, the page scrolled. */
-const pageTop = () => document.querySelector(".add-banner-button")?.getBoundingClientRect().top
+export const pageTop = () => document.querySelector(".add-banner-button")?.getBoundingClientRect().top
 
 /** Out of the way of what is under it, and still drawn where it was. */
-function lift(element: HTMLElement, width: number): () => void {
+export function lift(element: HTMLElement, width: number): () => void {
 	Object.assign(element.style, { position: "absolute", width: `${width}px`, zIndex: "3", pointerEvents: "none" })
 	return () => Object.assign(element.style, { position: "", width: "", zIndex: "", pointerEvents: "" })
 }
 
-/** What to put right if the flight is cut off, last first. */
-const undo: Array<() => void> = []
+/** What to put right when it is over or cut off, last first. */
+export const undo: Array<() => void> = []
 
-/** Whatever is in the air lands at once. */
+/** Whatever is on its way is there at once. */
 export function landRow(): void {
 	for (const put of undo.splice(0).reverse()) put()
 }

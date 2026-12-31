@@ -6,6 +6,7 @@ import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
 import { OguriSpinner } from "../components/OguriSpinner"
 import { loadForecastPlot } from "../components/carat-calculator/loadForecastPlot"
+import { fetchPlannerMotion } from "../components/carat-calculator/plannerMotion"
 import { CalculatorTabs } from "../components/carat-calculator/CalculatorTabs"
 import { isCalculatorScreen } from "../components/carat-calculator/calculatorTabs"
 import { TimelineTabs } from "../components/timeline/TimelineTabs"
@@ -108,7 +109,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	const showPvpTabs = isPvpScreen(pathname)
 	const showEncyclopediaTabs = isEncyclopediaScreen(pathname)
 	useEffect(() => {
-		if (onCalculator) void loadForecastPlot().catch(() => {})
+		if (!onCalculator) return
+		void loadForecastPlot().catch(() => {})
+		fetchPlannerMotion()
 	}, [onCalculator])
 	usePagesAhead(pathname, !isLoading)
 

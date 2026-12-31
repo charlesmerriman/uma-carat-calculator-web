@@ -30,7 +30,7 @@ import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
 import { loadForecastPlot } from "./loadForecastPlot"
 import type { ForecastUnit } from "./ForecastPlot"
 import type { ForecastPosition } from "../../hooks/useForecastPosition"
-import { scrollBehavior } from "../../services/motionStore"
+import { scrollBehavior, useFullMotion } from "../../services/motionStore"
 
 /**
  * THE FORECAST: free carats from today to past the last planned banner,
@@ -163,6 +163,44 @@ function daysOfZoom(zoom: { from: number; to: number } | null, planStart: number
 	const to = Math.min(planDays, Math.max(SHORTEST_DAYS, at(zoom.to)))
 	const from = Math.max(0, Math.min(at(zoom.from), to - SHORTEST_DAYS))
 	return to - from >= planDays ? null : { from, to }
+}
+
+interface Shortfall {
+	carats: string
+	/** The banner it is short after. */
+	banner: string
+}
+
+/**
+ * "Short by 12,340 carats after ...", while the plan is. On Full it leaves once
+ * the line has bent clear of zero (motion/forecast/bend.css), and from then on
+ * keeps its place, so the chart under it never jumps.
+ */
+const ShortfallLine: React.FC<{ warning: Shortfall | null }> = ({ warning }) => {
+	const full = useFullMotion()
+	// What it said last, for the line to say as it leaves; and whether it ever has.
+	const [said, setSaid] = useState(warning)
+	const [left, setLeft] = useState(false)
+	if (warning && (warning.carats !== said?.carats || warning.banner !== said.banner)) setSaid(warning)
+	if (!warning && said && !left) setLeft(true)
+	const shown = warning ?? (full ? said : null)
+	if (!shown) return null
+	return (
+		<p
+			className={`forecast-shortfall mt-0.5 flex items-center gap-1.5 text-xs text-gray-400 ${warning ? "" : "opacity-0"}`}
+			data-covered={left ? (warning ? "no" : "yes") : undefined}
+			aria-hidden={warning ? undefined : true}
+		>
+			<AlertTriangle
+				className="h-3.5 w-3.5 shrink-0 text-(--color-pull-over)"
+				aria-hidden="true"
+			/>
+			<span className="truncate">
+				Short by <span className="font-semibold text-gray-200">{shown.carats}</span>{" "}
+				carats after {shown.banner}
+			</span>
+		</p>
+	)
 }
 
 interface CaratForecastChartProps {
@@ -619,18 +657,9 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 						{/* Only a shortfall earns a line under the heading; a plan that
 						    stays funded says nothing (owner, 2026-10-29: the old
 						    "Lowest point" line read as clutter). */}
-						{lowest && lowest.after < 0 && (
-							<p className="forecast-shortfall mt-0.5 flex items-center gap-1.5 text-xs text-gray-400">
-								<AlertTriangle
-									className="h-3.5 w-3.5 shrink-0 text-(--color-pull-over)"
-									aria-hidden="true"
-								/>
-								<span className="truncate">
-									Short by <span className="font-semibold text-gray-200">{formatCarats(-shownCarats(lowest.after))}</span>{" "}
-									carats after {bannerName(lowest)}
-								</span>
-							</p>
-						)}
+						<ShortfallLine
+							warning={lowest && lowest.after < 0 ? { carats: formatCarats(-shownCarats(lowest.after)), banner: bannerName(lowest) } : null}
+						/>
 					</div>
 				</button>
 				<button

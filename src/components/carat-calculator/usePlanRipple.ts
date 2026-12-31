@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { useFullOnly } from "../../motion/play"
-
-const load = () => import("./planRipple")
+import { loadPlanRipple } from "./plannerMotion"
 
 /**
  * The planner's rows roll to their new figures (planRipple.ts). Nothing of it is
@@ -11,7 +10,7 @@ const load = () => import("./planRipple")
  * the change, before the browser paints, so a new number never flashes up first.
  */
 export function usePlanRipple(resources: unknown, stagedBanners: unknown, ownedCopies: unknown): void {
-	const module = useFullOnly(load)
+	const module = useFullOnly(loadPlanRipple)
 	const ripple = useRef<ReturnType<NonNullable<typeof module>["createPlanRipple"]> | null>(null)
 
 	useEffect(() => {

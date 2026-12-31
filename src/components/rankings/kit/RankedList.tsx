@@ -8,13 +8,15 @@
  * The panel is the Encyclopedia section's surface (Panel.tsx).
  */
 
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { EmptyBox } from "../../EmptyBox"
 import { PANEL, PanelHead } from "./Panel"
 import { useRankingsLimited } from "./limited"
 import { SupporterLink } from "./SupporterLink"
+import type { MovementValue } from "./Movement"
+import { useOvertake } from "./useOvertake"
 
-export function RankedList<T>({ label, title, hint, items, render, itemKey, empty, start = 10, footnote, after }: {
+export function RankedList<T>({ label, title, hint, items, render, itemKey, empty, start = 10, footnote, after, moves }: {
 	/** The list's accessible name ("Overall", "Umas"); also the drawn title when `title` is true. */
 	label: string
 	title?: boolean
@@ -34,6 +36,8 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 	 * means ten rows on screen however many are thin.
 	 */
 	after?: ReactNode[]
+	/** Each row's movement over the week, by its key: on Full the list opens in the week's first order (useOvertake.ts). */
+	moves?: ReadonlyMap<string | number, MovementValue>
 }) {
 	const [all, setAll] = useState(false)
 	// A free reader's list was cut by the server at `start` (kit/limited.ts):
@@ -46,13 +50,15 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 	const shownAfter = all ? extra : extra.slice(0, Math.max(0, start - shown.length))
 	// The server sends at most `start` rows to a free reader, so a full list may go on.
 	const more = limited ? total >= start : total > start
+	const list = useRef<HTMLOListElement>(null)
+	useOvertake(list, label, moves && items.slice(0, start).map((item) => moves.get(itemKey(item)) ?? 0))
 	return (
 		<section className={`${PANEL} gap-2`} aria-label={label}>
 			{title && <PanelHead title={label} hint={hint} />}
 			{total === 0 ? (
 				<EmptyBox>{empty}</EmptyBox>
 			) : (
-				<ol className="flex flex-col divide-y divide-edge">
+				<ol ref={list} className="flex flex-col divide-y divide-edge">
 					{shown.map((item, index) => (
 						<li key={itemKey(item)}>{render(item, index)}</li>
 					))}
