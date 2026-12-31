@@ -211,7 +211,7 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 					<>
 						{/* "Support cards" is cut off a third of a phone wide. */}
 						<span className="sm:hidden">Cards</span>
-						<span className="hidden sm:inline">Support cards</span>
+						<span className="hidden sm:inline">Support Cards</span>
 					</>
 				}
 				hint="owned"
@@ -225,7 +225,7 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 				label={
 					<>
 						<span className="sm:hidden">History</span>
-						<span className="hidden sm:inline">CM history</span>
+						<span className="hidden sm:inline">CM History</span>
 					</>
 				}
 				hint="events you logged"

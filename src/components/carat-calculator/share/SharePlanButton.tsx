@@ -47,7 +47,7 @@ export function SharePlanButton({ plannerRows, bannerResources, pullSources, now
 			className={inBar ? "self-center" : ""}
 			buttonClassName="btn"
 			blurb="A picture of your plan, to post anywhere."
-			shareTitle="My Uma Musume pull plan"
+			shareTitle="My Uma Musume Pull Plan"
 			filename={(stamp) => shareFileName("uma-plan", [showName ? name : null, planName], stamp)}
 			optionsKey={`${showName && !!name}|${hideSpend}`}
 			options={

@@ -100,7 +100,7 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 			)}
 			{bot.length > 0 && (
 				<div>
-					<h3 className="font-semibold text-(--admin-ink)">The Discord bot</h3>
+					<h3 className="font-semibold text-(--admin-ink)">The Discord Bot</h3>
 					<ul className="flex flex-col gap-0.5">
 						{bot.slice(0, SHOWN).map((moment) => <li key={moment.key}>{botText(moment)}</li>)}
 						<More total={bot.length} />
@@ -109,7 +109,7 @@ export const SaveImpact = ({ resource, id, body }: SaveImpactProps) => {
 			)}
 			{removes && (
 				<div>
-					<h3 className="font-semibold text-(--admin-ink)">Also removed</h3>
+					<h3 className="font-semibold text-(--admin-ink)">Also Removed</h3>
 					<ul className="flex flex-col gap-0.5">
 						{removes.counts.map((count) => <li key={count.label}>{count.count} {count.label}</li>)}
 					</ul>

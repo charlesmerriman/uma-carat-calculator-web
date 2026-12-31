@@ -84,7 +84,7 @@ export function RunsPicture({ event, runs, umasById, isFavorite, veterans, owner
 					<div className="min-w-0">
 						{kicker && <p className="text-[14.5px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
 						<PictureHeadline under>
-							{ownerName ? `${ownerName}'s ${title} results` : `My ${title} results`}
+							{ownerName ? `${ownerName}'s ${title} Results` : `My ${title} Results`}
 						</PictureHeadline>
 						<p className="mt-2 text-[16.5px] text-gray-300">{`${formatDate(event.start_date)} to ${formatDate(event.end_date)}`}</p>
 					</div>
@@ -134,7 +134,7 @@ function LohResults({ figures: { points, perTicket, best, placement, umas, group
 			</div>
 			<UmaCards umas={umas} faces={faces} />
 			<section aria-label="Tickets" className="relative mx-10 mt-7">
-				<h3 className={HEADING}>By tickets</h3>
+				<h3 className={HEADING}>By Tickets</h3>
 				{short ? (
 					<div className={`mt-3 grid gap-4 ${acrossClass(groups.length)}`}>
 						{groups.map(({ label, total }) => (
@@ -300,7 +300,7 @@ function UmaCards({ umas, faces }: { umas: PictureUma[]; faces: Faces }) {
 	const across = acrossClass(umas.length)
 	return (
 		<div className="relative mx-10 mt-7">
-			<h3 className={HEADING}>By uma</h3>
+			<h3 className={HEADING}>By Uma</h3>
 			<div className={`mt-3 grid gap-4 ${across}`}>
 				{umas.map((uma) => (
 					<UmaCard key={uma.key} uma={uma} faces={faces} wide={across === "grid-cols-2"} />

@@ -41,7 +41,7 @@ export function CompareCardPicker({ cards, skillsById, onPick, onClose }: {
 			items={items}
 			owned={owned}
 			place="compare"
-			title="Add a card"
+			title="Add a Card"
 			skillsById={skillsById}
 			event={NO_EVENT}
 			style={null}

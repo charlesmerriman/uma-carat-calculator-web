@@ -27,7 +27,7 @@ the `/app` loading gate.
 **The other formatters in `utils/dateFormat.ts` are for one job each**: `formatUtcDay` and
 `formatMonth` read UTC (ledger days, the forecast), `formatMonthName` and `formatQuarterName`
 are headings, and `formatSheetsDate` is only for the Lab's copy-out. `formatJpDay` is for a
-record's `jp_start_date` and `jp_end_date`, in Admin mode: they hold a JP calendar day, stored at
+record's `jp_start_date` and `jp_end_date`, in Admin Mode: they hold a JP calendar day, stored at
 22:00, 21:59:59 or 00:00 UTC, so the day is the UTC date. `formatDate` reads them a day late in
 Japan, or a day early in the US. It writes `YYYY-MM-DD`, as the team's sheet does.
 
@@ -116,8 +116,8 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `btn-sm`, `btn-icon` | Added to any of them. Small (28px): a row of several, on a tile or beside a question. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
 | `btn-row` | Buttons side by side, wrapping. A `field` among them takes their height | `<div className="btn-row"><button type="button" className="btn">Open</button>…</div>` |
 | `switch-tray` | Two to four choices with one always picked, on one line. The buttons inside need no class | `<div role="group" aria-label="Sort" className="switch-tray"><button type="button" aria-pressed={isTop}>Top</button>…</div>` |
-| `<PageTabs>`, `<PageTabPanel>` (`components/PageTabs`) | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
-| `page-title` | The page's `<h1>`, where `ScreenHeader` doesn't draw it. An icon goes inside, before the words | `<h1 className="page-title"><Files aria-hidden="true" />Your posts</h1>` |
+| `<PageTabs>`, `<PageTabPanel>` (`components/PageTabs`) | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your Posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
+| `page-title` | The page's `<h1>`, where `ScreenHeader` doesn't draw it. An icon goes inside, before the words | `<h1 className="page-title"><Files aria-hidden="true" />Your Posts</h1>` |
 | `section-heading` | A section's name, on the page or at the top of a card that is its own section. It draws two slashes, so no icon | `<h2 className="section-heading">Sign-in methods</h2>` |
 | `card-heading` | A name one step down: a card in a list, a part of a card that has a `section-heading` | `<h3 className="card-heading">Your benefits</h3>` |
 | `tag` | A word about a thing, never pressed | `<span className="tag">More plans</span>` |
@@ -265,7 +265,7 @@ here. That one is the owner's to settle (`notes/theme-options.md`).
 
 **A theme's page glow is a `--page-glow` value, never a page background.** One
 `position: fixed` layer (`body::before`) paints it, and the page shells
-(`#root > .bg-gray-900`) are transparent so it shows through. Admin mode's own windows
+(`#root > .bg-gray-900`) are transparent so it shows through. Admin Mode's own windows
 (`[data-admin-chrome]`) are left out of that rule: the editor card is a `#root` child
 with `bg-gray-900` too, and see-through it showed the page under its header. Both rules list the
 glow themes explicitly. Dark (gold) and Pearl have no glow, so they get no layer:
@@ -933,7 +933,7 @@ pickers, the PvP guide's uma tiles, the guide picks panel, the team builder and 
 picker, the PvP gallery (its posters' avatars included), a shared plan's landing page, the
 favorites card and picker on the account page, the Collection, Rankings, the Encyclopedia and
 its hover cards, Community plans, the course map, site search, the home page's supporter list
-and Admin mode's library.
+and Admin Mode's library.
 
 **The owner's exceptions** (2026-10-14) draw the same borderless art with NO frame
 (`FramedUma frame={false}`, `Avatar framed={false}`;
@@ -985,8 +985,8 @@ the PvP catalogue; `GET /umas` and the account's oshis send the portrait as `ima
   (`.uma-frame__over`, App.css), and it sits outside the tile's box on purpose: layout never
   grows, so a caller that clips or packs rows tight leaves the room itself. The ones that do:
   the Timeline's featured tiles and the guide's uma tiles (a headroom strip, `aspect-[6/1]`),
-  the selector pick tile and the step-up slots (no clip on an uma), My team's spot header,
-  Guide picks' row gap, the team window, the share picture's columns, and the phone
+  the selector pick tile and the step-up slots (no clip on an uma), My Team's spot header,
+  Guide Picks' row gap, the team window, the share picture's columns, and the phone
   Encyclopedia hero (`:has(.uma-frame--layered)`). Without `layers`, or with the frame off,
   `FramedUma` draws `src` as before: the frameless places keep the borderless art (owner,
   2026-11-18). The base keeps the img clip above: it sits under the opaque band, so it
@@ -1023,7 +1023,7 @@ built from layers the way the game draws it** (owner, 2026-11-02; first places o
 card styles") also the planner (sheet, phone card, staged rows, a step-up's step 5 pick), the
 Timeline (banner tiles, story event cards), the Selectors page, the team window, the gallery's
 decks, Rankings (`rankings/kit/CardArt`), shared plan rows and Community plans.** The
-Encyclopedia and its hover cards, a skill's page, the Team Trials planner and Admin mode's
+Encyclopedia and its hover cards, a skill's page, the Team Trials planner and Admin Mode's
 library draw it too. Banner and
 story event cards reach it through `utils/cardFrame.ts` from `/calculator-data`'s
 `image_borderless` and `card_type` (api #311). The Selectors page's share picture draws
@@ -1172,12 +1172,12 @@ keeps in its tooltip, so a phone can read it. A new non-place (a setting, a link
 Signed in, its trigger is unchanged: a
 pill (`NAV_PROFILE_TRIGGER` in `navStyles.ts`) with the account's avatar as its
 left cap and, from `desktop-nav:` up, a chevron beside it (the person's name joins from `xl:`),
-opening a menu with **Account**, **Collection** (since 2026-10-26), **Your posts**
+opening a menu with **Account**, **Collection** (since 2026-10-26), **Your Posts**
 (`/app/posts`, since 2026-12-29) and **Sign out** (since
 2026-09-12; sign-out used to be a bare button in the bar; the pill and the name arrived
 2026-09-13). Below `desktop-nav:` the pill is the avatar ring alone — at 390px the app-mode
 cluster is already search, Team, the bell and this. A guest still sees the Login link. Staff who
-may use Admin mode also get its switch here, and on a phone, while it is on, a link to the Admin
+may use Admin Mode also get its switch here, and on a phone, while it is on, a link to the Admin
 panel. The menu closes on an outside press, Escape (focus returns to the trigger) and a link, and
 is always the LAST control, so right-anchoring never runs it off a narrow screen.
 
@@ -1370,7 +1370,7 @@ on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
   card on no banner, `collectionCardRelease`, and Global's launch for a Global uma on none). A missing value sorts
   last either way; ties end on the name. Umas: release, acquired, rarity, stars, potential,
   name. Cards: release, acquired, rarity, limit break, type, name.
-- **My team's pickers** (`PvpCardPicker` `owned`, from `utils/roster.ownedForPicker`): an
+- **My Team's pickers** (`PvpCardPicker` `owned`, from `utils/roster.ownedForPicker`): an
   "Owned only" switch in the filter bar, on by default once anything is owned, a tick on an owned uma and a
   card's limit break. Never a rule; the skill search picker is left out on purpose (it looks
   for every source of a skill).
@@ -1380,7 +1380,7 @@ on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
   prerendered and not in the sitemap; `AppRouteMeta` marks it noindex. It is in the API's
   `visits.KNOWN_ROUTES`.
 - **Manage here, pick elsewhere.** Adding, editing and deleting veterans happens only here;
-  My team, CM Runs and Team Trials only choose from the list, bar the note, which Team Trials
+  My Team, CM Runs and Team Trials only choose from the list, bar the note, which Team Trials
   writes too (`services/trainedUmaQueries.ts`, TanStack Query, one cached list for every reader).
 - **The form (`VeteranForm`) is an inline panel, never a modal**: it opens the uma picker
   (`PvpCardPicker`, an overlay), which a native `<dialog>` would cover in the top layer.
@@ -1652,17 +1652,17 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   admin's grant). Each event's guide says WHAT, from `/calculator-data`: `guide_visibility`
   (`"supporters"`, `"public"`, null for none or Private). Locked, the page is the supporter's
   page but for one panel: on Recommendations, with the site's guide chosen and
-  `guideForSupporters(event)`, the Site guide / Community guides switch is drawn and
+  `guideForSupporters(event)`, the Site Guide / Community Guides switch is drawn and
   `PvpEarlyAccess` under it (a link to the nearest Public guide, `nearestFreeGuideEvent`, sign
   in, Patreon, or "link your Patreon on your account page"), and that guide is never fetched. A
   guide marked under construction says so on the card (`earlyAccessText`), from the event list's
   `guide_under_construction`: nobody should pledge for a guide and find it unfinished.
-  Every event is listed, My team, CM Runs (an account still) and the Gallery are open, a bare
+  Every event is listed, My Team, CM Runs (an account still) and the Gallery are open, a bare
   `/app/pvp` lands where it does for a supporter, and the team window and the navbar's Team
   button wait only for the account (`TeamDrawerProvider`'s `available`). The API refuses a
   Supporters guide and its comments itself (a 403 `supporters_only`, which `usePvpGuide` reads as
   `locked` and the page draws as the card). Nothing in code opens a guide (the rolling free
-  guide, `PVP_OPEN_CM_NUMBER` and the "My team and Gallery" switch are gone).
+  guide, `PVP_OPEN_CM_NUMBER` and the "My Team and Gallery" switch are gone).
 
 - **The event lives in the URL**: `?event=cm-12` / `loh-7`, the event's database id
   (`utils/pvpEvent.ts`). `refForRaceEvent` is the ONE place that maps `event_type` to the
@@ -1749,9 +1749,9 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   `auto`, and the tabs' `-mb-px` underline then drew a vertical scrollbar. It is a grid with a
   column per tab, so it never wraps either.
 - **Four views under the header, `?view=`**: Recommendations (the guide, default, no
-  parameter), My team (`team`, the builder), CM Runs (`runs`, "LoH Runs" on a League of Heroes:
+  parameter), My Team (`team`, the builder), CM Runs (`runs`, "LoH Runs" on a League of Heroes:
   the player's logged tickets; see "CM Runs view" below) and Gallery (`gallery`, the posted
-  teams; see "Gallery view" below). An editor gets a fifth, Edit guide. On a phone the tabs show
+  teams; see "Gallery view" below). An editor gets a fifth, Edit Guide. On a phone the tabs show
   their `short` labels (Guide, Team, Runs, Edit); the full label stays the accessible name. The
   guide is fetched only on Recommendations.
 - **No Rankings view since 2026-11-24.** The PvP page had one (`?view=rankings`,
@@ -1809,7 +1809,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   "Recommended skills" shows its OWN rows only. `skillsForPosition` feeds both (one style's rows,
   tier then order), and `SkillCategories` splits each into subcategories (`SKILL_CATEGORY_ORDER`:
   Acceleration, Early-Race / Mid-Game, Late-Race, Core skills, Speed, Recovery, Green skills,
-  Debuffs). **The My team skills panel still merges them** (`guideSkillsByCategory(guide,
+  Debuffs). **The My Team skills panel still merges them** (`guideSkillsByCategory(guide,
   position)`): it is a checklist for one position's team, and says it includes the general
   skills. Style tabs list only styles with content (`stylesWithContent`).
   **Below `xl` General skills can be folded** (a `<details>`), and start open: folded, they were
@@ -2192,7 +2192,7 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
 - **Layers** (`utils/courseLayers.ts`, `services/courseMapStore.ts`): the skill row open
   in the team builder's Guide skills panel lights its zones (the panel sets the store's
   `focus`, and clears it on unmount), and the Layers menu (`CourseLayersMenu`, every layer off
-  by default, ticks remembered per device), under its view switches, holds "My veterans'
+  by default, ticks remembered per device), under its view switches, holds "My Veterans'
   skills": the preferred team's linked veterans (`VeteranLayerSource`, mounted only while the layer is on, so the
   catalogue and veterans are fetched only then), their skills that fire at a place for
   their style, all or only the guide's (`heldSkillMeetsPick`), one group of lanes each
@@ -2364,12 +2364,12 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   DOM), keeps it still. **One quiet touch** (the visual plan's "Motion"): beside the headline the
   verdict card slides in from the headline's side through `AnimatePresence`. Nothing loops that the reader can see change state, and nothing autoplays.
 
-### Community guides (`components/pvp/community/`)
+### Community Guides (`components/pvp/community/`)
 
 Players' own PvP guides (notes/community-guides-plan.md, 2026-11-28), inside the
 Recommendations view, never a tab of their own (owner, 2026-11-27).
 
-- **The switch.** "Site guide / Community guides" is the first row of Recommendations, drawn
+- **The switch.** "Site Guide / Community Guides" is the first row of Recommendations, drawn
   for every reader, guests included, on every event (2026-12-03; early access before
   2026-12-01, and not on a Supporters guide's event until 2026-12-03): on a Supporters guide a
   reader without early access gets the switch with the early-access card under it. The site's
@@ -2389,8 +2389,8 @@ Recommendations view, never a tab of their own (owner, 2026-11-27).
   into their words) and `CommunityGuideContext` (`GuideComments` and the whole-guide thread
   stand aside). Its ONE thread is the post's, under the guide. A band on top: the vote, the
   title, the writer (their card), views and comments, Save, Copy link, Report or Take down.
-- **"Use this deck"** hands the deck ITSELF to My team in the router state
-  (`UseDeckRequest.useDeck.deck`): a community guide's deck ids are its own, and My team would
+- **"Use this deck"** hands the deck ITSELF to My Team in the router state
+  (`UseDeckRequest.useDeck.deck`): a community guide's deck ids are its own, and My Team would
   otherwise look the id up in the site's guide. The press counts as a copy (`guideDeckUsed`).
 - **Writing one.** Over the list, `MyGuides` is "Write a guide" until the person has one for the
   event, then "My guides" (each working copy, Posted / Not posted, Edit, and "Write another" until
@@ -2515,7 +2515,7 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   first ("Use Team 1", `lineupChoices`), and "Pick a team" lists every choice as a card with
   faces. The Finals offer the same teams. Only a LoH's Top 96 offers "Same three as ..."
   (`topChoices`: it has to be a lineup the player registered). With no team and nothing logged,
-  the day is a "Who's running this CM?" card to My team.
+  the day is a "Who's running this CM?" card to My Team.
 - **"Use Team 1 for all of them"** (`EveryTicketLeft`; it took 17 taps), a button per team, puts
   that team on every slot `unracedSlots` returns, REPLACING what was there: the unraced tickets
   of today and later days, and the Finals (never a LoH's Top 96). "Clear them" takes the teams
@@ -2677,7 +2677,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   itself (`vite.config.ts`), once the API has said what kind of post it is.
 - **Data lives in the query cache** (`services/galleryQueries.ts`, TanStack Query; the why is
   in `services/queryClient.ts`). One post can be drawn as feed rows in several cached sorts,
-  in the panel, and on Your posts; `patchPost` writes a vote or a comment count to
+  in the panel, and on Your Posts; `patchPost` writes a vote or a comment count to
   every copy. Never thread a change back through props, and never fetch gallery data outside
   that module. **"Load more" grows `limit`**, never a page number: Hot and Top are re-ranked on
   every request, so an offset page repeats or skips posts that moved. Rows on screen stay
@@ -2696,7 +2696,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   up the full team is one click away beside the list. Above the list sit the sort buttons, a
   line saying what the sort means (Top adds that a downvoted team sinks though its score
   shows 0), the filters, and `YourPostBar`: your post's numbers, a "Post a
-  team" button to My team, or Sign in for a guest.
+  team" button to My Team, or Sign in for a guest.
 - **The filters** (`GalleryFilterField` is the shape they share: a field showing what is
   applied, opening a dialog of choices): an uma, a support card, a style mix ("at least two
   Front and one Late") and supporters' teams, all of them or one tier's. A team must match
@@ -2750,18 +2750,18 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   an uma has any (`hasParents`), unticked unless the event's post shows them already. There is no
   button on the open post: parents are part of the team, so a re-post changes them, and
   `show_parents` always goes out (left out, the server takes them off). The open post draws them
-  under each deck with My team's own row, read only (`PostParents.tsx`, `MemberParents` with `edit`
+  under each deck with My Team's own row, read only (`PostParents.tsx`, `MemberParents` with `edit`
   null). A post never says whose a parent is, or that she is a veteran, so nothing here may guess at it. A copied team gets
   outfits with typed sparks (`teamMemberOf`, then `withinRelease`); "Copy deck" copies cards only.
 - **Any post can be saved** (`SaveButton` on an open team, plan or guide, your own included;
   `notes/saved-posts-plan.md`): a private bookmark (`my_save`), so nothing shows that, or how
   often, a post was saved. "Saved" in each gallery (`SavedLink`, signed in only) opens
   `/app/posts?tab=saved`.
-- **Your posts (`/app/posts`, `posts/PostsPage.tsx`) is the page for what you posted, saved and
+- **Your Posts (`/app/posts`, `posts/PostsPage.tsx`) is the page for what you posted, saved and
   upvoted** (`notes/library-pages-plan.md`; the last card on the account page until 2026-12-29).
   The tab is `?tab=saved|upvoted`. Account only like the Collection: a guest gets a sign-in card,
   and it is `noindex` and not prerendered. The ways in are the menu, the account page's link,
-  "Your posts" in the Library's header and every gallery's "Saved". An old `/account?posts=saved`
+  "Your Posts" in the Library's header and every gallery's "Saved". An old `/account?posts=saved`
   is sent on to it, for a guest too.
 - **Its Saved and Upvoted lists come in pages** (`useOwnPostList`), the one place
   "Load more" adds a page instead of growing `limit`: they are in the order you saved or voted,
@@ -2773,7 +2773,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `startSocialLogin`, which keeps it in the pending login only if `safeReturnPath` accepts it
   (a page under `/app`, so CalculatorProvider still takes in a guest plan on that load), and
   `OAuthCallback` lands there instead of `/app`.
-- **Copy to My team** asks `POST /gallery/posts/<id>/copy` for the team, runs it through
+- **Copy to My Team** asks `POST /gallery/posts/<id>/copy` for the team, runs it through
   `withinRelease` (utils/pvpTeams.ts: the release rule, because the server does not check
   it) and adds it through `usePvpTeams().createTeam`, so guests and accounts take the same
   path and the per-event cap applies.
@@ -2809,26 +2809,26 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   `showModal()`: top layer, inert page behind, Escape to the top dialog only, focus back to
   the opener. Toasts render BELOW the top layer, so a dialog shows its errors inline and
   toasts only once it has closed. jsdom lacks `showModal`; `src/test/setup.ts` stubs it.
-- **Posting** lives on My team (`GalleryPostBar` in TeamBuilder.tsx, signed in only): it
+- **Posting** lives on My Team (`GalleryPostBar` in TeamBuilder.tsx, signed in only): it
   waits for a pending save, needs a complete team, and opens `PublishDialog`, whose box must
   be ticked (the API refuses without `confirm_public_identity: true`). `setTeamPost` keeps
   "Posted" on the right team, and `rememberPublished` refreshes the gallery's cache. The
-  account page holds the supporter's "Show my tier" switch. Your posts lists them all
+  account page holds the supporter's "Show my tier" switch. Your Posts lists them all
   (`MyGalleryPosts`; uma pictures from the small `GET /umas`, not the PvP catalogue).
 - **Counts read as words** through `countLabel` (utils/plural.ts): "1 comment", "3 copies".
 - **Local data**: `python manage.py seed_gallery_demo` in `backend/` (12 fake players).
 
-### My team view: the builder (`components/pvp/TeamBuilder.tsx`)
+### My Team view: the builder (`components/pvp/TeamBuilder.tsx`)
 
 - **One editor, two layouts.** `TeamEditor` owns the pickers and the rules and draws either
-  `TeamGrid` (My team: a panel per uma, portrait beside five cards and the borrow slot) or
+  `TeamGrid` (My Team: a panel per uma, portrait beside five cards and the borrow slot) or
   `CompactTeamGrid` (the team window: umas on top, cards below). Both take the same props.
   Support art is 3:4 (450x600), portraits square.
-- **Rearranging a team** (My team only): arrows move an uma up or down with her deck
+- **Rearranging a team** (My Team only): arrows move an uma up or down with her deck
   (`moveMember`), and `CardDrag.tsx` lets the mouse or a finger drag a card between slots, or
-  from the docked Guide picks into one, and an uma from Guide picks onto a spot. The pickers are
+  from the docked Guide Picks into one, and an uma from Guide Picks onto a spot. The pickers are
   the keyboard's way in. What a drop does is `dropCard` / `dropUma` (`utils/pvpTeams.ts`).
-- **Side panels** (`SidePanel.tsx`): Guide picks docks on the left from `xl`, Recommended skills
+- **Side panels** (`SidePanel.tsx`): Guide Picks docks on the left from `xl`, Recommended skills
   on the right from `2xl`; narrower, each is a drawer from its own edge behind a toolbar button.
   Both collapse, remembered per browser.
 - **A member's veteran** (signed in only; `VeteranPicker` under her name): one of the
@@ -2849,7 +2849,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
     team, each with its own `ParentSkin` (`TrialsParentWindows.tsx`, `MemberParentWindows.tsx`).
   - The team window and the guide page draw none of it.
 - **The debuffer** (`is_debuffer`, owner 2026-12-10; `notes/debuffer-position-plan.md`): a
-  toggle beside each uma's style on My team (`TeamGrid`'s `onDebufferChange`,
+  toggle beside each uma's style on My Team (`TeamGrid`'s `onDebufferChange`,
   `setMemberDebuffer`), a flag and never a fifth style. On, it is the guides' red "D"
   (`DebufferMark`, from `compPlaceColor`/`compPlaceLetter`, `--color-role-debuffer`); the team
   window, the gallery (feed and post), the share picture and CM Runs draw the same mark, never
@@ -2859,7 +2859,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   starts by the event's last day. Mid-event releases are pickable and tagged with the date; later
   ones are greyed out and sorted last. A story event's free card is dated by the event's
   start, like a banner's. A card on neither is decided by the catalogue's
-  `on_global`. Every way into a team applies it: the pickers, the skill search, Guide picks,
+  `on_global`. Every way into a team applies it: the pickers, the skill search, Guide Picks,
   a guide's deck.
 - **The pickers' filters and sort** (`components/filters/`; the Selectors page's two pickers
   draw the same): the Encyclopedia lists' controls and matching, in a small dialog.
@@ -2879,7 +2879,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
     slot's last until a reload. `TrialsCardPicker` is this picker, so it has all of it;
     `TrialsPicker` (veterans) has the veteran filters.
 - **The veteran filters** (`components/filters/VeteranFilters.tsx`, on the same pieces): the two
-  parent windows' "My veterans", in the site's look on My team and the game's in Team Trials, the
+  parent windows' "My Veterans", in the site's look on My Team and the game's in Team Trials, the
   runner window's (`TrialsPicker`), "Which X is she?" (`VeteranPicker`), and the Collection's list,
   on the page itself ("Collection page").
   - **In view**: search and the Filters button; the Favorites switch, sort (Date acquired, Rating,
@@ -2920,7 +2920,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   her face (a team's tab, CM Runs, the share pictures) `FramedUma`'s `word` writes "NPC" under the
   art: her picture may be see-through.
 - **"Use this deck"** (owner, 2026-10-24; release C of `guide-visuals-plan-2.md`): a button
-  in the deck tray's head on a style's tab (not the All tab) switches to My team with `{ useDeck:
+  in the deck tray's head on a style's tab (not the All tab) switches to My Team with `{ useDeck:
   { deckId } }` in the ROUTER STATE, never the URL. `TeamBuilder` reads it once at mount (the
   switch always mounts it fresh) and clears it from the history entry, so a reload or Back never
   offers it again. `UseDeckBanner` offers the selected team's spots: one with cards asks "Replace
@@ -2962,7 +2962,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   `TeamTrialsPage` picks account or guest from the token and keys its loader by it, so one
   mount saves one way; the planner below reads `useTrialsGuest()`. A guest plans with umas
   only, and the page asks the server for no veterans, lineups, weeks or stored matches: the
-  picker's "My veterans", Train next and the Weekly log each show one line led by a sign-in
+  picker's "My Veterans", Train Next and the Weekly Log each show one line led by a sign-in
   link (`TrialsSignIn.tsx`), and what comes from stored matches or a game file is not drawn
   (the match button, averages and their window, the Umadump button, "Ran it before", "Make
   active", "Same team, all stronger"). A guest's race page has the runners, the bench, "Put in
@@ -3071,7 +3071,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   waits for the next edit.
 - Under 768px the board is five columns of portraits, and a race's page shows one column at a
   time behind runner tabs (CSS only: every column is in the markup, the shown one `data-shown`).
-- **The Score check reads the lineup against the game's tables and names nobody.**
+- **The Score Check reads the lineup against the game's tables and names nobody.**
   `utils/teamTrialsFindings.ts` builds the lines (a letter under A, an empty or planned slot,
   two runners of one race on one strategy); each has at most one button, which only opens the
   slot it is about, and a fact has none. No line puts a veteran forward: its test holds that
@@ -3114,7 +3114,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   slot, or her "Same uma, stronger" slot), which becomes the same slot; a Goal that held her
   nowhere, or an empty one, is left as it is. The plan she ran is kept and, held by no slot,
   sits on the race's bench.
-- **Train next reads the Current lineup, always**, and judges a place by match averages first
+- **Train Next reads the Current lineup, always**, and judges a place by match averages first
   (`trainPlaces` in `utils/teamTrialsTrainNext.ts`; the team, 2026-12-21, until when it read Team
   Rank and nothing more). A veteran with five or more stored matches in the race is judged by her
   average, the five lowest on the team, two of one race allowed; her card lists the skills that
@@ -3124,7 +3124,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   umas listed are the catalogue's, never a pick from the player's bench: A or better in ONE of
   the race's two letters, the player's switch, kept by the tab's Global filter (out, or due
   within six months, to start), one outfit per character and nobody already on the team.
-- **The Weekly log holds a week's BEST match, one row a week** (`WeeklyLog.tsx`, `MatchWindow.tsx`;
+- **The Weekly Log holds a week's BEST match, one row a week** (`WeeklyLog.tsx`, `MatchWindow.tsx`;
   the rules are `utils/teamTrialsWeeks.ts`). A week turns on Monday at 15:00 UTC and is named
   by that Monday; the API says which week is running (`this_week`), and `weekStart()` is the
   same rule for a moment the page has to place itself (a match file's date). A typed match
@@ -3149,8 +3149,8 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
 - **One match does three things, each the player's tick** (`MatchFileWindow.tsx`, applied by
   `hooks/useTrialsMatchFile.ts`): it sets the Current lineup (through the page's own
   auto-save, with one notice and one Undo), is stored on the account and counted into the
-  Weekly log (`matchPost`, above), and becomes Train next's "From your last match"
-  (`utils/teamTrialsReview.ts`, `MatchReview.tsx`). Train next's match and the lineup it
+  Weekly Log (`matchPost`, above), and becomes Train Next's "From your last match"
+  (`utils/teamTrialsReview.ts`, `MatchReview.tsx`). Train Next's match and the lineup it
   replaced are kept ON THE DEVICE (`services/trialsMatchStore.ts`, tagged with the account's
   handle). Its `logged` list (matches logged before matches were stored) no longer grows; a
   match in it is posted with `counted: true`. The Collection's import takes a match file
@@ -3168,7 +3168,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   game's id for the veteran AND her outfit, and the race, never by slot
   (`utils/trainedUmaKeys.ts`, `runnerKeyOf`): the id alone is another uma in another game
   account's matches. A veteran whose uma has no game id on the site has no figures. The board's "Match averages" switch,
-  a race page's `RunnerStatsLines` and "Ran it before", the Score check's Ace note and Train
+  a race page's `RunnerStatsLines` and "Ran it before", the Score Check's Ace note and Train
   next's review cards (`reviewCards`: a runner with 2+ stored matches in her race leads with,
   and is ordered by, her average; the piles and missed lines stay the last match's) read them;
   the planner fetches stored matches whenever it is up. The switch starts on once a Current
@@ -3179,7 +3179,7 @@ API has its own for its routes (`views/team_trials.py` `EARLY_ACCESS_ONLY`): the
   (`counted`) and every figure above comes from it, the share picture's included; a new figure over
   many matches reads `counted` or `stats`, never the query's list. The skill tally is asked for the
   same start (`?since=`, in its query key, never with the last answer kept up). The full list goes
-  only to the Weekly log, the match file window, the newest Support Bonus and whether the board
+  only to the Weekly Log, the match file window, the newest Support Bonus and whether the board
   opens on averages. The choice is drawn once on every view it changes.
 
 ## Rankings page (`components/rankings/`)
@@ -3647,7 +3647,7 @@ each place links depends on what a click already does there:
 | The tile is... | The link is... | Where |
 |---|---|---|
 | display only | the tile itself (`<Link>`); a click opens the card | Timeline, the umas marked on Legend Races, the uma wall, a ranking row that doesn't open, the podium (a stretched link), gallery teams, a guide deck's card art |
-| a button (add, edit, pick, mark) | the name under it, or `EncyclopediaIconLink` beside it, never inside; a click opens the card | Legend Races, Collection names, My team's names (`PageName`), the picker's book |
+| a button (add, edit, pick, mark) | the name under it, or `EncyclopediaIconLink` beside it, never inside; a click opens the card | Legend Races, Collection names, My Team's names (`PageName`), the picker's book |
 | the same, with no card | a plain link to the page | the Selectors pick (bottom-left book), a step-up's chosen slot |
 | a guide tile with a hover note | a click pins the note open as the full card; "Open Encyclopedia" is in both (`OpenPageLink`, `interactive`). A guide uma tile with a card has no hover, only the click | guide uma tiles, All-tab faces and mini cards, "or" alternatives |
 | a ranking row that opens | "Open Encyclopedia" at the top of the breakdown | `RankRow` with `detail` |
@@ -3774,7 +3774,7 @@ Open to everyone and prerendered as the app shell, like the lists. It wears the 
   limit break when they own the card. That page is prerendered, so the button reads the tab's memory
   only in its press.
 
-## Projection settings (`carat-calculator/ProjectionSettings.tsx`)
+## Projection Settings (`carat-calculator/ProjectionSettings.tsx`)
 
 The switches that decide what the projection assumes (spend tickets, misc earnings and its
 own amount, the paid pulls, the daily pull on banners outside the plan). **The last row of
@@ -4046,7 +4046,7 @@ cards are deduplicated across reruns, filtered inclusively against the cutoff, a
 newest-JP-first with a name tiebreak. It was extracted rather than copied — this repo has
 twice paid for hand-copied duplicates of exactly that kind.
 
-**Both filter and sort like the team pickers** ("The pickers' filters and sort", under My team),
+**Both filter and sort like the team pickers** ("The pickers' filters and sort", under My Team),
 through `hooks/useSelectorFilters.ts`, which only narrows what is drawn: the pick on a tile, a
 step-up's slots, its stale picks and its default ten all read the full list. Rarity and stars are
 fixed there, so neither is a filter. Aptitudes, growth and gold skills come from the PvP
@@ -4134,7 +4134,7 @@ from scratch.
 
 The third argument, `noindex`, is for pages that are plumbing rather than content (`/login`,
 `/auth/callback`, `/account` and `NotFound`) and for the `/app` pages `AppRouteMeta` lists (the
-Collection, Team Trials, the Admin panel, a shared plan, an Encyclopedia address with no page).
+Collection, Team Trials, the Admin Panel, a shared plan, an Encyclopedia address with no page).
 Those are not prerendered, and the tag is
 the ONLY thing keeping them out of the index: `public/robots.txt` deliberately disallows
 nothing, because a Disallow stops the crawl before the crawler can read the tag (that
@@ -4403,7 +4403,7 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   `what="plan"`, the `/post/<id>` share link. Feed data goes through `galleryQueries.ts`
   (`usePlanFeed` under the same `["gallery", "feed"]` prefix, so `patchPost` reaches it).
 - Narrow a post with `isPlanPost()` / `isTeamPost()` (`utils/galleryPost.ts`), never by
-  its keys: Your posts and the profile card hold both kinds.
+  its keys: Your Posts and the profile card hold both kinds.
 - **The way in is the Calculator screen's bar** (owner, 2026-11-24, replacing decisions 1
   and 11's Plans bar button): see "Screen bars" above. "Share or post this plan" in the plan
   menu carries the post's level ("By link", "Only me", "In the Library", from
@@ -4416,7 +4416,7 @@ Its own chunk (`loadCommunityPlans.ts`). The Calculator tab stays lit on it (`Na
   link shows its link with Copy link. A new plan starts on "Anyone with the link". The level
   is sent on every save. **The choice is offered only when the plan carries
   `post_visibility`** (null counts; an absent key is an API from before the levels, where a
-  link pick would land in the Library). The author's own post, open and on Your posts,
+  link pick would land in the Library). The author's own post, open and on Your Posts,
   has `PostLevelControl`: a native select whose text IS the level (no sentence beside it),
   through `useSetPostLevel`, which drops a post leaving the Library from every cached feed. The page's heading has "Post a plan" (the open plan) and no "My plans":
   the bar is the way back. The share card links "Browse the Pull Plan Library" for
@@ -4478,26 +4478,26 @@ Rules that follow from it:
   change the `build` value the middleware returns, or test through `startUpdateWatch` with
   an injected fetch as the test file does.
 
-## Admin mode (`components/admin/`)
+## Admin Mode (`components/admin/`)
 
 Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since the overhaul:
 `notes/admin-overhaul-plan.md`; the API is the backend's `/site-admin/`, `api-reference.md`
-"Admin mode").
+"Admin Mode").
 
 - **Two switches, one store** (`services/adminModeStore.ts`, `useSyncExternalStore`, server
-  snapshot off for both): **Admin mode**, the menu's row (`SiteMenu`, shown only when
-  `account.site_admin.on`), and **Admin view**, the navbar's button (`navbar/AdminViewButton.tsx`,
+  snapshot off for both): **Admin Mode**, the menu's row (`SiteMenu`, shown only when
+  `account.site_admin.on`), and **Admin View**, the navbar's button (`navbar/AdminViewButton.tsx`,
   filled in the brand colour while on). The view needs the mode; turning the mode off turns
   the view off; losing the token (sign-out, a 401, another tab) clears both
   (`AuthProvider`).
 - **The authenticator code** (`services/adminUnlock.ts`, `AdminCodeDialog.tsx`,
   `notes/admin-mode-code-plan.md`), once every 14 days in a browser, where the API asks for it
   (`account.site_admin.code`; absent or `"off"`, none of this runs and no header is sent).
-  Switching Admin mode on asks first and stays off until a code is right. Every
+  Switching Admin Mode on asks first and stays off until a code is right. Every
   `/site-admin/` call goes through `siteAdminFetch`, uploads included, which sends the string the
   server gave as `X-Admin-Unlock`. A call refused with `code_required` waits for the one dialog
   and is sent again as it was, so a save finishes by itself and a form keeps its edits on Cancel.
-  A new call picks its `ask`: a write always opens the dialog, a read only in Admin view or
+  A new call picks its `ask`: a write always opens the dialog, a read only in Admin View or
   on the panel and not again after a Cancel (then "Enter code" shows on the bar or the panel), and
   what runs while someone types (`"never"`) not at all. After a right code only the refused reads
   are read again (`AdminMount`); never `refresh()` the account for it, which unmounts the panel. The
@@ -4508,7 +4508,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   the mode is on; only then is the admin chunk (`AdminChrome`: the click layer, the bar,
   the editor window, the command bar) fetched. A build-time render and a hydration draw none of it.
 - **Marking a record**: one line on the element that draws it,
-  `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin view
+  `{...useAdminTarget("bannertimeline", id)}` (`hooks/useAdminTarget.ts`). With Admin View
   off it returns nothing, so the markup is unchanged byte for byte; on, `data-admin` and a
   `tabIndex`. `{ off: true }` for a picker's tiles. The resource word is the backend's
   (the model name in lower case).
@@ -4521,7 +4521,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   ("Uma banner", and the E key), and "Editing" on the open one. The labels are two fixed
   elements on `<body>`, never pseudo-elements in the page.
 - **The admin bar** (`AdminBar.tsx`, `.admin-bar` in `admin.css`): one bar along the bottom
-  while Admin view is on. It floats and never pushes the page. A page's tools join it through
+  while Admin View is on. It floats and never pushes the page. A page's tools join it through
   `useAdminTools(owner, tools)` (`adminTools.ts`): a tool that names the table it adds to
   (`adds`) is listed under Add (hidden from an account that may not add there), every other
   under Tools, where a tool with an `on` is a switch, ticked while it is on and last in the
@@ -4542,7 +4542,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   when that save is still the tab's last write, else that save's own trail row reverted),
   and a More menu (the panel page, the Django
   admin, Delete). The whole screen on a phone.
-- **The Admin panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
+- **The Admin Panel** is a place (`navPlaces.ts`, `gate: "admin"`), on the desktop bar only;
   on a phone it is a menu row and the bar's Panel item (the phone row stays at five
   named places). `/app/admin/*`, lazy, outside the loading gate (`ungated`), `noindex`
   (`AppRouteMeta`), never prerendered, not in the sitemap or `visits.KNOWN_ROUTES`. Its pages
@@ -4586,7 +4586,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   above its form, each in a new tab, http(s) only; a `links` field is label and address rows
   (a blank row is never sent). The Library's "Open all sources" lists the links of the rows
   in view in one dialog, since a browser blocks one click that opens many tabs.
-- **Keys** (`adminKeys.ts`, one test of whether a press is Admin mode's: never while typing,
+- **Keys** (`adminKeys.ts`, one test of whether a press is Admin Mode's: never while typing,
   in a dialog or composing): E opens the target under the pointer, J/K step to the next or
   previous record of the open kind on the page (`adminTargets.ts`; on the panel's record
   page, through the Library rows it was opened from, a snapshot in the link's state), Escape
@@ -4608,11 +4608,11 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
 - **See it before you save** (PR 13): an open form publishes its unsaved, previewable values
   (`form/previewValues.ts`; never a date, an offset or a link) to `services/adminPreviewStore.ts`,
   and `CalculatorProvider` hands out its public slices with them laid over
-  (`utils/adminPreviewOverlay.ts`), in one memo, only with Admin view on. The stored state is
+  (`utils/adminPreviewOverlay.ts`), in one memo, only with Admin View on. The stored state is
   never touched, so the autosave can't be armed (`calculatorProviderPlans.test.tsx` holds it).
   Previewed targets wear "Not saved" (`data-admin-preview`). The Encyclopedia and PvP pages,
   which read their own queries, show the saved values until Save.
-- **Where a number comes from** (PR 16): in Admin view a planner row is `trace:<row index>`;
+- **Where a number comes from** (PR 16): in Admin View a planner row is `trace:<row index>`;
   `carat-calculator/TraceBridge.tsx` (inside the calculator's provider) builds the row's
   breakdown from the same engine (`createIncomeProjection(...).incomeBreakdownTo(end)`) into
   `admin/traceStore.ts`, and the card draws `TraceCard`: recurring parts and dated parts with
@@ -4634,7 +4634,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   all" and the bar's own Publish are one send (`publishTray.ts`): one `/batch`; a 409 marks the
   moved record, writes nothing and opens the list. "Drop all" empties it on a second press.
   Sign-out asks first.
-- **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin mode is on, caught
+- **The command bar** (PR 12, `CommandBar.tsx`): Ctrl+K / Cmd+K while Admin Mode is on, caught
   in the capture phase so the site search's own Ctrl+K stays shut (its navbar button still
   works), or the bar's Find. Before a letter: the page's first tools, the records this account
   changed lately (the trail's own rows, `is_you`) and the panel's pages. Typed: tools and
@@ -4645,7 +4645,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   on the Timeline, off by default, kept on the device (`uma-planner-admin-jp-dates`). On, each
   banner, Champions Meeting and League of Heroes shows its JP start and end: beside the dates on
   a full card, under them on a compact row. A card whose banners ran apart on JP (the launch
-  card) says it once per banner. It is the one thing Admin view draws INSIDE a card, since a
+  card) says it once per banner. It is the one thing Admin View draws INSIDE a card, since a
   fixed layer trails the page on a fast scroll. The cards hold only an empty spot
   (`timeline/JpDates.tsx`) that draws whatever `services/jpDatesSlot.ts` holds, and the lazy
   chunk puts the drawing there, so a player downloads neither the words nor the styles and the
@@ -4663,7 +4663,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   (`elementsFromPoint`): no markup in the page, so the geometry checks are the same with it
   on. Nothing is asked for while it is off. Not on a phone: the strip has no room for the switch.
 - **Edit many** (PR 12, `form/BulkBar.tsx`): ticked Library rows, or tiles Shift-clicked in
-  Admin view (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
+  Admin View (`adminPicks.ts`, marked `data-admin-picked`), get one field set (the schema's
   `bulk`, previewed first) or a list action. A set-field is one batch: History shows it as
   one entry with one "Undo all", and Ctrl+Z undoes it as one.
 - **The schedule board** (PR 11, `panel/ScheduleBoard.tsx` at `/app/admin/content/schedule`,
@@ -4760,13 +4760,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   nothing is sent or saved. The carats are underlined in dots, since a finger never sees the
   pointer that says the figures open. A row with nothing to break down (no banner, or one that
   has passed) gets neither: no role, no tab stop, no listener. The opener has no `aria-label`,
-  so its spoken name stays the figures inside it. In Admin view the card also carries "Open the
+  so its spoken name stays the figures inside it. In Admin View the card also carries "Open the
   trace". It is written for players (site colours, no ids, no edit targets), a card beside
   the figures from 640px and a sheet from the bottom below that, with no scrim; it closes
   on Escape, its button and a press outside. `rowBreakdown.test.tsx` runs the real
   `projectBannerResources` and fails if the engine ever charges in a way this does not mirror.
 - **X-ray** (`adminXray.ts`, `XrayWindow.tsx`, `notes/data-lab-plan.md`): the bar's X-ray
-  switch, off by default and remembered on the device. On, a click in Admin view opens
+  switch, off by default and remembered on the device. On, a click in Admin View opens
   the editor's side window holding what the record is made of, read-only: Why this date
   (a banner window, Champions Meeting or League of Heroes only; the Lab's own steps,
   `DateSteps.tsx` with `dateSteps.css` and `stepFormat.ts`, from `useLabDates`), Record
@@ -4774,13 +4774,13 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   The switch is read ONCE, in `selectAdminTarget`, and the answer travels in the
   selection (`xray`), so flipping it never swaps an open editor; Edit is an ordinary
   `openAdminEditor`, and a name inside a step is `openAdminXray`. It adds no mark to the
-  page: it reads the targets Admin view already has. The date working is the Lab's route,
+  page: it reads the targets Admin View already has. The date working is the Lab's route,
   so an account without the Lab reads a sentence there. Every site write invalidates the
   date working (`afterWrite`), since X-ray shows it with no Lab page mounted. A planner
   row's figures open its breakdown, which carries the link to the trace card, with or
   without the switch (they were a `trace:` target themselves until PR 11). Two figures are targets
   only while X-ray is on (`useXrayTarget` / `useXrayOn` in `hooks/useAdminTarget.ts`, which
-  answer nothing unless Admin view AND the switch are on): the Average Monthly Income
+  answer nothing unless Admin View AND the switch are on): the Average Monthly Income
   tiles (`trace:monthly`) and a day on the forecast chart (`trace:day-<ms>`, a click on the
   plot, handed up through `ForecastPlot`'s `onPickDay`; with the switch off, the same click
   picks the "Day by day" layer's day). `TraceBridge` publishes what `incomeTraces.ts`'s `traceFor` answers for both. The tiles keep their own sum
@@ -4813,7 +4813,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
   offset's reach) and lays the API's `steps` out as sentences: it never works a date
   out, the rule's sentence is the Schedule board's `ruleWords`, and a name inside a step
   picks that row. `useOpenRecord` (`lab/openRecord.ts`) is how every Lab tool opens a
-  record: the side editor in Admin view, the record's panel page otherwise. Checks
+  record: the side editor in Admin View, the record's panel page otherwise. Checks
   (`checks.ts`, `LabChecks.tsx`) are pure functions over the snapshot and the Dates rows,
   run once by `LabPage` and shared by the tool, the Overview's summary and the count on
   the tool's name. A check lists records with one line on what is wrong, reads the API's
@@ -4836,7 +4836,7 @@ Staff editing the site from the site (`notes/admin-mode-plan.md`; its look since
 
 `components/pvp/TeamDrawer.tsx`, opened by the navbar's Team button
 (`components/navbar/TeamDrawerButton.tsx`), shows the player's PvP team over every planner page.
-It stands aside on the PvP page's My team view (`?view=team`), where the builder already shows
+It stands aside on the PvP page's My Team view (`?view=team`), where the builder already shows
 the team.
 
 - **A window over the page, never beside it** (owner, 2026-10-13; a first version docked as a
@@ -5075,7 +5075,7 @@ so going on to the calculator costs no second request.
 
 ## Share picture (`carat-calculator/share/`, `carat-calculator/plan-run/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
 
-"Share picture" turns the pull plan, a PvP team on My team, a Team Trials lineup, the Selectors
+"Share picture" turns the pull plan, a PvP team on My Team, a Team Trials lineup, the Selectors
 page, a CM's results or a simulated run into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
@@ -5283,6 +5283,6 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   layer above it (`.share-picture-glow`). The mask draws in a real html-to-image capture
   (checked in headless Chrome, four themes). The tiles and the strip go 78% opaque over it;
   the columns stay solid. An event with no art draws the picture without it.
-- **Where the team's button sits:** at the end of the My team bar, after rename, duplicate
+- **Where the team's button sits:** at the end of the My Team bar, after rename, duplicate
   and delete (`TeamToolbar`'s `share` slot), once the team has an uma. Not in the team
   window.

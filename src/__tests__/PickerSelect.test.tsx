@@ -253,7 +253,7 @@ describe('a banner row’s select on a touch screen', () => {
       />,
     )
     // The row draws twice (card and table, split by CSS alone): the first is the card.
-    fireEvent.click(screen.getAllByRole('button', { name: /^Uma banners:/ })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /^Uma Banners:/ })[0])
     return setBanners
   }
 

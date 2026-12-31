@@ -84,7 +84,7 @@ const LETTER_A = 7
  * (RacePage.tsx, which spells it out too), this window's title from there,
  * and the uma list's heading under the race's plans. One label everywhere.
  */
-const PLAN_AN_UMA = "Plan an uma"
+const PLAN_AN_UMA = "Plan an Uma"
 
 /** One veteran as the list ranks her: her starting strategy here and what she would add. */
 export interface PickerRow {
@@ -161,10 +161,10 @@ export function TrialsPicker({ rules, book, veterans, races, race: raceKey, plac
 		<GameWindow title={title} wide covered={covered} onClose={onClose}>
 			<div className="g-seg g-seg--tabs" role="tablist">
 				<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-					My veterans{!guest && <small>{veterans.length}</small>}
+					My Veterans{!guest && <small>{veterans.length}</small>}
 				</button>
 				<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-					Plan ahead
+					Plan Ahead
 				</button>
 			</div>
 			{tab === "mine" ? (
@@ -376,7 +376,7 @@ function RacePlans({ book, race, races, place, plans, query, onPick }: {
 	})
 	return (
 		<>
-			<h3 className="g-sub">{race.label} plans</h3>
+			<h3 className="g-sub">{race.label} Plans</h3>
 			<ul className="g-pick__list">
 				{shown.map((plan) => {
 					const uma = book.umasById.get(plan.uma)

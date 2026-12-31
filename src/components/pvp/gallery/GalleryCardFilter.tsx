@@ -70,7 +70,7 @@ function CardFilterDialog({ card, choices, index, onFilter, onClose }: CardFilte
 	return (
 		<GalleryFilterDialog
 			label="Filter by support card"
-			title="Show teams with"
+			title="Show Teams With"
 			search={{ value: search, placeholder: "Search cards…", label: "Search cards", onChange: setSearch }}
 			onClose={onClose}
 		>

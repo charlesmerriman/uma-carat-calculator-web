@@ -193,7 +193,7 @@ describe("GuideEditor", () => {
 		renderEditor()
 		fireEvent.click(await screen.findByRole("button", { name: "Guide beside" }))
 		const beside = within(screen.getByRole("complementary", { name: "The guide as visitors will see it" }))
-		expect(beside.getByText("Recommended umas")).toBeInTheDocument()
+		expect(beside.getByText("Recommended Umas")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Hide the guide" }))
 		expect(screen.queryByRole("complementary", { name: "The guide as visitors will see it" })).toBeNull()
 	})
@@ -248,7 +248,7 @@ describe("GuideEditor", () => {
 		renderEditor()
 		fireEvent.click(await screen.findByRole("tab", { name: /Front/ }))
 		fireEvent.click(screen.getByRole("button", { name: "Add uma" }))
-		const picker = within(screen.getByRole("dialog", { name: "Add an uma to Front" }))
+		const picker = within(screen.getByRole("dialog", { name: "Add an Uma to Front" }))
 		// The uma already in Front stays visible, blocked.
 		expect(picker.getByRole("button", { name: /Maruzensky/ })).toBeDisabled()
 		fireEvent.click(picker.getByRole("button", { name: /Seiun Sky/ }))

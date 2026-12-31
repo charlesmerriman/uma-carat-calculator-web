@@ -148,15 +148,15 @@ describe("the bar's On this page", () => {
 	it("counts each kind of record the page draws, and a row opens the first of its kind", async () => {
 		renderPage()
 		// One banner window and one uma banner are on the page.
-		const item = await screen.findByRole("button", { name: /^On this page\s*2/ })
+		const item = await screen.findByRole("button", { name: /^On This Page\s*2/ })
 		fireEvent.click(item)
-		const list = screen.getByRole("group", { name: "On this page" })
+		const list = screen.getByRole("group", { name: "On This Page" })
 		const rows = [...list.querySelectorAll("button")].map((row) => row.textContent)
 		expect(rows).toEqual(["Banner timeline1", "Uma banner1"])
 		fireEvent.click(screen.getByRole("button", { name: /^Uma banner/ }))
 		expect(screen.getByTestId("selected")).toHaveTextContent("banneruma:7")
 		// The list closes behind the pick.
-		expect(screen.queryByRole("group", { name: "On this page" })).toBeNull()
+		expect(screen.queryByRole("group", { name: "On This Page" })).toBeNull()
 	})
 })
 

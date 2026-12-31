@@ -87,7 +87,7 @@ describe('PlanPicture', () => {
   it('prints each row, the totals and the shortfall the forecast would', () => {
     renderPicture()
 
-    expect(screen.getByRole('heading', { name: 'My pull plan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'My Pull Plan' })).toBeInTheDocument()
     expect(screen.getByText('Kitasan Black')).toBeInTheDocument()
     expect(screen.getByText('Satono Diamond')).toBeInTheDocument()
     expect(screen.getByText(/^2 banners/)).toBeInTheDocument()
@@ -178,7 +178,7 @@ describe('PlanPicture', () => {
   it('names the plan, with its picture, only when asked to', () => {
     const { container } = renderPicture({ ownerName: 'MooncakeMile', ownerPicture: 'https://example.com/oguri.png' })
 
-    expect(screen.getByRole('heading', { name: "MooncakeMile's pull plan" })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "MooncakeMile's Pull Plan" })).toBeInTheDocument()
     expect(container.querySelector('img[src="https://example.com/oguri.png"]')).not.toBeNull()
   })
 })

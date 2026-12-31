@@ -207,13 +207,13 @@ function FilterBoxes({ options, only, filter, onChange }: FilterMenuProps) {
 					</BoxGroup>
 				)}
 				{only.length > 0 && (
-					<BoxGroup title="Show only">
+					<BoxGroup title="Show Only">
 						{only.filter((which) => !isPaidOnly(which)).map(onlyBox)}
 						{/* One kind is its own box, by its own name. */}
 						{paid.length === 1 && onlyBox(paid[0])}
 						{paid.length > 1 && (
 							<>
-								<Box label="Paid banners" state={paidState} onChange={() => tickOnly(paid, paidState !== "on")} />
+								<Box label="Paid Banners" state={paidState} onChange={() => tickOnly(paid, paidState !== "on")} />
 								<div role="group" aria-label="Paid banner types" className="grid grid-cols-2 pl-6 max-sm:col-span-2 sm:grid-cols-1">
 									{paid.map(onlyBox)}
 								</div>
@@ -223,7 +223,7 @@ function FilterBoxes({ options, only, filter, onChange }: FilterMenuProps) {
 				)}
 			</div>
 			{events.length > 0 && (
-				<BoxGroup title="Event types" onAll={(on) => tick(events, on)}>
+				<BoxGroup title="Event Types" onAll={(on) => tick(events, on)}>
 					{events.map(box)}
 				</BoxGroup>
 			)}

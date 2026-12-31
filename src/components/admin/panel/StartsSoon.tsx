@@ -53,7 +53,7 @@ export const StartsSoon = () => {
 	const sectionOf = (resource: string) => schema.data?.resources.find((item) => item.name === resource)?.section
 	return (
 		<section className="flex flex-col gap-3" aria-labelledby="up-next">
-			<h2 id="up-next" className="font-display text-xl font-semibold">Up next</h2>
+			<h2 id="up-next" className="font-display text-xl font-semibold">Up Next</h2>
 			{soon.length === 0 ? (
 				<p className="text-sm text-(--admin-ink-2)">Nothing is running or starts in the next {SOON_DAYS} days</p>
 			) : (

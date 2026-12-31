@@ -111,13 +111,13 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
 	{ id: "add-window", label: "Add a banner window", adds: "bannertimeline", run: () => openAdminEditor("bannertimeline") },
 	{ id: "game-files", label: "Add a banner from the game files", adds: "bannertimeline", run: () => openAdminTool("game-files") },
 	{ id: "confirm-dates", label: "Confirm global dates", run: () => openAdminTool("confirm-dates") },
-	{ id: "add-step-up", label: "Add a step-up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
+	{ id: "add-step-up", label: "Add a Step-Up", adds: "bannerstepup", run: () => openAdminEditor("bannerstepup") },
 	{ id: "add-cm", label: "Add a Champions Meeting", adds: "championsmeeting", run: () => openAdminEditor("championsmeeting") },
 	{ id: "add-loh", label: "Add a League of Heroes", adds: "leagueofheroes", run: () => openAdminEditor("leagueofheroes") },
 	{ id: "add-free-card", label: "Add an event", adds: "storyevent", run: () => openAdminEditor("storyevent") },
 	{ id: "add-campaign", label: "Add a campaign", adds: "anniversaryevent", run: () => openAdminEditor("anniversaryevent") },
 	{ id: "add-scenario", label: "Add a scenario", adds: "scenario", run: () => openAdminEditor("scenario") },
-	{ id: "add-legend-race", label: "Add a legend race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
+	{ id: "add-legend-race", label: "Add a Legend Race batch", adds: "dailylegendracerelease", run: () => openAdminEditor("dailylegendracerelease") },
 ]
 
 /**
@@ -1365,7 +1365,7 @@ export const Timeline = () => {
 								delay: (rowIndex % TIMELINE_STAGGER_BATCH) * 0.04,
 							}}
 						>
-							{runningPlace === "first" && <TimelineMonthHeading label="Running now" />}
+							{runningPlace === "first" && <TimelineMonthHeading label="Running Now" />}
 							{opensMonth && <TimelineMonthHeading label={month} />}
 							<RowCollapseContext value={compact ? () => setRowOpen(rowKey, false) : null}>
 								{card}

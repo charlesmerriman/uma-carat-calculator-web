@@ -31,8 +31,8 @@ export function GoalChoice({ mode, hasCurrent, hasVeteran, onChoose }: {
 	const offered = (key: GoalMode) => key === "else" || (key === "same" ? hasCurrent : hasVeteran)
 	return (
 		<>
-			<h3 className="g-sub">In the goal</h3>
-			<div className="g-seg g-seg--fill" role="group" aria-label="In the goal">
+			<h3 className="g-sub">In the Goal</h3>
+			<div className="g-seg g-seg--fill" role="group" aria-label="In the Goal">
 				{MODES.filter(({ key }) => !(guest && key === "stronger")).map(({ key, label }) => (
 					<button key={key} type="button" aria-pressed={mode === key} disabled={!offered(key)} onClick={() => onChoose(key)}>
 						{label}

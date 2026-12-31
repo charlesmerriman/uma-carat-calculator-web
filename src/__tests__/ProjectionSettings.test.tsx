@@ -41,7 +41,7 @@ function Harness({ stats: initial, signedIn = true, constants = DEFAULT_CONSTANT
   )
 }
 
-const header = () => screen.getByRole('button', { name: /Projection settings/ })
+const header = () => screen.getByRole('button', { name: /Projection Settings/ })
 const open = () => fireEvent.click(header())
 
 describe('ProjectionSettings', () => {

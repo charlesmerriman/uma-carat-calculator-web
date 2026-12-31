@@ -189,7 +189,7 @@ export const AdminBar = () => {
 			<span className="admin-bar__mode">
 				<MousePointerClick aria-hidden="true" />
 				<span>
-					<small>Admin view</small>
+					<small>Admin View</small>
 					{page}
 				</span>
 			</span>
@@ -238,7 +238,7 @@ export const AdminBar = () => {
 					)}
 					{kinds.length > 0 && (
 						<Slot
-							id="page" open={open} toggle={toggle} icon={List} label="On this page" title="On this page" short="Page" wide
+							id="page" open={open} toggle={toggle} icon={List} label="On This Page" title="On This Page" short="Page" wide
 							badge={<span className={adminCount()}>{onPage}</span>}
 						>
 							{kinds.map((kind) => {
@@ -264,7 +264,7 @@ export const AdminBar = () => {
 					)}
 					{!onPanel && attention.total > 0 && (
 						<Slot
-							id="attention" open={open} toggle={toggle} icon={TriangleAlert} label="Needs attention" title="Needs attention on this page" short="Check"
+							id="attention" open={open} toggle={toggle} icon={TriangleAlert} label="Needs Attention" title="Needs Attention on This Page" short="Check"
 							badge={<span className={adminCount("warn")}>{attention.total}</span>}
 						>
 							<OnThisPage groups={attention.groups} onPick={() => setOpen(null)} />
@@ -272,7 +272,7 @@ export const AdminBar = () => {
 					)}
 					<span className="admin-bar__sep" />
 					<Slot
-						id="changes" open={open} toggle={toggle} icon={Layers} label="Changes" title="Changes waiting" end
+						id="changes" open={open} toggle={toggle} icon={Layers} label="Changes" title="Changes Waiting" end
 						badge={<span className={adminCount(tray.length > 0 ? "accent" : undefined)} aria-label={`${tray.length} changes waiting`}>{tray.length}</span>}
 					>
 						{tray.length > 0 ? <ChangesTray publishing={publishing} /> : <p className="admin-ink-2 px-2.5 py-2 text-sm">Nothing set aside</p>}
@@ -325,15 +325,15 @@ export const AdminBar = () => {
 				<kbd className={ADMIN_KBD}>K</kbd>
 			</button>
 			{!onPanel && (
-				<Link to={ADMIN_PANEL_PATH} className="admin-bar__item" title="Admin panel">
+				<Link to={ADMIN_PANEL_PATH} className="admin-bar__item" title="Admin Panel">
 					<LayoutDashboard aria-hidden="true" />
 					<span className="admin-bar__label">Panel</span>
 				</Link>
 			)}
 			<button
 				type="button"
-				aria-label="Turn off Admin view"
-				title="Turn off Admin view"
+				aria-label="Turn off Admin View"
+				title="Turn off Admin View"
 				className={`${ADMIN_QUIET} ${ADMIN_ICON} admin-bar__close`}
 				onClick={() => confirmLeaveEditor() && setAdminView(false)}
 			>

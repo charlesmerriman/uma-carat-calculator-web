@@ -433,7 +433,7 @@ export const RowOptionsPanel = ({
 		return (
 			<div className={className}>
 				<div className="grid w-full grid-cols-[23rem_32rem_minmax(14rem,1fr)] py-1">
-					<DrawerSection title="This banner" action={updateButton || recordLink || simulateButton}>
+					<DrawerSection title="This Banner" action={updateButton || recordLink || simulateButton}>
 						{/* Two columns, each a flow of its own (the team's layout). On the
 						    left the switch, then (live banners only) the free pulls left and
 						    the pulls already made. On the right the paid carats, how many

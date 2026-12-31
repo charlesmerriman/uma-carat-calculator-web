@@ -84,7 +84,7 @@ describe("UmaPage", () => {
 		expect(screen.getByText("Late Surger")).toBeInTheDocument()
 		expect(screen.getByText("Great late surger.")).toBeInTheDocument()
 		// Grouped the way the game teaches them, each linking to its page.
-		const unique = screen.getByRole("heading", { name: "Unique skill" }).parentElement as HTMLElement
+		const unique = screen.getByRole("heading", { name: "Unique Skill" }).parentElement as HTMLElement
 		expect(within(unique).getByRole("link", { name: /Shooting Star/ })).toHaveAttribute("href", expect.stringContaining("100011"))
 		expect(screen.getByRole("link", { name: /Gourmand.*level 3.*180 SP/ })).toBeInTheDocument()
 		// An evolution names the gold it grows from.
@@ -115,7 +115,7 @@ describe("UmaPage", () => {
 		}
 		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify(twoStar), { status: 200 })))
 		renderAt("/app/umas/100101")
-		const uniques = (await screen.findByRole("heading", { name: "Unique skills" })).parentElement as HTMLElement
+		const uniques = (await screen.findByRole("heading", { name: "Unique Skills" })).parentElement as HTMLElement
 		expect(within(uniques).getByRole("link", { name: /Warning Shot!.*Slightly increase velocity\..*From ★2/ })).toBeInTheDocument()
 		expect(within(uniques).getByRole("link", { name: /Anchors Aweigh!.*From ★3/ })).toBeInTheDocument()
 		const loose = screen.getByRole("heading", { name: "Evolutions" }).parentElement as HTMLElement

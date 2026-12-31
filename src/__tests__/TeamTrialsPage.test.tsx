@@ -331,12 +331,12 @@ describe("a guest", () => {
 		const pressed = (name: string) => within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name }).getAttribute("aria-pressed")
 		const first = show()
 		await screen.findByRole("button", { name: "Sprint slot 1, empty" })
-		expect(pressed("Goal lineup")).toBe("true")
-		fireEvent.click(screen.getByRole("button", { name: "Current lineup" }))
+		expect(pressed("Goal Lineup")).toBe("true")
+		fireEvent.click(screen.getByRole("button", { name: "Current Lineup" }))
 		first.unmount()
 		show()
 		await screen.findByRole("button", { name: "Sprint slot 1, empty" })
-		expect(pressed("Current lineup")).toBe("true")
+		expect(pressed("Current Lineup")).toBe("true")
 	})
 
 	it("keeps a placed plan on this device, at once, and never sends it", async () => {
@@ -362,7 +362,7 @@ describe("a guest", () => {
 		expect(within(screen.getByRole("region", { name: "Mile · Slot 3" })).getByRole("button", { name: "Add an uma" })).toBeInTheDocument()
 		expect(screen.getByRole("navigation", { name: "Races" })).toBeInTheDocument()
 		// No stored matches: no figures, no "Ran it before", and nothing asked of the server.
-		expect(screen.queryByRole("region", { name: "Ran it before" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Ran It Before" })).not.toBeInTheDocument()
 		expect(screen.queryByText(/Loading your matches/)).not.toBeInTheDocument()
 		expect(asked().filter((path) => /matches|trained-umas/.test(path))).toEqual([])
 		fireEvent.click(screen.getByRole("button", { name: "Board" }))
@@ -372,11 +372,11 @@ describe("a guest", () => {
 	it("plans a Goal with no \"stronger\" anywhere: that is a veteran trained again", async () => {
 		writeGuestTrialsLineups({ current: { ...emptyRaces(), mile: [newSlot(2, "end", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		expect(screen.queryByRole("button", { name: /Same team, all stronger/ })).not.toBeInTheDocument()
 		expect(screen.getByRole("button", { name: /Start over from current/ })).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Gold Ship, End" }))
-		const choice = within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("group", { name: "In the goal" })
+		const choice = within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("group", { name: "In the Goal" })
 		expect(within(choice).getAllByRole("button").map((button) => button.textContent)).toEqual(["Same as now", "Someone else"])
 	})
 
@@ -393,8 +393,8 @@ describe("a guest", () => {
 	it("leaves \"is planned\" out of the Score check, where every runner is a plan", async () => {
 		writeGuestTrialsLineups({ current: { ...emptyRaces(), dirt: [newSlot(3, "front", null), null, null] }, goal: emptyRaces(), plans: [], declined: [] })
 		show()
-		fireEvent.click(within(await screen.findByRole("tablist", { name: "Team Trials" })).getByRole("tab", { name: /Score check/ }))
-		const check = screen.getByRole("region", { name: "Score check" })
+		fireEvent.click(within(await screen.findByRole("tablist", { name: "Team Trials" })).getByRole("tab", { name: /Score Check/ }))
+		const check = screen.getByRole("region", { name: "Score Check" })
 		expect(within(check).queryByText(/is planned/)).not.toBeInTheDocument()
 		expect(within(check).getAllByRole("button", { name: "Add an uma" }).length).toBeGreaterThan(0)
 	})
@@ -414,15 +414,15 @@ describe("a guest", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Sprint slot 1, empty" }))
 		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
-		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
-		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		expect(within(picker).getByRole("tab", { name: /Plan Ahead/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /My Veterans/ }))
 		expect(within(picker).getByText(/to pick from your own veterans/)).toBeInTheDocument()
 		expect(within(picker).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
 
-		fireEvent.click(within(tabs).getByRole("tab", { name: /Train next/ }))
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Train Next/ }))
 		expect(screen.getByText(/to see who to train next/)).toBeInTheDocument()
-		fireEvent.click(within(tabs).getByRole("tab", { name: /Weekly log/ }))
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Weekly Log/ }))
 		expect(screen.getByText(/to keep a weekly log/)).toBeInTheDocument()
 		expect(screen.queryByRole("button", { name: /Add a match/ })).not.toBeInTheDocument()
 	})
@@ -436,7 +436,7 @@ describe("a guest's planned runners", () => {
 	it("makes a plan with a deck, a parent and her sparks, all on this device, and finds it again after a reload", async () => {
 		const view = show("/app/team-trials?race=mile")
 		fireEvent.click(await screen.findByRole("button", { name: "Plan an uma" }))
-		fireEvent.click(within(screen.getByRole("dialog", { name: "Mile · Plan an uma" })).getByRole("button", { name: /Gold Ship/ }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Mile · Plan an Uma" })).getByRole("button", { name: /Gold Ship/ }))
 		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 
 		fireEvent.click(within(bench).getByRole("button", { name: "Add card 1" }))
@@ -449,7 +449,7 @@ describe("a guest's planned runners", () => {
 		fireEvent.click(within(parents).getByRole("button", { name: /Oguri Cap/ }))
 
 		fireEvent.click(await within(bench).findByRole("button", { name: "Sparks of parent 1" }))
-		const sparkWindow = await screen.findByRole("dialog", { name: "Oguri Cap's sparks" })
+		const sparkWindow = await screen.findByRole("dialog", { name: "Oguri Cap's Sparks" })
 		fireEvent.click(within(await within(sparkWindow).findByRole("group", { name: "Stat" })).getByRole("button", { name: "Stamina" }))
 		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stamina stars" })).getByRole("button", { name: "3 stars" }))
 		fireEvent.click(within(sparkWindow).getByRole("button", { name: "Done" }))
@@ -494,7 +494,7 @@ describe("a guest's planned runners", () => {
 		expect(screen.queryByRole("button", { name: /Make active/ })).not.toBeInTheDocument()
 
 		fireEvent.click(within(bench).getByRole("button", { name: /Put in a slot/ }))
-		fireEvent.click(within(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a slot" })).getAllByRole("listitem")[1]).getByRole("button"))
+		fireEvent.click(within(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a Slot" })).getAllByRole("listitem")[1]).getByRole("button"))
 		await waitFor(() => expect(readGuestTrialsLineups()?.goal.mile[1]).toMatchObject({ uma: 3, planned_runner: falcon.key }))
 		view.unmount()
 		show("/app/team-trials?race=mile")
@@ -537,7 +537,7 @@ describe("signing in with a lineup on this device", () => {
 		show()
 		// Current is still empty: opening there would look like the lineup was lost.
 		expect(await screen.findByRole("button", { name: "Dirt slot 1: Smart Falcon, Front" })).toBeInTheDocument()
-		expect(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" })).toHaveAttribute("aria-pressed", "true")
 		expect(writes).toEqual([`plan ${key}`, "lineup goal"])
 		expect(planPuts[0].body.note).toBe("wants a wit deck")
 	})
@@ -549,7 +549,7 @@ describe("signing in with a lineup on this device", () => {
 		planRefusal = "One of those umas isn't on the site any more."
 		show()
 		await screen.findByRole("button", { name: "Dirt slot 1, empty" })
-		expect(toast).toHaveBeenCalledWith("Your Goal lineup from this device wasn't added to your account.")
+		expect(toast).toHaveBeenCalledWith("Your Goal Lineup from this device wasn't added to your account.")
 		expect(readGuestTrialsLineups()?.goal.dirt[0]).toMatchObject({ uma: 3 })
 	})
 
@@ -643,8 +643,8 @@ describe("the picker", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Sprint slot 1, empty" }))
 		const picker = screen.getByRole("dialog", { name: "Sprint · Slot 1 · Ace" })
-		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
-		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		expect(within(picker).getByRole("tab", { name: /Plan Ahead/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /My Veterans/ }))
 		expect(within(picker).getByRole("link", { name: "Add them in your Collection" })).toHaveAttribute("href", "/app/collection")
 	})
 
@@ -823,13 +823,13 @@ describe("the picker", () => {
 		fireEvent.change(within(picker).getByRole("searchbox", { name: "Search veterans" }), { target: { value: "Gold" } })
 		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		// Plan ahead lists the catalogue's umas; the typed name came along and narrows it to one.
-		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan Ahead/ }))
 		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("Gold")
 		expect(within(picker).getByRole("button", { name: /Gold Ship/ })).toBeInTheDocument()
 		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		expect(within(picker).queryByRole("button", { name: /Smart Falcon/ })).not.toBeInTheDocument()
 		// And back again.
-		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		fireEvent.click(within(picker).getByRole("tab", { name: /My Veterans/ }))
 		expect(within(picker).getByRole("searchbox", { name: "Search veterans" })).toHaveValue("Gold")
 		expect(within(picker).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 	})
@@ -843,31 +843,31 @@ describe("the picker", () => {
 			return screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
 		}
 		let picker = await open()
-		expect(within(picker).getByRole("tab", { name: /My veterans/ })).toHaveAttribute("aria-selected", "true")
-		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
+		expect(within(picker).getByRole("tab", { name: /My Veterans/ })).toHaveAttribute("aria-selected", "true")
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan Ahead/ }))
 		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
 		expect(screen.queryByRole("dialog", { name: "Long · Slot 1 · Ace" })).not.toBeInTheDocument()
 		// Kept on the device, not only in this page's memory.
 		expect(localStorage.getItem("uma-team-trials-picker-tab")).toBe("plan")
 		picker = await open()
-		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+		expect(within(picker).getByRole("tab", { name: /Plan Ahead/ })).toHaveAttribute("aria-selected", "true")
 		// A new window starts with an empty box.
 		expect(within(picker).getByRole("searchbox", { name: "Search umas" })).toHaveValue("")
-		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		fireEvent.click(within(picker).getByRole("tab", { name: /My Veterans/ }))
 		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
 		picker = await open()
-		expect(within(picker).getByRole("tab", { name: /My veterans/ })).toHaveAttribute("aria-selected", "true")
+		expect(within(picker).getByRole("tab", { name: /My Veterans/ })).toHaveAttribute("aria-selected", "true")
 	})
 
 	it("opens on Plan ahead for an empty Collection even when My veterans was used last", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Long slot 1, empty" }))
 		let picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
-		fireEvent.click(within(picker).getByRole("tab", { name: /My veterans/ }))
+		fireEvent.click(within(picker).getByRole("tab", { name: /My Veterans/ }))
 		fireEvent.click(within(picker).getByRole("button", { name: "Close" }))
 		fireEvent.click(screen.getByRole("button", { name: "Long slot 1, empty" }))
 		picker = screen.getByRole("dialog", { name: "Long · Slot 1 · Ace" })
-		expect(within(picker).getByRole("tab", { name: /Plan ahead/ })).toHaveAttribute("aria-selected", "true")
+		expect(within(picker).getByRole("tab", { name: /Plan Ahead/ })).toHaveAttribute("aria-selected", "true")
 	})
 
 	it("lists the umas on Global and due within six months, says when one is due, and offers the rest", async () => {
@@ -1058,12 +1058,12 @@ describe("the Score check", () => {
 		show()
 		const tabs = await screen.findByRole("tablist", { name: "Team Trials" })
 		// One letter under A, and fourteen empty slots.
-		expect(within(tabs).getByRole("tab", { name: /Score check/ })).toHaveTextContent("15")
-		fireEvent.click(within(tabs).getByRole("tab", { name: /Score check/ }))
-		const check = screen.getByRole("region", { name: "Score check" })
+		expect(within(tabs).getByRole("tab", { name: /Score Check/ })).toHaveTextContent("15")
+		fireEvent.click(within(tabs).getByRole("tab", { name: /Score Check/ }))
+		const check = screen.getByRole("region", { name: "Score Check" })
 		const line = within(check).getByText("Oguri Cap is Dirt B").closest("li") as HTMLElement
 		expect(line).toHaveTextContent("-1,762")
-		expect(within(check).queryByRole("heading", { name: "Skills that cannot fire" })).not.toBeInTheDocument()
+		expect(within(check).queryByRole("heading", { name: "Skills That Cannot Fire" })).not.toBeInTheDocument()
 		fireEvent.click(within(line).getByRole("button", { name: "Open the slot" }))
 		expect(within(tabs).getByRole("tab", { name: /Lineup/ })).toHaveAttribute("aria-selected", "true")
 		expect(screen.getByRole("region", { name: "Dirt · Slot 1 · Ace" })).toBeInTheDocument()
@@ -1073,19 +1073,19 @@ describe("the Score check", () => {
 		veterans = [makeVeteran(11, 1), makeVeteran(12, 2)]
 		saved = lineup({ mile: [newSlot(1, "pace", 11), newSlot(2, "pace", 12), null] })
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: /Score check/ }))
+		fireEvent.click(await screen.findByRole("tab", { name: /Score Check/ }))
 		const line = screen.getByText("Oguri Cap and Gold Ship both run Pace").closest("li") as HTMLElement
 		expect(within(line).queryByRole("button")).not.toBeInTheDocument()
 	})
 
 	it("shows the score table from the game's own figures, on the tab and behind the (i)", async () => {
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: /Score check/ }))
-		const table = screen.getByRole("complementary", { name: "What scores in a race" })
+		fireEvent.click(await screen.findByRole("tab", { name: /Score Check/ }))
+		const table = screen.getByRole("complementary", { name: "What Scores in a Race" })
 		expect(within(table).getByRole("rowheader", { name: "A gold skill" }).parentElement).toHaveTextContent("1,200")
 		fireEvent.click(screen.getByRole("tab", { name: /Lineup/ }))
-		fireEvent.click(screen.getByRole("button", { name: "What scores in a race" }))
-		expect(within(screen.getByRole("dialog", { name: "What scores in a race" })).getByRole("rowheader", { name: "Strong Start" })).toBeInTheDocument()
+		fireEvent.click(screen.getByRole("button", { name: "What Scores in a Race" }))
+		expect(within(screen.getByRole("dialog", { name: "What Scores in a Race" })).getByRole("rowheader", { name: "Strong Start" })).toBeInTheDocument()
 	})
 })
 
@@ -1104,7 +1104,7 @@ describe("a runner's base score", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		const panel = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
-		expect(within(panel).getByText("Base score")).toBeInTheDocument()
+		expect(within(panel).getByText("Base Score")).toBeInTheDocument()
 		expect(within(panel).getByText("Her Unique").closest("li")).toHaveTextContent("Unique, level 3")
 		expect(within(panel).getByText("Gold skills").closest("li")).toHaveTextContent("1 × 1,200")
 		// Strong Start and Good Positioning are not listed (the team, 2026-12-19).
@@ -1188,7 +1188,7 @@ describe("the Goal lineup", () => {
 		saved = lineup({ dirt: [newSlot(1, "pace", 11), null, null] })
 	}
 	const toGoal = async () => {
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 	}
 
 	it("starts as the current lineup, with nothing written", async () => {
@@ -1197,7 +1197,7 @@ describe("the Goal lineup", () => {
 		await toGoal()
 		expect(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).toBeInTheDocument()
 		expect(screen.getByText("0 slots change · 0 still to train")).toBeInTheDocument()
-		expect(screen.getByRole("tab", { name: "Goal lineup" })).toHaveAttribute("aria-selected", "true")
+		expect(screen.getByRole("tab", { name: "Goal Lineup" })).toHaveAttribute("aria-selected", "true")
 		expect(screen.getByRole("button", { name: /Start over from current/ })).toBeDisabled()
 		expect(puts).toHaveLength(0)
 	})
@@ -1208,7 +1208,7 @@ describe("the Goal lineup", () => {
 		await toGoal()
 		fireEvent.click(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" }))
 		let panel = screen.getByRole("region", { name: "Dirt · Slot 1 · Ace" })
-		const choice = within(panel).getByRole("group", { name: "In the goal" })
+		const choice = within(panel).getByRole("group", { name: "In the Goal" })
 		expect(within(choice).getByRole("button", { name: "Same as now" })).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(within(choice).getByRole("button", { name: "Same uma, stronger" }))
 		panel = screen.getByRole("region", { name: "Dirt · Slot 1 · Ace" })
@@ -1228,7 +1228,7 @@ describe("the Goal lineup", () => {
 		// The tag goes out explicitly, and nothing else: no target letters.
 		expect(puts[0].races.dirt[0]).toEqual({ uma: 1, style: "pace", trained_uma: 11, target_score: 19000, retrain: true, planned_runner: null })
 		// The current lineup is untouched.
-		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Current lineup" }))
+		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Current Lineup" }))
 		expect(within(screen.getByRole("button", { name: "Dirt slot 1: Oguri Cap, Pace" })).getByText("15,849")).toBeInTheDocument()
 	})
 
@@ -1242,7 +1242,7 @@ describe("the Goal lineup", () => {
 		expect(screen.getByText("2 slots change · 2 still to train")).toBeInTheDocument()
 		expect(screen.getByText("+0")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: /Start over from current/ }))
-		const confirm = screen.getByRole("dialog", { name: "Start over from current" })
+		const confirm = screen.getByRole("dialog", { name: "Start Over from Current" })
 		fireEvent.click(within(confirm).getByRole("button", { name: "Start over" }))
 		expect(screen.getByText("0 slots change · 0 still to train")).toBeInTheDocument()
 	})
@@ -1276,7 +1276,7 @@ describe("the Goal lineup", () => {
 		show()
 		await toGoal()
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 2: Gold Ship, End" }))
-		const choice = within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("group", { name: "In the goal" })
+		const choice = within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("group", { name: "In the Goal" })
 		expect(within(choice).getByRole("button", { name: "Someone else" })).toHaveAttribute("aria-pressed", "true")
 		expect(within(choice).getByRole("button", { name: "Same as now" })).toBeDisabled()
 		expect(within(choice).getByRole("button", { name: "Same uma, stronger" })).toBeDisabled()
@@ -1288,14 +1288,14 @@ describe("Train next", () => {
 		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
 		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
 		show()
-		const tab = await screen.findByRole("tab", { name: "Train next" })
+		const tab = await screen.findByRole("tab", { name: "Train Next" })
 		// Every race has an empty place: five gaps.
 		await waitFor(() => expect(tab).toHaveTextContent("5 slots"))
 		fireEvent.click(tab)
-		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Weakest Slots" })).toBeInTheDocument()
 		// The level is (20,000 + 16,000) / 2 = 18,000, said once above the cards.
 		expect(screen.getByText("Top 2 average").parentElement).toHaveTextContent("Top 2 average18,000")
-		const long = screen.getByRole("region", { name: "Long, slot 3" })
+		const long = screen.getByRole("region", { name: "Long, Slot 3" })
 		expect(within(long).getByText("+18,000")).toBeInTheDocument()
 		expect(within(long).getByText("Empty")).toBeInTheDocument()
 		expect(within(long).queryByText(/average/)).not.toBeInTheDocument()
@@ -1305,8 +1305,8 @@ describe("Train next", () => {
 		veterans = [makeVeteran(11, 1, { rank_score: 20000 }), makeVeteran(12, 2, { rank_score: 16000 })]
 		saved = lineup({ long: [newSlot(1, "pace", 11), newSlot(2, "end", 12), null] })
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
-		const long = screen.getByRole("region", { name: "Long, slot 3" })
+		fireEvent.click(await screen.findByRole("tab", { name: "Train Next" }))
+		const long = screen.getByRole("region", { name: "Long, Slot 3" })
 		// Long first. Smart Falcon starts with Turf E and Long A: listed, where both letters kept her out.
 		// Agnes Tachyon is not on Global and on no banner, so the default leaves her out.
 		expect(within(long).getByRole("button", { name: "Long A or better" })).toHaveAttribute("aria-pressed", "true")
@@ -1323,7 +1323,7 @@ describe("Train next", () => {
 
 	it("asks for a veteran with an evaluation when there is no level to measure against", async () => {
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Train Next" }))
 		expect(screen.getByText(/Add a veteran with an evaluation/)).toBeInTheDocument()
 	})
 })
@@ -1337,7 +1337,7 @@ describe("the Weekly log", () => {
 	it("lists each week's best match, and the tab carries this week's", async () => {
 		weeks = [logged({ week_start: THIS_WEEK, best_score: 498200, races_won: 3, matches: 2 }), logged({ ended: "stayed" })]
 		show()
-		const tab = await screen.findByRole("tab", { name: "Weekly log" })
+		const tab = await screen.findByRole("tab", { name: "Weekly Log" })
 		await waitFor(() => expect(tab).toHaveTextContent("498,200"))
 		fireEvent.click(tab)
 		const rows = within(screen.getByRole("table")).getAllByRole("row")
@@ -1350,13 +1350,13 @@ describe("the Weekly log", () => {
 	it("says so when nothing is logged, and adds a first match by hand", async () => {
 		saved = lineup({ long: [newSlot(1, "pace"), null, null] })
 		show()
-		const tab = await screen.findByRole("tab", { name: "Weekly log" })
+		const tab = await screen.findByRole("tab", { name: "Weekly Log" })
 		await waitFor(() => expect(tab).toHaveTextContent("No match"))
 		fireEvent.click(tab)
 		expect(await screen.findByText("No weeks logged yet.")).toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole("button", { name: "Add a match" }))
-		const window = screen.getByRole("dialog", { name: "Add a match" })
+		const window = screen.getByRole("dialog", { name: "Add a Match" })
 		// Nothing to add until the match has points.
 		expect(within(window).getByRole("button", { name: "Add match" })).toBeDisabled()
 		// The account's class is the default, and the lineup's umas are who can be the top runner.
@@ -1373,17 +1373,17 @@ describe("the Weekly log", () => {
 			row: { class_name: "Class 6", best_score: 512640, races_won: 4, matches: 1, top_uma: 1, top_score: 43110, ended: "" },
 		})
 		// The window closes, and the row and the tab's figure come from the save's answer.
-		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add a match" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add a Match" })).not.toBeInTheDocument())
 		expect(within(screen.getByRole("table")).getByText("512,640")).toBeInTheDocument()
-		expect(screen.getByRole("tab", { name: "Weekly log" })).toHaveTextContent("512,640")
+		expect(screen.getByRole("tab", { name: "Weekly Log" })).toHaveTextContent("512,640")
 	})
 
 	it("counts a lower match without replacing the week's best, and says so before it is added", async () => {
 		weeks = [logged({ week_start: THIS_WEEK, matches: 2 })]
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly Log" }))
 		fireEvent.click(await screen.findByRole("button", { name: "Add a match" }))
-		const window = screen.getByRole("dialog", { name: "Add a match" })
+		const window = screen.getByRole("dialog", { name: "Add a Match" })
 		// The week has its class already, so the window does not ask for one.
 		expect(within(window).queryByRole("combobox", { name: "Class" })).not.toBeInTheDocument()
 		fireEvent.change(within(window).getByRole("textbox", { name: "Match points" }), { target: { value: "480000" } })
@@ -1396,7 +1396,7 @@ describe("the Weekly log", () => {
 	it("marks how a finished week ended, and removes a week", async () => {
 		weeks = [logged({ class_name: "Class 5" })]
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly Log" }))
 		const ended = await screen.findByRole("combobox", { name: "How the week of 2026/12/7 ended" })
 		expect(within(ended).getAllByRole("option").map((option) => option.textContent)).toEqual([
 			"Not set", "Up to Class 6", "Stayed in Class 5", "Down to Class 4",
@@ -1535,7 +1535,7 @@ describe("notes", () => {
 			top_uma: 1, top_score: 43110, ended: "", updated_at: "2026-12-08T00:00:00Z", note: "Pace heavy week",
 		}]
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Weekly Log" }))
 		const box = await screen.findByRole("textbox", { name: "Note on the week of 2026/12/7" })
 		expect(box).toHaveValue("Pace heavy week")
 		const ended = screen.getByRole("combobox", { name: "How the week of 2026/12/7 ended" })
@@ -1576,7 +1576,7 @@ describe("planned runners", () => {
 			planned_runners: [falcon],
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		// Turf E (50%) would be 5,000; 3 stars start her at D (60%).
 		await waitFor(() => expect(screen.getByTitle("What Mile adds to Team Rank")).toHaveTextContent("6,000"))
 		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Smart Falcon/ }))
@@ -1613,7 +1613,7 @@ describe("planned runners", () => {
 			planned_runners: [retrain],
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		// Turf 4★ over the two legacies of parent 1's side: E up two, to C (70%). Her finished Turf A would say 10,000.
 		await waitFor(() => expect(screen.getByTitle("What Mile adds to Team Rank")).toHaveTextContent("7,000"))
 		fireEvent.click(screen.getByRole("button", { name: /^Mile slot 1: Smart Falcon/ }))
@@ -1636,9 +1636,9 @@ describe("planned runners", () => {
 		expect(within(bench).getByLabelText("Target evaluation")).toHaveValue("18,000")
 		expect(within(bench).getByText("Team Rank").parentElement).toHaveTextContent("18,000")
 		fireEvent.click(screen.getByRole("button", { name: "Plan an uma" }))
-		const picker = screen.getByRole("dialog", { name: "Mile · Plan an uma" })
+		const picker = screen.getByRole("dialog", { name: "Mile · Plan an Uma" })
 		fireEvent.click(within(picker).getByRole("button", { name: /Smart Falcon/ }))
-		expect(screen.queryByRole("dialog", { name: "Mile · Plan an uma" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog", { name: "Mile · Plan an Uma" })).not.toBeInTheDocument()
 		expect(await screen.findByRole("region", { name: "Smart Falcon, planned for Mile" })).toBeInTheDocument()
 		await waitFor(() => expect(planPuts).toHaveLength(1), { timeout: 4000 })
 		expect(planPuts[0].key).toMatch(UUID)
@@ -1689,11 +1689,11 @@ describe("planned runners", () => {
 		veterans = [makeVeteran(11, 1)]
 		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 2, empty" }))
 		const picker = screen.getByRole("dialog", { name: "Mile · Slot 2" })
-		fireEvent.click(within(picker).getByRole("tab", { name: /Plan ahead/ }))
-		const plans = within(picker).getByRole("heading", { name: "Mile plans" }).nextElementSibling as HTMLElement
+		fireEvent.click(within(picker).getByRole("tab", { name: /Plan Ahead/ }))
+		const plans = within(picker).getByRole("heading", { name: "Mile Plans" }).nextElementSibling as HTMLElement
 		fireEvent.click(within(plans).getByRole("button", { name: /Gold Ship/ }))
 		expect(screen.getByRole("button", { name: "Mile slot 2: Gold Ship, Pace" })).toBeInTheDocument()
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
@@ -1730,7 +1730,7 @@ describe("planned runners", () => {
 		parents = screen.getByRole("dialog", { name: "Gold Ship · Parent 2" })
 		// Oguri Cap is parent 1 already, so neither list offers her again (the two parents are never one character).
 		expect(within(parents).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
-		fireEvent.click(within(parents).getByRole("tab", { name: /Any uma/ }))
+		fireEvent.click(within(parents).getByRole("tab", { name: /Any Uma/ }))
 		expect(within(parents).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		expect(within(parents).queryByRole("button", { name: /Gold Ship/ })).not.toBeInTheDocument()
 		fireEvent.click(within(parents).getByRole("button", { name: /Smart Falcon/ }))
@@ -1858,7 +1858,7 @@ describe("planned runners", () => {
 		await waitFor(() => expect(stars).toHaveTextContent("Speed8★Mile3★"))
 
 		fireEvent.click(falcon)
-		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's sparks" })
+		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's Sparks" })
 		// One stat: Stamina takes Speed's place at the same stars.
 		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stat" })).getByRole("button", { name: "Stamina" }))
 		fireEvent.click(within(within(sparkWindow).getByRole("group", { name: "Stamina stars" })).getByRole("button", { name: "3 stars" }))
@@ -1932,7 +1932,7 @@ describe("planned runners", () => {
 		await waitFor(() => expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*35/ })).toHaveTextContent(/35△-11$/))
 		expect(within(parents).getByRole("button", { name: /Smart Falcon\s*Affinity\s*46/ })).toHaveTextContent(/46△$/)
 		// An outfit's lineage is unknown, so her figure is a floor and no change can be told.
-		fireEvent.click(within(parents).getByRole("tab", { name: /Any uma/ }))
+		fireEvent.click(within(parents).getByRole("tab", { name: /Any Uma/ }))
 		expect(within(parents).getByRole("button", { name: /Smart Falcon/ })).toHaveTextContent(/35\+$/)
 	})
 
@@ -2035,7 +2035,7 @@ describe("planned runners", () => {
 		show("/app/team-trials?race=mile")
 		const bench = await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })
 		fireEvent.click(within(bench).getByRole("button", { name: "Sparks of parent 2" }))
-		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's sparks" })
+		const sparkWindow = screen.getByRole("dialog", { name: "Smart Falcon's Sparks" })
 		expect(within(sparkWindow).getByText("Loading…")).toBeInTheDocument()
 		// A 5xx is tried once more before it fails.
 		expect(await within(sparkWindow).findByText("Didn't load", {}, { timeout: 4000 })).toBeInTheDocument()
@@ -2072,7 +2072,7 @@ describe("planned runners", () => {
 			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, target_score: 19000 }, null, null] } },
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		let column = screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })
 		fireEvent.click(await within(column).findByRole("button", { name: "Plan new deck" }))
@@ -2104,16 +2104,16 @@ describe("planned runners", () => {
 			planned_runners: [goldShip],
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Gold Ship, Pace" }))
 		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
-		const window = screen.getByRole("dialog", { name: "Gold Ship · Make active" })
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Make Active" })
 		// Only her own outfit's veterans, newest first.
 		const rows = within(window).getAllByRole("button", { name: /Ship/ })
 		expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("New Ship"), expect.stringContaining("Old Ship")])
 		expect(within(window).queryByRole("button", { name: /Oguri Cap/ })).not.toBeInTheDocument()
 		fireEvent.click(rows[0])
-		expect(screen.queryByRole("dialog", { name: "Gold Ship · Make active" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog", { name: "Gold Ship · Make Active" })).not.toBeInTheDocument()
 		await waitFor(() => expect(puts).toHaveLength(2), { timeout: 4000 })
 		const slot = { uma: 2, style: "pace", trained_uma: 22, target_score: null, retrain: false, planned_runner: null }
 		expect(Object.fromEntries(puts.map((put) => [put.kind, put.races.mile[0]]))).toEqual({ current: slot, goal: slot })
@@ -2129,11 +2129,11 @@ describe("planned runners", () => {
 		saved = { ...lineup({ mile: [planSlot(goldShip), null, null] }), planned_runners: [goldShip] }
 		show("/app/team-trials?race=mile")
 		fireEvent.click(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
-		const window = screen.getByRole("dialog", { name: "Gold Ship · Make active" })
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Make Active" })
 		expect(within(window).getByText("None in your Collection")).toBeInTheDocument()
 		// Veterans are added in the Collection only: a link there, never a form here.
 		expect(within(window).getByRole("link", { name: "Add her in your Collection" })).toHaveAttribute("href", "/app/collection?uma=2")
-		expect(screen.queryByRole("dialog", { name: "Add a veteran" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("dialog", { name: "Add a Veteran" })).not.toBeInTheDocument()
 	})
 
 	it("from the Current lineup, links her there and leaves a Goal that put someone else in her place unwritten", async () => {
@@ -2145,7 +2145,7 @@ describe("planned runners", () => {
 		}
 		show("/app/team-trials?race=mile")
 		fireEvent.click(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
-		fireEvent.click(within(screen.getByRole("dialog", { name: "Gold Ship · Make active" })).getByRole("button", { name: /Gold Ship/ }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Gold Ship · Make Active" })).getByRole("button", { name: /Gold Ship/ }))
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
 		expect(puts[0]).toEqual({ kind: "current", races: expect.objectContaining({ mile: [{ uma: 2, style: "pace", trained_uma: 22, target_score: null, retrain: false, planned_runner: null }, null, null] }) })
 	})
@@ -2160,10 +2160,10 @@ describe("planned runners", () => {
 		// The Current lineup: her veteran as she is has no Make active; the plan beside her does.
 		expect(within(await screen.findByRole("region", { name: "Mile · Slot 1 · Ace" })).queryByRole("button", { name: "Make active" })).not.toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "Mile · Slot 2" })).getByRole("button", { name: "Make active" })).toBeInTheDocument()
-		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(screen.getByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
 		// The veteran she was retrained from is not who she became.
-		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make active" })
+		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make Active" })
 		expect(within(window).getAllByRole("button", { name: /Oguri Cap/ })).toHaveLength(1)
 		expect(within(window).getByText("20,000")).toBeInTheDocument()
 	})
@@ -2175,9 +2175,9 @@ describe("planned runners", () => {
 			goal: { kind: "goal", updated_at: "2026-12-14T00:00:00Z", races: { ...emptyRaces(), mile: [{ ...newSlot(1, "pace", 11), retrain: true, target_score: 19000 }, null, null] } },
 		}
 		show("/app/team-trials?race=mile")
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(within(screen.getByRole("region", { name: "Mile · Slot 1 · Ace" })).getByRole("button", { name: "Make active" }))
-		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make active" })
+		const window = screen.getByRole("dialog", { name: "Oguri Cap · Make Active" })
 		expect(within(window).getByText("No other veteran of her yet")).toBeInTheDocument()
 		expect(within(window).queryByText("None in your Collection")).not.toBeInTheDocument()
 	})
@@ -2195,7 +2195,7 @@ describe("planned runners", () => {
 		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip, falcon] }
 		show("/app/team-trials?race=mile")
 		fireEvent.click(within(await screen.findByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
-		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a slot" })
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a Slot" })
 		// Each place says who is there now.
 		const places = within(window).getAllByRole("listitem")
 		expect(places).toHaveLength(3)
@@ -2216,7 +2216,7 @@ describe("planned runners", () => {
 
 		// A plan put over a plan: the first is back on the bench by herself.
 		fireEvent.click(within(screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
-		fireEvent.click(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a slot" })).getByRole("button", { name: /Slot 1/ }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: "Smart Falcon · Put in a Slot" })).getByRole("button", { name: /Slot 1/ }))
 		expect(within(ace()).getByRole("heading", { name: "Smart Falcon" })).toBeInTheDocument()
 		expect(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).toBeInTheDocument()
 		undo()
@@ -2228,7 +2228,7 @@ describe("planned runners", () => {
 		veterans = [makeVeteran(11, 1)]
 		saved = { ...lineup({ mile: [newSlot(1, "pace", 11), null, null] }), planned_runners: [goldShip] }
 		show("/app/team-trials?race=mile")
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(within(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Put in a slot" }))
 		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Slot 2/ }))
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
@@ -2245,11 +2245,11 @@ describe("planned runners", () => {
 			race: "mile", position: index + 1, card: UMAS[uma - 1].game_id as number, uma, trained_uma: null, import_key: importKey, style, place: 1, score: 40000, base: 40000,
 		})),
 	})
-	const ranBefore = () => screen.findByRole("region", { name: "Ran it before" })
+	const ranBefore = () => screen.findByRole("region", { name: "Ran It Before" })
 	/** Press "Put in a slot" on her row, then a place in the window. */
 	const putPastIn = async (name: string, place: RegExp) => {
 		fireEvent.click(await within(await ranBefore()).findByRole("button", { name: `Put in a slot: ${name}` }))
-		fireEvent.click(within(screen.getByRole("dialog", { name: `${name} · Put in a slot` })).getByRole("button", { name: place }))
+		fireEvent.click(within(screen.getByRole("dialog", { name: `${name} · Put in a Slot` })).getByRole("button", { name: place }))
 	}
 
 	it("puts a past runner's veteran in an empty slot, on the strategy she last ran there, and Undo takes her out", async () => {
@@ -2294,7 +2294,7 @@ describe("planned runners", () => {
 		stored = [mileMatch(1, [[12, 2, "late"]])]
 		show("/app/team-trials?race=mile")
 		fireEvent.click(await within(await ranBefore()).findByRole("button", { name: "Put in a slot: Gold Ship" }))
-		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a slot" })
+		const window = screen.getByRole("dialog", { name: "Gold Ship · Put in a Slot" })
 		expect(within(window).getByText("In Long now")).toBeInTheDocument()
 		fireEvent.click(within(window).getByRole("button", { name: /Slot 1/ }))
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
@@ -2311,7 +2311,7 @@ describe("planned runners", () => {
 		saved = lineup({ mile: [newSlot(1, "pace", 11), null, null] })
 		stored = [mileMatch(1, [[12, 2, "late"]])]
 		show("/app/team-trials?race=mile")
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		await putPastIn("Gold Ship", /Slot 3/)
 		await waitFor(() => expect(puts).toHaveLength(1), { timeout: 4000 })
 		expect(puts[0]).toMatchObject({ kind: "goal", races: { mile: [newSlot(1, "pace", 11), null, newSlot(2, "late", 12)] } })
@@ -2347,7 +2347,7 @@ describe("planned runners", () => {
 			planned_runners: [goldShip, falcon],
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		const free = screen.getByRole("region", { name: "Smart Falcon, planned for Mile" })
 		fireEvent.click(within(free).getByRole("button", { name: "Delete" }))
@@ -2372,7 +2372,7 @@ describe("planned runners", () => {
 		expect(within(held).queryByText("On your goal lineup")).not.toBeInTheDocument()
 		fireEvent.click(within(held).getByRole("button", { name: "Delete" }))
 		let ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
-		expect(within(ask).getByText("She's on your goal lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		expect(within(ask).getByText("She's on your Goal Lineup. Delete the plan and take her off it?")).toBeInTheDocument()
 		// Cancel keeps everything.
 		fireEvent.click(within(ask).getByRole("button", { name: "Cancel" }))
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -2395,11 +2395,11 @@ describe("planned runners", () => {
 			planned_runners: [goldShip],
 		}
 		show()
-		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal lineup" }))
+		fireEvent.click(within(await screen.findByRole("group", { name: "Lineup" })).getByRole("button", { name: "Goal Lineup" }))
 		fireEvent.click(screen.getByRole("button", { name: "Mile slot 1: Oguri Cap, Pace" }))
 		fireEvent.click(within(screen.getByRole("region", { name: "Gold Ship, planned for Mile" })).getByRole("button", { name: "Delete" }))
 		const ask = screen.getByRole("dialog", { name: "Gold Ship · Delete" })
-		expect(within(ask).getByText("She's on your current lineup. Delete the plan and take her off it?")).toBeInTheDocument()
+		expect(within(ask).getByText("She's on your Current Lineup. Delete the plan and take her off it?")).toBeInTheDocument()
 		fireEvent.click(within(ask).getByRole("button", { name: "Delete" }))
 		await waitFor(() => expect(writes).toEqual(["lineup current", "delete plan-gold"]), { timeout: 4000 })
 		expect(puts).toEqual([{ kind: "current", races: expect.objectContaining({ mile: [null, null, null] }) }])

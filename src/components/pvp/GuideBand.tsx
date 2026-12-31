@@ -96,7 +96,7 @@ function RankMark({ gap }: { gap: NonNullable<RankingStep["gap"]> }) {
  * (CM 20's "Blaze", CM 19's "C. Oguri") is a plain step, and ((Uma name))
  * draws her picture where a style's umas go.
  */
-function RankingLine({ guide, steps, active, onStyleChange, label = "Style ranking" }: {
+function RankingLine({ guide, steps, active, onStyleChange, label = "Style Ranking" }: {
 	guide: PvpGuide
 	/** The list's accessible name; the editor's preview names its own. */
 	label?: string
@@ -272,7 +272,7 @@ function GuideText({ guide }: { guide: PvpGuide }) {
 				)}
 				{guide.meta_analysis && (
 					<div className={guide.short_description ? "mt-3" : "mt-2"}>
-						<h4 className={SUBHEADING}>Meta analysis</h4>
+						<h4 className={SUBHEADING}>Meta Analysis</h4>
 						<MarkdownContent markdown={guide.meta_analysis} paragraphClassName={PARAGRAPH} renderSkill={renderSkill} renderUma={renderUma} />
 					</div>
 				)}
@@ -428,7 +428,7 @@ function Stats({ rows }: { rows: PvpStatConfig[] }) {
 	const plain = rows.length === 1 && rows[0].style === "everyone" && !rows[0].label && !rows[0].footnote
 	return (
 		<div aria-labelledby="pvp-stats" role="group" className="pvp-stats">
-			<h3 id="pvp-stats" className={CHAPTER}>Recommended stats</h3>
+			<h3 id="pvp-stats" className={CHAPTER}>Recommended Stats</h3>
 			{plain ? <StatTiles row={rows[0]} /> : <StatTable rows={rows} />}
 			{footnotes.length > 0 && (
 				<ul className="mt-2 space-y-0.5 border-t border-gray-700/70 pt-2 text-xs text-gray-400">
@@ -477,7 +477,7 @@ function CompPlaces({ text }: { text: string }) {
 function TeamComps({ guide, className = "" }: { guide: PvpGuide; className?: string }) {
 	return (
 		<div role="group" aria-labelledby="pvp-team-comps" className={className}>
-			<h3 id="pvp-team-comps" className={CHAPTER}>Team comps</h3>
+			<h3 id="pvp-team-comps" className={CHAPTER}>Team Comps</h3>
 			<ul className="mt-2 space-y-1.5 text-sm text-gray-300">
 				{guide.team_comps.map((comp, index) => (
 					<li key={index} className="flex items-center gap-2.5">
@@ -540,7 +540,7 @@ export function GuideBand({ guide, active, onStyleChange }: {
 		>
 			{steps.length > 0 && (
 				<>
-					<h3 id="pvp-ranking" className={CHAPTER}>Style ranking</h3>
+					<h3 id="pvp-ranking" className={CHAPTER}>Style Ranking</h3>
 					<RankingLine guide={guide} steps={steps} active={active} onStyleChange={onStyleChange} />
 				</>
 			)}

@@ -41,7 +41,7 @@ import { emptyRaces, isEmpty, normaliseRaces } from "../utils/teamTrialsLineup"
 import { readGuestTrialsLineups, writeGuestTrialsLineups } from "./guestTeamTrialsStore"
 
 const KINDS: readonly TrialsLineupKind[] = ["current", "goal"]
-const NAMES: Record<TrialsLineupKind, string> = { current: "Current lineup", goal: "Goal lineup" }
+const NAMES: Record<TrialsLineupKind, string> = { current: "Current Lineup", goal: "Goal Lineup" }
 
 export interface GuestTrialsImport {
 	/**

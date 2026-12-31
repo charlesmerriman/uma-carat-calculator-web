@@ -961,8 +961,8 @@ function RanBefore({ race, matches, past, book, pinned, onPutIn }: {
 	onPutIn: (runner: PastRunner) => void
 }) {
 	return (
-		<section className="g-past" aria-label="Ran it before">
-			<h3 className="g-sub">Ran it before</h3>
+		<section className="g-past" aria-label="Ran It Before">
+			<h3 className="g-sub">Ran It Before</h3>
 			{matches.status === "loading" ? (
 				<p className="g-names g-loading" role="status">
 					<Loader2 aria-hidden="true" />

@@ -142,18 +142,18 @@ describe('the menu row', () => {
 	it('offers Admin mode to a site admin and switches it on', () => {
 		renderMenu()
 		fireEvent.click(screen.getByRole('button', { name: /account menu/i }))
-		const toggle = screen.getByRole('checkbox', { name: 'Admin mode' })
+		const toggle = screen.getByRole('checkbox', { name: 'Admin Mode' })
 		expect(toggle).not.toBeChecked()
 		fireEvent.click(toggle)
 		expect(localStorage.getItem(ADMIN_MODE_KEY)).toBe('true')
-		expect(screen.getByRole('menuitem', { name: /admin panel/i })).toHaveAttribute('href', '/app/admin')
+		expect(screen.getByRole('menuitem', { name: /Admin Panel/i })).toHaveAttribute('href', '/app/admin')
 	})
 
 	it('offers nothing to anyone else', () => {
 		auth.account = account(false)
 		renderMenu()
 		fireEvent.click(screen.getByRole('button', { name: /account menu/i }))
-		expect(screen.queryByRole('checkbox', { name: 'Admin mode' })).toBeNull()
+		expect(screen.queryByRole('checkbox', { name: 'Admin Mode' })).toBeNull()
 	})
 })
 

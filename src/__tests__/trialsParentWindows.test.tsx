@@ -130,7 +130,7 @@ describe("Team Trials' parents, as they were", () => {
 		// The last tile's own record is in too: its figure is a floor.
 		await waitFor(() => expect(within(window).getByRole("button", { name: /Agnes Tachyon/ })).toHaveTextContent("24+"))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("my veterans")
-		fireEvent.click(within(window).getByRole("tab", { name: "Any uma" }))
+		fireEvent.click(within(window).getByRole("tab", { name: "Any Uma" }))
 		expect(markup(window.closest(".tt-game")!)).toMatchSnapshot("any uma")
 	})
 

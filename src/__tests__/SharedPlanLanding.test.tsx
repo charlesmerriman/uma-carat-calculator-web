@@ -142,8 +142,8 @@ describe('SharedPlanLanding', () => {
 
 		expect(await screen.findByText('Kitasan Black banner')).toBeInTheDocument()
 		expect(screen.getByText('Satono support banner')).toBeInTheDocument()
-		expect(screen.getByText('Uma banner')).toBeInTheDocument()
-		expect(screen.getByText('Support banner')).toBeInTheDocument()
+		expect(screen.getByText('Uma Banner')).toBeInTheDocument()
+		expect(screen.getByText('Support Banner')).toBeInTheDocument()
 		// Each row's end date comes from the catalogue, not the summary.
 		expect(screen.getByText('· ends 2026/10/23')).toBeInTheDocument()
 		expect(screen.getByText('· ends 2026/11/1')).toBeInTheDocument()
@@ -181,7 +181,7 @@ describe('SharedPlanLanding', () => {
 	})
 
 	it('counts a step-up row in steps', async () => {
-		const stepUp = { id: 500, name: 'Step-up banner', image: null, banner_timeline: { start_date: '2099-01-01T12:00:00Z', end_date: '2099-01-10T12:00:00Z' } }
+		const stepUp = { id: 500, name: 'Step-Up Banner', image: null, banner_timeline: { start_date: '2099-01-01T12:00:00Z', end_date: '2099-01-10T12:00:00Z' } }
 		mockedSummary.mockResolvedValue(
 			json({ ...SUMMARY, rows: [{ banner_uma: null, banner_support: null, banner_step_up: 500, number_of_pulls: 4, reserved_copies: 0 }] })
 		)

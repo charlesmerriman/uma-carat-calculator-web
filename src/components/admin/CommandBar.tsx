@@ -132,7 +132,7 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 		.map((page) => ({
 			key: `page-${page}`,
 			label: PAGE_TABS[page].label,
-			hint: "Admin panel",
+			hint: "Admin Panel",
 			icon: PAGE_TABS[page].icon,
 			run: () => navigate(paths[page]),
 		}))
@@ -155,7 +155,7 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 	}
 
 	const groups: Group[] = []
-	if (toolItems.length > 0) groups.push({ title: "On this page", items: typed ? toolItems : toolItems.slice(0, TOOLS_SHOWN) })
+	if (toolItems.length > 0) groups.push({ title: "On This Page", items: typed ? toolItems : toolItems.slice(0, TOOLS_SHOWN) })
 	if (!typed) {
 		// One row a record, its latest change first; a deleted record has nothing to open.
 		const seen = new Set<string>()
@@ -170,9 +170,9 @@ const CommandDialog = ({ onClose }: { onClose: () => void }) => {
 			lately.push(recordItem(change.resource, change.object_id, change.label, resourceOf(change.resource)?.section ?? null))
 			if (lately.length === LATELY) break
 		}
-		if (lately.length > 0) groups.push({ title: "You changed lately", items: lately })
+		if (lately.length > 0) groups.push({ title: "You Changed Lately", items: lately })
 	}
-	if (pageItems.length > 0) groups.push({ title: "Go to", items: pageItems })
+	if (pageItems.length > 0) groups.push({ title: "Go To", items: pageItems })
 	const searched = typed.length >= MIN_LENGTH && settled === typed
 	if (searched) {
 		for (const group of found.data?.groups ?? []) {

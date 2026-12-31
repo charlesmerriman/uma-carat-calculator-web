@@ -1284,7 +1284,7 @@ function LineupPicker({ eyebrow, heading, choices, shared, onPick }: {
 			<p className="text-[13px] text-gray-400">
 				Ran someone else?{" "}
 				<button type="button" className="font-semibold text-brand hover:text-brand/75" onClick={shared.onOpenMyTeam}>
-					Build another team in My team
+					Build another team in My Team
 				</button>
 			</p>
 		</div>
@@ -1311,7 +1311,7 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 		<div className="flex flex-col gap-2.5">
 			<div className="flex items-center justify-between gap-2 sm:gap-3">
 				<span className="card-heading">
-					Who ran it
+					Who Ran It
 					{followed && <span className="ml-1.5 font-sans text-xs font-semibold text-gray-400">· follows {followed}</span>}
 				</span>
 				<div className="flex gap-1.5 sm:gap-2">
@@ -2018,11 +2018,11 @@ function NoTeamYet({ onOpenMyTeam, onMissed }: {
 			</span>
 			<h3 className="card-heading">Who's running this CM?</h3>
 			<p className="max-w-100 text-sm leading-relaxed text-gray-300">
-				Build your team in My team first. After that, each ticket copies it in with one tap.
+				Build your team in My Team first. After that, each ticket copies it in with one tap.
 			</p>
 			<button type="button" className={`btn-main ${TALL_BUTTON}`} onClick={onOpenMyTeam}>
 				<Users aria-hidden="true" />
-				Open My team
+				Open My Team
 			</button>
 			{onMissed && <MissedButton onClick={onMissed} />}
 		</div>
@@ -2300,7 +2300,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 			</div>
 			<div className="flex flex-col gap-1.5 sm:gap-2" role="group" aria-label="Who won the Finals race">
 				<span className="flex items-end justify-between gap-3">
-					<span className="card-heading">Who won the race</span>
+					<span className="card-heading">Who Won the Race</span>
 					<PlacesSwitch on={shared.logPlaces} onChange={shared.onLogPlaces} />
 				</span>
 				<div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
@@ -2361,7 +2361,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 			</div>
 			{placing && (
 				<div className="flex flex-col gap-1.5 sm:gap-2">
-					<span className="card-heading">Where your umas finished, of nine</span>
+					<span className="card-heading">Where Your Umas Finished, of Nine</span>
 					<PlaceStrips label="The Finals race" entry={race} runners={run.runners} shared={shared} onPlace={onPlace} />
 				</div>
 			)}
@@ -2453,7 +2453,7 @@ function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent;
 	const cell = "border-l border-edge pl-2.5"
 	return (
 		<section aria-label={shape.points ? "Points so far" : "Win rate so far"} className="card-panel flex flex-col gap-2.5 px-3.5 pb-3.5 pt-3 sm:hidden">
-			<h2 className="section-heading">{splitEventName(event).title} so far</h2>
+			<h2 className="section-heading">{splitEventName(event).title} So Far</h2>
 			<dl className="grid grid-cols-[1.2fr_1fr_1fr] gap-2">
 				{shape.points ? (
 					<div>
@@ -2532,7 +2532,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 	return (
 		<aside aria-label={shape.points ? "Your points" : "Your win rates"} className="card-panel min-w-0">
 			<div className="hidden flex-col gap-3.5 border-b border-edge px-5 py-4.5 sm:flex">
-				<h2 className="section-heading">{splitEventName(event).title} so far</h2>
+				<h2 className="section-heading">{splitEventName(event).title} So Far</h2>
 				{shape.points ? (
 					<div className="flex items-end gap-3">
 						<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatPoints(eventPoints(points))}</span>
@@ -2580,7 +2580,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 			</div>
 
 			<div className="flex flex-col gap-3.5 p-3.5 sm:gap-4 sm:border-b sm:border-edge sm:px-5 sm:py-4.5">
-				<h3 className="card-heading">By uma</h3>
+				<h3 className="card-heading">By Uma</h3>
 				{umas.length === 0 ? (
 					<p className="text-[13px] text-gray-400">Log a race to see how each uma does.</p>
 				) : (
@@ -2653,7 +2653,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 
 			{beaten.named > 0 && (
 				<div className="flex flex-col gap-2.5 border-t border-edge p-3.5 sm:px-5 sm:py-4.5">
-					<h3 className="card-heading">Beaten by</h3>
+					<h3 className="card-heading">Beaten By</h3>
 					<ul className="flex flex-col gap-2">
 						{beaten.umas.slice(0, 5).map(({ uma: id, losses }) => {
 							const uma = umasById.get(id)
@@ -2670,7 +2670,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 			)}
 
 			<div className="hidden flex-col gap-3 px-5 py-4.5 sm:flex">
-				<h3 className="card-heading">{shape.rounds ? "By day" : "By tickets"}</h3>
+				<h3 className="card-heading">{shape.rounds ? "By Day" : "By Tickets"}</h3>
 				<div className={`grid gap-2 ${shape.rounds ? "grid-cols-4" : "grid-cols-3"}`}>
 					{Array.from({ length: shape.days }, (_, index) => {
 						const day = index + 1

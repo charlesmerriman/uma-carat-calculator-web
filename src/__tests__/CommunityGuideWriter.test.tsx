@@ -342,7 +342,7 @@ describe("MyGuides", () => {
 			can_write: true,
 		})
 		const { onOpenDraft } = renderMine()
-		const box = await screen.findByRole("region", { name: "My guides" })
+		const box = await screen.findByRole("region", { name: "My Guides" })
 		expect(within(box).getByText("5 of 5")).toBeInTheDocument()
 		expect(within(box).getByText("Posted")).toBeInTheDocument()
 		expect(within(box).getByText("Posted, edited since")).toBeInTheDocument()

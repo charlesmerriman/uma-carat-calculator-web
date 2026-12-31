@@ -99,7 +99,7 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 		<motion.aside
 			ref={windowRef}
 			id="team-drawer"
-			aria-label="Your PvP team"
+			aria-label="Your PvP Team"
 			initial={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
 			animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
 			exit={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
@@ -115,7 +115,7 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 		>
 			<header className="popup__head px-3 py-2">
 				<h2 ref={headingRef} tabIndex={-1} className="popup__title flex-1 outline-none">
-					Your PvP team
+					Your PvP Team
 				</h2>
 				{status === "ready" && <SaveStatus mode={mode} saveState={saveState} hasTeam={choice.kind === "team"} />}
 				<button

@@ -90,8 +90,8 @@ function sideFor(rect: ScreenBox | null): Side {
 }
 
 const TOOLS: Record<string, { title: string; Screen: () => React.ReactElement }> = {
-	"confirm-dates": { title: "Confirm global dates", Screen: ConfirmDatesTool },
-	"game-files": { title: "From the game files", Screen: GameFilesTool },
+	"confirm-dates": { title: "Confirm Global Dates", Screen: ConfirmDatesTool },
+	"game-files": { title: "From the Game Files", Screen: GameFilesTool },
 }
 
 /** The two buttons every screen of the editor ends its header with. */
@@ -192,7 +192,7 @@ const RecordEditor = ({ selection, side, onSwap }: ScreenProps & { selection: Ex
 						{meta?.section && (
 							<Link to={`${ADMIN_PANEL_PATH}/${meta.section}/${top.resource}/${top.id}`} className="admin-menu__row">
 								<LayoutDashboard aria-hidden="true" />
-								Open in the Admin panel
+								Open in the Admin Panel
 							</Link>
 						)}
 						<a href={djangoAdminUrl(top.resource, top.id)} target="_blank" rel="noopener noreferrer" className="admin-menu__row">
@@ -308,7 +308,7 @@ export const EditorCard = () => {
 		<div data-admin-chrome="" data-admin-editor="" data-side={side} role="dialog" aria-modal="false" aria-label="Editor" className="admin-editor">
 			{selection.kind === "record" && selection.resource === "trace" ? (
 				// A planner row's "where this comes from" (PR 16): the trace, not a record.
-				<PlainScreen title={selection.id === "monthly" ? "Average monthly income" : "Where this comes from"} side={side} onSwap={swap}>
+				<PlainScreen title={selection.id === "monthly" ? "Average Monthly Income" : "Where This Comes From"} side={side} onSwap={swap}>
 					<TraceCard id={selection.id} />
 				</PlainScreen>
 			) : selection.kind === "record" && selection.xray && selection.id !== null ? (

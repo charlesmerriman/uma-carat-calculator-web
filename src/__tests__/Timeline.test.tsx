@@ -380,7 +380,7 @@ function showJust(...names: string[]): void {
 
 /** One per rendered event card. */
 function cardCount(): number {
-  return screen.getAllByText('No Umamusume banner').length
+  return screen.getAllByText('No Umamusume Banner').length
 }
 
 /**
@@ -830,7 +830,7 @@ describe('Timeline concurrent banners', () => {
     expect(screen.getAllByText('Featured Umamusume')).toHaveLength(1)
     expect(screen.getAllByText('Featured Support Cards')).toHaveLength(1)
     expect(screen.queryByText('No Support Banner')).not.toBeInTheDocument()
-    expect(screen.queryByText('No Umamusume banner')).not.toBeInTheDocument()
+    expect(screen.queryByText('No Umamusume Banner')).not.toBeInTheDocument()
     expect(screen.getByAltText('Hokko Tarumae')).toBeInTheDocument()
     expect(screen.getByAltText('Tokai Teio')).toBeInTheDocument()
     // The header states the span of both, then how the late side differs. The
@@ -839,9 +839,9 @@ describe('Timeline concurrent banners', () => {
     expect(
       screen.getByText(`${fmt(umaHalf.start_date)} through ${fmt(umaHalf.end_date)}`),
     ).toBeInTheDocument()
-    const note = screen.getByText(`Support banner starts ${fmt(supportHalf.start_date)}`)
+    const note = screen.getByText(`Support Banner starts ${fmt(supportHalf.start_date)}`)
     expect(note.closest('section')).toBeNull()
-    expect(screen.queryByText(/Umamusume banner starts/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Umamusume Banner starts/)).not.toBeInTheDocument()
     expect(screen.queryByText(/This banner/)).not.toBeInTheDocument()
   })
 
@@ -992,7 +992,7 @@ describe('Timeline banner categories', () => {
     renderTimeline()
 
     expect(screen.getByText('10 Select 2 Scout')).toBeInTheDocument()
-    expect(screen.getByText('No Umamusume banner')).toBeInTheDocument()
+    expect(screen.getByText('No Umamusume Banner')).toBeInTheDocument()
     expect(screen.getByAltText('Super Creek')).toBeInTheDocument()
   })
 
@@ -1250,7 +1250,7 @@ describe('Timeline legend race notes', () => {
     ]
     renderTimeline()
 
-    const notes = screen.getAllByRole('link', { name: /join(s)? daily legend races/ })
+    const notes = screen.getAllByRole('link', { name: /join(s)? Daily Legend Races/ })
     expect(notes).toHaveLength(1)
     expect(notes[0]).toHaveAttribute('href', '/app/legend-races?release=4')
     // Banner 2's card holds Kitasan Black; banner 1's holds Rice Shower.
@@ -1294,10 +1294,10 @@ describe('Timeline Legend Race events', () => {
     legendRaceEvents = [legendEvent()]
     renderTimeline()
 
-    const rows = screen.getAllByRole('region', { name: /^Legend Race event:/ })
+    const rows = screen.getAllByRole('region', { name: /^Legend Race Event:/ })
     expect(rows).toHaveLength(1)
     const row = rows[0]
-    expect(row).toHaveAccessibleName('Legend Race event: 16th Legend Race')
+    expect(row).toHaveAccessibleName('Legend Race Event: 16th Legend Race')
     expect(row).toHaveTextContent('Mejiro Palmer')
     expect(row).toHaveTextContent('Daiwa Scarlet')
     expect(row).toHaveTextContent('Race 2 of 2.')
@@ -1322,7 +1322,7 @@ describe('Timeline Legend Race events', () => {
     }]
     renderTimeline()
 
-    const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+    const row = screen.getByRole('region', { name: 'Legend Race Event: 16th Legend Race' })
     const [first, second] = within(row).getAllByRole('listitem')
     expect(within(row).getAllByRole('listitem')).toHaveLength(2)
 
@@ -1363,7 +1363,7 @@ describe('Timeline Legend Race events', () => {
     try {
       renderTimeline('/app/timeline?focus=legend-70')
 
-      const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+      const row = screen.getByRole('region', { name: 'Legend Race Event: 16th Legend Race' })
       expect(row.className).toContain('outline-brand')
       // The card above it keeps no ring: the bars are the target.
       expect(ringedCards()).toHaveLength(0)
@@ -1389,7 +1389,7 @@ describe('Timeline Legend Race events', () => {
     legendRaceEvents = [legendEvent({ on_timeline: false }), legendEvent({ id: 71, banner_timeline: null })]
     renderTimeline()
 
-    expect(screen.queryByRole('region', { name: /^Legend Race event:/ })).toBeNull()
+    expect(screen.queryByRole('region', { name: /^Legend Race Event:/ })).toBeNull()
   })
 
   it('keeps a hidden event in Admin view, its switch off', async () => {
@@ -1399,7 +1399,7 @@ describe('Timeline Legend Race events', () => {
     act(() => publishAdminTimelineEvents({ hidden: [], setShown: vi.fn(), startFrom: vi.fn() }))
     try {
       renderTimeline()
-      const row = screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' })
+      const row = screen.getByRole('region', { name: 'Legend Race Event: 16th Legend Race' })
       expect(within(row).getByRole('switch', { name: 'Show on Timeline' })).toHaveAttribute('aria-checked', 'false')
       expect(row).toHaveTextContent('Hidden from players')
     } finally {
@@ -1943,18 +1943,18 @@ describe('Timeline filter', () => {
         events = paidBanners()
         renderTimeline()
         openFilter()
-        expect(boxLabels()).toEqual(['Banners', 'Paid banners', 'Step-ups', 'Paid scouts', 'Stamp Banners'])
+        expect(boxLabels()).toEqual(['Banners', 'Paid Banners', 'Step-Ups', 'Paid Scouts', 'Stamp Banners'])
 
-        tick('Paid banners')
+        tick('Paid Banners')
         expect(showing()).toHaveTextContent('Showing 3 of 3')
         expect(screen.queryByAltText('Plain Uma')).not.toBeInTheDocument()
 
-        tick('Paid scouts')
-        expect(box('Paid banners').indeterminate).toBe(true)
+        tick('Paid Scouts')
+        expect(box('Paid Banners').indeterminate).toBe(true)
         expect(showing()).toHaveTextContent('Showing 2 of 2')
         expect(screen.queryByAltText('Scout Uma')).not.toBeInTheDocument()
 
-        tick('Step-ups')
+        tick('Step-Ups')
         expect(showing()).toHaveTextContent('Showing 1 of 1')
         expect(screen.getByAltText('Two Uma')).toBeInTheDocument()
 
@@ -1968,7 +1968,7 @@ describe('Timeline filter', () => {
         plain.banner_umas[0].is_recommended = true
         stepUp.banner_umas[0].is_recommended = true
         renderTimeline()
-        tick('Paid banners', 'Recommended')
+        tick('Paid Banners', 'Recommended')
         expect(showing()).toHaveTextContent('Showing 1 of 1')
         expect(screen.getByAltText('Step Uma')).toBeInTheDocument()
       })
@@ -1977,7 +1977,7 @@ describe('Timeline filter', () => {
         events = paidBanners().slice(0, 2)
         renderTimeline()
         openFilter()
-        expect(boxLabels()).toEqual(['Banners', 'Step-ups'])
+        expect(boxLabels()).toEqual(['Banners', 'Step-Ups'])
       })
     })
   })

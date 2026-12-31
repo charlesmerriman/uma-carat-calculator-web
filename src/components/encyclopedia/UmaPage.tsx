@@ -121,7 +121,7 @@ function UmaSkills({ skills, hints, fullCost = false }: {
 		<>
 			{uniques.length > 0 && (
 				<div className="enc-group">
-					<SubHeading>{uniques.length === 1 ? "Unique skill" : "Unique skills"}</SubHeading>
+					<SubHeading>{uniques.length === 1 ? "Unique Skill" : "Unique Skills"}</SubHeading>
 					{uniques.map((skill) => (
 						// An outfit that starts below three stars carries a weaker unique until then.
 						<UniquePlate key={skill.game_id} skill={skill} from={uniques.length > 1 && skill.level ? `From ★${skill.level}` : undefined} />
@@ -130,13 +130,13 @@ function UmaSkills({ skills, hints, fullCost = false }: {
 			)}
 			{innate.length > 0 && (
 				<div className="enc-group">
-					<SubHeading>Innate skills</SubHeading>
+					<SubHeading>Innate Skills</SubHeading>
 					<SkillList skills={innate} hintLevel={hintOf} fullCost={fullCost} className="enc-skills enc-skills--row" />
 				</div>
 			)}
 			{awakening.length > 0 && (
 				<div className="enc-group">
-					<SubHeading>Awakening skills</SubHeading>
+					<SubHeading>Awakening Skills</SubHeading>
 					{track(base)}
 					{later.length > 0 && (
 						<div className="enc-awake-later">
@@ -230,7 +230,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 		goals.length > 0 && { id: "career", label: "Career", count: goals.length },
 		releases.banners.length > 0 && { id: "banners", label: "Banners", count: releases.banners.length },
 		uma.outfits.length > 0 && { id: "outfits", label: "Outfits", count: uma.outfits.length },
-		uma.cards.length > 0 && { id: "cards", label: "Support cards", count: uma.cards.length },
+		uma.cards.length > 0 && { id: "cards", label: "Support Cards", count: uma.cards.length },
 	] as (JumpItem | false)[]).filter((item): item is JumpItem => Boolean(item))
 
 	return (
@@ -292,7 +292,7 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 			)}
 
 			{goals.length > 0 && (
-				<Section id="career" title="Career objectives" admin={gameFiles} count={goals.length === 1 ? "1 goal" : `${goals.length} goals`}>
+				<Section id="career" title="Career Objectives" admin={gameFiles} count={goals.length === 1 ? "1 goal" : `${goals.length} goals`}>
 					<CareerObjectives goals={goals} hidden={uma.objectives_hidden ?? 0} />
 				</Section>
 			)}
@@ -304,12 +304,12 @@ export function UmaDetail({ uma }: { uma: UmaPageData }) {
 			{(uma.outfits.length > 0 || uma.cards.length > 0) && (
 				<div className="enc-two">
 					{uma.outfits.length > 0 && (
-						<Section id="outfits" title="Other outfits" count={uma.outfits.length}>
+						<Section id="outfits" title="Other Outfits" count={uma.outfits.length}>
 							<OutfitList outfits={uma.outfits} />
 						</Section>
 					)}
 					{uma.cards.length > 0 && (
-						<Section id="cards" title={`${character}'s support cards`} count={uma.cards.length}>
+						<Section id="cards" title={`${character}'s Support Cards`} count={uma.cards.length}>
 							<CardList cards={uma.cards} />
 						</Section>
 					)}

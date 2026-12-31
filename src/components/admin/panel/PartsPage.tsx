@@ -115,7 +115,7 @@ export const PartsPage = () => (
 			</select>
 		</Plate>
 
-		<Plate title="Marks on the page">
+		<Plate title="Marks on the Page">
 			<div className="flex flex-wrap gap-x-5 gap-y-6 pt-2">
 				{MARKS.map(([name, style]) => (
 					<div key={name} className={`${ADMIN_WELL} grid h-16 w-24 place-items-center text-xs font-semibold`} style={style}>

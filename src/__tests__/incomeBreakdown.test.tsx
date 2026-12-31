@@ -239,7 +239,7 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		// The window ends on a UTC midnight and is read in UTC: 2027/5/1, whatever the viewer's zone.
 		expect(screen.getByText(/Income up to 2027\/5\/1, before any spending and with no campaign purchases/)).toBeInTheDocument()
 		expect(screen.getByText(/The tiles are this over 5 months\./)).toBeInTheDocument()
-		expect(screen.getByRole("region", { name: "Every day" })).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "Every Day" })).toBeInTheDocument()
 	})
 
 	it("the card lists no parts when the two sums differ, and says so", () => {
@@ -247,7 +247,7 @@ describe("the traces X-ray opens on the Calculator (incomeTraces.traceFor, notes
 		publishTrace({ ...trace, monthly: { ...trace.monthly!, carats: 1, agrees: false } })
 		render(<TraceCard id="monthly" />)
 		expect(screen.getByRole("alert")).toHaveTextContent("so the parts are not listed")
-		expect(screen.queryByRole("region", { name: "Every day" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Every Day" })).not.toBeInTheDocument()
 	})
 })
 
@@ -258,10 +258,10 @@ describe("the trace card", () => {
 		publishTrace({ id: "0", title: "A banner", end, breakdown, clubRankId: 1, teamTrialsRankId: 1 })
 		render(<TraceCard id="0" />)
 		expect(screen.getByText(`${Math.round(breakdown.totals.freeCarats).toLocaleString("en-US")} carats`, { exact: false })).toBeTruthy()
-		const daily = within(screen.getByRole("region", { name: "Every day" }))
+		const daily = within(screen.getByRole("region", { name: "Every Day" }))
 		fireEvent.click(daily.getByRole("button", { name: "Club rank" }))
 		expect(currentAdminSelection()).toMatchObject({ kind: "record", resource: "clubrank", id: "1" })
-		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		const dated = within(screen.getByRole("region", { name: "On Their Dates" }))
 		// Event rewards come by kind, closed: this ledger says no kind, so there is one.
 		expect(dated.queryByRole("button", { name: "Story event" })).toBeNull()
 		fireEvent.click(dated.getByRole("button", { name: /^Other events/ }))
@@ -284,7 +284,7 @@ describe("the trace card", () => {
 		expect(trace.breakdown.totals).toEqual(traceFor(id, inputs(ledger), NOW)!.breakdown.totals)
 		publishTrace(trace)
 		render(<TraceCard id={id} />)
-		const dated = within(screen.getByRole("region", { name: "On their dates" }))
+		const dated = within(screen.getByRole("region", { name: "On Their Dates" }))
 		const groups = dated.getAllByRole("button", { expanded: false })
 		const carats = groups.map((group) => Number(/([\d,]+) carats/.exec(group.lastElementChild?.textContent ?? "")?.[1].replace(/,/g, "") ?? 0))
 		expect(groups.map((group) => /^\D+/.exec(group.textContent ?? "")?.[0])).toEqual(expect.arrayContaining(["Story events", "Login gift", "Other events"]))
@@ -305,7 +305,7 @@ describe("the trace card", () => {
 		const end = day(24, "T21:59:59Z")
 		publishTrace({ id: "0", title: "A banner", end, breakdown: projection.incomeBreakdownTo(new Date(end)), clubRankId: 1, teamTrialsRankId: 1 })
 		render(<TraceCard id="0" />)
-		const daily = within(screen.getByRole("region", { name: "Every day" }))
+		const daily = within(screen.getByRole("region", { name: "Every Day" }))
 		// 24 days at 75 a day plus 150 a week: 2,314.29, rounded up to 2,320.
 		expect(daily.getByText("24 days × 96.43 carats = 2,314.29, rounded up to 2,320")).toBeInTheDocument()
 		expect(daily.getByText(/^\d+ weeks? × 2,500 carats$/)).toBeInTheDocument()

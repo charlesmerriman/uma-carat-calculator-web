@@ -25,7 +25,7 @@ export interface SectionEntry {
 // The owner's order (2026-12-02, notes/rankings-public-plan.md): Pull plans
 // first, Guides last.
 const SECTIONS: SectionEntry[] = [
-	{ id: "pull-plans", label: "Pull plans", icon: CalendarRange },
+	{ id: "pull-plans", label: "Pull Plans", icon: CalendarRange },
 	{ id: "pvp", label: "PvP", icon: Swords },
 	{ id: "team-trials", label: "Team Trials", icon: Flag },
 	{ id: "players", label: "Players", icon: Users },

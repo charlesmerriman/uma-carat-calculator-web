@@ -147,7 +147,7 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 	}
 
 	return (
-		<GalleryModal title={`Copy ${posted}'s deck`} onClose={onClose}>
+		<GalleryModal title={`Copy ${posted}'s Deck`} onClose={onClose}>
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				{status === "error" ? (
 					<p role="alert">Your teams didn't load.</p>

@@ -284,7 +284,7 @@ describe("Ask first on", () => {
 		const panel = await openPanel()
 		await landed(() => expect(panel.getByText("3 new veterans, 1 new card")).toBeInTheDocument())
 		fireEvent.click(panel.getByRole("link", { name: "Review" }))
-		const preview = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const preview = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const ticks = await preview.findAllByRole("checkbox")
 		expect(ticks.map((tick) => (tick as HTMLInputElement).checked)).toEqual([true, true, true])
 		expect(preview.getByText(/1 support card you own, 0 at MLB/)).toBeInTheDocument()
@@ -306,7 +306,7 @@ describe("Ask first on", () => {
 		const action = (vi.mocked(toast).mock.calls[0][1] as unknown as { action: { onClick: () => void } }).action
 		action.onClick()
 		await waitFor(() => {
-			const again = within(screen.getByRole("region", { name: "Import from the game" })).getAllByRole("checkbox")
+			const again = within(screen.getByRole("region", { name: "Import from the Game" })).getAllByRole("checkbox")
 			expect(again.map((tick) => (tick as HTMLInputElement).checked)).toEqual([true, false, true, true])
 		})
 	})
@@ -461,7 +461,7 @@ describe("Ask first off", () => {
 		await landed(() => expect(sent).toHaveLength(1))
 		expect(keysSent(0)).toEqual([1, 2])
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const region = await screen.findByRole("region", { name: "Import from the game" })
+		const region = await screen.findByRole("region", { name: "Import from the Game" })
 		fireEvent.change(region.querySelector("input[type=file]") as HTMLInputElement, { target: { files: [files[0]] } })
 		// Newest first: she is number 2.
 		fireEvent.click((await within(region).findAllByRole("checkbox"))[0])

@@ -75,8 +75,8 @@ const LEGEND_RACE_KEY = eventKey("legend_race")
 export const SHOW_ONLY_LABELS: Record<ShowOnly, string> = {
 	recommended: "Recommended",
 	free_pulls: "Free pulls",
-	step_up: "Step-ups",
-	scout: "Paid scouts",
+	step_up: "Step-Ups",
+	scout: "Paid Scouts",
 	stamp: "Stamp Banners",
 }
 

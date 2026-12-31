@@ -37,15 +37,15 @@ function renderDrawer(course = CHUKYO_1200) {
 describe("CourseDrawer", () => {
 	it("starts closed and fetches nothing", () => {
 		renderDrawer()
-		expect(screen.getByRole("button", { name: "Course map" })).toHaveAttribute("aria-expanded", "false")
+		expect(screen.getByRole("button", { name: "Course Map" })).toHaveAttribute("aria-expanded", "false")
 		expect(screen.queryByText("Chukyo turf 1,200m, left-handed")).toBeNull()
 		expect(fetchMock).not.toHaveBeenCalled()
 	})
 
 	it("opens to the course's name, its real shape as a track, the headline and the guide link", async () => {
 		const { container } = renderDrawer()
-		fireEvent.click(screen.getByRole("button", { name: "Course map" }))
-		expect(screen.getByRole("button", { name: "Course map" })).toHaveAttribute("aria-expanded", "true")
+		fireEvent.click(screen.getByRole("button", { name: "Course Map" }))
+		expect(screen.getByRole("button", { name: "Course Map" })).toHaveAttribute("aria-expanded", "true")
 		expect(screen.getByText("Chukyo turf 1,200m, left-handed")).toBeInTheDocument()
 		// The track's callouts once the shape is in (twice: the desktop and the
 		// phone track, CSS picking); never the strip.
@@ -60,7 +60,7 @@ describe("CourseDrawer", () => {
 
 	it("has no lap buttons on a course of one lap", async () => {
 		renderDrawer()
-		fireEvent.click(screen.getByRole("button", { name: "Course map" }))
+		fireEvent.click(screen.getByRole("button", { name: "Course Map" }))
 		await screen.findAllByText("Corner 3")
 		expect(screen.queryByRole("group", { name: "Lap" })).toBeNull()
 	})
@@ -68,7 +68,7 @@ describe("CourseDrawer", () => {
 	it("draws two laps as one loop, with a button per lap, whatever the guide's map is set to", async () => {
 		fetchMock.mockImplementation(async () => new Response(JSON.stringify({ shape: KYOTO_3200_SHAPE })))
 		renderDrawer(KYOTO_3200)
-		fireEvent.click(screen.getByRole("button", { name: "Course map" }))
+		fireEvent.click(screen.getByRole("button", { name: "Course Map" }))
 		const laps = within(await screen.findByRole("group", { name: "Lap" }))
 		expect(laps.getAllByRole("button").map((button) => button.textContent)).toEqual(["All laps", "Lap 1", "Lap 2"])
 		// Twice: the desktop and the phone track. Lap 1 ends before the spurt and the goal.
@@ -81,7 +81,7 @@ describe("CourseDrawer", () => {
 
 	it("starts the fetch when a pointer reaches the button", () => {
 		renderDrawer()
-		fireEvent.pointerEnter(screen.getByRole("button", { name: "Course map" }))
+		fireEvent.pointerEnter(screen.getByRole("button", { name: "Course Map" }))
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 	})
 })
@@ -102,9 +102,9 @@ describe("RaceEventCard", () => {
 			<MemoryRouter><RaceEventCard event={{ ...meeting, course: CHUKYO_1200 }} today={today} /></MemoryRouter>,
 			{ wrapper: TestQueryProvider },
 		)
-		expect(screen.getByRole("button", { name: "Course map" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Course Map" })).toBeInTheDocument()
 		unmount()
 		render(<MemoryRouter><RaceEventCard event={{ ...meeting, course: null }} today={today} /></MemoryRouter>, { wrapper: TestQueryProvider })
-		expect(screen.queryByRole("button", { name: "Course map" })).toBeNull()
+		expect(screen.queryByRole("button", { name: "Course Map" })).toBeNull()
 	})
 })

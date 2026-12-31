@@ -19,9 +19,9 @@ export function StatsEditor() {
 	const { document, update } = useGuideEditor()
 	const rows = document.stat_configs
 	return (
-		<section id="editor-guide-stat_configs" aria-label="Recommended stats" className="flex flex-col gap-2">
+		<section id="editor-guide-stat_configs" aria-label="Recommended Stats" className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className="section-heading">Recommended stats</h4>
+				<h4 className="section-heading">Recommended Stats</h4>
 				<span className={SUBTLE}>As the sheet writes them: 1200, 1100+, 578*. Blank shows as a dash.</span>
 			</div>
 			{rows.length > 0 && (

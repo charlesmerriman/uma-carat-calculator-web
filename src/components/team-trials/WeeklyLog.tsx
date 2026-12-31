@@ -112,10 +112,10 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 	}
 
 	return (
-		<section className="g-card g-log" aria-label="Weekly log">
+		<section className="g-card g-log" aria-label="Weekly Log">
 			<header className="g-log__head">
 				<h2 className="g-band" data-tone="slate">
-					Your best match, week by week
+					Your Best Match, Week by Week
 				</h2>
 				<div>
 					<GameButton icon={Plus} small disabled={status !== "ready"} onClick={() => setAdding(true)}>
@@ -133,7 +133,7 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 			)}
 			{status === "error" && (
 				<p className="g-empty" role="alert">
-					Your weekly log didn&apos;t load.{" "}
+					Your Weekly Log didn&apos;t load.{" "}
 					<button type="button" className="g-link" onClick={onRetry}>
 						Try again
 					</button>

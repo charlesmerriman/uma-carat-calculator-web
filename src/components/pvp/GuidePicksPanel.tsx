@@ -105,7 +105,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 			{picks.umas.length > 0 && (
 				<section aria-labelledby="guide-picks-umas">
 					<h3 id="guide-picks-umas" className={SECTION_HEADING}>
-						Recommended umas <span className="font-normal text-gray-400">({picks.umas.length})</span>
+						Recommended Umas <span className="font-normal text-gray-400">({picks.umas.length})</span>
 					</h3>
 					<PickGrid
 						items={picks.umas.map((pick) => ({
@@ -133,7 +133,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 			{picks.cards.length > 0 && (
 				<section aria-labelledby="guide-picks-cards">
 					<h3 id="guide-picks-cards" className={SECTION_HEADING}>
-						Recommended support cards <span className="font-normal text-gray-400">({picks.cards.length})</span>
+						Recommended Support Cards <span className="font-normal text-gray-400">({picks.cards.length})</span>
 					</h3>
 					<PickGrid
 						items={picks.cards.map((pick) => ({

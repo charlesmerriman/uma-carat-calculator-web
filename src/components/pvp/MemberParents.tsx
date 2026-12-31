@@ -154,7 +154,7 @@ export function MemberParents({ uma, family, book, byGameId, edit }: {
 								>
 									{!theirs && (edit || side.grandparents.length > 0) && (
 										<div className="border-t border-edge pt-2">
-											{edit && <h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her parents</h4>}
+											{edit && <h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her Parents</h4>}
 											<ul className="flex flex-col gap-1.5">
 												{GRANDPARENTS[place].map((position, index) => (
 													<PlannedGrandparent

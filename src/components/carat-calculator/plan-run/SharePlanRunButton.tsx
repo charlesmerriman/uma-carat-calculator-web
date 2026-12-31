@@ -21,7 +21,7 @@ export function SharePlanRunButton({ run, odds, extremes, planName }: {
 			buttonClassName="btn min-h-11"
 			labelOnPhone
 			blurb="A picture of this run, to post anywhere."
-			shareTitle="My simulated Uma Musume pull plan"
+			shareTitle="My Simulated Uma Musume Pull Plan"
 			filename={(stamp) => shareFileName("simulated", [name], stamp)}
 			optionsKey={String(showName)}
 			options={planName !== null && <ShareOption checked={showName} onChange={setShowName}>Plan name</ShareOption>}

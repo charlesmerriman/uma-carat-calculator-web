@@ -27,7 +27,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { Chip, GameWindow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 
-/** The button's label and the window's. */
+/** The button's label. The window's title is the same with capitals. */
 export const PUT_IN_SLOT = "Put in a slot"
 
 export function PutInSlotWindow({ book, race, races, perRace, goal, uma, onPick, onClose }: {
@@ -46,7 +46,7 @@ export function PutInSlotWindow({ book, race, races, perRace, goal, uma, onPick,
 	const name = book.umasById.get(uma)?.name ?? "Unknown uma"
 	const where = whereOnTeam(races, uma, book)
 	return (
-		<GameWindow title={`${name} · ${PUT_IN_SLOT}`} onClose={onClose}>
+		<GameWindow title={`${name} · Put in a Slot`} onClose={onClose}>
 			<div className="g-dialog__body">
 				{where && (
 					<p>

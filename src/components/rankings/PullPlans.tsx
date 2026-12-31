@@ -91,7 +91,7 @@ export function PullPlans() {
 	// sends the first twenty under these filters (kit/limited.ts).
 	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
 	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? PATH : `${PATH}?${pullPlanQuery(filters)}`)
-	if (state.status === "refused") return <p className={PANEL_NOTE}>Pull plans aren't open yet.</p>
+	if (state.status === "refused") return <p className={PANEL_NOTE}>Pull Plans aren't open yet.</p>
 	if (state.status === "error") return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	if (state.status === "loading") {
 		return (
@@ -199,7 +199,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 	return (
 		<div className="flex flex-col gap-[1.125rem]">
 			<RankHero
-				title="What players plan to pull on"
+				title="What Players Plan to Pull On"
 				top={
 					mostPlanned
 						? {
@@ -223,7 +223,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 			/>
 
 			{payload.demand.length > 0 && (
-				<Panel title="When the pulls fall due" hint={'Share of planned pulls by the month a banner ends. Undated banners sit in "Later".'}>
+				<Panel title="When the Pulls Fall Due" hint={'Share of planned pulls by the month a banner ends. Undated banners sit in "Later".'}>
 					<MonthStrip columns={columns} />
 				</Panel>
 			)}
@@ -255,7 +255,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 				empty="Nobody plans a banner like that yet."
 				footnote={
 					<span className="text-gray-400">
-						Planners is the share of everyone with a plan. Step-ups count steps and paid scouts count scouts, not pulls.
+						Planners is the share of everyone with a plan. Step-Ups count steps and Paid Scouts count scouts, not pulls.
 					</span>
 				}
 			/>

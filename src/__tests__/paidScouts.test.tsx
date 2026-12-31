@@ -192,8 +192,8 @@ describe('the words and lists', () => {
     expect(plannedPaidPool({ initialPaidPool: 'uma' })).toBe('uma')
     // The banner it holds wins over what it was staged for.
     expect(plannedPaidPool({ ...row(1), initialPaidPool: 'uma' })).toBe('support')
-    expect(bannerSelectWords('StepUp', 'uma')).toEqual({ placeholder: 'Select a paid uma banner…', sheetTitle: 'Paid uma banners' })
-    expect(bannerSelectWords('Support')).toEqual({ placeholder: 'Select a support banner…', sheetTitle: 'Support banners' })
+    expect(bannerSelectWords('StepUp', 'uma')).toEqual({ placeholder: 'Select a paid uma banner…', sheetTitle: 'Paid Uma Banners' })
+    expect(bannerSelectWords('Support')).toEqual({ placeholder: 'Select a support banner…', sheetTitle: 'Support Banners' })
   })
 
   it('is found by its groups', () => {

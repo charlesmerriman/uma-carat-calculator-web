@@ -47,7 +47,7 @@ export function TrialsSitewide({ payload, view, catalogue }: { payload: TeamTria
 		<div className={GRID}>
 			{view === "all" ? <TopScorers payload={payload} catalogue={catalogue} /> : <ScoreList payload={payload} race={view} catalogue={catalogue} />}
 			<RankedList
-				label="How often skills fire"
+				label="How Often Skills Fire"
 				title
 				items={known.skills}
 				itemKey={(row) => row.skill}
@@ -72,7 +72,7 @@ export function TrialsSitewide({ payload, view, catalogue }: { payload: TeamTria
 				}}
 			/>
 			<RankedList
-				label="Support cards"
+				label="Support Cards"
 				title
 				hint="Share of veterans' decks."
 				items={known.cards}
@@ -116,7 +116,7 @@ function ScoreList({ payload, race, catalogue }: { payload: TeamTrialsRankingsPa
 	)
 	return (
 		<RankedList
-			label="Best average score"
+			label="Best Average Score"
 			title
 			items={ranked}
 			itemKey={(entry) => entry.uma}
@@ -132,7 +132,7 @@ function TopScorers({ payload, catalogue }: { payload: TeamTrialsRankingsPayload
 	const rows = topScorers(payload).filter((entry) => catalogue.umasById.has(entry.row.uma))
 	return (
 		<RankedList
-			label="Best average score"
+			label="Best Average Score"
 			title
 			items={rows}
 			itemKey={(entry) => entry.race}

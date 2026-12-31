@@ -415,7 +415,7 @@ describe("CourseSection's switches", () => {
 		setStuckView("track")
 		// jsdom lays nothing out: every box is at 0, which is on the line, so the bar docks.
 		render(<div style={{ "--pvp-stick-line": "120px" } as CSSProperties}><CourseSection course={KYOTO_3200} /></div>, { wrapper: TestQueryProvider })
-		const bar = within(await screen.findByRole("region", { name: "Course map, stuck to the top" }))
+		const bar = within(await screen.findByRole("region", { name: "Course Map, stuck to the top" }))
 		fireEvent.click(within(await bar.findByRole("group", { name: "Track shape" })).getByRole("button", { name: "Real shape" }))
 		expect(bar.getByRole("group", { name: "Lap" })).toBeInTheDocument()
 		// The row's switch and the bar's.

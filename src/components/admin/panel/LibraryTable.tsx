@@ -387,7 +387,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 
 			{showSources && (
 				<AdminDialog
-					title="Sources on this page"
+					title="Sources on This Page"
 					onClose={() => setShowSources(false)}
 					actions={<button type="button" className={ADMIN_BUTTON} onClick={() => setShowSources(false)}>Close</button>}
 				>

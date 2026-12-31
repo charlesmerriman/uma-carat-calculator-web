@@ -67,9 +67,9 @@ export function DeckSection({ style }: { style: MemberStyle }) {
 	const { document, update } = useGuideEditor()
 	const decks = document.decks.map((deck, i) => ({ deck, i })).filter(({ deck }) => deck.style === style)
 	return (
-		<section id={`editor-${style}-decks`} aria-label="Example decks" className="flex flex-col gap-3">
+		<section id={`editor-${style}-decks`} aria-label="Example Decks" className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className="section-heading">Example decks</h4>
+				<h4 className="section-heading">Example Decks</h4>
 				<span className={SUBTLE}>Six slots; slot 6 is the borrow, except on swap-ins. Drag a card onto another slot to move it, or a deck's grip to reorder.</span>
 			</div>
 			<SortableGroup ids={decks.map(({ i }) => i)} layout="list" onMove={(from, to) => update((doc) => moveDeck(doc, from, to))}>
@@ -190,7 +190,7 @@ function DeckEditor({ deck, index: i }: { deck: GuideDeckRow; index: number }) {
 						<PvpCardPicker
 							pool="support"
 							items={index.catalogue.support_cards}
-							title={target.order === 0 ? `Card ${target.slot} of ${deck.label || "this deck"}` : `An alternative for slot ${target.slot}`}
+							title={target.order === 0 ? `Card ${target.slot} of ${deck.label || "This Deck"}` : `An Alternative for Slot ${target.slot}`}
 							skillsById={index.skillsById}
 							event={event}
 							style={deck.style === "everyone" ? null : deck.style}

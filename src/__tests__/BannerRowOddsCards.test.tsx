@@ -270,7 +270,7 @@ describe('BannerRow odds cards', () => {
     renderRow(pair)
     fireEvent.click(screen.getAllByRole('button', { name: 'Odds for Kitasan Black' }).at(-1)!)
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(headings).toEqual(['This banner', 'Odds', 'Note'])
+    expect(headings).toEqual(['This Banner', 'Odds', 'Note'])
     // The column's select keeps "Odds for" as its name under the "Card" label.
     expect(screen.getAllByRole('combobox', { name: 'Odds for' }).length).toBeGreaterThan(0)
   })
@@ -279,7 +279,7 @@ describe('BannerRow odds cards', () => {
     renderRow(banner([uma(1, 'Kitasan Black')]))
     fireEvent.click(screen.getAllByRole('button', { name: 'Row options and note' }).at(-1)!)
     const headings = screen.getAllByRole('heading', { level: 4 }).map((h) => h.textContent)
-    expect(headings).toEqual(['This banner', 'Odds', 'Note'])
+    expect(headings).toEqual(['This Banner', 'Odds', 'Note'])
   })
 })
 

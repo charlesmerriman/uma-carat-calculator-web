@@ -93,7 +93,7 @@ describe("handing a guest's lineups to an account at sign-in", () => {
 		const result = await importGuestTrialsLineups(NOTHING, savers(save))
 		expect(save).toHaveBeenCalledExactlyOnceWith("current", device)
 		expect(result.lineups.current?.races).toEqual(device)
-		expect(result.message).toBe("Your Current lineup from this device was added to your account.")
+		expect(result.message).toBe("Your Current Lineup from this device was added to your account.")
 		expect(readGuestTrialsLineups()).toBeNull()
 	})
 
@@ -116,7 +116,7 @@ describe("handing a guest's lineups to an account at sign-in", () => {
 		expect(save).toHaveBeenCalledExactlyOnceWith("goal", deviceGoal)
 		expect(result.lineups.current?.races).toEqual(own)
 		expect(result.message).toBe(
-			"Your Goal lineup from this device was added to your account. Your account already has a Current lineup, so the one on this device stayed there. Sign out to see it."
+			"Your Goal Lineup from this device was added to your account. Your account already has a Current Lineup, so the one on this device stayed there. Sign out to see it."
 		)
 		expect(readGuestTrialsLineups()).toEqual(stored(device, emptyRaces(), ["current"]))
 
@@ -132,7 +132,7 @@ describe("handing a guest's lineups to an account at sign-in", () => {
 			throw new Error("refused")
 		})
 		const result = await importGuestTrialsLineups(NOTHING, savers(save))
-		expect(result).toEqual({ lineups: NOTHING, message: "Your Current lineup from this device wasn't added to your account." })
+		expect(result).toEqual({ lineups: NOTHING, message: "Your Current Lineup from this device wasn't added to your account." })
 		expect(readGuestTrialsLineups()).toEqual(stored(device))
 	})
 })
@@ -234,7 +234,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 		// Sent whole: her deck, parents and sparks go with her.
 		expect(savePlan).toHaveBeenCalledWith(goldShip)
 		expect(result.lineups.planned_runners?.map((plan) => plan.key)).toEqual([KEY_A, KEY_B])
-		expect(result.message).toBe("Your Current lineup and planned runner from this device were added to your account.")
+		expect(result.message).toBe("Your Current Lineup and planned runner from this device were added to your account.")
 		expect(readGuestTrialsLineups()).toBeNull()
 	})
 
@@ -264,7 +264,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 			throw new Error("refused")
 		})
 		const result = await importGuestTrialsLineups(NOTHING, { saveLineup, savePlan: vi.fn(async (plan: TrialsPlannedRunner) => plan) })
-		expect(result.message).toBe("Your Current lineup from this device wasn't added to your account.")
+		expect(result.message).toBe("Your Current Lineup from this device wasn't added to your account.")
 		expect(result.lineups).not.toBe(NOTHING)
 		expect(result.lineups.planned_runners).toEqual([goldShip])
 		// The lineup and her plan stay, to be tried again.
@@ -279,7 +279,7 @@ describe("handing a guest's plans to an account at sign-in", () => {
 		})
 		const result = await importGuestTrialsLineups(NOTHING, { saveLineup, savePlan })
 		expect(saveLineup).not.toHaveBeenCalled()
-		expect(result).toEqual({ lineups: NOTHING, message: "Your Current lineup from this device wasn't added to your account." })
+		expect(result).toEqual({ lineups: NOTHING, message: "Your Current Lineup from this device wasn't added to your account." })
 		expect(readGuestTrialsLineups()).toEqual(stored(device, emptyRaces(), [], [goldShip]))
 	})
 

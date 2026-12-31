@@ -131,7 +131,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 	return (
 		<div className="flex flex-col gap-[1.125rem]">
 			<RankHero
-				title={view === "all" ? "Who players run in Team Trials" : `Who players run in ${raceLabel}`}
+				title={view === "all" ? "Who Players Run in Team Trials" : `Who Players Run in ${raceLabel}`}
 				top={
 					first && listed[0]
 						? {
@@ -159,7 +159,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 				<EmptyBox>{needsLine(payload, view)}</EmptyBox>
 			) : view === "all" ? (
 				<div className={GRID}>
-					<Panel title="Most run" hint="Share of saved lineups that run her, in any race.">
+					<Panel title="Most Run" hint="Share of saved lineups that run her, in any race.">
 						<Wall
 							label="Most run, in any race"
 							entries={listed.flatMap((row) => {
@@ -170,7 +170,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 						/>
 					</Panel>
 					<div className="flex min-w-0 flex-col gap-3.5">
-						<Panel title="Strategies in each race" hint="Share of runners on each strategy.">
+						<Panel title="Strategies in Each Race" hint="Share of runners on each strategy.">
 							{payload.by_race.map((entry) => (
 								<div key={entry.race} className="flex flex-col gap-1.5">
 									<h3 className="px-0.5 text-sm font-bold text-gray-100">{trialsRace(entry.race).label}</h3>
@@ -185,7 +185,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 				race && (
 					<div className={GRID}>
 						<UmaList
-							label={`Most run in ${raceLabel}`}
+							label={`Most Run in ${raceLabel}`}
 							hint={`Share of lineups with a ${raceLabel} runner.`}
 							rows={listed}
 							moves={moves}
@@ -195,7 +195,7 @@ function TeamTrialsBody({ payload, catalogue }: { payload: TeamTrialsRankingsPay
 						/>
 						<div className="flex min-w-0 flex-col gap-3.5">
 							<Panel
-								title={`${raceLabel} strategies`}
+								title={`${raceLabel} Strategies`}
 								hint={race.spread != null ? `${formatShare(race.spread)} of full ${raceLabel} teams run three different strategies.` : "Share of runners on each strategy."}
 							>
 								<StyleSplit race={race} />
@@ -280,7 +280,7 @@ function Aces({ payload, catalogue }: { payload: TeamTrialsRankingsPayload; cata
 	const aces = topAces(payload).filter((entry) => catalogue.umasById.has(entry.uma))
 	if (aces.length === 0) return null
 	return (
-		<Panel title="The Ace of each race" hint="The uma most lineups make that race's Ace.">
+		<Panel title="The Ace of Each Race" hint="The uma most lineups make that race's Ace.">
 			<ol className="flex flex-col divide-y divide-edge">
 				{aces.map((entry) => {
 					const uma = catalogue.umasById.get(entry.uma)

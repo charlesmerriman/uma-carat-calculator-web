@@ -131,7 +131,7 @@ describe("X-ray", () => {
 		fireEvent.click(await screen.findByRole("button", { name: "X-ray" }))
 		click()
 		const panel = await screen.findByRole("tabpanel")
-		expect(screen.getByRole("tab", { name: "Why this date" })).toHaveAttribute("aria-selected", "true")
+		expect(screen.getByRole("tab", { name: "Why This Date" })).toHaveAttribute("aria-selected", "true")
 		expect(await within(panel).findByText("Measured from")).toBeInTheDocument()
 		expect(within(panel).getByText("1349 × 0.664 = 895.74 days")).toBeInTheDocument()
 		expect(within(panel).getByText("Predicted")).toBeInTheDocument()
@@ -152,7 +152,7 @@ describe("X-ray", () => {
 		expect(within(stored).getAllByTitle("2026-09-30T22:00:00Z")).toHaveLength(1)
 		// An empty list is an empty cell, not "[]".
 		expect(within(stored).queryByText("[]")).not.toBeInTheDocument()
-		const hanging = screen.getByRole("region", { name: "Hangs off it" })
+		const hanging = screen.getByRole("region", { name: "Hangs Off It" })
 		expect(within(hanging).getByText("Uma banners")).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("tab", { name: "History" }))
 		expect(await screen.findByText("No changes on record")).toBeInTheDocument()

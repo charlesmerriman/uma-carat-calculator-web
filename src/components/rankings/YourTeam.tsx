@@ -41,7 +41,7 @@ export function YourTeam({ event, ranked, catalogue }: {
 	const members = team ? [...team.members].sort((a, b) => a.position - b.position) : []
 
 	return (
-		<Panel title="Your team" hint={`Where the umas on your saved ${shortEventName(event)} team sit in this ranking.`}>
+		<Panel title="Your Team" hint={`Where the umas on your saved ${shortEventName(event)} team sit in this ranking.`}>
 			{status !== "ready" ? (
 				<p className="px-1 text-xs text-gray-400">{status === "error" ? "Your teams didn't load." : "Loading your teams..."}</p>
 			) : members.length === 0 ? (

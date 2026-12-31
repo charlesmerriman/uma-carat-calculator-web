@@ -17,9 +17,9 @@ import { GameButton, GameWindow } from "./gamePieces"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
 
 const GROUPS: Array<{ kind: FindingKind; title: string; tone: string }> = [
-	{ kind: "skill", title: "Skills that cannot fire", tone: "warn" },
+	{ kind: "skill", title: "Skills That Cannot Fire", tone: "warn" },
 	{ kind: "rank", title: "Team Rank", tone: "slate" },
-	{ kind: "note", title: "Worth knowing", tone: "note" },
+	{ kind: "note", title: "Worth Knowing", tone: "note" },
 ]
 
 /** The game's score table in plain lines, every figure from the API's tables. */
@@ -41,7 +41,7 @@ export function ScoreTable({ rules }: { rules: TeamTrialsRules }) {
 /** The (i) on the title bar: the score table, from any tab. */
 export function RulesWindow({ rules, onClose }: { rules: TeamTrialsRules; onClose: () => void }) {
 	return (
-		<GameWindow title="What scores in a race" onClose={onClose} foot={<GameButton onClick={onClose}>Close</GameButton>}>
+		<GameWindow title="What Scores in a Race" onClose={onClose} foot={<GameButton onClick={onClose}>Close</GameButton>}>
 			<div className="g-dialog__body g-dialog__body--flush">
 				<ScoreTable rules={rules} />
 			</div>
@@ -57,7 +57,7 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 }) {
 	return (
 		<div className="g-check">
-			<section className="g-card" aria-label="Score check">
+			<section className="g-card" aria-label="Score Check">
 				{found.length === 0 && <p className="g-empty">Nothing to flag.</p>}
 				{GROUPS.map(({ kind, title, tone }) => {
 					const rows = found.filter((finding) => finding.kind === kind)
@@ -102,9 +102,9 @@ export function ScoreCheck({ rules, book, found, onOpen }: {
 					)
 				})}
 			</section>
-			<aside className="g-card g-rules" aria-label="What scores in a race">
+			<aside className="g-card g-rules" aria-label="What Scores in a Race">
 				<h2 className="g-band" data-tone="slate">
-					What scores in a race
+					What Scores in a Race
 				</h2>
 				<ScoreTable rules={rules} />
 			</aside>

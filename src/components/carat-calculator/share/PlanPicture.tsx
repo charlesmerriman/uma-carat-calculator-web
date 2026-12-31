@@ -96,8 +96,8 @@ export function PlanPicture({
 	const totalSteps = paidTotal("steps")
 	const totalScouts = paidTotal("scouts")
 	const paidNote = [
-		...(totalSteps > 0 ? [`${totalSteps} step-up ${totalSteps === 1 ? "step" : "steps"}`] : []),
-		...(totalScouts > 0 ? [`${totalScouts} paid ${totalScouts === 1 ? "scout" : "scouts"}`] : []),
+		...(totalSteps > 0 ? [`${totalSteps} Step-Up ${totalSteps === 1 ? "step" : "steps"}`] : []),
+		...(totalScouts > 0 ? [`${totalScouts} Paid ${totalScouts === 1 ? "Scout" : "Scouts"}`] : []),
 	].join(" and ")
 	const freeSpent = banners.reduce((sum, row) => sum + resourcesOf(row.index).freeCaratsSpent, 0)
 	const paidSpent = banners.reduce((sum, row) => sum + resourcesOf(row.index).paidCaratsSpent, 0)
@@ -141,7 +141,7 @@ export function PlanPicture({
 						{ownerPicture && <Avatar src={ownerPicture} layers={ownerPictureLayers} size="lg" oshi />}
 						<div className="min-w-0">
 							<PictureHeadline>
-								{ownerName ? `${ownerName}'s pull plan` : "My pull plan"}
+								{ownerName ? `${ownerName}'s Pull Plan` : "My Pull Plan"}
 							</PictureHeadline>
 							<p className="mt-2 text-[16.5px] text-gray-300">
 								{banners.length} {banners.length === 1 ? "banner" : "banners"}

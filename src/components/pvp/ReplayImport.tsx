@@ -152,7 +152,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 	}
 
 	return (
-		<section className={`card-panel flex flex-col gap-3 ${open ? "p-4" : "px-4 py-2.5"}`} aria-label="Fill from replays">
+		<section className={`card-panel flex flex-col gap-3 ${open ? "p-4" : "px-4 py-2.5"}`} aria-label="Fill from Replays">
 			{/* The title folds the panel (owner, 2026-11-25: open, it took a lot of room). */}
 			<h3>
 				<button
@@ -163,7 +163,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 					className="card-heading flex min-h-9 w-full items-center justify-between gap-3 text-left hover:text-brand"
 				>
 					<span className="flex items-center gap-2">
-						Fill from replays
+						Fill from Replays
 						{!open && read && <span className="font-sans text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
 					</span>
 					<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />

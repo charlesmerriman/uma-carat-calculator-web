@@ -129,7 +129,7 @@ const META: Record<AppPath, RouteMeta> = {
 	// and every page under it shares this.
 	"/app/admin": {
 		title: "Admin",
-		description: "The site's admin panel.",
+		description: "The site's Admin Panel.",
 	},
 }
 
@@ -167,7 +167,7 @@ function encyclopediaMeta(state: EncyclopediaPageState): RouteMeta {
  * rides the spa.html shell and stays out of the sitemap.
  */
 const SHARED_PLAN_META: RouteMeta = {
-	title: "Shared plan",
+	title: "Shared Plan",
 	description:
 		"An Uma Musume pull plan someone shared. Copy it to make it your own and see how it works out with your carats.",
 }
@@ -180,7 +180,7 @@ const SHARED_PLAN_META: RouteMeta = {
  * author kept to people with the link opens here too.
  */
 const PLAN_POST_META: RouteMeta = {
-	title: "Pull plan",
+	title: "Pull Plan",
 	description: "An Uma Musume pull plan a player posted. See every banner in it, then copy it or take single banners.",
 }
 

@@ -84,7 +84,7 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 	const loading = (ownPost !== null && existing.isPending) || standing.isPending
 
 	return (
-		<GalleryModal title={replacing ? "Update your post" : "Post this team to the gallery"} onClose={onClose}>
+		<GalleryModal title={replacing ? "Update Your Post" : "Post This Team to the Gallery"} onClose={onClose}>
 			{!displayName ? (
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>

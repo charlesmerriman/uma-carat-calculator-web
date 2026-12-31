@@ -217,7 +217,7 @@ describe("the Lab on a past day", () => {
 
 		setLabDay("2026-12-01")
 		open("/app/admin/lab/dates")
-		const moved = await screen.findByRole("region", { name: "Moved since" })
+		const moved = await screen.findByRole("region", { name: "Moved Since" })
 		expect(asked()).toEqual(expect.arrayContaining(["lab/dates?as_of=2026-12-01", "lab/dates"]))
 		expect(within(moved).getByText("Twin Turbo, renamed")).toBeInTheDocument()
 		expect(within(moved).getByText(/^Removed since\. Then /)).toBeInTheDocument()

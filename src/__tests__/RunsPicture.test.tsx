@@ -82,7 +82,7 @@ const ticketLine = (dayNumber: number, number: number) => within(day(dayNumber))
 describe("RunsPicture", () => {
 	it("prints the win rate over the day tickets, never the Finals race", () => {
 		const { container } = renderPicture({ runs: [...RUNS, final()] })
-		expect(screen.getByRole("heading", { name: "My Aquarius Cup results" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "My Aquarius Cup Results" })).toBeInTheDocument()
 		expect(screen.getByText("Champions Meeting 22")).toBeInTheDocument()
 		expect(block("Win rate").getByText("62%")).toBeInTheDocument()
 		expect(block("Win rate").getByText("8 of 13 races")).toBeInTheDocument()
@@ -178,7 +178,7 @@ describe("RunsPicture", () => {
 		// No cards below to name them, so the block does.
 		expect(finals.getByText("Maruzensky")).toBeInTheDocument()
 		expect(screen.queryByText("Win rate")).not.toBeInTheDocument()
-		expect(screen.queryByText("By uma")).not.toBeInTheDocument()
+		expect(screen.queryByText("By Uma")).not.toBeInTheDocument()
 		expect(screen.queryByText(/^Round/)).not.toBeInTheDocument()
 		expect(screen.queryByText("–")).not.toBeInTheDocument()
 		expect(screen.queryByText(/0 of 0/)).not.toBeInTheDocument()
@@ -208,7 +208,7 @@ describe("RunsPicture", () => {
 
 	it("names the owner only when asked to", () => {
 		renderPicture({ ownerName: "CarrotRun" })
-		expect(screen.getByRole("heading", { name: "CarrotRun's Aquarius Cup results" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "CarrotRun's Aquarius Cup Results" })).toBeInTheDocument()
 	})
 })
 
@@ -234,7 +234,7 @@ const squares = (name: string) => within(screen.getByRole("group", { name })).qu
 describe("RunsPicture of a League of Heroes", () => {
 	it("leads with the points, the best ticket and the placement, with no Finals", () => {
 		renderPicture({ event: LOH, runs: LOH_RUNS })
-		expect(screen.getByRole("heading", { name: "My League of Heroes 1 results" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "My League of Heroes 1 Results" })).toBeInTheDocument()
 		// The 4,000 every player starts with is in the total, as on the page.
 		expect(block("Points").getByText("4,390")).toBeInTheDocument()
 		expect(block("Points").getByText("195 per ticket")).toBeInTheDocument()

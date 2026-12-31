@@ -90,7 +90,7 @@ export function FormattingHelpBody() {
 		<SkillMentionsContext.Provider value={sample.skill_mentions ?? {}}>
 			<UmaMentionsContext.Provider value={sample.uma_mentions ?? {}}>
 				<div className="flex flex-col gap-5">
-					<Section title="In any text box">
+					<Section title="In Any Text Box">
 						<div className="text-xs text-gray-400">
 							Type <code className="text-gray-200">[[</code> to pick a skill or <code className="text-gray-200">((</code> to pick an uma.
 						</div>
@@ -129,11 +129,11 @@ export function FormattingHelpBody() {
 								<code className="text-gray-200">&gt;=</code> or <code className="text-gray-200">=</code> about level.
 							</li>
 							<li>Front, Pace, Late and End, or their full names (Front Runner, Pace Chaser…). Any other word is shown as you wrote it.</li>
-							<li>Each position has its own tab for its umas, advice, skills and decks. General skills on the Guide tab show under every position.</li>
+							<li>Each position has its own tab for its umas, advice, skills and decks. General Skills on the Guide tab show under every position.</li>
 						</ul>
 					</Section>
 
-					<Section title="Under a deck card">
+					<Section title="Under a Deck Card">
 						<Example typed={`${cardNote} & or any Wit`}>
 							{slot?.support_card ? (
 								<div className="flex w-28 flex-col items-center gap-1">
@@ -171,7 +171,7 @@ export function FormattingHelpBody() {
 /** The editor strip's button, and the window it opens. */
 export function FormattingHelp() {
 	return (
-		<HelpWindow className="btn" label="Formatting help">
+		<HelpWindow className="btn" label="Formatting Help">
 			<FormattingHelpBody />
 		</HelpWindow>
 	)

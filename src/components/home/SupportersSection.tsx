@@ -179,7 +179,7 @@ export const SupportersSection = () => {
 		<section id="supporters" className="mt-10 scroll-mt-6 border-t border-gray-800 pt-8">
 			<div className="flex flex-wrap items-baseline justify-between gap-3">
 				<h2 className="section-heading">
-					Patreon supporters
+					Patreon Supporters
 				</h2>
 				<a
 					href={PATREON_URL}

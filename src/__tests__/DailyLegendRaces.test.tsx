@@ -189,7 +189,7 @@ describe('DailyLegendRaces', () => {
   it('starts with the batches already out collapsed', () => {
     renderPage()
 
-    const toggle = screen.getByRole('button', { name: /Already in the daily races \(1\)/ })
+    const toggle = screen.getByRole('button', { name: /Already in the Daily Races \(1\)/ })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByText('1st Anniversary')).not.toBeInTheDocument()
 
@@ -218,7 +218,7 @@ describe('DailyLegendRaces', () => {
 
   it('shows no oshi strip for a guest', () => {
     renderPage()
-    expect(screen.queryByRole('region', { name: 'Your favorites' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Your Favorites' })).not.toBeInTheDocument()
   })
 
   it('lists only the oshis the tier covers, and only those in a dated batch', () => {
@@ -234,7 +234,7 @@ describe('DailyLegendRaces', () => {
     )
     renderPage()
 
-    const strip = screen.getByRole('region', { name: 'Your favorites' })
+    const strip = screen.getByRole('region', { name: 'Your Favorites' })
     const lines = within(strip).getAllByRole('listitem').map((li) => li.textContent)
     expect(lines).toHaveLength(2)
     expect(lines[0]).toMatch(/^Hishi Amazon: joins .* \(2nd Anniversary\)$/)
@@ -244,7 +244,7 @@ describe('DailyLegendRaces', () => {
   it('opens the list and scrolls when a link names a batch already out', () => {
     renderPage('/app/legend-races?release=1')
 
-    expect(screen.getByRole('button', { name: /Already in the daily races/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Already in the Daily Races/ })).toHaveAttribute(
       'aria-expanded',
       'true'
     )
@@ -266,12 +266,12 @@ describe('DailyLegendRaces', () => {
   it('counts only the matching batches already out while a search is running', () => {
     releases = [OUT, { ...OUT, id: 4, name: '1.5th Anniversary', umas: [uma(40, 'Curren Chan')] }, NEXT]
     renderPage()
-    expect(screen.getByRole('button', { name: /Already in the daily races \(2\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Already in the Daily Races \(2\)/ })).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), {
       target: { value: 'curren' },
     })
-    expect(screen.getByRole('button', { name: /Already in the daily races \(1\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Already in the Daily Races \(1\)/ })).toBeInTheDocument()
   })
 
   it('lists a batch with no date as tentative, after the ones to come', () => {
@@ -281,7 +281,7 @@ describe('DailyLegendRaces', () => {
     // Shown without opening anything, below the dated batch.
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(names).toEqual(['2nd Anniversary', '6th Anniversary'])
-    expect(screen.getByRole('heading', { level: 2, name: 'No date yet' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'No Date Yet' })).toBeInTheDocument()
     expect(screen.getByText(/These batches are tentative/)).toBeInTheDocument()
 
     // The card says so itself: a search or a link can show it on its own.
@@ -296,12 +296,12 @@ describe('DailyLegendRaces', () => {
 
   it('shows no tentative section when there is nothing tentative, or only a draft', () => {
     renderPage()
-    expect(screen.queryByRole('heading', { level: 2, name: 'No date yet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
 
     // No date and no umas: nothing to show, so it stays off the page.
     releases = [NEXT, { ...TENTATIVE, umas: [] }]
     renderPage()
-    expect(screen.queryByRole('heading', { level: 2, name: 'No date yet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
     expect(screen.queryByText('6th Anniversary')).not.toBeInTheDocument()
   })
 
@@ -316,7 +316,7 @@ describe('DailyLegendRaces', () => {
     expect(within(card).queryByText('Maruzensky')).not.toBeInTheDocument()
 
     fireEvent.change(box, { target: { value: 'hishi' } })
-    expect(screen.queryByRole('heading', { level: 2, name: 'No date yet' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
   })
 
   it('tells a supporter their oshi is in a batch with no date yet', () => {
@@ -324,7 +324,7 @@ describe('DailyLegendRaces', () => {
     account = supporterWith([oshi(0, 60, 'Duramente')], 1)
     renderPage()
 
-    const strip = screen.getByRole('region', { name: 'Your favorites' })
+    const strip = screen.getByRole('region', { name: 'Your Favorites' })
     const line = within(strip).getByRole('listitem')
     expect(line.textContent).toBe('Duramente: no date yet (6th Anniversary)')
     expect(within(line).getByRole('link', { name: '6th Anniversary' })).toHaveAttribute(
@@ -347,7 +347,7 @@ describe('DailyLegendRaces', () => {
     renderPage()
 
     expect(screen.getByText(/No batches are scheduled yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Already in the daily races/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Already in the Daily Races/ })).not.toBeInTheDocument()
   })
 })
 
@@ -412,29 +412,29 @@ describe('LegendRaceNote (on a Timeline banner card)', () => {
 
   it('counts the umas and links to the batch on the Legend Races tab', () => {
     renderNote(NEXT.start_date)
-    const link = screen.getByRole('link', { name: /2 umas join daily legend races/ })
+    const link = screen.getByRole('link', { name: /2 umas join Daily Legend Races/ })
     expect(link).toHaveAttribute('href', '/app/legend-races?release=2')
   })
 
   it("names the date only when it differs from the window's", () => {
     renderNote(NEXT.start_date)
-    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races')
+    expect(screen.getByRole('link').textContent).toBe('2 umas join Daily Legend Races')
   })
 
   it('says "joined" once the batch is out', () => {
     renderNote(OUT.start_date, OUT)
-    expect(screen.getByRole('link').textContent).toBe('2 umas joined daily legend races')
+    expect(screen.getByRole('link').textContent).toBe('2 umas joined Daily Legend Races')
   })
 
   it('says how many of them are marked, and nothing with none', () => {
     startMarks = [20, 999]
     renderNote(NEXT.start_date)
-    expect(screen.getByRole('link').textContent).toBe('2 umas join daily legend races1, 1 marked')
+    expect(screen.getByRole('link').textContent).toBe('2 umas join Daily Legend Races1, 1 marked')
   })
 
   it('adds the date for a batch that lands after its banner opens', () => {
     renderNote('2099-12-19T22:00:00Z')
-    expect(screen.getByRole('link').textContent).toMatch(/^2 umas join daily legend races \d{4}\/\d+\/\d+$/)
+    expect(screen.getByRole('link').textContent).toMatch(/^2 umas join Daily Legend Races \d{4}\/\d+\/\d+$/)
   })
 })
 
@@ -473,6 +473,6 @@ describe('Legend Race events', () => {
     }]
     renderPage()
     expect(screen.queryByText(/16th Legend Race/)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Coming to the daily races' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Coming to the Daily Races' })).toBeInTheDocument()
   })
 })

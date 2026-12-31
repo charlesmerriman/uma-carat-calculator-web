@@ -87,7 +87,7 @@ export const TodayPage = () => {
 				<div className="flex min-w-0 flex-col gap-4">
 					<section className={`${ADMIN_CARD} flex flex-col`} aria-labelledby="latest-changes">
 						<div className="flex items-center gap-2 px-3 py-2.5">
-							<h2 id="latest-changes" className="font-display mr-auto text-lg font-semibold">Latest changes</h2>
+							<h2 id="latest-changes" className="font-display mr-auto text-lg font-semibold">Latest Changes</h2>
 							<Link to={`${ADMIN_PANEL_PATH}/history`} className={`${ADMIN_QUIET} ${ADMIN_SMALL}`}>
 								All history
 								<ChevronRight aria-hidden="true" />

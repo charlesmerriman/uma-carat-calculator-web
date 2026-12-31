@@ -38,7 +38,7 @@ import { getBannerStatusLabel } from "./timeline/bannerCardStatus"
  */
 export function PaidPictureShelf({ banners, word = "banner", className = "", headingClassName = "text-sm font-semibold text-gray-100" }: {
 	banners: BannerStepUp[]
-	/** What the heading counts: "15 paid banners", "13 paid scouts". */
+	/** What the heading counts: "15 Paid Banners", "13 Paid Scouts". */
 	word?: "banner" | "scout"
 	className?: string
 	/** The heading's look, for a page whose own headings are larger. */
@@ -56,7 +56,7 @@ export function PaidPictureShelf({ banners, word = "banner", className = "", hea
 	const folds = shelfFolds(rows, columns)
 	const shown = folds && !open ? rows.slice(0, 1) : rows
 	const more = items.length - rows[0].filter(Boolean).length
-	const title = `${items.length} paid ${word}${items.length === 1 ? "" : "s"}`
+	const title = `${items.length} Paid ${word === "scout" ? "Scout" : "Banner"}${items.length === 1 ? "" : "s"}`
 	return (
 		<section aria-label={title} className={`px-2 py-3 sm:px-4 ${className}`}>
 			<div className="mb-2 flex min-h-7 items-center justify-between gap-3 max-sm:px-1">

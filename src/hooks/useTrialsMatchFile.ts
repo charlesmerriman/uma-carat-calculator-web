@@ -100,7 +100,7 @@ export function useTrialsMatchFile({ owner, rules, umas, veterans, skillsById, c
 		// With the log tick off nothing is posted: the match is neither counted nor stored.
 		if (choice.log) {
 			saveMatches.mutate([postOf(played)], {
-				onError: (error) => toast.error(failureText(error, "The match wasn't added to your weekly log.")),
+				onError: (error) => toast.error(failureText(error, "The match wasn't added to your Weekly Log.")),
 			})
 		}
 	}

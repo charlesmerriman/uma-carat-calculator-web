@@ -97,7 +97,7 @@ export function TeamPicture({ event, members, teamName, notes, umasById, cardsBy
 						<div className="min-w-0">
 							{kicker && <p className="text-[14.5px] font-bold tracking-[0.12em] text-brand uppercase">{kicker}</p>}
 							<PictureHeadline under>
-								{ownerName ? `${ownerName}'s ${title} team` : `My ${title} team`}
+								{ownerName ? `${ownerName}'s ${title} Team` : `My ${title} Team`}
 							</PictureHeadline>
 							<p className="mt-2 text-[16.5px] text-gray-300">{teamName ? `${teamName} · ${dates}` : dates}</p>
 						</div>

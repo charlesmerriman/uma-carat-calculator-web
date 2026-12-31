@@ -87,13 +87,13 @@ export function CardDetail({ card }: { card: CardPageData }) {
 		hasEffects && { id: "effects", label: "Effects", count: effects.length },
 		card.skills.length > 0 && { id: "skills", label: "Skills", count: card.skills.length },
 		releases.banners.length > 0 && { id: "banners", label: "Banners", count: releases.banners.length },
-		card.outfits.length > 0 && { id: "trainees", label: "As a trainee", count: card.outfits.length },
-		card.cards.length > 0 && { id: "cards", label: "Other cards", count: card.cards.length },
+		card.outfits.length > 0 && { id: "trainees", label: "As a Trainee", count: card.outfits.length },
+		card.cards.length > 0 && { id: "cards", label: "Other Cards", count: card.cards.length },
 	] as (JumpItem | false)[]).filter((item): item is JumpItem => Boolean(item))
 
 	return (
 		<Page colours={card.colours}>
-			<Crumbs list="Support cards" listPath={CARD_LIST_PATH} name={card.title || card.name} />
+			<Crumbs list="Support Cards" listPath={CARD_LIST_PATH} name={card.title || card.name} />
 			<Hero
 				adminTarget={adminTarget}
 				// Her character's colours when the game files have them; a group card,
@@ -145,13 +145,13 @@ export function CardDetail({ card }: { card: CardPageData }) {
 					<div className="enc-split">
 						{hints.length > 0 && (
 							<div className="enc-group">
-								<SubHeading>Skill hints</SubHeading>
+								<SubHeading>Skill Hints</SubHeading>
 								<SkillList skills={hints} className="enc-skills enc-skills--two" />
 							</div>
 						)}
 						{events.length > 0 && (
 							<div className="enc-group">
-								<SubHeading>Skills from events</SubHeading>
+								<SubHeading>Skills from Events</SubHeading>
 								<SkillList skills={events} className="enc-skills enc-skills--one" />
 							</div>
 						)}
@@ -166,12 +166,12 @@ export function CardDetail({ card }: { card: CardPageData }) {
 			{(card.outfits.length > 0 || card.cards.length > 0) && (
 				<div className="enc-two">
 					{card.outfits.length > 0 && (
-						<Section id="trainees" title={isGroup ? "Its members as trainees" : `${card.name} as a trainee`} count={card.outfits.length}>
+						<Section id="trainees" title={isGroup ? "Its Members As Trainees" : `${card.name} As a Trainee`} count={card.outfits.length}>
 							<OutfitList outfits={card.outfits} />
 						</Section>
 					)}
 					{card.cards.length > 0 && (
-						<Section id="cards" title={`${card.name}'s other cards`} count={card.cards.length}>
+						<Section id="cards" title={`${card.name}'s Other Cards`} count={card.cards.length}>
 							<CardList cards={card.cards} />
 						</Section>
 					)}

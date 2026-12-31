@@ -69,11 +69,11 @@ function renderHelp(community = false) {
 describe("FormattingHelp", () => {
 	it("opens a floating window whose examples are drawn by the guide's own components", () => {
 		renderHelp()
-		const button = screen.getByRole("button", { name: "Formatting help" })
+		const button = screen.getByRole("button", { name: "Formatting Help" })
 		expect(button).toHaveAttribute("aria-expanded", "false")
 		fireEvent.click(button)
 		expect(button).toHaveAttribute("aria-expanded", "true")
-		const help = screen.getByRole("dialog", { name: "Formatting help" })
+		const help = screen.getByRole("dialog", { name: "Formatting Help" })
 		// Non-modal: the editor behind it stays usable.
 		expect(help).toHaveAttribute("aria-modal", "false")
 		// What you type, beside how it is drawn: the catalogue's names, preferred ones first.
@@ -95,7 +95,7 @@ describe("FormattingHelp", () => {
 
 	it("says links can't go in a community guide, and closes with Escape or its X", () => {
 		renderHelp(true)
-		const button = screen.getByRole("button", { name: "Formatting help" })
+		const button = screen.getByRole("button", { name: "Formatting Help" })
 		fireEvent.click(button)
 		expect(screen.getByText(/Links can't go in a community guide/)).toBeInTheDocument()
 		fireEvent.keyDown(window, { key: "Escape" })

@@ -274,7 +274,7 @@ describe("who can log runs", () => {
 		teams.list = []
 		show()
 		expect(await screen.findByText("Who's running this CM?")).toBeTruthy()
-		expect(screen.getAllByRole("button", { name: "Open My team" })).toHaveLength(1)
+		expect(screen.getAllByRole("button", { name: "Open My Team" })).toHaveLength(1)
 		expect(screen.queryByRole("region", { name: "Ticket 1" })).toBeNull()
 	})
 })
@@ -1025,7 +1025,7 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 
 	it("folds the replays panel and remembers it on this device, open to start", async () => {
 		show()
-		const toggle = await screen.findByRole("button", { name: "Fill from replays" })
+		const toggle = await screen.findByRole("button", { name: "Fill from Replays" })
 		expect(toggle).toHaveAttribute("aria-expanded", "true")
 		expect(screen.getByLabelText("Choose files")).toBeInTheDocument()
 		fireEvent.click(toggle)
@@ -1040,7 +1040,7 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 	it("fills a ticket from a race replay: previewed, then saved through the same PUT", async () => {
 		show()
 		// Open to start (the player can fold it, kept per device).
-		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		const panel = await screen.findByRole("region", { name: "Fill from Replays" })
 		// Day 1 of the test CM (it starts 2099-03-06): the file's time is the race's.
 		const file = new File([JSON.stringify(replayFixture)], "anything.json", { lastModified: Date.UTC(2099, 2, 6, 2) })
 		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files: [file] } })
@@ -1067,7 +1067,7 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		veterans.list = [makeVeteran(7, 41, { import_key: 12 })]
 		veterans.viewer = 1
 		show()
-		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		const panel = await screen.findByRole("region", { name: "Fill from Replays" })
 		fireEvent.change(within(panel).getByLabelText("Choose files"), { target: { files: [ran(1, 2), ran(2, 3), ran(2, 4)] } })
 		const preview = await within(panel).findByRole("region", { name: "What the replays fill" })
 		expect(preview).toHaveTextContent("1 CM race in the files.")
@@ -1077,7 +1077,7 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 
 	it("saves every ticket the replays fill in one request", async () => {
 		show()
-		const panel = await screen.findByRole("region", { name: "Fill from replays" })
+		const panel = await screen.findByRole("region", { name: "Fill from Replays" })
 		// The same race seen on Day 1 and on Day 2: two tickets to fill.
 		const files = [6, 7].map(
 			(date) => new File([JSON.stringify(replayFixture)], `day-${date}.json`, { lastModified: Date.UTC(2099, 2, date, 2) })

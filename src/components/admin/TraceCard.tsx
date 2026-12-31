@@ -164,8 +164,8 @@ export const TraceCard = ({ id }: { id: string | null }) => {
 			</p>
 			{/* A kind with nothing in it (no dated income before this end) gets no heading. */}
 			{(["recurring", "dated"] as const).filter((kind) => shown.some((part) => part.kind === kind)).map((kind) => (
-				<section key={kind} aria-label={kind === "recurring" ? "Every day" : "On their dates"} className="flex flex-col gap-1.5">
-					<h3 className="text-xs font-semibold text-(--admin-ink-3)">{kind === "recurring" ? "Every day" : "On their dates"}</h3>
+				<section key={kind} aria-label={kind === "recurring" ? "Every Day" : "On Their Dates"} className="flex flex-col gap-1.5">
+					<h3 className="text-xs font-semibold text-(--admin-ink-3)">{kind === "recurring" ? "Every Day" : "On Their Dates"}</h3>
 					<ul className="flex flex-col gap-1.5">
 						{shown.filter((part) => part.kind === kind).map((part) => {
 							const record = recordOf(part)

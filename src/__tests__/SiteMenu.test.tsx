@@ -116,8 +116,8 @@ describe('SiteMenu popover, signed in', () => {
 		expect(within(menu).getByText('user_a3f9c1')).toBeInTheDocument()
 		expect(within(menu).getByText('Supporter · Junior Class')).toBeInTheDocument()
 		expect(screen.getByRole('menuitem', { name: /^account$/i })).toHaveAttribute('href', '/account')
-		expect(screen.getByRole('menuitem', { name: 'Collection' }).nextElementSibling).toBe(screen.getByRole('menuitem', { name: 'Your posts' }))
-		expect(screen.getByRole('menuitem', { name: 'Your posts' })).toHaveAttribute('href', '/app/posts')
+		expect(screen.getByRole('menuitem', { name: 'Collection' }).nextElementSibling).toBe(screen.getByRole('menuitem', { name: 'Your Posts' }))
+		expect(screen.getByRole('menuitem', { name: 'Your Posts' })).toHaveAttribute('href', '/app/posts')
 		expect(screen.getByRole('menuitem', { name: /sign out/i })).toBeInTheDocument()
 
 		fireEvent.keyDown(document, { key: 'Escape' })
@@ -190,7 +190,7 @@ describe('SiteMenu for a guest', () => {
 		// Nothing that belongs to an account.
 		expect(screen.queryByRole('menuitem', { name: /^account$/i })).toBeNull()
 		expect(screen.queryByRole('menuitem', { name: /collection/i })).toBeNull()
-		expect(screen.queryByRole('menuitem', { name: 'Your posts' })).toBeNull()
+		expect(screen.queryByRole('menuitem', { name: 'Your Posts' })).toBeNull()
 		expect(screen.queryByRole('menuitem', { name: /sign out/i })).toBeNull()
 	})
 

@@ -203,7 +203,7 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 				</ol>
 			</section>
 			<div className="g-listhead">
-				<h2 className="g-band">Lowest scorers first</h2>
+				<h2 className="g-band">Lowest Scorers First</h2>
 				<p>Points missed in this match, before bonuses. Some skills could not have fired that day.</p>
 			</div>
 			{loading ? (

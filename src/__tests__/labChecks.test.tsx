@@ -176,7 +176,7 @@ describe("the Checks screen", () => {
 		expect(within(failing).queryByRole("button", { name: "Open Hishi Miracle" })).not.toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "Passing" })).getByText("An end before its start")).toBeInTheDocument()
 		// Nobody saved a check, so the team's card is not drawn.
-		expect(screen.queryByRole("region", { name: "Team checks" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Team Checks" })).not.toBeInTheDocument()
 	})
 
 	it("runs the team's checks read-only, one after another, with how long each took and the one that was stopped", async () => {
@@ -204,7 +204,7 @@ describe("the Checks screen", () => {
 				<MemoryRouter><LabChecks results={[]} snapshot={snapshot} readAt={1} /></MemoryRouter>
 			</QueryClientProvider>,
 		)
-		const team = screen.getByRole("region", { name: "Team checks" })
+		const team = screen.getByRole("region", { name: "Team Checks" })
 		expect(within(team).getAllByRole("status")).toHaveLength(4)
 		await waitFor(() => expect(within(team).queryByRole("status")).not.toBeInTheDocument())
 		// Only the checks ran, each as a check, never two at once.

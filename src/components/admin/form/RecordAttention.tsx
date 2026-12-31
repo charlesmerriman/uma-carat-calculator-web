@@ -28,7 +28,7 @@ export const RecordAttention = ({ resource, id }: { resource: string; id: number
 	)
 	if (open.length === 0) return null
 	return (
-		<section aria-label="Needs attention" className="flex flex-col gap-1.5 admin-note px-3 py-2 text-sm">
+		<section aria-label="Needs Attention" className="flex flex-col gap-1.5 admin-note px-3 py-2 text-sm">
 			{open.map((check) => (
 				<div key={check.key} className="flex items-center gap-2">
 					<TriangleAlert className="h-4 w-4 shrink-0 text-(--admin-warn)" aria-hidden="true" />

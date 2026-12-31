@@ -142,9 +142,9 @@ const TAB_CLOSED =
 	"border-transparent font-medium text-gray-400 hover:bg-gray-800 hover:text-gray-100 disabled:hover:bg-transparent disabled:hover:text-gray-400"
 
 const FORM_COPY: Record<NameFormFace, { title: string; submit: string }> = {
-	new: { title: "New plan", submit: "Create" },
-	duplicate: { title: "Duplicate this plan", submit: "Duplicate" },
-	rename: { title: "Rename plan", submit: "Save" }
+	new: { title: "New Plan", submit: "Create" },
+	duplicate: { title: "Duplicate This Plan", submit: "Duplicate" },
+	rename: { title: "Rename Plan", submit: "Save" }
 }
 
 /** Every plan to pick from, scrolled to the open one. The menu around it never scrolls away. */
@@ -460,7 +460,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					className={MENU_ITEM}
 				>
 					<Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-					<span className="flex-1">Old share link</span>
+					<span className="flex-1">Old Share Link</span>
 					<span className="text-xs font-semibold text-brand">On</span>
 				</button>
 			)}
@@ -717,7 +717,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 
 					{face === "share" && publicId !== undefined && (
 						<div className="p-2">
-							<p className="text-sm font-semibold text-gray-100">Old share link</p>
+							<p className="text-sm font-semibold text-gray-100">Old Share Link</p>
 
 							{isShared && (
 								<div className="mt-3 flex gap-2">

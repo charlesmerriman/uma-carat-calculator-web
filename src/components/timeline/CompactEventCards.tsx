@@ -119,7 +119,7 @@ export function CompactEventsCard({ row, onOpen, focusRef, isFocused }: {
 
 function LegendRaceLine({ event, onOpen }: { event: LegendRaceEvent; onOpen?: () => void }) {
 	const adminTarget = useAdminTarget("storyevent", event.id)
-	const name = event.name || "Legend Race event"
+	const name = event.name || "Legend Race Event"
 	const pictured = event.races.find((race) => race.image)
 	return (
 		<CompactLine

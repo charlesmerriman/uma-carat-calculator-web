@@ -87,7 +87,7 @@ afterEach(() => {
 describe("Today's needs-attention list", () => {
 	it("links each check to the Library by its key, and hides the empty ones", async () => {
 		renderIn(<TodayPage />)
-		const list = await screen.findByRole("region", { name: "Needs attention" })
+		const list = await screen.findByRole("region", { name: "Needs Attention" })
 		const link = within(list).getByRole("link", { name: windows.title })
 		expect(link).toHaveAttribute("href", `/app/admin/content/bannertimeline?attention=window-no-picture`)
 		expect(within(list).queryByText("Support cards in the game files but not on the site")).toBeNull()
@@ -95,7 +95,7 @@ describe("Today's needs-attention list", () => {
 
 	it("offers each missing card a prefilled Add, and the unlinked row as a hint", async () => {
 		renderIn(<TodayPage />)
-		const list = await screen.findByRole("region", { name: "Needs attention" })
+		const list = await screen.findByRole("region", { name: "Needs Attention" })
 		const [first] = missing.items
 		const row = within(list).getByText(first.name).closest("li") as HTMLElement
 		const add = within(row).getByRole("link", { name: "Add" })
@@ -119,7 +119,7 @@ describe("Today's needs-attention list", () => {
 	it("lists the bot's next posts", async () => {
 		renderIn(<TodayPage />)
 		const [moment] = BOT.moments
-		const section = await screen.findByRole("region", { name: "The Discord bot, next 14 days" })
+		const section = await screen.findByRole("region", { name: "The Discord Bot, Next 14 Days" })
 		expect(await within(section).findByText(`${formatDate(moment.at)} ${formatTime(moment.at)}`)).toBeInTheDocument()
 		expect(within(section).getByText(`"tomorrow" for ${moment.name}`)).toBeInTheDocument()
 	})
@@ -129,7 +129,7 @@ describe("a record's own issues", () => {
 	it("say what is wrong, and Mark as fine is a write Ctrl+Z won't reach past", async () => {
 		const [item] = windows.items
 		const client = renderIn(<RecordAttention resource="bannertimeline" id={item.id} />)
-		const strip = await screen.findByRole("region", { name: "Needs attention" })
+		const strip = await screen.findByRole("region", { name: "Needs Attention" })
 		expect(within(strip).getByText(windows.issue)).toBeInTheDocument()
 		fireEvent.click(within(strip).getByRole("button", { name: "Mark as fine" }))
 		await waitFor(() => expect(calls("POST", `/attention/window-no-picture/${item.id}`)).toHaveLength(1))

@@ -241,12 +241,12 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 			<section
 				role="dialog"
 				aria-modal="true"
-				aria-label="Choose a favorite uma musume"
+				aria-label="Choose a Favorite Uma Musume"
 				className="popup flex max-h-[min(44rem,calc(100vh-2rem))] w-full max-w-3xl flex-col"
 			>
 				<header className="popup__head flex-wrap gap-3">
 					<div className="min-w-0 flex-1">
-						<h2 className="popup__title">Choose a favorite</h2>
+						<h2 className="popup__title">Choose a Favorite</h2>
 						<p className="text-xs text-gray-400">
 							{description}
 							{catalogue.state === "ready" ? ` ${options.length} umas.` : ""}

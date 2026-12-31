@@ -144,7 +144,7 @@ describe('PaidPictureShelf', () => {
 
   it('folds past the first row', () => {
     draw([paid({ game_banners: pictures('Sprint', 'Mile', 'Medium 1', 'Medium 2', 'Long', 'Dirt') })])
-    expect(screen.getByRole('heading', { name: '6 paid banners' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '6 Paid Banners' })).toBeInTheDocument()
     expect(screen.queryByText('Dirt')).not.toBeInTheDocument()
     press('2 more')
     expect(screen.getByText('Dirt')).toBeInTheDocument()
@@ -173,13 +173,13 @@ describe("the Timeline's card", () => {
 
   it('takes the count off the campaign strip once the pictures say it', () => {
     card([SCOUTS, STEP_UP])
-    expect(screen.getByRole('region', { name: '3 paid banners' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '3 Paid Banners' })).toBeInTheDocument()
     expect(screen.queryByText(/Paid Scouts/)).not.toBeInTheDocument()
   })
 
   it('keeps the count for the ones with no pictures', () => {
     card([paid({ game_banners: [] }), STEP_UP])
-    expect(screen.getByRole('region', { name: '1 paid banner' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '1 Paid Banner' })).toBeInTheDocument()
     expect(screen.getByText('2 ★3 Paid Scouts')).toBeInTheDocument()
   })
 })

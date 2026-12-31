@@ -155,25 +155,25 @@ describe("SkillPage", () => {
 		}), { status: 200 })))
 		// Every heading and skill of the section, in the order it is read.
 		const order = async () => {
-			const section = (await screen.findByRole("heading", { name: /^The family/ })).closest("section") as HTMLElement
+			const section = (await screen.findByRole("heading", { name: /^The Family/ })).closest("section") as HTMLElement
 			return [...section.querySelectorAll("h3, .enc-skill__name")].map((element) => element.textContent?.trim())
 		}
 
 		serve({ ...white(2, "○", 1), versions: [white(1, "◎", 2), gold, evolved] })
 		const first = renderAt("/app/skills/200172")
-		expect(await order()).toEqual(["This skill", "Spring Runner ○", "Stronger", "Spring Runner ◎", "Spring Spectacle", "Blossoms"])
+		expect(await order()).toEqual(["This Skill", "Spring Runner ○", "Stronger", "Spring Runner ◎", "Spring Spectacle", "Blossoms"])
 		// The order says it on screen; the word is a screen reader's.
 		expect(screen.getByText("Stronger")).toHaveClass("sr-only")
 		first.unmount()
 
 		serve({ ...gold, versions: [white(2, "○", 1), white(1, "◎", 2)], evolution: { from: null, into: [evolved], conditions: [], scenario: null } })
 		const second = renderAt("/app/skills/200174")
-		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Spring Runner ◎", "This skill", "Spring Spectacle", "Evolves into", "Blossoms"])
+		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Spring Runner ◎", "This Skill", "Spring Spectacle", "Evolves Into", "Blossoms"])
 		second.unmount()
 
 		serve({ ...evolved, versions: [white(2, "○", 1), { ...evolved, id: 6, game_id: 103701211, name: "Regally" }], evolution: { from: gold, into: [], conditions: [], scenario: null } })
 		renderAt("/app/skills/101801211")
-		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Evolves from", "Spring Spectacle", "This skill", "Blossoms", "Other evolutions", "Regally"])
+		expect(await order()).toEqual(["Weaker", "Spring Runner ○", "Evolves From", "Spring Spectacle", "This Skill", "Blossoms", "Other Evolutions", "Regally"])
 	})
 
 	it("lists a unique's inherited copy as its weaker version", async () => {
@@ -191,9 +191,9 @@ describe("SkillPage", () => {
 
 	it("hides R cards on request", async () => {
 		renderAt("/app/skills/100101111")
-		expect(await screen.findByRole("heading", { name: "Cards that teach it 2" })).toBeInTheDocument()
+		expect(await screen.findByRole("heading", { name: "Cards That Teach It 2" })).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "Hide R" }))
-		expect(screen.getByRole("heading", { name: "Cards that teach it 1" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Cards That Teach It 1" })).toBeInTheDocument()
 		expect(screen.queryByRole("link", { name: /Nice Nature/ })).not.toBeInTheDocument()
 	})
 

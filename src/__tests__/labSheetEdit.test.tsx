@@ -418,7 +418,7 @@ describe("Review", () => {
 		expect(within(changes).getAllByText("Twin Turbo").length).toBeGreaterThan(1)
 		expect(within(changes).getByText("Changed since the Lab read it")).toBeInTheDocument()
 		expect(within(changes).getByText("The next deploy sets this again")).toBeInTheDocument()
-		const moves = screen.getByRole("region", { name: "Dates that move" })
+		const moves = screen.getByRole("region", { name: "Dates That Move" })
 		expect(within(moves).getByText(formatDate("2027-01-06T22:00:00Z"))).toBeInTheDocument()
 
 		fireEvent.change(screen.getByPlaceholderText("A note for History"), { target: { value: "Anniversary slip" } })

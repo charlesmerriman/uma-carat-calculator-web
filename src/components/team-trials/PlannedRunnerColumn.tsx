@@ -248,7 +248,7 @@ export function PlanKit({ book, runner, plan, cards, skillsById, refusal, onEdit
 		const card = id != null ? cards.byId.get(id) : undefined
 		return { slot, card, golds: card ? cardGolds(card, skillsById) : [] }
 	})
-	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed card" : `Card ${slot}`)
+	const slotName = (slot: number) => (slot === BORROW_SLOT ? "Borrowed Card" : `Card ${slot}`)
 	const edit = (change: PlanEdit) => {
 		onEdit(change)
 		setOpen(null)

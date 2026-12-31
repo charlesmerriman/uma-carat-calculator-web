@@ -74,11 +74,11 @@ describe("a match the device logged before matches were stored", () => {
 			</TestQueryProvider>
 		)
 		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
-		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const window = screen.getByRole("dialog", { name: "Read a Match File" })
 		const file = new File([JSON.stringify(fixture)], "TT-20261211_013507_344.json", { type: "application/json" })
 		fireEvent.change(within(window).getByLabelText("Choose a match file"), { target: { files: [file] } })
-		expect(await within(window).findByText("This match is already in your weekly log.")).toBeInTheDocument()
-		const tick = within(window).getByRole("checkbox", { name: /Add the match to the weekly log/ })
+		expect(await within(window).findByText("This match is already in your Weekly Log.")).toBeInTheDocument()
+		const tick = within(window).getByRole("checkbox", { name: /Add the match to the Weekly Log/ })
 		expect(tick).not.toBeChecked()
 
 		// Ticked anyway, it is stored and marked as counted already.

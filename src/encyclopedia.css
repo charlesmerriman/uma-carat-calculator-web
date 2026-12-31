@@ -1766,6 +1766,14 @@
 		font-weight: 650;
 		color: var(--color-gray-50);
 	}
+	/* "Cards That Teach It" beside its rarity switch in half the page: the usual
+	   gaps are 7px too many, and the switch would drop to a line of its own. */
+	.enc-section--snug .enc-section__head {
+		column-gap: 0.25rem;
+	}
+	.enc-section--snug .enc-section__title {
+		gap: 0.4rem;
+	}
 	/* The two-tone flag before every heading: the hero's stripe, small. */
 	.enc-section__title::before {
 		width: 11px;

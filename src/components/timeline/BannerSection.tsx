@@ -128,7 +128,7 @@ export function BannerSection({
 			pageHref={umaTileHref}
 			hasBanner={!!umaBanner}
 			framed
-			emptyText="No Umamusume banner"
+			emptyText="No Umamusume Banner"
 			tileAspectClass="aspect-square"
 			layout={layout.uma === "band" ? "band" : "column"}
 			status={umaStatus}

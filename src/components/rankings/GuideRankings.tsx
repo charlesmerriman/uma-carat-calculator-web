@@ -567,7 +567,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 			</div>
 
 			<RankHero
-				title="What the guides recommend"
+				title="What the Guides Recommend"
 				top={top}
 				figures={[
 					{ label: "Guides counted", value: guidesCounted.toLocaleString() },
@@ -657,7 +657,7 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 	const usage = totals.usage
 	return (
 		<Detail>
-			<DetailBlock heading="By event">
+			<DetailBlock heading="By Event">
 				<span className="flex flex-wrap gap-1.5">
 					{byEvent.map(([event, count]) => (
 						<Link
@@ -670,11 +670,11 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 					))}
 				</span>
 			</DetailBlock>
-			<DetailBlock heading="By strategy">
+			<DetailBlock heading="By Strategy">
 				<StyleLegend entries={byStyle.map(([style, count]) => [style, figure(count)])} />
 			</DetailBlock>
 			{isCard && (
-				<DetailBlock heading="By deck">
+				<DetailBlock heading="By Deck">
 					<span className="flex flex-wrap gap-x-4 gap-y-2">
 						{byTier.map(([tier, count]) => (
 							<span key={tier} className="flex flex-col text-xs text-gray-400">
@@ -692,7 +692,7 @@ function RowDetail({ rank, alternatives, events, next, nextLabel, unit }: {
 				</DetailBlock>
 			)}
 			{events.length >= 2 && (
-				<DetailBlock heading={`Across ${events.length} events`}>
+				<DetailBlock heading={`Across ${events.length} Events`}>
 					<Sparkline
 						points={usage}
 						marker={next ? events.indexOf(next) : null}

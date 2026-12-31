@@ -89,8 +89,8 @@ export function PostedIncome({ income, authorName }: { income: PostedIncomeField
 	]
 
 	return (
-		<section className="rounded-xl border border-gray-700 bg-gray-800/50 p-3 sm:p-4" aria-label={`${authorName}'s income`}>
-			<h2 className="section-heading">{authorName}'s income, as set when this was posted</h2>
+		<section className="rounded-xl border border-gray-700 bg-gray-800/50 p-3 sm:p-4" aria-label={`${authorName}'s Income`}>
+			<h2 className="section-heading">{authorName}'s Income, As Set When This Was Posted</h2>
 			<p className="field-label mt-2">Average a month</p>
 			<div className="mt-1.5 grid grid-cols-2 overflow-hidden rounded-lg border border-gray-700 sm:grid-cols-5">
 				{figures.map((figure) => (

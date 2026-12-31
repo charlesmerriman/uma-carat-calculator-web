@@ -16,7 +16,7 @@ export const BotPreview = () => {
 	const preview = useBotPreview()
 	return (
 		<section className={`${ADMIN_CARD} flex flex-col`} aria-labelledby="bot-preview">
-			<h2 id="bot-preview" className="font-display px-3 py-2.5 text-lg font-semibold">The Discord bot, next 14 days</h2>
+			<h2 id="bot-preview" className="font-display px-3 py-2.5 text-lg font-semibold">The Discord Bot, Next 14 Days</h2>
 			{preview.isPending ? (
 				<div className="px-3 pb-3"><OguriSpinner /></div>
 			) : preview.isError ? (

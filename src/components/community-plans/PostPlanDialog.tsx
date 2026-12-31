@@ -138,7 +138,7 @@ export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 	const knows = (flag: "has_purchases" | "has_resources") => feed.data?.results.every((row) => row.plan[flag] !== undefined) ?? false
 
 	return (
-		<GalleryModal title={edit ? "Edit your post" : "Share or post this plan"} onClose={onClose}>
+		<GalleryModal title={edit ? "Edit Your Post" : "Share or Post This Plan"} onClose={onClose}>
 			{!displayName ? (
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>

@@ -71,7 +71,7 @@ describe("AppRouteMeta", () => {
 
 	it("gives a shared plan's link its own title, kept out of search", () => {
 		renderAt("/app/AbCd1234")
-		expect(document.title).toBe("Shared plan | Uma Musume Carat Calculator")
+		expect(document.title).toBe("Shared Plan | Uma Musume Carat Calculator")
 		expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow")
 	})
 

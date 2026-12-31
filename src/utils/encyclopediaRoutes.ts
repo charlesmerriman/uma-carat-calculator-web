@@ -59,7 +59,7 @@ export function parseGameId(raw: string | undefined): number | null {
  */
 export const ENCYCLOPEDIA_TABS = [
 	{ to: UMA_LIST_PATH, label: "Umas" },
-	{ to: CARD_LIST_PATH, label: "Support cards", short: "Supports" },
+	{ to: CARD_LIST_PATH, label: "Support Cards", short: "Supports" },
 	{ to: SKILL_LIST_PATH, label: "Skills" },
 	{ to: COMPARE_PATH, label: "Compare" },
 ] as const

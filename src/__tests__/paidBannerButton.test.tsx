@@ -116,7 +116,7 @@ const kindsOffered = () =>
   screen.queryAllByRole('group', { name: 'Type of paid banner' }).slice(0, 1)
     .flatMap((group) => within(group).getAllByRole('button').map((button) => button.textContent))
 const pressed = (button: HTMLElement) => button.getAttribute('aria-pressed') === 'true'
-const pickers = () => screen.queryAllByRole('button', { name: /^Paid .*banners:/ })
+const pickers = () => screen.queryAllByRole('button', { name: /^Paid .*Banners:/ })
 const openPicker = () => fireEvent.click(both(pickers()))
 const closePicker = () => fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 const options = () => screen.getAllByRole('option').map((option) => option.textContent ?? '')
@@ -140,12 +140,12 @@ describe('a staged paid row', () => {
   it('narrows the list by type, naming each option only while they are mixed', () => {
     renderStaged()
     fireEvent.click(pool('Support'))
-    expect(kindsOffered()).toEqual(['All', 'Step-up', 'Paid scouts', 'Stamp Banner'])
+    expect(kindsOffered()).toEqual(['All', 'Step-Up', 'Paid Scouts', 'Stamp Banner'])
     expect(pressed(kind('All'))).toBe(true)
     openPicker()
     const mixed = options()
     expect(mixed).toHaveLength(3)
-    expect(['Step-up', 'Paid scouts', 'Stamp Banner'].map((name, index) => mixed[index].includes(name))).toEqual([true, true, true])
+    expect(['Step-Up', 'Paid Scouts', 'Stamp Banner'].map((name, index) => mixed[index].includes(name))).toEqual([true, true, true])
     closePicker()
 
     fireEvent.click(kind('Stamp Banner'))
@@ -159,7 +159,7 @@ describe('a staged paid row', () => {
     // The only uma Stamp Banner has ended.
     renderStaged(undefined, [...CATALOGUE, paidBanner(6, 'stamp', 'uma', -1)])
     fireEvent.click(pool('Uma'))
-    expect(kindsOffered()).toEqual(['All', 'Step-up', 'Paid scouts'])
+    expect(kindsOffered()).toEqual(['All', 'Step-Up', 'Paid Scouts'])
     cleanup()
 
     renderStaged(undefined, [UMA_STEP_UP, SUPPORT_SCOUT])
@@ -190,7 +190,7 @@ describe('a staged paid row', () => {
 
   it('keeps a banner the type filter leaves out of the list', () => {
     renderStaged({ initialBannerType: 'StepUp', banner_step_up: SUPPORT_SCOUT, number_of_pulls: 2 })
-    fireEvent.click(kind('Step-up'))
+    fireEvent.click(kind('Step-Up'))
     expect(edited).not.toHaveBeenCalled()
     expect(both(pickers())).toHaveTextContent('support scout 4')
   })
@@ -206,7 +206,7 @@ describe('a staged paid row', () => {
   it('asks nothing on an ordinary row', () => {
     renderStaged({ initialBannerType: 'Uma' })
     expect(screen.queryByRole('group', { name: 'Uma or support' })).toBeNull()
-    expect(screen.getAllByRole('button', { name: /^Uma banners:/ })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: /^Uma Banners:/ })).toHaveLength(2)
     for (const field of screen.getAllByLabelText('Number of pulls')) expect(field).toBeEnabled()
   })
 })
@@ -240,7 +240,7 @@ describe('a planned paid row', () => {
     )
     // Uma or support was settled when it was staged.
     expect(screen.queryByRole('group', { name: 'Uma or support' })).toBeNull()
-    expect(both(pickers())).not.toHaveTextContent('Paid scouts')
+    expect(both(pickers())).not.toHaveTextContent('Paid Scouts')
     openPicker()
     expect(options()).toHaveLength(3)
     fireEvent.click(screen.getByRole('option', { name: /support stamp 5.*Stamp Banner/ }))

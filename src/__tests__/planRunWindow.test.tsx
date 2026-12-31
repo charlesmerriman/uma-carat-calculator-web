@@ -182,7 +182,7 @@ describe('the Simulate window', () => {
   it('shows a step-up and a batch of scouts for what they gave', async () => {
     show([umaRow(1, 100), stepUpRow(2, 5), scoutRow(3, 2)], null)
     await open()
-    expect(screen.getByRole('heading', { name: 'Simulated: Your plan' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Simulated: Your Plan' })).toBeInTheDocument()
     await turns(2)
     expect(resultName()).toBe('Paid 3')
     await turns(1)
@@ -225,7 +225,7 @@ describe('the Simulate window', () => {
       await open()
       await share()
       expect(figures('Carats left')[1]).toBeLessThan(0)
-      expect(within(picture()).getByRole('heading', { hidden: true })).toHaveTextContent('Simulated pull plan')
+      expect(within(picture()).getByRole('heading', { hidden: true })).toHaveTextContent('Simulated Pull Plan')
       expect(picture()).toHaveTextContent(resultName())
       expect(picture().textContent).not.toMatch(/carats?\b(?!calculator)|tickets?\b/i)
       expect(picture()).toHaveTextContent('Main plan. Try yours at')
@@ -256,7 +256,7 @@ describe('the Simulate window', () => {
       await open()
       await share()
       expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-      expect(picture()).not.toHaveTextContent('Your plan')
+      expect(picture()).not.toHaveTextContent('Your Plan')
       expect(picture()).toHaveTextContent('Try yours at')
     })
 

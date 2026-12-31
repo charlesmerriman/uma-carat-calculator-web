@@ -38,7 +38,7 @@ export function StyleTab({ style }: { style: MemberStyle }) {
 				/>
 			</section>
 			<div className={SECTION}>
-				<SkillSection style={style} title="Recommended skills" />
+				<SkillSection style={style} title="Recommended Skills" />
 			</div>
 			<div className={SECTION}>
 				<DeckSection style={style} />

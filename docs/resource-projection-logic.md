@@ -1110,7 +1110,7 @@ what it is for (`StagedBannerRow`, with `PaidBannerChoice`):
    read through `plannedPaidPool`, where a picked banner's own `card_type` wins, so a row that
    arrives with its banner (Community plans' "Add to my plan") has answered. It is never saved: a
    row with no banner isn't either.
-2. **Which type**, if they want: All, Step-up, Paid scouts, Stamp Banner. Only types the list holds
+2. **Which type**, if they want: All, Step-Up, Paid Scouts, Stamp Banner. Only types the list holds
    (`paidKindsIn`), and nothing at all when it holds one. It narrows the list and changes nothing
    on the row. Under All, and in a planned row's list, each option names its type.
 
@@ -1306,9 +1306,9 @@ switch is on.
    serializer; if it's a rate or schedule, add a field to `CalculationConstants`.
 2. Add a closed form to `utils/cumulativeIncome.ts` (or a query to
    `utils/incomeLedger.ts`). Export a recurring source's count, so `utils/incomeWorking.ts`
-   (Admin mode's working) reads the same one.
+   (Admin Mode's working) reads the same one.
 3. Call it from `partsTo()` in `utils/incomeProjection.ts`, adding it to the totals **and** to
-   `parts` (the rows, the forecast chart and Admin mode's breakdown all read it;
+   `parts` (the rows, the forecast chart and Admin Mode's breakdown all read it;
    `incomeBreakdown.test.tsx` fails if the two disagree), **and** from
    `useAverageMonthlyIncome` — unless it is one-off rather than recurring
    (campaign purchases are the standing exception; averaging them would report a

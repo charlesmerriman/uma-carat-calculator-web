@@ -122,7 +122,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 		return () => closed.abort()
 	}, [rows, play])
 
-	const title = `Simulated: ${planName ?? "Your plan"}`
+	const title = `Simulated: ${planName ?? "Your Plan"}`
 	const place = finished && percentText(finished.reading.place)
 	const current = rows[Math.min(shown, rows.length - 1)]
 	/** The finish drew itself in: the figure and the weather. */

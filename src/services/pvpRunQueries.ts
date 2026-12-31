@@ -97,7 +97,7 @@ export function usePvpRunHistory(enabled: boolean) {
 		staleTime: 5 * 60_000,
 		queryFn: async (): Promise<PvpRun[]> => {
 			const response = await pvpRunHistoryFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your CM history didn't load."))
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your CM History didn't load."))
 			return (await response.json()) as PvpRun[]
 		},
 	})

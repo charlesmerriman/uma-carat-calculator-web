@@ -320,9 +320,9 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 			</section>
 
 			{answer && answer.dates.moved.length > 0 && (
-				<section className={`${ADMIN_CARD} lab-card`} aria-label="Dates that move">
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Dates That Move">
 					<div className="lab-card__head">
-						Dates that move
+						Dates That Move
 						<span className={adminCount()}>{answer.dates.moved.length}</span>
 						{answer.dates.moved.length > MOVES_SHOWN && (
 							<button type="button" className={`${ADMIN_BUTTON} ${ADMIN_SMALL}`} aria-expanded={allMoves} onClick={() => setAllMoves(!allMoves)}>
@@ -350,9 +350,9 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 			)}
 
 			{answer && answer.bot.length > 0 && (
-				<section className={`${ADMIN_CARD} lab-card`} aria-label="Discord posts that move">
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Discord Posts That Move">
 					<div className="lab-card__head">
-						Discord posts that move
+						Discord Posts That Move
 						<span className={adminCount()}>{answer.bot.length}</span>
 					</div>
 					{answer.bot.map((post) => (

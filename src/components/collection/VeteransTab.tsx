@@ -261,7 +261,7 @@ function Form({ editing, notes, lead, index, oshiIds, create, update, onClose }:
 		<VeteranForm
 			// A fresh form per veteran, so switching from one edit to another resets it.
 			key={editing === "new" ? "new" : editing.id}
-			title={editing === "new" ? "Add a veteran" : `Edit ${name}`}
+			title={editing === "new" ? "Add a Veteran" : `Edit ${name}`}
 			lead={lead}
 			initial={editing === "new" ? { ...emptyDraft(), note: notes ? "" : undefined } : draftFromVeteran(editing)}
 			fromGame={editing !== "new" && hasGameNumbers(editing)}

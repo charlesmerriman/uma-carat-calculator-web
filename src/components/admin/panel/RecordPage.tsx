@@ -204,7 +204,7 @@ export const RecordPage = ({ section }: { section: string }) => {
 						{changes && (
 							<section className={`${ADMIN_CARD} flex flex-col gap-2 p-3`}>
 								<div className="flex items-center gap-2">
-									<h3 className="font-display mr-auto text-base font-semibold">Last changes</h3>
+									<h3 className="font-display mr-auto text-base font-semibold">Last Changes</h3>
 									<span className={adminCount()}>{changes.length}</span>
 								</div>
 								<ChangeList changes={changes} />

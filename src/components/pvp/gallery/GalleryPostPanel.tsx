@@ -231,7 +231,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 				toast.error(`You can keep up to ${PVP_TEAM_CAP_PER_EVENT} teams for one event.`)
 				return
 			}
-			toast.success("Copied to My team.", { action: { label: "Open", onClick: onOpenMyTeam } })
+			toast.success("Copied to My Team.", { action: { label: "Open", onClick: onOpenMyTeam } })
 		} catch {
 			toast.error("That team couldn't be copied. Try again in a moment.")
 		} finally {
@@ -328,7 +328,7 @@ function PostBody({ post, event, index, onOpenMyTeam, onTakenDown }: {
 			<div className="flex flex-wrap gap-2">
 				<button type="button" disabled={copying} onClick={() => void copy()} className="btn">
 					{copying ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Copy aria-hidden="true" />}
-					Copy to My team
+					Copy to My Team
 				</button>
 				<SaveButton post={post} />
 				<button type="button" onClick={() => void share()} className="btn">

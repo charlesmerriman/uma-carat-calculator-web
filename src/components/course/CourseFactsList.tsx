@@ -28,7 +28,7 @@ export default function CourseFactsList({ course }: { course: RaceCourse }) {
 
 	return (
 		<div className="sr-only">
-			<h4>The course map in words: {courseName(course)}</h4>
+			<h4>The Course Map in Words: {courseName(course)}</h4>
 			<ul>
 				{track.map((part) => (
 					<li key={`${part.kind}-${part.start}`}>{part.label} {stretch(part.start, part.end, distance)}</li>

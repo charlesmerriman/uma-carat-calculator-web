@@ -225,7 +225,7 @@ function CompactSide<T extends MiniArt>({ kind, bannerId, alone, items, hrefOf, 
 }) {
 	const adminTarget = useAdminTarget(kind === "uma" ? "banneruma" : "bannersupport", bannerId)
 	const many = items.length > MANY_TILES
-	const names = items.length === 0 ? [kind === "uma" ? "Umamusume banner" : "Support banner"] : items.map((item) => item.name)
+	const names = items.length === 0 ? [kind === "uma" ? "Umamusume Banner" : "Support Banner"] : items.map((item) => item.name)
 	const tile = (item: T) => <MiniTile key={item.id} kind={kind} item={item} href={hrefOf(item)} />
 	return (
 		<div

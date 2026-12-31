@@ -322,10 +322,10 @@ export const SKILL_CATEGORY_LABELS: Record<PvpSkillCategory, string> = {
 	acceleration: "Acceleration",
 	early_mid: "Early-Race / Mid-Game",
 	late: "Late-Race",
-	other: "Core skills",
+	other: "Core Skills",
 	speed: "Speed",
 	recovery: "Recovery",
-	green: "Green skills",
+	green: "Green Skills",
 	debuff: "Debuffs",
 }
 export const SKILL_CATEGORY_ORDER: PvpSkillCategory[] = ["acceleration", "early_mid", "late", "other", "speed", "recovery", "green", "debuff"]

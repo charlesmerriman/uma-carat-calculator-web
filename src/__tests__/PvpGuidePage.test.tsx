@@ -239,7 +239,7 @@ describe("PvpGuidePage", () => {
 		access.value = "locked"
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(guideCalls()[0]).toMatch(/\/pvp-guides\/cm\/10$/)
 		expect(screen.queryByRole("heading", { name: CARD })).not.toBeInTheDocument()
 	})
@@ -274,7 +274,7 @@ describe("PvpGuidePage", () => {
 		expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login")
 		expect(screen.getByRole("link", { name: /Support us on Patreon/ })).toHaveAttribute("href", expect.stringContaining("patreon.com"))
 		const whose = screen.getByRole("group", { name: "Whose guide" })
-		expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
+		expect(within(whose).getByRole("button", { name: "Site Guide" })).toHaveAttribute("aria-pressed", "true")
 		// The switch comes first, the card under it.
 		expect(whose.compareDocumentPosition(screen.getByRole("heading", { name: CARD })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 		expect(guideCalls()).toEqual([])
@@ -348,14 +348,14 @@ describe("PvpGuidePage", () => {
 		respond(200, GUIDE)
 		renderPage()
 		expect(screen.getByRole("heading", { name: "Aquarius Cup" })).toBeInTheDocument()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(guideCalls()[0]).toMatch(/\/pvp-guides\/cm\/10$/)
 	})
 
 	it("renders the sections the guide has, with highlights, alternates and the borrow ribbon", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByText("Stamina 578 is enough").tagName).toBe("MARK")
 		// The number reads large and the sheet's marker stays beside it.
 		expect(screen.getByTitle("Stamina: 578*").textContent).toBe("578*")
@@ -376,13 +376,13 @@ describe("PvpGuidePage", () => {
 		expect(screen.getByText("Any Wit")).toBeInTheDocument()
 		expect(screen.getAllByText("Borrow").length).toBe(1)
 		// Sections the guide leaves empty step aside.
-		expect(screen.queryByText("Meta analysis")).not.toBeInTheDocument()
+		expect(screen.queryByText("Meta Analysis")).not.toBeInTheDocument()
 	})
 
 	it("says when the guide is still being updated", async () => {
 		respond(200, { ...GUIDE, under_construction: true })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByText("Under construction.").closest("[role=status]")).toHaveTextContent(
 			"Under construction. The guide for this event is still being updated, so some recommendations are subject to change."
 		)
@@ -391,14 +391,14 @@ describe("PvpGuidePage", () => {
 	it("shows no construction banner on a finished guide", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.queryByText(/Under construction/)).not.toBeInTheDocument()
 	})
 
 	it("switches style panes with the tabs", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const tabs = within(screen.getAllByRole("tablist", { name: "Running style" })[0])
 		// Each ranked style shows its place in "Front >> End"; the name stays the style's.
 		expect(tabs.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All", "Front#1", "End#2"])
@@ -409,7 +409,7 @@ describe("PvpGuidePage", () => {
 	it("shows every style at once on the All tab, and puts it in the address", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.queryByText("Gold Ship")).not.toBeInTheDocument()
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		const panel = screen.getByRole("tabpanel", { name: "All" })
@@ -499,7 +499,7 @@ describe("PvpGuidePage", () => {
 		respond(200, GUIDE)
 		fireEvent.click(screen.getByRole("button", { name: /Next/ }))
 		fireEvent.click(screen.getByRole("button", { name: /Previous/ }))
-		await waitFor(() => expect(screen.getByText("Recommended stats")).toBeInTheDocument())
+		await waitFor(() => expect(screen.getByText("Recommended Stats")).toBeInTheDocument())
 	})
 })
 
@@ -507,7 +507,7 @@ describe("PvpGuidePage views and layout", () => {
 	it("lists each recommended uma and card once (no second compare pane)", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getAllByText("Maruzensky")).toHaveLength(1)
 		expect(screen.getAllByText("Kitasan Black")).toHaveLength(1)
 		expect(screen.getAllByRole("tablist", { name: "Running style" })).toHaveLength(1)
@@ -521,7 +521,7 @@ describe("PvpGuidePage views and layout", () => {
 			const { unmount } = renderPage("/app/pvp?event=cm-10")
 			const views = within(screen.getByRole("tablist", { name: "View" }))
 			expect(views.getAllByRole("tab")).toHaveLength(5)
-			fireEvent.click(views.getByRole("tab", { name: "Edit guide" }))
+			fireEvent.click(views.getByRole("tab", { name: "Edit Guide" }))
 			expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&view=editor")
 			expect(await screen.findByTestId("guide-editor")).toHaveTextContent("cm-10")
 			unmount()
@@ -531,7 +531,7 @@ describe("PvpGuidePage views and layout", () => {
 		// A visitor with the same link lands on Recommendations.
 		renderPage("/app/pvp?event=cm-10&view=editor")
 		expect(screen.getAllByRole("tab", { name: "Recommendations" })[0]).toHaveAttribute("aria-selected", "true")
-		expect(screen.queryByRole("tab", { name: "Edit guide" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("tab", { name: "Edit Guide" })).not.toBeInTheDocument()
 	})
 
 	it("offers community guides to everyone on an open guide, and the switch swaps the site's guide for them", async () => {
@@ -549,10 +549,10 @@ describe("PvpGuidePage views and layout", () => {
 		try {
 			renderPage("/app/pvp?event=cm-10")
 			const whose = await screen.findByRole("group", { name: "Whose guide" })
-			expect(within(whose).getByRole("button", { name: "Site guide" })).toHaveAttribute("aria-pressed", "true")
+			expect(within(whose).getByRole("button", { name: "Site Guide" })).toHaveAttribute("aria-pressed", "true")
 			// The count arrives from the list's own route.
-			expect(await within(whose).findByRole("button", { name: "Community guides 3" })).toBeInTheDocument()
-			fireEvent.click(within(whose).getByRole("button", { name: /Community guides/ }))
+			expect(await within(whose).findByRole("button", { name: "Community Guides 3" })).toBeInTheDocument()
+			fireEvent.click(within(whose).getByRole("button", { name: /Community Guides/ }))
 			expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&guides=community")
 			expect(await screen.findByTestId("community-guides")).toHaveTextContent("the list")
 			expect(fetchMock.mock.calls.some(([url]) => /\/pvp-guide-gallery\/cm\/10\?sort=top$/.test(String(url)))).toBe(true)
@@ -608,7 +608,7 @@ describe("PvpGuidePage views and layout", () => {
 	it("keeps the cards new since the last event collapsed until asked", async () => {
 		respond(404)
 		renderPage("/app/pvp?event=cm-10")
-		expect(screen.queryByText("New since")).not.toBeInTheDocument()
+		expect(screen.queryByText("New Since")).not.toBeInTheDocument()
 	})
 
 	it("offers My team, CM Runs and the Gallery, kept in the URL", async () => {
@@ -619,11 +619,11 @@ describe("PvpGuidePage views and layout", () => {
 		// name stays "Recommendations" (the short label is aria-hidden).
 		expect(views.getAllByRole("tab")).toEqual([
 			views.getByRole("tab", { name: "Recommendations" }),
-			views.getByRole("tab", { name: "My team" }),
+			views.getByRole("tab", { name: "My Team" }),
 			views.getByRole("tab", { name: "CM Runs" }),
 			views.getByRole("tab", { name: "Gallery" }),
 		])
-		fireEvent.click(views.getByRole("tab", { name: /My team/ }))
+		fireEvent.click(views.getByRole("tab", { name: /My Team/ }))
 		expect(screen.getByTestId("location").textContent).toBe("/app/pvp?event=cm-10&view=team")
 		expect(screen.getByTestId("team-builder").textContent).toBe("cm-10")
 		fireEvent.click(views.getByRole("tab", { name: /CM Runs/ }))
@@ -692,7 +692,7 @@ describe("PvpGuidePage skill mentions", () => {
 			skill_mentions: { groundwork },
 		})
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const chips = screen.getAllByRole("group", { name: "Groundwork" })
 		expect(chips).toHaveLength(2)
 		expect(within(chips[0]).getByRole("tooltip").textContent).toContain("Front runners speed up early.")
@@ -703,7 +703,7 @@ describe("PvpGuidePage skill mentions", () => {
 	it("shows an unresolved mention as its plain name", async () => {
 		respond(200, { ...GUIDE, style_notes: [{ style: "front", body: "Take [[Gone Skill]]." }], skill_mentions: {} })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByText(/Take Gone Skill\./)).toBeInTheDocument()
 		expect(screen.queryByRole("group", { name: "Gone Skill" })).not.toBeInTheDocument()
 	})
@@ -712,7 +712,7 @@ describe("PvpGuidePage skill mentions", () => {
 describe("PvpGuidePage changelog", () => {
 	// Built from local times: which entries share a day depends on the reader's zone.
 	const at = (day: number, hour: number) => new Date(2099, 0, day, hour).toISOString()
-	const row = () => screen.queryByRole("button", { name: /^What changed/ })
+	const row = () => screen.queryByRole("button", { name: /^What Changed/ })
 
 	it("draws one closed row with the newest date, and opens into the dates, newest first", async () => {
 		const groundwork = {
@@ -729,16 +729,16 @@ describe("PvpGuidePage changelog", () => {
 			skill_mentions: { groundwork },
 		})
 		renderPage()
-		await screen.findByText("Recommended stats")
-		expect(row()).toHaveAccessibleName("What changed · 2099/1/9")
+		await screen.findByText("Recommended Stats")
+		expect(row()).toHaveAccessibleName("What Changed · 2099/1/9")
 		expect(row()).toHaveAttribute("aria-expanded", "false")
 		expect(screen.queryByText("Updated the meta analysis.")).not.toBeInTheDocument()
 
 		fireEvent.click(row()!)
 		expect(row()).toHaveAttribute("aria-expanded", "true")
 		// The date is said once: the list's first heading has it now.
-		expect(row()).toHaveAccessibleName("What changed")
-		const section = screen.getByRole("region", { name: /^What changed/ })
+		expect(row()).toHaveAccessibleName("What Changed")
+		const section = screen.getByRole("region", { name: /^What Changed/ })
 		// Two sittings on one day are one date, the later sitting's lines first.
 		expect(within(section).getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual(["2099/1/9", "2099/1/3"])
 		const [newest, oldest] = within(section).getAllByRole("list")
@@ -760,9 +760,9 @@ describe("PvpGuidePage changelog", () => {
 			uma_mentions: { "oguri cap (christmas)": { id: 77, name: "Oguri Cap (Christmas)", portrait: "https://example.test/oc.png", portrait_layers: null } },
 		})
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(row()!)
-		const [named, unknown] = within(screen.getByRole("region", { name: /^What changed/ })).getAllByRole("listitem")
+		const [named, unknown] = within(screen.getByRole("region", { name: /^What Changed/ })).getAllByRole("listitem")
 		expect(named.textContent).toBe("Changed Oguri Cap (Christmas)'s role on Pace.")
 		// The text is the name: the face is decoration, with no name of its own to read out or hover.
 		expect(within(named).queryByRole("img")).toBeNull()
@@ -785,7 +785,7 @@ describe("PvpGuidePage changelog", () => {
 		])
 		respond(200, { ...GUIDE, changelog })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(row()!)
 		expect(screen.getByText("Morning of 11.")).toBeInTheDocument()
 		expect(screen.queryByText("Evening of 10.")).not.toBeInTheDocument()
@@ -794,14 +794,14 @@ describe("PvpGuidePage changelog", () => {
 	it("draws nothing when the API sends no field, or no entries", async () => {
 		respond(200, GUIDE)
 		const { unmount } = renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(row()).toBeNull()
 		unmount()
 
 		clearPvpGuideCache()
 		respond(200, { ...GUIDE, changelog: [] })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(row()).toBeNull()
 	})
 
@@ -873,8 +873,8 @@ describe("PvpGuidePage band", () => {
 	it("draws the ranking as a ladder whose steps open their style", async () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp?event=cm-10")
-		await screen.findByText("Recommended stats")
-		const ladder = within(screen.getByRole("list", { name: "Style ranking" }))
+		await screen.findByText("Recommended Stats")
+		const ladder = within(screen.getByRole("list", { name: "Style Ranking" }))
 		expect(ladder.getByRole("button", { name: "Front, rank 1" })).toHaveAttribute("aria-pressed", "true")
 		// ">>" reads as words to a screen reader.
 		expect(ladder.getByText("A clear gap, then")).toBeInTheDocument()
@@ -886,14 +886,14 @@ describe("PvpGuidePage band", () => {
 	it("puts the team-wide parts in one panel, the scenario by the event's name, and no Overview box", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.queryByRole("region", { name: "Overview" })).not.toBeInTheDocument()
 		// One panel (owner, 2026-12-15): the ranking, the Meta analysis, the team
 		// comps and the stats, under the ranking's heading. The scenario is the
 		// guide's, drawn by the event's name (the team: "scenario near the top name").
 		expect(screen.queryByRole("region", { name: "For the whole team" })).not.toBeInTheDocument()
-		const band = within(screen.getByRole("region", { name: "Style ranking" }))
-		expect(band.getByText("Recommended stats")).toBeInTheDocument()
+		const band = within(screen.getByRole("region", { name: "Style Ranking" }))
+		expect(band.getByText("Recommended Stats")).toBeInTheDocument()
 		expect(band.getByText("2 Front + 1 Late")).toBeInTheDocument()
 		expect(band.queryByText("Trackblazer")).not.toBeInTheDocument()
 		const header = screen.getByRole("heading", { level: 1 }).closest("section")!
@@ -907,7 +907,7 @@ describe("PvpGuidePage band", () => {
 		const plain = { style: "everyone" as const, label: "", speed: "1600", stamina: "350", power: "1200+", guts: "700+", wit: "1100+", footnote: "" }
 		respond(200, { ...GUIDE, stat_configs: [plain] })
 		const first = renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByTitle("Power: 1200+").querySelector("sup")?.textContent).toBe("+")
 		expect(screen.queryByRole("table")).not.toBeInTheDocument()
 		first.unmount()
@@ -915,7 +915,7 @@ describe("PvpGuidePage band", () => {
 		clearPvpGuideCache()
 		respond(200, { ...GUIDE, stat_configs: [plain, { ...plain, label: "Monster", footnote: "For Monster Trainer." }] })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByRole("table")).toBeInTheDocument()
 		// A named statline leads with its name, its style under it. The name is
 		// drawn twice (beside the figures, or over them on a narrow panel) and
@@ -950,7 +950,7 @@ describe("PvpGuidePage All tab", () => {
 	}
 	const openAll = async () => {
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		return within(screen.getByRole("tabpanel", { name: "All" }))
 	}
@@ -1017,7 +1017,7 @@ describe("PvpGuidePage decks", () => {
 	it("shows one deck at a time, picked by budget, with what every deck shares", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const budget = within(screen.getByRole("group", { name: "Deck budget" }))
 		expect(budget.getAllByRole("button").map((button) => button.textContent)).toEqual(["Beginner", "Standard", "Whale", "All"])
 		expect(budget.getByRole("button", { name: "Beginner" })).toHaveAttribute("aria-pressed", "true")
@@ -1034,7 +1034,7 @@ describe("PvpGuidePage decks", () => {
 	it("trades only the changed cards when the budget changes, keeping the ones both decks hold", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		// The same element before and after: neither the deck's box nor the
 		// card's cell is remounted, which is what lets it stay or glide.
 		const kept = screen.getByText("Agnes Tachyon")
@@ -1047,7 +1047,7 @@ describe("PvpGuidePage decks", () => {
 	it("hands a deck to My team with Use this deck, through the router state", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		// Beside the button, the deck's card types counted (the fixture's cards are all Speed).
 		expect(screen.getByRole("list", { name: "Card types in this deck" }).textContent).toMatch(/^\d+$/)
 		expect(within(screen.getByRole("list", { name: "Card types in this deck" })).getByAltText("Speed")).toBeInTheDocument()
@@ -1060,7 +1060,7 @@ describe("PvpGuidePage decks", () => {
 	it("offers Use this deck on a style's tab only, to every reader", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		const first = renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		expect(screen.queryByRole("button", { name: /Use this deck/ })).not.toBeInTheDocument()
 		first.unmount()
@@ -1069,7 +1069,7 @@ describe("PvpGuidePage decks", () => {
 		access.value = "locked"
 		try {
 			renderPage()
-			await screen.findByText("Recommended stats")
+			await screen.findByText("Recommended Stats")
 			// The tab remembers All from above: back to a style's tab.
 			fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: /Front/ }))
 			expect(await screen.findByRole("button", { name: "Use this deck (Beginner)" })).toBeInTheDocument()
@@ -1081,7 +1081,7 @@ describe("PvpGuidePage decks", () => {
 	it("opens every deck on All, and remembers the pick for the next guide", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		const first = renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(within(screen.getByRole("group", { name: "Deck budget" })).getByRole("button", { name: "All" }))
 		expect(await screen.findByText("Kitasan Black")).toBeInTheDocument()
 		expect(screen.getByText("Sweep Tosho")).toBeInTheDocument()
@@ -1090,14 +1090,14 @@ describe("PvpGuidePage decks", () => {
 		first.unmount()
 
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(within(screen.getByRole("group", { name: "Deck budget" })).getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true")
 	})
 
 	it("draws a swap-in deck as its own row, with no borrow tab", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const row = within(screen.getByRole("region", { name: "Honorable Mentions" }))
 		expect(row.getByText("Sakura Bakushin O")).toBeInTheDocument()
 		expect(row.getByText("Stats")).toBeInTheDocument()
@@ -1109,7 +1109,7 @@ describe("PvpGuidePage decks", () => {
 	it("marks a linked card with the scenario's name, and draws no red on a card", async () => {
 		respond(200, { ...GUIDE, decks: LADDER })
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(screen.getByLabelText("Linked to Trackblazer")).toBeInTheDocument()
 		// "==2SP & Scenario Link==" is a tag and the badge; "==[[Groundwork]] & Hints==" a skill and a tag.
 		expect(screen.getByText("2SP")).toBeInTheDocument()
@@ -1130,7 +1130,7 @@ describe("PvpGuidePage umas", () => {
 			],
 		})
 		renderPage("/app/pvp?event=cm-10&style=front")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const pane = within(screen.getByRole("tabpanel", { name: "Front" }))
 		// The event is a turf mile: the mile and the style, no turf (it is an A).
 		expect(pane.getAllByTitle("Mile D, Front S")).toHaveLength(2)
@@ -1141,7 +1141,7 @@ describe("PvpGuidePage umas", () => {
 	it("keeps the roles as written when the guide's umas carry no aptitudes", async () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp?event=cm-10&style=front")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(within(screen.getByRole("tabpanel", { name: "Front" })).getByText("RA")).toBeInTheDocument()
 	})
 
@@ -1155,7 +1155,7 @@ describe("PvpGuidePage umas", () => {
 			],
 		})
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const pane = within(screen.getByRole("tabpanel", { name: "Front" }))
 		// One stars header per group, and none on a tile.
 		expect(pane.getAllByLabelText("3 of 5 stars")).toHaveLength(1)
@@ -1173,8 +1173,8 @@ describe("PvpGuidePage recommended skills", () => {
 		try {
 			respond(200, GUIDE)
 			renderPage()
-			await screen.findByText("Recommended stats")
-			const details = screen.getByRole("region", { name: "General skills" }).querySelector("details")
+			await screen.findByText("Recommended Stats")
+			const details = screen.getByRole("region", { name: "General Skills" }).querySelector("details")
 			expect(details).toHaveAttribute("open")
 			expect(within(details as HTMLElement).getByText(/^1 skill ·/)).toBeInTheDocument()
 		} finally {
@@ -1188,9 +1188,9 @@ describe("PvpGuidePage recommended skills", () => {
 		try {
 			respond(200, GUIDE)
 			renderPage()
-			await screen.findByText("Recommended stats")
+			await screen.findByText("Recommended Stats")
 			const aboveTheTabs = () => {
-				const general = screen.getByRole("region", { name: "General skills" })
+				const general = screen.getByRole("region", { name: "General Skills" })
 				// Not in the side column, which a phone draws at the end.
 				expect(general.closest('[aria-label="For every position"]')).toBeNull()
 				const tabs = screen.getByRole("tablist", { name: "Running style" })
@@ -1210,10 +1210,10 @@ describe("PvpGuidePage recommended skills", () => {
 	it("shows the general skills once, beside the style, and each position's tab only its own", async () => {
 		respond(200, GUIDE)
 		renderPage()
-		await screen.findByText("Recommended stats")
-		const general = () => within(screen.getByRole("region", { name: "General skills" }))
-		const own = () => within(screen.getByRole("region", { name: "Recommended skills" }))
-		expect(general().getByText("Green skills")).toBeInTheDocument()
+		await screen.findByText("Recommended Stats")
+		const general = () => within(screen.getByRole("region", { name: "General Skills" }))
+		const own = () => within(screen.getByRole("region", { name: "Recommended Skills" }))
+		expect(general().getByText("Green Skills")).toBeInTheDocument()
 		expect(general().getByRole("group", { name: "Left-Handed ○" })).toBeInTheDocument()
 		expect(general().queryByRole("group", { name: "Angling and Scheming" })).not.toBeInTheDocument()
 		// Front's tab: its acceleration pick, and no general green skill.
@@ -1223,7 +1223,7 @@ describe("PvpGuidePage recommended skills", () => {
 		// End has no skills of its own, so no Recommended skills; the general
 		// section stays where it is.
 		fireEvent.click(within(screen.getByRole("tablist", { name: "Running style" })).getByRole("tab", { name: "End" }))
-		expect(screen.queryByRole("region", { name: "Recommended skills" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Recommended Skills" })).not.toBeInTheDocument()
 		expect(general().getByRole("group", { name: "Left-Handed ○" })).toBeInTheDocument()
 	})
 })
@@ -1235,7 +1235,7 @@ describe("PvpGuidePage stat values", () => {
 			stat_configs: [{ ...GUIDE.stat_configs[0], stamina: "901*+1 Gold", speed: "1500++" }],
 		})
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		const stamina = screen.getByTitle("Stamina: 901*+1 Gold")
 		expect(stamina.querySelector("sup")?.textContent).toBe("*")
 		expect(within(stamina).getByText("+1 Gold")).toBeInTheDocument()
@@ -1258,20 +1258,20 @@ describe("PvpGuidePage style links and memory", () => {
 	it("keeps the style in the URL, and keeps it when the event changes", async () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp?event=cm-10")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(styleTabs().getByRole("tab", { name: "End" }))
 		expect(location()).toBe("/app/pvp?event=cm-10&style=end")
 		fireEvent.click(screen.getByRole("button", { name: /Next/ }))
 		// Players keep to one style: Next stays on it.
 		expect(location()).toBe("/app/pvp?event=cm-11&style=end")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 	})
 
 	it("opens on the first style even when the guide ranks another first, and still shows the ranks", async () => {
 		respond(200, { ...GUIDE, style_ranking: "End>>Front" })
 		renderPage("/app/pvp?event=cm-10")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "Front" })).toHaveAttribute("aria-selected", "true")
 		expect(styleTabs().getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All", "Front#2", "End#1"])
 	})
@@ -1283,7 +1283,7 @@ describe("PvpGuidePage style links and memory", () => {
 			uma_mentions: { "gold ship": { id: 77, name: "Gold Ship", portrait: "https://example.test/gs.png", portrait_layers: null } },
 		})
 		renderPage("/app/pvp?event=cm-10")
-		const ranking = within(await screen.findByRole("list", { name: "Style ranking" }))
+		const ranking = within(await screen.findByRole("list", { name: "Style Ranking" }))
 		const first = ranking.getAllByRole("listitem")[0]
 		expect(first).toHaveTextContent("1Gold Ship")
 		expect(first).not.toHaveTextContent("((")
@@ -1293,7 +1293,7 @@ describe("PvpGuidePage style links and memory", () => {
 	it("opens on the first style when the guide ranks none it has", async () => {
 		respond(200, { ...GUIDE, style_ranking: "" })
 		renderPage("/app/pvp?event=cm-10")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "Front" })).toHaveAttribute("aria-selected", "true")
 		expect(styleTabs().getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["All", "Front", "End"])
 	})
@@ -1301,7 +1301,7 @@ describe("PvpGuidePage style links and memory", () => {
 	it("opens on the style a link names", async () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp?event=cm-10&style=end")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 		expect(screen.getAllByText("Gold Ship").length).toBeGreaterThan(0)
 	})
@@ -1309,7 +1309,7 @@ describe("PvpGuidePage style links and memory", () => {
 	it("shows the first style when the guide lacks the one asked for, and keeps the ask", async () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp?event=cm-10&style=pace")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "Front" })).toHaveAttribute("aria-selected", "true")
 		expect(location()).toBe("/app/pvp?event=cm-10&style=pace")
 	})
@@ -1330,27 +1330,27 @@ describe("PvpGuidePage style links and memory", () => {
 		respond(200, GUIDE)
 		renderPage("/app/pvp")
 		const views = within(screen.getByRole("tablist", { name: "View" }))
-		fireEvent.click(views.getByRole("tab", { name: /My team/ }))
+		fireEvent.click(views.getByRole("tab", { name: /My Team/ }))
 		expect(location()).toBe("/app/pvp?event=cm-10&view=team")
 		fireEvent.click(views.getByRole("tab", { name: "Recommendations" }))
 		expect(location()).toBe("/app/pvp?event=cm-10")
-		expect(await screen.findByText("Recommended stats")).toBeInTheDocument()
+		expect(await screen.findByText("Recommended Stats")).toBeInTheDocument()
 	})
 
 	it("goes where a link to an event says, on the last style shown, for any event", async () => {
 		respond(200, GUIDE)
 		const first = renderPage("/app/pvp?event=cm-10&style=end")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		first.unmount()
 		// A Timeline card's link to the same event: the event only.
 		const second = renderPage("/app/pvp?event=cm-10")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(location()).toBe("/app/pvp?event=cm-10")
 		expect(styleTabs().getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 		second.unmount()
 		// Another event's link: still the reader's style.
 		renderPage("/app/pvp?event=cm-11")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		expect(styleTabs().getByRole("tab", { name: "End" })).toHaveAttribute("aria-selected", "true")
 	})
 
@@ -1360,7 +1360,7 @@ describe("PvpGuidePage style links and memory", () => {
 		respond(200, GUIDE)
 		// No ?event=: the link still names it, since the default moves with the calendar.
 		renderPage("/app/pvp")
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(styleTabs().getByRole("tab", { name: "End" }))
 		const copy = () => fireEvent.click(screen.getByRole("button", { name: "Copy link" }))
 		copy()
@@ -1371,7 +1371,7 @@ describe("PvpGuidePage style links and memory", () => {
 		copy()
 		await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/app/pvp?event=cm-10&view=gallery`))
 
-		fireEvent.click(views.getByRole("tab", { name: /My team/ }))
+		fireEvent.click(views.getByRole("tab", { name: /My Team/ }))
 		copy()
 		await waitFor(() => expect(writeText).toHaveBeenLastCalledWith(`${window.location.origin}/guide/cm-10`))
 	})
@@ -1459,7 +1459,7 @@ describe("PvpGuidePage comments", () => {
 
 	it("shows each style's count on the All tab, and goes to that tab", async () => {
 		renderPage()
-		await screen.findByText("Recommended stats")
+		await screen.findByText("Recommended Stats")
 		fireEvent.click(within(screen.getAllByRole("tablist", { name: "Running style" })[0]).getByRole("tab", { name: "All" }))
 		fireEvent.click(screen.getByRole("button", { name: "Open Front, 1 comment" }))
 		expect(screen.getByTestId("location").textContent).toContain("style=front")

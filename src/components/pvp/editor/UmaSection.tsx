@@ -39,9 +39,9 @@ export function UmaSection({ style }: { style: MemberStyle }) {
 	)
 
 	return (
-		<section id={`editor-${style}-uma_recommendations`} aria-label="Recommended umas" className="flex flex-col gap-2">
+		<section id={`editor-${style}-uma_recommendations`} aria-label="Recommended Umas" className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className="section-heading">Recommended umas</h4>
+				<h4 className="section-heading">Recommended Umas</h4>
 				<span className={SUBTLE}>Most stars first. Drag within a star group to reorder.</span>
 			</div>
 			{/* The star groups left to right, the way the guide draws them (review
@@ -67,7 +67,7 @@ export function UmaSection({ style }: { style: MemberStyle }) {
 				<PvpCardPicker
 					pool="uma"
 					items={index.catalogue.umas}
-					title={`Add an uma to ${STYLE_LABELS[style]}`}
+					title={`Add an Uma to ${STYLE_LABELS[style]}`}
 					skillsById={index.skillsById}
 					event={event}
 					style={style}

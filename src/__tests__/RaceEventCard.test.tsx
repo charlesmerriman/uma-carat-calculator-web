@@ -93,9 +93,9 @@ describe('RaceEventCard', () => {
   it('shows course details without stat recommendations for a League of Heroes event', () => {
     render(<RaceEventCard event={leagueOfHeroes} today={TODAY} />)
 
-    expect(screen.getByText('Course details')).toBeTruthy()
+    expect(screen.getByText('Course Details')).toBeTruthy()
     expect(screen.getByText('Nakayama')).toBeTruthy()
-    expect(screen.queryByText('Recommended stats')).toBeNull()
+    expect(screen.queryByText('Recommended Stats')).toBeNull()
     expect(screen.queryByText('1100')).toBeNull()
   })
 
@@ -104,8 +104,8 @@ describe('RaceEventCard', () => {
 
     // Every course slot is a sentinel, so no details have anything to show and the
     // card collapses to art-only with the "coming soon" notice.
-    expect(screen.queryByText('Course details')).toBeNull()
-    expect(screen.queryByText('Recommended stats')).toBeNull()
+    expect(screen.queryByText('Course Details')).toBeNull()
+    expect(screen.queryByText('Recommended Stats')).toBeNull()
     expect(
       screen.getByText('Some course details are coming soon.'),
     ).toBeTruthy()

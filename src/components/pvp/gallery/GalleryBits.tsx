@@ -292,7 +292,7 @@ export function YourPostsLink({ className = "btn" }: { className?: string }) {
 	return (
 		<Link to="/app/posts" className={className}>
 			<Files className="h-4 w-4" aria-hidden="true" />
-			Your posts
+			Your Posts
 		</Link>
 	)
 }

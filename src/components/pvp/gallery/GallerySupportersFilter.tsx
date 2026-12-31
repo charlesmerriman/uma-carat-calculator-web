@@ -55,7 +55,7 @@ function SupportersFilterDialog({ supporters, choices, onFilter, onClose }: Supp
 	}
 
 	return (
-		<GalleryFilterDialog label="Filter by supporters" title="Show teams from" small onClose={onClose}>
+		<GalleryFilterDialog label="Filter by supporters" title="Show Teams From" small onClose={onClose}>
 			<div className="flex flex-col gap-2">
 				<SupporterChoice name="Everyone" note="Every team" current={supporters === null} onPick={() => pick(null)} />
 				{(choices.count > 0 || supporters === ANY_SUPPORTER) && (

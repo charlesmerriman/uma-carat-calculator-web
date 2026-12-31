@@ -82,7 +82,7 @@ describe("ProfileCard", () => {
 		show()
 		expect(await screen.findByText("No gallery teams yet.")).toBeTruthy()
 		expect(screen.getByRole("heading", { name: "Favorite" })).toBeTruthy()
-		expect(screen.queryByText("Shared plans")).toBeNull()
+		expect(screen.queryByText("Shared Plans")).toBeNull()
 	})
 
 	it("lists posted plans, and says nothing about teams to someone who only posts plans", async () => {

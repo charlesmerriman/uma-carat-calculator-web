@@ -51,7 +51,7 @@ describe("the other sorts' keys", () => {
 		expect(releaseKey({ global: july, jp: null })).toMatchObject({ label: "Q3 2025", note: "Jul to Sep", index: "2025" })
 		expect(releaseKey({ global: null, jp: july })).toMatchObject({ label: "JP Q3 2025", index: "JP" })
 		expect(releaseKey({ global: july, jp: null }).key).not.toBe(releaseKey({ global: null, jp: july }).key)
-		expect(releaseKey(undefined)).toMatchObject({ label: "No date", index: null, tail: true })
+		expect(releaseKey(undefined)).toMatchObject({ label: "No Date", index: null, tail: true })
 	})
 
 	it("notes a quarter as estimated once any of its dates is the site's estimate", () => {
@@ -69,13 +69,13 @@ describe("the other sorts' keys", () => {
 
 	it("files an aptitude under its grade letter, an unimported one last", () => {
 		expect(gradeKey(7)).toMatchObject({ label: "A", tone: "A" })
-		expect(gradeKey(null)).toMatchObject({ label: "No grades yet", tail: true })
+		expect(gradeKey(null)).toMatchObject({ label: "No Grades Yet", tail: true })
 	})
 
 	it("files an effect under its value, with the unread and the cards without it as tails", () => {
 		expect(effectKey(35, true, "percent")).toMatchObject({ label: "35%", value: 35 })
-		expect(effectKey(null, false, "percent")).toMatchObject({ label: "Not owned", tail: true })
-		expect(effectKey(null, true, "percent")).toMatchObject({ label: "Doesn't give it", tail: true })
+		expect(effectKey(null, false, "percent")).toMatchObject({ label: "Not Owned", tail: true })
+		expect(effectKey(null, true, "percent")).toMatchObject({ label: "Doesn't Give It", tail: true })
 	})
 })
 
@@ -135,7 +135,7 @@ describe("the Skills list's keys", () => {
 
 	it("files a cost under its SP, a unique last", () => {
 		expect(costKey(200)).toMatchObject({ label: "200 SP", index: "200", value: 200 })
-		expect(costKey(null)).toMatchObject({ label: "No SP cost", tail: true })
+		expect(costKey(null)).toMatchObject({ label: "No SP Cost", tail: true })
 	})
 })
 
@@ -159,12 +159,12 @@ describe("mergeSmallGroups", () => {
 	const range = (low: number, high: number) => `${low}% to ${high}%`
 
 	it("folds a value only one or two cards reach into its neighbour, as a range", () => {
-		expect(shape(mergeSmallGroups(groups, 3, range))).toEqual([["38% to 40%", 15], ["35%", 58], ["Doesn't give it", 23]])
+		expect(shape(mergeSmallGroups(groups, 3, range))).toEqual([["38% to 40%", 15], ["35%", 58], ["Doesn't Give It", 23]])
 	})
 
 	it("never folds a tail group, however small", () => {
 		const withTail = groupsFor([...Array(50).fill(35), null], (value: number | null) => effectKey(value, true, "percent"))
-		expect(shape(mergeSmallGroups(withTail, 3, range))).toEqual([["35%", 50], ["Doesn't give it", 1]])
+		expect(shape(mergeSmallGroups(withTail, 3, range))).toEqual([["35%", 50], ["Doesn't Give It", 1]])
 	})
 })
 
@@ -186,6 +186,6 @@ describe("the masthead", () => {
 		expect(screen.getByRole("heading", { level: 1, name: "Encyclopedia" })).toBeInTheDocument()
 		const lists = screen.getByRole("navigation", { name: "Encyclopedia lists" })
 		expect([...lists.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/app/umas", "/app/cards", "/app/skills", "/app/compare"])
-		expect(screen.getByRole("link", { name: "Support cards" })).toHaveAttribute("aria-current", "page")
+		expect(screen.getByRole("link", { name: "Support Cards" })).toHaveAttribute("aria-current", "page")
 	})
 })

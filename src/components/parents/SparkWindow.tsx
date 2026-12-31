@@ -44,7 +44,7 @@ export function SparkWindow({ skin, book, failed, uma, sparks, onChange, onClose
 	const { Window, Button, classes } = skin
 	return (
 		<Window
-			title={`${uma.name}'s sparks`}
+			title={`${uma.name}'s Sparks`}
 			onClose={onClose}
 			foot={
 				<Button go onClick={onClose}>
@@ -95,7 +95,7 @@ function SparkChoices({ skin, book, uma, sparks, onChange }: {
 			<ColourRow classes={classes} label="Aptitude" kind="aptitude" families={book.aptitudes} sparks={sparks} full={full} onSet={set} />
 			{unique && <ColourRow classes={classes} label="Unique" kind="unique" families={[unique]} sparks={sparks} full={full} onSet={set} />}
 
-			<h3 className={classes.heading}>Skills and races</h3>
+			<h3 className={classes.heading}>Skills and Races</h3>
 			{whites.length > 0 && (
 				<ul className={classes.whites}>
 					{whites.map((spark) => {

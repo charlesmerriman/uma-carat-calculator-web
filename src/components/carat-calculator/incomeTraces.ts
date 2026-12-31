@@ -44,7 +44,7 @@ function monthlyTrace(inputs: TraceInputs, now: Date): IncomeTrace {
 	const { totals } = breakdown
 	return {
 		id: "monthly",
-		title: "Average monthly income",
+		title: "Average Monthly Income",
 		end: end.toISOString(),
 		utcDay: true,
 		breakdown,
@@ -78,7 +78,7 @@ export function traceFor(id: string, inputs: TraceInputs, clock?: Date): IncomeT
 	if (!end) return null
 	return {
 		id,
-		title: timeline?.name ?? "A day on the forecast",
+		title: timeline?.name ?? "A Day on the Forecast",
 		end,
 		// A daily point is a whole UTC day's (ForecastPlot `vertexDate`).
 		utcDay: day !== null && standsForUtcDay(day),

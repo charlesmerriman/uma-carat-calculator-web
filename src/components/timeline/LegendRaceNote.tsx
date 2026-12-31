@@ -45,8 +45,8 @@ export const LegendRaceNote = ({
 	const verb = isOut ? "joined" : count === 1 ? "joins" : "join"
 	const label =
 		count > 0
-			? `${count} ${count === 1 ? "uma" : "umas"} ${verb} daily legend races`
-			: "Daily legend races"
+			? `${count} ${count === 1 ? "uma" : "umas"} ${verb} Daily Legend Races`
+			: "Daily Legend Races"
 	const adminTarget = useAdminTarget("dailylegendracerelease", release.id)
 	const { marked } = useLegendRaceMarks()
 

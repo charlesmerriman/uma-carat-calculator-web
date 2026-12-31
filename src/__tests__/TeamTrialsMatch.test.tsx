@@ -181,10 +181,10 @@ const PLAYED_AT = new Date(2026, 11, 11, 1, 35, 7).toISOString()
 /** Open the window and hand it the file; resolves once the match is read. */
 async function readMatch(): Promise<HTMLElement> {
 	fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
-	const window = screen.getByRole("dialog", { name: "Read a match file" })
+	const window = screen.getByRole("dialog", { name: "Read a Match File" })
 	fireEvent.change(within(window).getByLabelText("Choose a match file"), { target: { files: [matchFile()] } })
 	await within(window).findByText("905,945")
-	return screen.getByRole("dialog", { name: "Read a match file" })
+	return screen.getByRole("dialog", { name: "Read a Match File" })
 }
 
 const filled = (races: TrialsRaces) => Object.values(races).flat().filter(Boolean)
@@ -201,7 +201,7 @@ describe("reading a match file", () => {
 		const dirt = within(window).getByRole("row", { name: /^Dirt/ })
 		expect(dirt).toHaveTextContent("LOSE · 164,303")
 		expect(dirt).toHaveTextContent("Uma 1006023rd · 40,778")
-		for (const label of ["Set my current lineup to this team", "Add the match to the weekly log", "Use it for Train next"]) {
+		for (const label of ["Set my Current Lineup to this team", "Add the match to the Weekly Log", "Use it for Train Next"]) {
 			expect(within(window).getByRole("checkbox", { name: new RegExp(label) })).toBeChecked()
 		}
 		// The match was played in the week of 7 December, which has nothing logged.
@@ -232,7 +232,7 @@ describe("reading a match file", () => {
 		expect(screen.getByRole("tab", { name: "Lineup" })).toHaveTextContent("0")
 
 		// The Weekly log shows the week the API's answer changed, and the stored match under it.
-		fireEvent.click(screen.getByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(screen.getByRole("tab", { name: "Weekly Log" }))
 		const row = await screen.findByRole("row", { name: /^2026\/12\/7/ })
 		expect(row).toHaveTextContent("905,945")
 		fireEvent.click(await within(row).findByRole("button", { name: "Matches in the week of 2026/12/7" }))
@@ -258,7 +258,7 @@ describe("reading a match file", () => {
 		show()
 		const window = await readMatch()
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
-		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Train Next" }))
 
 		expect(screen.getByRole("button", { name: "From your last match" })).toHaveAttribute("aria-pressed", "true")
 		expect(screen.getByRole("region", { name: "The match" })).toHaveTextContent("905,945")
@@ -285,16 +285,16 @@ describe("reading a match file", () => {
 		// "Plan a stronger one": her Goal slot becomes the same uma, stronger, and her race's page opens on the Goal.
 		fireEvent.click(within(cards[0]).getByRole("button", { name: "Plan a stronger one" }))
 		expect(await screen.findByRole("region", { name: /Dirt · Slot 1/ })).toBeInTheDocument()
-		expect(screen.getByRole("button", { name: "Goal lineup" })).toHaveAttribute("aria-pressed", "true")
+		expect(screen.getByRole("button", { name: "Goal Lineup" })).toHaveAttribute("aria-pressed", "true")
 		await waitFor(() => expect(puts.some((put) => put.kind === "goal")).toBe(true), { timeout: 4000 })
 		const goal = puts.filter((put) => put.kind === "goal").at(-1)!
 		expect(goal.races.dirt[0]).toMatchObject({ uma: 4, trained_uma: 4 })
 		expect(goal.races.dirt[0]?.target_score).toBeGreaterThan(0)
 
 		// The lineup's weakest slots are one press away.
-		fireEvent.click(screen.getByRole("tab", { name: "Train next" }))
+		fireEvent.click(screen.getByRole("tab", { name: "Train Next" }))
 		fireEvent.click(screen.getByRole("button", { name: "From your lineup" }))
-		expect(screen.getByRole("heading", { name: "Weakest slots" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Weakest Slots" })).toBeInTheDocument()
 	})
 
 	it("leads each card with her match average once two or more matches are stored", async () => {
@@ -312,7 +312,7 @@ describe("reading a match file", () => {
 		]
 		page.unmount()
 		show()
-		fireEvent.click(await screen.findByRole("tab", { name: "Train next" }))
+		fireEvent.click(await screen.findByRole("tab", { name: "Train Next" }))
 		fireEvent.click(await screen.findByRole("button", { name: "Show all 15" }))
 		const cards = screen.getAllByRole("region").filter((region) => region.classList.contains("g-review"))
 		// (40,778 + 70,000) / 2 = 55,389: one bad match no longer puts her first.
@@ -328,8 +328,8 @@ describe("reading a match file", () => {
 	it("does only what is ticked, and does not log one file twice", async () => {
 		show()
 		let window = await readMatch()
-		fireEvent.click(within(window).getByRole("checkbox", { name: /Set my current lineup/ }))
-		fireEvent.click(within(window).getByRole("checkbox", { name: /Use it for Train next/ }))
+		fireEvent.click(within(window).getByRole("checkbox", { name: /Set my Current Lineup/ }))
+		fireEvent.click(within(window).getByRole("checkbox", { name: /Use it for Train Next/ }))
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(posts).toHaveLength(1))
 		// The board was left alone, and Train next still has only its lineup view.
@@ -338,14 +338,14 @@ describe("reading a match file", () => {
 
 		// Read again: the account has it stored, so the log tick starts off.
 		window = await readMatch()
-		expect(await within(window).findByText("This match is already in your weekly log.")).toBeInTheDocument()
-		expect(within(window).getByRole("checkbox", { name: /Add the match to the weekly log/ })).not.toBeChecked()
+		expect(await within(window).findByText("This match is already in your Weekly Log.")).toBeInTheDocument()
+		expect(within(window).getByRole("checkbox", { name: /Add the match to the Weekly Log/ })).not.toBeChecked()
 	})
 
 	it("posts nothing with the log tick off", async () => {
 		show()
 		const window = await readMatch()
-		fireEvent.click(within(window).getByRole("checkbox", { name: /Add the match to the weekly log/ }))
+		fireEvent.click(within(window).getByRole("checkbox", { name: /Add the match to the Weekly Log/ }))
 		fireEvent.click(within(window).getByRole("button", { name: "Save" }))
 		await waitFor(() => expect(puts.some((put) => put.kind === "current")).toBe(true), { timeout: 4000 })
 		expect(posts).toHaveLength(0)
@@ -380,7 +380,7 @@ describe("reading a match file", () => {
 		veterans = [makeVeteran(900, 1, { import_key: 900 })]
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
-		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const window = screen.getByRole("dialog", { name: "Read a Match File" })
 		const input = within(window).getByLabelText("Choose a match file")
 		fireEvent.change(input, { target: { files: [matchFile()] } })
 		expect(await within(window).findByRole("alert")).toHaveTextContent("None of this match's runners are in your Collection.")
@@ -395,7 +395,7 @@ describe("reading a match file", () => {
 		known = 2
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
-		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const window = screen.getByRole("dialog", { name: "Read a Match File" })
 		const input = within(window).getByLabelText("Choose a match file")
 		fireEvent.change(input, { target: { files: [matchFile()] } })
 		expect(await within(window).findByRole("alert")).toHaveTextContent("That match is from a different game account than your Collection.")
@@ -409,7 +409,7 @@ describe("several match files at once", () => {
 	it("lists what it read and what it skipped, then stores them all without touching the lineup", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Read a match file$/ }))
-		const window = screen.getByRole("dialog", { name: "Read a match file" })
+		const window = screen.getByRole("dialog", { name: "Read a Match File" })
 		const files = [
 			matchFile(),
 			matchFile("TT-20261212_200000_000.json"),
@@ -439,7 +439,7 @@ describe("several match files at once", () => {
 
 		// Read again, both show as saved.
 		fireEvent.click(screen.getByRole("button", { name: /Read a match file$/ }))
-		const again = screen.getByRole("dialog", { name: "Read a match file" })
+		const again = screen.getByRole("dialog", { name: "Read a Match File" })
 		fireEvent.change(within(again).getByLabelText("Choose a match file"), { target: { files: [matchFile(), matchFile("TT-20261212_200000_000.json")] } })
 		await waitFor(() => expect(within(again).getAllByText("Already saved")).toHaveLength(2))
 	})
@@ -532,7 +532,7 @@ describe("match averages on the board", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
-		const heading = await within(side).findByText("Skills fired")
+		const heading = await within(side).findByText("Skills Fired")
 		const rows = within(heading.nextElementSibling as HTMLElement).getAllByRole("listitem")
 		expect(rows.map((row) => row.textContent)).toEqual([`${second.name}2 of 2`, `${first.name}1 of 2`])
 	})
@@ -548,7 +548,7 @@ describe("match averages on the board", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		const side = await screen.findByRole("region", { name: /Medium · Slot 1/ })
-		return (await within(side).findByText("Skills fired")).nextElementSibling as HTMLElement
+		return (await within(side).findByText("Skills Fired")).nextElementSibling as HTMLElement
 	}
 
 	it("shows her five most fired skills and every red one, and folds only the rest", async () => {
@@ -588,17 +588,17 @@ describe("match averages on the board", () => {
 			stored = Array.from({ length: count }, (_, at) => storedMatch(at + 1, `2026-12-0${at + 1}T10:00:00Z`, key, 40000))
 			tally = { runners: [{ import_key: key, card: cardOf(key), race: "medium", skills: SKILLS.slice(0, counts.length).map((skill, at) => [skill.game_id, counts[at], 8] as [number, number, number]) }] }
 			show()
-			const tab = await screen.findByRole("tab", { name: "Train next" })
+			const tab = await screen.findByRole("tab", { name: "Train Next" })
 			fireEvent.click(tab)
 			return tab
 		}
 
 		it("leads with her match average and the skills that fail to fire, then the places with no averages", async () => {
 			const tab = await trainNext(6, [8, 3, 1])
-			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			const hers = await screen.findByRole("region", { name: "Medium, Slot 1" })
 			expect(hers).toHaveTextContent(/40,000\s*6 match average/)
 			expect(hers).toHaveTextContent("Team Rank 18,000")
-			const list = within(hers).getByText("Fired in under half").nextElementSibling as HTMLElement
+			const list = within(hers).getByText("Fired in Under Half").nextElementSibling as HTMLElement
 			// 8 of 8 is left out; the least fired comes first.
 			expect(within(list).getAllByRole("listitem").map((row) => row.textContent)).toEqual([`${SKILLS[2].name}1 of 8`, `${SKILLS[1].name}3 of 8`])
 			// Her card, then each race's empty place.
@@ -611,8 +611,8 @@ describe("match averages on the board", () => {
 
 		it("says nothing about skills when none fail", async () => {
 			await trainNext(6, [8, 5, 4])
-			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
-			expect(within(hers).queryByText("Fired in under half")).not.toBeInTheDocument()
+			const hers = await screen.findByRole("region", { name: "Medium, Slot 1" })
+			expect(within(hers).queryByText("Fired in Under Half")).not.toBeInTheDocument()
 		})
 
 		it("says so when the skills didn't load, with her averages still there", async () => {
@@ -623,7 +623,7 @@ describe("match averages on the board", () => {
 			)
 			await trainNext(6, [1])
 			expect(await screen.findByText(/The skills didn't load/)).toBeInTheDocument()
-			expect(screen.getByRole("region", { name: "Medium, slot 1" })).toHaveTextContent("6 match average")
+			expect(screen.getByRole("region", { name: "Medium, Slot 1" })).toHaveTextContent("6 match average")
 			down = false
 			fireEvent.click(screen.getByRole("button", { name: "Try again" }))
 			expect(await screen.findByText("1 of 8")).toBeInTheDocument()
@@ -632,7 +632,7 @@ describe("match averages on the board", () => {
 
 		it("opens a card's full list and closes it again", async () => {
 			await trainNext(6, [8])
-			const hers = await screen.findByRole("region", { name: "Medium, slot 1" })
+			const hers = await screen.findByRole("region", { name: "Medium, Slot 1" })
 			const umas = () => within(hers).getAllByText(/^Uma /).length
 			// Fourteen of the fifteen are off the team; her own name is the first "Uma".
 			expect(umas()).toBe(1 + 5)
@@ -728,7 +728,7 @@ describe("recent matches only", () => {
 		expect(await slot()).toHaveTextContent(/1 match average\s*20,000/)
 
 		// The log has no choice of its own, and still lists the week and its match from November.
-		fireEvent.click(screen.getByRole("tab", { name: "Weekly log" }))
+		fireEvent.click(screen.getByRole("tab", { name: "Weekly Log" }))
 		expect(screen.queryByRole("combobox", { name: "Matches" })).not.toBeInTheDocument()
 		const row = await screen.findByRole("row", { name: /^2026\/11\/2/ })
 		fireEvent.click(await within(row).findByRole("button", { name: "Matches in the week of 2026/11/2" }))
@@ -740,7 +740,7 @@ describe("recent matches only", () => {
 		const { unmount } = show()
 		await slot()
 		choose("Last 2 weeks")
-		for (const tab of ["Score check", "Train next"]) {
+		for (const tab of ["Score Check", "Train Next"]) {
 			fireEvent.click(screen.getByRole("tab", { name: tab }))
 			expect(choice()).toHaveValue("weeks2")
 		}
@@ -770,7 +770,7 @@ describe("recent matches only", () => {
 		choose("Last 2 weeks")
 		expect(within(side).getByText("2 matches")).toBeInTheDocument()
 		// Her new averages are up and the new rates are on their way: no rates at all, never "3 of 3".
-		expect(within(side).queryByText("Skills fired")).not.toBeInTheDocument()
+		expect(within(side).queryByText("Skills Fired")).not.toBeInTheDocument()
 		release()
 		expect(await within(side).findByText("1 of 2", { selector: ".g-lane__fired em" })).toBeInTheDocument()
 		expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith("/team-trials/matches/skills?since=2026-12-07"))).toBe(true)
@@ -817,7 +817,7 @@ describe("a race's page: who ran it before", () => {
 	}
 	const openMedium = async () => {
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
-		return screen.findByRole("region", { name: "Ran it before" })
+		return screen.findByRole("region", { name: "Ran It Before" })
 	}
 
 	it("lists every veteran with figures here who is not running it now, best average first", async () => {
@@ -854,7 +854,7 @@ describe("a race's page: who ran it before", () => {
 		const kept = await screen.findByRole("region", { name: `${UMAS[2].name}, ran Medium before` })
 		fireEvent.click(within(kept).getByRole("button", { name: "Unpin" }))
 		expect(screen.queryByRole("region", { name: `${UMAS[2].name}, ran Medium before` })).not.toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Ran it before" })).getByRole("button", { name: `Pin ${UMAS[2].name} to compare` })).toHaveAttribute("aria-pressed", "false")
+		expect(within(screen.getByRole("region", { name: "Ran It Before" })).getByRole("button", { name: `Pin ${UMAS[2].name} to compare` })).toHaveAttribute("aria-pressed", "false")
 	})
 
 	it("says so when nobody else has run the race", async () => {
@@ -862,6 +862,6 @@ describe("a race's page: who ran it before", () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /^Medium slot 1:/ }))
 		fireEvent.click(screen.getByRole("link", { name: /^Long/ }))
-		expect(await within(screen.getByRole("region", { name: "Ran it before" })).findByText("None")).toBeInTheDocument()
+		expect(await within(screen.getByRole("region", { name: "Ran It Before" })).findByText("None")).toBeInTheDocument()
 	})
 })

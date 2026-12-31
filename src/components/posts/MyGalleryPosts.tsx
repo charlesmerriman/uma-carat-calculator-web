@@ -57,7 +57,7 @@ function postPlace(post: AnyGalleryPost | OwnListRow): { href: string; label: st
 		}
 	}
 	if (isGuidePost(post)) {
-		return { href: guidePostHref(post.event, post.public_id), label: `Community guide, ${post.event.label}` }
+		return { href: guidePostHref(post.event, post.public_id), label: `Community Guide, ${post.event.label}` }
 	}
 	return { href: planPostHref(post.public_id), label: "Pull Plan Library" }
 }
@@ -89,7 +89,7 @@ export function MyGalleryPosts() {
 
 	return (
 		<div>
-			<PageTabs idBase="gallery-posts" label="Your posts" tabs={TABS} open={tab} onOpen={pick} />
+			<PageTabs idBase="gallery-posts" label="Your Posts" tabs={TABS} open={tab} onOpen={pick} />
 			<PageTabPanel idBase="gallery-posts" open={tab} className="mt-4">
 				{tab === "mine" ? <YourPosts /> : <OwnList key={tab} list={tab} />}
 			</PageTabPanel>

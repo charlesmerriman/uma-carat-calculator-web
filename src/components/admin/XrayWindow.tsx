@@ -158,8 +158,8 @@ const RecordFacts = ({ record }: { record: AdminRecord }) => {
 				</button>
 			</div>
 			<Lines title="Stored" lines={fields} />
-			{worked.length > 0 && <Lines title="Worked out" lines={worked} />}
-			{hanging.length > 0 && <Lines title="Hangs off it" lines={hanging} />}
+			{worked.length > 0 && <Lines title="Worked Out" lines={worked} />}
+			{hanging.length > 0 && <Lines title="Hangs Off It" lines={hanging} />}
 		</>
 	)
 }
@@ -179,7 +179,7 @@ export const XrayWindow = ({ selection, controls }: Props) => {
 	const [tab, setTab] = useState<Tab>(dated ? "date" : "record")
 	const changes = record.data?.changes ?? []
 	const tabs: Array<{ id: Tab; label: string; count?: number }> = [
-		...(dated ? [{ id: "date" as const, label: "Why this date" }] : []),
+		...(dated ? [{ id: "date" as const, label: "Why This Date" }] : []),
 		{ id: "record", label: "Record" },
 		{ id: "history", label: "History", count: changes.length || undefined },
 	]

@@ -9,8 +9,8 @@ import { ShareChoice, ShareOption, SharePictureButton } from "../../share/ShareP
 import { LineupPicture } from "./LineupPicture"
 
 const LINEUPS: ReadonlyArray<{ value: TrialsLineupKind; label: string }> = [
-	{ value: "current", label: "Current lineup" },
-	{ value: "goal", label: "Goal lineup" },
+	{ value: "current", label: "Current Lineup" },
+	{ value: "goal", label: "Goal Lineup" },
 ]
 
 /** One of the two lineups, as the picture needs it. */
@@ -84,7 +84,7 @@ export function ShareLineupButton({ rules, book, stats, current, goal, hasGoal, 
 		<SharePictureButton
 			buttonClassName="g-btn g-btn--sm"
 			blurb="A picture of your lineup, to post anywhere."
-			shareTitle={isGoal ? "My Team Trials goal" : "My Team Trials lineup"}
+			shareTitle={isGoal ? "My Team Trials Goal" : "My Team Trials Lineup"}
 			filename={(stamp) => shareFileName("uma-team-trials", [showName ? name : null, isGoal ? "goal" : null], stamp)}
 			optionsKey={`${kind}|${showRank}|${showName && !!name}|${read}|${figuresKey}`}
 			options={

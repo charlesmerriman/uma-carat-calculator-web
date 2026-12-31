@@ -24,7 +24,7 @@ export function PostsPage() {
 		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-read flex-col gap-4 sm:w-[calc(100%-2rem)]">
 			<h1 className="page-title">
 				<Files aria-hidden="true" />
-				Your posts
+				Your Posts
 			</h1>
 			{isLoggedIn ? (
 				<MyGalleryPosts />

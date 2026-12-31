@@ -109,7 +109,7 @@ export function pageEntries(): SearchEntry[] {
 		page("Skills", "/app/skills", "encyclopedia"),
 		page("Compare", COMPARE_PATH, "support cards side by side effects limit break encyclopedia"),
 		page("Collection", "/app/collection", "veterans owned cards history"),
-		page("Your posts", "/app/posts", "saved upvoted"),
+		page("Your Posts", "/app/posts", "saved upvoted"),
 		page("FAQ", "/faq", "questions income help"),
 		page("Changelog", "/changelog", "patch notes updates"),
 		page("Feedback", "/feedback", "bug report suggestion"),
@@ -159,7 +159,7 @@ function bannerEntries(sources: SearchSources, now: Date): SearchEntry[] {
 			image: uma.portrait ?? uma.image,
 			layers: uma.portrait_layers,
 			umaId: uma.id,
-			...onBanner("Uma banner", pickBanner(banners, now)),
+			...onBanner("Uma Banner", pickBanner(banners, now)),
 		})
 	}
 	for (const { card, banners } of groupByCard(sources.supportBanners, allRateUps).values()) {
@@ -169,7 +169,7 @@ function bannerEntries(sources: SearchSources, now: Date): SearchEntry[] {
 			title: card.name,
 			keywords: "",
 			image: card.image,
-			...onBanner("Support banner", pickBanner(banners, now)),
+			...onBanner("Support Banner", pickBanner(banners, now)),
 		})
 	}
 	return entries
@@ -203,7 +203,7 @@ function encyclopediaEntries(
 			image: uma.portrait ?? uma.image,
 			layers: uma.portrait_layers,
 			umaId: uma.id,
-			detail: banners ? onBanner("Uma banner", pickBanner(banners, now)).detail : `Uma${where(uma.on_global)}`,
+			detail: banners ? onBanner("Uma Banner", pickBanner(banners, now)).detail : `Uma${where(uma.on_global)}`,
 			href: umaHref(uma.game_id),
 		})
 	}
@@ -220,7 +220,7 @@ function encyclopediaEntries(
 			ids: [card.game_id, card.character_id].filter((id): id is number => id != null),
 			aliases,
 			image: card.image,
-			detail: banners ? `${line} · ${onBanner("Support banner", pickBanner(banners, now)).detail}` : `${line}${where(card.on_global)}`,
+			detail: banners ? `${line} · ${onBanner("Support Banner", pickBanner(banners, now)).detail}` : `${line}${where(card.on_global)}`,
 			href: cardHref(card.game_id),
 		})
 	}
@@ -244,7 +244,7 @@ export function buildSearchEntries(sources: SearchSources, now: Date): SearchEnt
 			kind: "banner",
 			title: stepUp.name,
 			keywords: PAID_KEYWORDS[paidKind(stepUp)] + (stepUp.groups ? ` ${stepUp.groups}` : ""),
-			...onBanner(paidKind(stepUp) === "step_up" ? "Step-up banner" : paidName(stepUp), stepUp),
+			...onBanner(paidKind(stepUp) === "step_up" ? "Step-Up Banner" : paidName(stepUp), stepUp),
 		})
 	}
 	for (const event of sources.events) {

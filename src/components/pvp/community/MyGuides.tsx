@@ -70,9 +70,9 @@ function WriterBar({ event, onOpenDraft }: { event: RaceEvent; onOpenDraft: (gui
 					<SavedLink className="btn" />
 				</div>
 			) : (
-				<section className="card-panel px-3 py-2 text-sm text-gray-300" aria-label="My guides">
+				<section className="card-panel px-3 py-2 text-sm text-gray-300" aria-label="My Guides">
 					<div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pb-2">
-						<h3 className="card-heading">My guides</h3>
+						<h3 className="card-heading">My Guides</h3>
 						<span className="text-xs tabular-nums text-gray-400">
 							{guides.length} of {cap}
 						</span>
@@ -165,7 +165,7 @@ function StartDialog({ event, guides, onStarted, onClose }: {
 	)
 
 	return (
-		<GalleryModal title="Write a guide" onClose={onClose}>
+		<GalleryModal title="Write a Guide" onClose={onClose}>
 			<form
 				className="flex flex-col gap-4 text-sm text-gray-300"
 				onSubmit={(submit) => {

@@ -14,7 +14,7 @@ The planner's data lives in a **single React Context** defined in
 (`initialCalculatorDataFetch`) and exposes it via `useCalculatorData()`.
 
 Features outside the planner keep their own state. The gallery and Library, the Encyclopedia, the
-Collection, CM and LoH Runs, Team Trials, community guides, the bell and Admin mode use TanStack
+Collection, CM and LoH Runs, Team Trials, community guides, the bell and Admin Mode use TanStack
 Query (`services/*Queries.ts`), whose cache `QueryProvider` resets on a sign-in or sign-out. PvP
 teams have their own provider ("Guest teams" below).
 
@@ -31,7 +31,7 @@ landed, which blanked the navbar and footer along with everything else.
 `views/ApplicationViews.tsx` owns the gate now: it paints the app shell immediately and shows the
 spinner in the page area alone. The routed pages stay behind it and may assume their collections
 are populated. Two kinds are `ungated`, because they need nothing from this payload to draw: the
-Encyclopedia's uma, card and skill pages, and the Admin panel.
+Encyclopedia's uma, card and skill pages, and the Admin Panel.
 
 **The gate has a deadline.** The catalogue fetch (the home page's prefetch included) is raced
 against `CALCULATOR_DATA_TIMEOUT_MS` (20 s, `withDeadline` in `calculatorFetchCalls.ts`). Past
@@ -309,7 +309,7 @@ success sets `post_public_id` and `post_visibility` on the plan (the menu's mark
 link" or "In the Library"). `notePlanPostLevel()` moves that mark when the level is changed
 outside the dialog. `postPlan` answers the post or the refusal's words instead of toasting,
 because the dialog is a modal and a toast would sit under it. `forgetPlanPost(publicId)` clears
-the mark after a take-down from the page, the dialog or Your posts (`/app/posts`).
+the mark after a take-down from the page, the dialog or Your Posts (`/app/posts`).
 
 **"Add to my plan" is not a copy.** It stages one banner, with the author's pulls, through
 `hooks/useStageBanner.ts`, the same path as the Timeline's "Stage banner": the row goes to
@@ -324,7 +324,7 @@ batch of scouts stays one row, whose number goes up by one for each press (`stag
 The planner is fully usable without an account. No route requires one, in the sense that none
 redirects to sign-in: what needs an account (the Collection, the PvP page's Runs tab) shows a
 sign-in card, and the Team Trials planner offers sign-in where it would draw the player's own
-veterans, matches or Weekly log. A guest's plan is **kept on their
+veterans, matches or Weekly Log. A guest's plan is **kept on their
 device**; an account is what puts a plan on every device, and what the account-only features
 (several plans, separate resources, supporter perks) hang off.
 
@@ -458,7 +458,7 @@ provider. One provider rather than a hook per page because the PvP page's builde
 team drawer edit the same teams and must save through one queue.
 
 - **Loaded on first use.** Nothing is read on `/app` load; the first consumer calls
-  `ensureLoaded()` (My team, the team drawer, Runs, the gallery, the course map's veteran layer).
+  `ensureLoaded()` (My Team, the team drawer, Runs, the gallery, the course map's veteran layer).
 - **A tab saves the way it loaded**, the same rule as the plan: guest or account is decided
   once, from the token, at that first load, and latched in `modeRef`.
 - **Guest:** `services/guestPvpTeamStore.ts`, localStorage key `guestPvpTeams.v1`. Ids

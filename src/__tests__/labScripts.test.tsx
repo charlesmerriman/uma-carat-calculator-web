@@ -498,7 +498,7 @@ describe("the Scripts screen", () => {
 			target: { value: 'table("Banner timelines")[1].set({ schedule_offset_days: 9, game_id: 1 }); log("done")' },
 		})
 		fireEvent.click(screen.getByRole("button", { name: "Run" }))
-		const changes = await screen.findByRole("region", { name: "Changes this run makes" })
+		const changes = await screen.findByRole("region", { name: "Changes This Run Makes" })
 		expect(cage.runInCage.mock.calls[0][1]).toEqual(TABLES)
 		expect(within(changes).getByText("Twin Turbo")).toBeInTheDocument()
 		expect(within(changes).getByText("+3")).toBeInTheDocument()
@@ -537,7 +537,7 @@ describe("the Scripts screen", () => {
 		expect(within(flagged).getByText("Twin Turbo")).toBeInTheDocument()
 		expect(within(flagged).getByText("its offset is odd")).toBeInTheDocument()
 		expect(within(flagged).getByText(/^Took (under 0\.1|\d+\.\d) s$/)).toBeInTheDocument()
-		expect(screen.queryByRole("region", { name: "Changes this run makes" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Changes This Run Makes" })).not.toBeInTheDocument()
 		expect(screen.queryByRole("button", { name: "Send to Review" })).not.toBeInTheDocument()
 		expect(currentLabChanges()).toEqual([])
 	})

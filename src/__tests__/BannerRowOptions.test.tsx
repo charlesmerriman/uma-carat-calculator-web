@@ -529,7 +529,7 @@ describe('the date a row is counted to', () => {
 describe('the drawer\'s layout', () => {
   /** Labels of the desktop drawer's two columns, top to bottom. */
   const columns = () => {
-    const section = screen.getByRole('heading', { name: 'This banner' }).closest('section') as HTMLElement
+    const section = screen.getByRole('heading', { name: 'This Banner' }).closest('section') as HTMLElement
     const [left, right] = Array.from(section.querySelector('.grid')!.children)
     const labels = (column: Element) => Array.from(column.children).map((field) => field.querySelector('span')?.textContent)
     return [labels(left), labels(right)]

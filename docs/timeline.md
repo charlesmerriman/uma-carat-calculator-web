@@ -33,7 +33,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | The strips attached to a card | `AnniversaryEventStrip.tsx`, `StoryEventStrip.tsx`, `LegendRaceEventRow.tsx`, `RateUpRow.tsx`, `components/PaidPictureShelf.tsx` |
 | Events on a card of their own, when their banner is filtered away | `EventStripCard.tsx` |
 | The compact view: the row and its parts, a banner's row, the other rows | `CompactCard.tsx`, `CompactBannerCard.tsx`, `CompactEventCards.tsx` |
-| The spot where Admin mode's JP dates go (empty for a player) | `JpDates.tsx` |
+| The spot where Admin Mode's JP dates go (empty for a player) | `JpDates.tsx` |
 | "Show less" on a card opened from its compact row | `CollapseRow.tsx`, `rowCollapseContext.ts` |
 | Every width, track and cap; the chips; the hook names | `src/timeline.css` |
 
@@ -310,7 +310,7 @@ own "Stage banner". A section whose own end date differs from the header's says 
   and a support-only row of the same category draw as the ordinary art | umas | supports
   row, each panel reading its banner, expiry and dates from its own row. When the halves'
   dates differ, the **card header** says how each side differs from the window it states
-  ("Support banner starts 2026/10/27"). Never inside a panel: a line there makes the panel
+  ("Support Banner starts 2026/10/27"). Never inside a panel: a line there makes the panel
   taller and the art row grows with it. Anything else stacks as separate sections.
 
 ### Count drives the layout, category drives the accents
@@ -463,9 +463,9 @@ are pure functions in `timelineFilter.ts`; `timelineFilter.test.ts` is their tab
 - **Events sit under their banner's card, and get a card of their own when that banner is
   filtered away** (`EventStripCard`, row kind `"events"`, key `ev-<start>`), where each line gives
   its own start and end days because there is no banner above to run with.
-- **"Show only" (Recommended, Free pulls, Paid banners) narrows to banners.** Several together
+- **"Show only" (Recommended, Free pulls, Paid Banners) narrows to banners.** Several together
   mean all of them. None can hold with Banners off: the last one moved wins.
-- **Paid banners is a parent over its kinds** (Step-ups, Paid scouts, Stamp Banners, whichever the
+- **Paid Banners is a parent over its kinds** (Step-Ups, Paid Scouts, Stamp Banners, whichever the
   data has), as Banners is over its types. The kinds are "any of these" (`isPaidOnly`,
   `bannerWindowHasPaid`), so a second kind adds cards where a second "Show only" takes them away;
   `onlyWidens` is what tells the list which it was.

@@ -157,9 +157,9 @@ export const LabOverview = ({ snapshot, dates, checks }: { snapshot: LabSnapshot
 			)}
 
 			<div className="lab-cols" style={{ gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)" }}>
-				<section className={`${ADMIN_CARD} lab-card`} aria-label="Offsets in force">
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Offsets in Force">
 					<div className="lab-card__head">
-						Offsets in force
+						Offsets in Force
 						<span className={adminCount()}>{offsets.length}</span>
 					</div>
 					{offsets.map(({ resource, row, days, rule }) => (

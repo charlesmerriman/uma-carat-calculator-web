@@ -404,7 +404,7 @@ describe('opening a row', () => {
   it('lands a Legend Race link on its bars, which only the full card has', () => {
     legendRaceEvents = [legendEvent(2)]
     renderTimeline('/app/timeline?focus=legend-70')
-    expect(screen.getByRole('region', { name: 'Legend Race event: 16th Legend Race' }).className).toContain('outline-brand')
+    expect(screen.getByRole('region', { name: 'Legend Race Event: 16th Legend Race' }).className).toContain('outline-brand')
     expect(rows()).toHaveLength(1)
   })
 })
@@ -514,7 +514,7 @@ describe('"Running now"', () => {
     renderTimeline()
     // Gold City opens in a few minutes: not running yet, so it is outside.
     expect(outline()).toEqual([
-      ['Running now', 'first'],
+      ['Running Now', 'first'],
       [null, 'middle'],
       [null, 'last'],
       [monthOf(0.01), null],
@@ -528,7 +528,7 @@ describe('"Running now"', () => {
 
   it('is on the compact view alone', () => {
     renderTimeline('/app/timeline', false)
-    expect(screen.queryByText('Running now')).toBeNull()
+    expect(screen.queryByText('Running Now')).toBeNull()
     expect(document.querySelector('.tl-running, [data-row-key][data-place]')).toBeNull()
     expect(listed()[0].querySelector('.tl-month')).toHaveTextContent(monthOf(-45))
   })
@@ -537,12 +537,12 @@ describe('"Running now"', () => {
     renderTimeline()
     expand('Mejiro Dober')
     expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument()
-    expect(outline().slice(0, 3)).toEqual([['Running now', 'first'], [null, 'middle'], [null, 'last']])
+    expect(outline().slice(0, 3)).toEqual([['Running Now', 'first'], [null, 'middle'], [null, 'last']])
   })
 
   it('keeps the heading right above the card a link lands on, for its scroll margin', () => {
     renderTimeline('/app/timeline?focus=banner-1')
-    const heading = screen.getByRole('heading', { name: 'Running now' })
+    const heading = screen.getByRole('heading', { name: 'Running Now' })
     expect(heading.nextElementSibling).toHaveClass('tl-anchor')
     expect(heading.nextElementSibling).toHaveTextContent('Rice Shower')
   })
@@ -555,7 +555,7 @@ describe('"Running now"', () => {
 
     events = [window(5, 'Air Shakur', 400, 410), window(6, 'Gold City', 401, 411)]
     renderTimeline()
-    expect(screen.queryByText('Running now')).toBeNull()
+    expect(screen.queryByText('Running Now')).toBeNull()
   })
 
   it('groups what a search leaves', () => {
@@ -564,17 +564,17 @@ describe('"Running now"', () => {
     fireEvent.change(search, { target: { value: 'mejiro dober' } })
     expect(outline()).toEqual([[monthOf(-10), null]])
     fireEvent.change(search, { target: { value: 'card' } })
-    expect(outline().slice(0, 3)).toEqual([['Running now', 'first'], [null, 'last'], [monthOf(0.01), null]])
+    expect(outline().slice(0, 3)).toEqual([['Running Now', 'first'], [null, 'last'], [monthOf(0.01), null]])
   })
 
   it('starts a page that opens inside the block with the heading', () => {
     events = Array.from({ length: 33 }, (_, i) => window(i + 1, `Uma ${i + 1}`, -40 + i, 20))
     renderTimeline()
     fireEvent.click(screen.getByRole('button', { name: 'Use pages' }))
-    expect(outline()[0]).toEqual(['Running now', 'first'])
+    expect(outline()[0]).toEqual(['Running Now', 'first'])
     expect(outline()[29]).toEqual([null, 'last'])
     fireEvent.click(screen.getAllByRole('button', { name: 'Next' })[0])
-    expect(outline()).toEqual([['Running now', 'first'], [null, 'middle'], [null, 'last']])
+    expect(outline()).toEqual([['Running Now', 'first'], [null, 'middle'], [null, 'last']])
   })
 
   it('leaves the past list by month, a campaign that is still open included', () => {
@@ -584,10 +584,10 @@ describe('"Running now"', () => {
       start_date: at(-5 + id / 10), main_start_date: null, end_date: at(5),
     }) as unknown as AnniversaryEvent)
     renderTimeline()
-    expect(outline()).toEqual([['Running now', 'first'], [null, 'last']])
+    expect(outline()).toEqual([['Running Now', 'first'], [null, 'last']])
     fireEvent.click(screen.getByRole('button', { name: 'Show past events' }))
     expect(listed()).toHaveLength(3)
-    expect(screen.queryByText('Running now')).toBeNull()
+    expect(screen.queryByText('Running Now')).toBeNull()
     expect(document.querySelector('.tl-running')).toBeNull()
   })
 })

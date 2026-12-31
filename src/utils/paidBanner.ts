@@ -37,8 +37,8 @@ export interface PaidUnit {
 
 /** Every word that depends on the kind. A fourth kind doesn't compile without its own. */
 const WORDS: Record<PaidKind, { unit: PaidUnit; badge: string; name: string }> = {
-	step_up: { unit: { one: "step", many: "steps", label: "Steps" }, badge: "STEP UP", name: "Step-up" },
-	scout: { unit: { one: "scout", many: "scouts", label: "Scouts" }, badge: "SCOUT", name: "Paid scouts" },
+	step_up: { unit: { one: "step", many: "steps", label: "Steps" }, badge: "STEP UP", name: "Step-Up" },
+	scout: { unit: { one: "scout", many: "scouts", label: "Scouts" }, badge: "SCOUT", name: "Paid Scouts" },
 	stamp: { unit: { one: "pull", many: "pulls", label: "Pulls" }, badge: "STAMP", name: "Stamp Banner" },
 }
 

@@ -155,10 +155,10 @@ const VIEWS: Array<{
 	editors?: boolean
 }> = [
 	{ id: "recommendations", label: "Recommendations", short: "Guide", icon: BookOpen, soon: false },
-	{ id: "team", label: "My team", short: "Team", icon: Users, soon: false },
+	{ id: "team", label: "My Team", short: "Team", icon: Users, soon: false },
 	{ id: "runs", label: "CM Runs", short: "Runs", icon: Trophy, soon: false },
 	{ id: "gallery", label: "Gallery", icon: LayoutGrid, soon: false },
-	{ id: "editor", label: "Edit guide", short: "Edit", icon: PenLine, soon: false, editors: true },
+	{ id: "editor", label: "Edit Guide", short: "Edit", icon: PenLine, soon: false, editors: true },
 ]
 
 /** A tab's name. The runs tab says which kind of event it logs. */
@@ -650,7 +650,7 @@ function GuideSwitch({ event, community, onChange }: { event: RaceEvent; communi
 	return (
 		<div className="switch-tray max-sm:[&>button]:py-1.5" role="group" aria-label="Whose guide">
 			<button type="button" aria-pressed={!community} onClick={() => onChange(false)}>
-				Site guide
+				Site Guide
 			</button>
 			<button
 				type="button"
@@ -659,7 +659,7 @@ function GuideSwitch({ event, community, onChange }: { event: RaceEvent; communi
 				onPointerEnter={prefetchCommunityGuides}
 				onFocus={prefetchCommunityGuides}
 			>
-				Community guides
+				Community Guides
 				{count !== undefined && (
 					<>
 						{" "}
@@ -1033,7 +1033,7 @@ function NewCardsSection({ event, previous, umaBanners, supportBanners }: {
 					className="flex items-center gap-1.5 text-left transition hover:text-brand"
 				>
 					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
-					New since {previous.name} ({count})
+					New Since {previous.name} ({count})
 				</button>
 			</h3>
 			{open && (
