@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { availableParallelism } from 'node:os'
 
 /**
  * One id per build, so a running tab can tell whether the deployed site has moved
@@ -144,5 +145,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     globals: true,
+    // Vitest's default is one worker per CPU core: 23 on a 24-core machine, at 200
+    // to 400 MB each. A few runs at once then use up all the memory. CI has fewer cores.
+    maxWorkers: Math.min(6, Math.max(1, availableParallelism() - 1)),
   },
 })
