@@ -1,12 +1,13 @@
 /**
- * When an Encyclopedia tile flies into its page and home again (motion/library/). The test DOM can't animate, lay out
+ * When an Encyclopedia tile flies into its page and home again, and when an uma
+ * comes up into her frame (motion/library/). The test DOM can't animate, lay out
  * or navigate, so all three are stand-ins; what is pinned is which plays, and that
  * the page is whole without it.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Link, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { useTilesDrawn, useHeroArrival } from "../hooks/useEncyclopediaMotion"
+import { useTilesDrawn, useUmaArrival } from "../hooks/useEncyclopediaMotion"
 import { forgetMotionMode, setMotionMode, type MotionMode } from "../services/motionStore"
 
 interface Run {
@@ -68,13 +69,13 @@ function List() {
 	)
 }
 function Page() {
-	useHeroArrival(1)
+	useUmaArrival(1)
 	return (
 		<article className="enc-page">
 			<Link to="/app/umas" onClick={going("/app/umas")}>Umas</Link>
 			<header className="enc-hero">
 				<span className="enc-hero__field"><i /><i /></span>
-				<div className="enc-hero__artbox"><span className="uma-frame"><img alt="Her" /><img alt="" /></span></div>
+				<div className="enc-hero__artbox"><span data-testid="her" className="uma-frame"><img alt="Her" /><img alt="" /></span></div>
 				<div className="enc-hero__tags"><span className="enc-stars">★★★</span></div>
 			</header>
 		</article>
@@ -91,9 +92,15 @@ async function open(at: string, mode: MotionMode = "full") {
 			<Routes>
 				<Route path="/app/umas" element={<List />} />
 				<Route path={HER} element={<Page />} />
+				<Route path="/app/rankings" element={<Link to={HER} onClick={going(HER)}>Her rank</Link>} />
 			</Routes>
 		</MemoryRouter>
 	)
+	await settled()
+}
+/** Everything has played, and the frames after it in which the copies go. */
+const ended = async () => {
+	await act(async () => runs.forEach((run) => run.end()))
 	await settled()
 }
 /** What lies over the page. */
@@ -107,22 +114,17 @@ describe("a tile and its page", () => {
 		expect(copies()).toEqual(["uma-frame enc-tile__art"])
 		await settled()
 		expect(copies()).toEqual(["uma-frame enc-tile__art", "enc-hero"])
-		// The page is whole under it.
+		// The page is whole under it, and she doesn't also come up in her frame.
 		expect(screen.getByAltText("Her")).toBeTruthy()
-		await act(async () => runs.forEach((run) => run.end()))
+		expect(document.querySelector(".uma-peek")).toBeNull()
+		await ended()
 		expect(copies()).toEqual([])
 
 		fireEvent.click(screen.getByText("Umas"))
 		expect(copies()).toEqual(["uma-frame", "enc-hero"])
 		await settled()
 		expect(copies()).toEqual(["uma-frame", "enc-hero"])
-		await act(async () => runs.forEach((run) => run.end()))
-		expect(copies()).toEqual([])
-	})
-
-	it("leaves a page that was opened by its address as it is", async () => {
-		await open(HER)
-		expect(runs).toEqual([])
+		await ended()
 		expect(copies()).toEqual([])
 	})
 
@@ -140,5 +142,34 @@ describe("a tile and its page", () => {
 		await settled()
 		expect(copies()).toEqual([])
 		expect(runs).toEqual([])
+	})
+})
+
+describe("an uma's own page", () => {
+	const rises = () => document.querySelectorAll(".uma-peek")
+
+	it("has her in place when it was opened by its address", async () => {
+		await open(HER)
+		expect(runs).toEqual([])
+		expect(rises()).toHaveLength(0)
+	})
+
+	it("brings her up when a link opened it and there was no tile, once a session", async () => {
+		await open("/app/rankings")
+		fireEvent.click(screen.getByText("Her rank"))
+		await settled()
+		expect(rises()).toHaveLength(2)
+		await ended()
+		expect(rises()).toHaveLength(0)
+		expect(sessionStorage.getItem(`uma-rose:${HER}`)).toBe("1")
+	})
+
+	it("has her duck for a press on her", async () => {
+		await open(HER)
+		fireEvent.click(screen.getByTestId("her"))
+		await settled()
+		expect(rises()).toHaveLength(2)
+		await ended()
+		expect(rises()).toHaveLength(0)
 	})
 })

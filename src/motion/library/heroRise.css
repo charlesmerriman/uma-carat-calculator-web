@@ -1,0 +1,46 @@
+/* Her picture while she rises into her frame (heroRise.ts): each of its layers in a
+   window of its own, so she comes up from below and never past the frame's sides or
+   bottom. The body's window is the frame's, 12 of its 762 units in, as .uma-frame > img
+   is cut; the ears' reaches past the top, where they stick out.
+   Windows by overflow and not clip-path: a browser cuts what moves in one with no repaint. */
+.uma-peek {
+	position: absolute;
+	overflow: hidden;
+	pointer-events: none;
+}
+.uma-peek > img {
+	position: absolute;
+	display: block;
+	max-width: none;
+}
+.uma-peek--body {
+	inset: 1.5748%;
+	z-index: 0;
+	border-radius: 9.4851%;
+}
+.uma-peek--body > img {
+	top: -1.626%;
+	left: -1.626%;
+	width: 103.252%;
+	height: 103.252%;
+	object-fit: cover;
+}
+.uma-peek--ears {
+	inset: -30% -8% 1.5748%;
+	z-index: 2;
+	border-radius: 0 0 7.76% 7.76% / 0 0 7% 7%;
+}
+/* .uma-frame__over's place in the frame, said in the window's own size. */
+.uma-peek--ears > img {
+	top: 10.3822%;
+	left: 3.0652%;
+	width: 93.8697%;
+	height: 90.8441%;
+	object-fit: fill;
+	/* Where her ears are cut from the rest of her. They perk up from there, so no gap opens. */
+	transform-origin: 50% 18.2%;
+}
+.uma-peek__stars i {
+	display: inline-block;
+	font-style: normal;
+}
