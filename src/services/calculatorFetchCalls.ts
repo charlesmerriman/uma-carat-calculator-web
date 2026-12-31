@@ -19,6 +19,7 @@
  */
 
 import { plannedBannerTarget } from "../utils/bannerHelpers"
+import { withTimelineBanners } from "../utils/timelineBanners"
 import { authHeaders, getAuthToken } from "./authToken"
 import type {
 	CalculatorData,
@@ -264,9 +265,20 @@ export async function refusedNotes(response: Response): Promise<{ count: number;
  *      something different, the type annotation flags the error immediately)
  *   3. Speed up type checking (the compiler doesn't have to trace through the body)
  */
+/** Every read asks for the smaller Timeline list, so every answer goes through `readCalculatorData`. */
+const CALCULATOR_DATA_URL = `${API_URL}/calculator-data?timeline=refs`
+
+/**
+ * The payload out of any of this file's responses. Never `response.json()` on
+ * one: the Timeline's rows would have no banners (utils/timelineBanners.ts).
+ */
+export async function readCalculatorData(response: Response): Promise<CalculatorData> {
+	return withTimelineBanners((await response.json()) as CalculatorData)
+}
+
 /** /calculator-data straight from the API, never a prefetch: Admin mode's refresh after a save. */
 export function freshCalculatorDataFetch(): Promise<Response> {
-	return fetch(`${API_URL}/calculator-data`, {
+	return fetch(CALCULATOR_DATA_URL, {
 		method: "GET",
 		headers: { "Content-Type": "application/json", ...authHeaders() },
 		cache: "no-store",
@@ -277,7 +289,7 @@ export function initialCalculatorDataFetch(signal?: AbortSignal): Promise<Respon
 	const early = takePrefetchedCalculatorData()
 	if (early) return early
 
-	return fetch(`${API_URL}/calculator-data`, {
+	return fetch(CALCULATOR_DATA_URL, {
 		method: "GET",
 		headers: {
 			"Content-Type": "application/json",
@@ -388,7 +400,7 @@ function prefetchIsUsable(record: PrefetchRecord): boolean {
 export function prefetchCalculatorData(): void {
 	if (prefetched && prefetchIsUsable(prefetched)) return
 
-	const promise = fetch(`${API_URL}/calculator-data`, {
+	const promise = fetch(CALCULATOR_DATA_URL, {
 		method: "GET",
 		headers: {
 			"Content-Type": "application/json",
@@ -439,7 +451,7 @@ function takePrefetchedCalculatorData(): Promise<Response> | null {
 export async function readCalculatorCatalogue(): Promise<CalculatorData | null> {
 	prefetchCalculatorData()
 	const response = await takePrefetchedCalculatorData()
-	return response?.ok ? ((await response.json()) as CalculatorData) : null
+	return response?.ok ? readCalculatorData(response) : null
 }
 
 /**

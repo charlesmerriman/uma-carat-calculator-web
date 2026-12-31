@@ -60,4 +60,6 @@ export interface SiteContent {
 	/** Null when the server has never read the feed. Absent from the committed
 	 * snapshot (CI builds) and from an API older than the field. */
 	latest_video?: LatestVideo | null
+	/** The newest changelog entry's date ("2026-12-29"). Never embedded; absent from an older API. */
+	changelog_date?: string | null
 }

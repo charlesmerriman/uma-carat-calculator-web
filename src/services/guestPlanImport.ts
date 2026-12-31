@@ -47,6 +47,7 @@ import { deleteForRoom, plansFullIn, type PlansFull } from "../utils/planLimit"
 import { mergedRows } from "../utils/starPieceQueue"
 import {
 	initialCalculatorDataFetch,
+	readCalculatorData,
 	refusedNotes,
 	toBannerPayload,
 	toPurchasePayload,
@@ -309,7 +310,7 @@ export async function importGuestPlan(
 			// Re-fetch so the imported rows come back with real database ids
 			// and the new plan is in the plan list.
 			const refreshed = await initialCalculatorDataFetch(signal)
-			return refreshed.ok ? ((await refreshed.json()) as CalculatorData) : data
+			return refreshed.ok ? await readCalculatorData(refreshed) : data
 		}
 
 		// The plan was created but its rows were refused. Left alone it would

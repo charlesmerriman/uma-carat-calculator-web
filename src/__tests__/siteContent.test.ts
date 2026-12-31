@@ -90,6 +90,18 @@ describe("latestVideo", () => {
 	})
 })
 
+describe("changelogDate", () => {
+	it("is never in a build, nor recorded for its document to embed", () => {
+		const read: ContentKey[] = []
+		const content = { ...CONTENT, changelog_date: "2026-12-29" }
+		expect(buildSiteContentValue(content, { strict: true, onRead: (key) => read.push(key) }).changelogDate()).toBeNull()
+		expect(read).toEqual([])
+		expect(buildSiteContentValue(content).changelogDate()).toBe("2026-12-29")
+		// An API older than the field.
+		expect(buildSiteContentValue(CONTENT).changelogDate()).toBeNull()
+	})
+})
+
 describe("homepageFaqItems", () => {
 	it("is the ticked questions across every category, in FAQ order", () => {
 		expect(homepageFaqItems(CONTENT.faq!).map((item) => item.slug)).toEqual(["b", "c"])
