@@ -3808,6 +3808,10 @@ below the screen's header and above the footer. **A new page outside `/app` give
 its in-content places by CSS selectors on the children of `<main>` and on `.page-container`, so never put the link, or
 anything else new, among those.
 
+Home and Legend Races are matched by their box's WHOLE class text, so one changed utility there turns the page's
+in-content ads off without an error (2026-12-30). That text is pinned in `services/adPlaces.ts`; restyle those boxes
+through `[data-ad-places]` in `App.css`, never through their classes.
+
 ## Screen bars (`components/ScreenHeader.tsx`) and the navbar's places
 
 **The navbar lists places; a place with more than one page gets a screen bar under it**
