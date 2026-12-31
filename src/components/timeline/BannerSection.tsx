@@ -31,7 +31,7 @@ const cardTileHref = (item: FeaturedCard): string | null => (item.game_id ? card
  * This file says WHICH shape a part has, as an attribute; the stylesheet says
  * what that shape is, and holds every width, track and cap in one place:
  *
- *   the section's row   `tl-row` + data-shape="three" | "support-led" | "pair"
+ *   the section's row   `tl-row` + data-shape="three" | "support-led" | "twins" | "pair"
  *   its art             `tl-art` + data-place="row" | "alone"
  *   a lone panel        `tl-pair-cell` + data-side, or `tl-lone-panel`
  *   a panel             `tl-panel` + data-kind, data-layout="column" | "band"
@@ -71,16 +71,17 @@ export function BannerSection({
 	// Each panel reads from its OWN row. They are the same row on every section
 	// but a fused one — the two halves of a staggered release, see
 	// buildWindowSections — where the dates below genuinely differ per panel.
-	const { primary: banner, umaWindow, supportWindow } = section
+	const { primary: banner, umaWindow, supportWindow, twinWindow } = section
 	const umaBanner = umaWindow.banner_umas[0]
 	const supportBanner = supportWindow.banner_supports[0]
+	const twinBanner = twinWindow?.banner_umas[0]
 
 	// Admin view: the window is the section; each banner is its panel.
 	const windowTarget = useAdminTarget("bannertimeline", banner.id)
 	const umaTarget = useAdminTarget("banneruma", umaBanner?.id)
+	const twinTarget = useAdminTarget("banneruma", twinBanner?.id)
 	const supportTarget = useAdminTarget("bannersupport", supportBanner?.id)
 
-	const umaStatus = windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, marks)
 	const supportStatus = windowSideStatus("Support", supportBanner, supportWindow.end_date, today, marks)
 
 	// A grouped section states its own end date only when it actually differs
@@ -112,34 +113,36 @@ export function BannerSection({
 		hasSupportBanner: !!supportBanner,
 		supportCount: supportTiles.length,
 		hasImage: !!section.image,
+		hasTwin: !!twinBanner,
 	})
 	const umaInColumn = layout.uma === "column"
 	const supportInColumn = layout.support === "column"
 	const hasColumnPanel = umaInColumn || supportInColumn
 
-	const umaPanel = (
+	const umaPanelFor = (uma: BannerUma | undefined, window: BannerTimelineForViewing, adminTarget: typeof umaTarget) => (
 		<FeaturePanel
 			icon={Sparkles}
 			kind="uma"
 			title="Featured Umamusume"
-			items={umaBanner?.umas ?? []}
+			items={uma?.umas ?? []}
 			pageHref={umaTileHref}
-			hasBanner={!!umaBanner}
+			hasBanner={!!uma}
 			framed
 			emptyText="No Umamusume Banner"
 			tileAspectClass="aspect-square"
 			layout={layout.uma === "band" ? "band" : "column"}
-			status={umaStatus}
+			status={windowSideStatus("Uma", uma, window.end_date, today, marks)}
 			actionIcon={Star}
-			onAdd={(button) => umaBanner && onAddBanner(umaBanner, "Uma", button)}
+			onAdd={(button) => uma && onAddBanner(uma, "Uma", button)}
 			// Per banner: the uma and support sides of a window are flagged
 			// independently. `=== true` so a payload from before the field existed
 			// reads as not recommended.
-			recommended={umaBanner?.is_recommended === true}
-			freePulls={umaBanner?.free_pulls ?? 0}
-			adminTarget={umaTarget}
+			recommended={uma?.is_recommended === true}
+			freePulls={uma?.free_pulls ?? 0}
+			adminTarget={adminTarget}
 		/>
 	)
+	const umaPanel = umaPanelFor(umaBanner, umaWindow, umaTarget)
 
 	const supportPanel = (
 		<FeaturePanel
@@ -213,6 +216,7 @@ export function BannerSection({
 						) : (
 							<>
 								{umaInColumn && umaPanel}
+								{twinWindow && umaPanelFor(twinBanner, twinWindow, twinTarget)}
 								{supportInColumn && supportPanel}
 							</>
 						)}

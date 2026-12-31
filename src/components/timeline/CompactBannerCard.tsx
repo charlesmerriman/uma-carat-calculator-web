@@ -29,7 +29,7 @@ import {
 	windowSideStatus,
 	type BannerCardStatus,
 } from "./bannerCardStatus"
-import { buildWindowSections, featuredTitle, staggerNotes } from "./timelineShared"
+import { buildWindowSections, featuredTitle, sectionUmaNames, staggerNotes } from "./timelineShared"
 import type { BannerWindowGroup, BannerWindowSection, TimelineFocusProps } from "./timelineShared"
 
 /** Past this many, a side's tiles stand in a run with their names under it, not each beside its own. */
@@ -125,7 +125,7 @@ export function CompactBannerCard({
 
 function sectionNames(section: BannerWindowSection): { umas: string[]; supports: string[] } {
 	return {
-		umas: section.umaWindow.banner_umas.flatMap((banner) => banner.umas.map((uma) => uma.name)),
+		umas: sectionUmaNames(section),
 		supports: section.supportWindow.banner_supports.flatMap((banner) => timelineSupportTiles(banner).map((card) => card.name)),
 	}
 }
@@ -141,9 +141,12 @@ function SectionLine({ section, group, today, title, campaign, marks, onAddBanne
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 	onOpen?: () => void
 }) {
-	const { primary, umaWindow, supportWindow, isStaggered } = section
+	const { primary, umaWindow, supportWindow, twinWindow, isStaggered } = section
 	const adminTarget = useAdminTarget("bannertimeline", primary.id)
-	const umaBanner = umaWindow.banner_umas[0]
+	// One, or both of a rerun pair (buildWindowSections).
+	const umaRows = [umaWindow, twinWindow].flatMap((window) =>
+		window?.banner_umas[0] ? [{ banner: window.banner_umas[0], window }] : []
+	)
 	const supportBanner = supportWindow.banner_supports[0]
 	// The two halves of a staggered release run on different days: the line then
 	// gives the whole window, and the strip says how each half differs.
@@ -170,27 +173,28 @@ function SectionLine({ section, group, today, title, campaign, marks, onAddBanne
 				/>
 			}
 		>
-			{umaBanner && (
+			{umaRows.map(({ banner, window }) => (
 				<CompactSide
+					key={banner.id}
 					kind="uma"
-					bannerId={umaBanner.id}
-					alone={!supportBanner}
-					items={umaBanner.umas}
+					bannerId={banner.id}
+					alone={!supportBanner && umaRows.length === 1}
+					items={banner.umas}
 					hrefOf={(uma) => {
 						const page = umaPageId(uma)
 						return page === null ? null : umaHref(page)
 					}}
-					freePulls={umaBanner.free_pulls}
-					recommended={umaBanner.is_recommended === true}
-					status={windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, marks)}
-					onStage={(button) => onAddBanner(umaBanner, "Uma", button)}
+					freePulls={banner.free_pulls}
+					recommended={banner.is_recommended === true}
+					status={windowSideStatus("Uma", banner, window.end_date, today, marks)}
+					onStage={(button) => onAddBanner(banner, "Uma", button)}
 				/>
-			)}
+			))}
 			{supportBanner && (
 				<CompactSide
 					kind="card"
 					bannerId={supportBanner.id}
-					alone={!umaBanner}
+					alone={umaRows.length === 0}
 					items={timelineSupportTiles(supportBanner)}
 					hrefOf={(card) => (card.game_id ? cardHref(card.game_id) : null)}
 					freePulls={supportBanner.free_pulls}

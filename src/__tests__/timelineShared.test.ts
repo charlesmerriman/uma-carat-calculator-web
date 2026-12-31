@@ -363,6 +363,45 @@ describe('buildWindowSections', () => {
 
     expect(sections.map((section) => section.isFused)).toEqual([true, false])
   })
+
+  describe('a rerun pair', () => {
+    // The live pair of 2028: one picture, uploaded twice, so stored under two names.
+    const reruns = { banner_umas: [{ umas: [{ name: 'Orfevre' }] }] } as Partial<BannerTimelineForViewing>
+    const orfevre = banner(181, start, end, { ...reruns, image: 'https://cdn/x/G9EGhLaaAAAZbDc.jfif' })
+    const gentildonna = (over: Partial<BannerTimelineForViewing> = {}) =>
+      banner(180, start, end, { ...reruns, image: 'https://cdn/x/G9EGhLaaAAAZbDc_AVrh5Kd.jfif', ...over })
+
+    it('sits side by side in one section, each banner still its own', () => {
+      const other = gentildonna()
+      const sections = buildWindowSections([orfevre, other])
+
+      expect(sections).toHaveLength(1)
+      expect(sections[0].umaWindow).toBe(orfevre)
+      expect(sections[0].twinWindow).toBe(other)
+      expect(sections[0].isStaggered).toBe(false)
+    })
+
+    it.each([
+      ['another picture', { image: 'https://cdn/x/Another.jfif' }],
+      ['no picture', { image: null }],
+      ['another last day', { end_date: '2029-01-09T00:00:00Z' }],
+      ['another category', { banner_category: 'rerun' }],
+      ['a support banner', supportOnly],
+      ['more umas than a column holds', { banner_umas: [{ umas: [{}, {}, {}] }] }],
+    ])('stays stacked with %s', (_why, over) => {
+      const sections = buildWindowSections([orfevre, gentildonna(over as Partial<BannerTimelineForViewing>)])
+
+      expect(sections).toHaveLength(2)
+      expect(sections.every((section) => section.twinWindow === null)).toBe(true)
+    })
+
+    it('takes two at a time, never dropping a third', () => {
+      const third = { ...gentildonna(), id: 182 }
+      const sections = buildWindowSections([orfevre, gentildonna(), third])
+
+      expect(sections.map((section) => [section.primary.id, section.twinWindow?.id ?? null])).toEqual([[181, 180], [182, null]])
+    })
+  })
 })
 
 describe('timelineRowKey', () => {
