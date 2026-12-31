@@ -1157,6 +1157,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
+   - Ask the page nothing while React is changing it (a layout effect's cleanup): a box, a computed style and even
+     `window.innerHeight` (so `inWindow` too) lay out the half-changed page, and then it is laid out again. Taking a
+     focused link away does the same, for a whole list. `tileFlight.ts` reads and lets go of the focus in `navigate`.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
    `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
    The planner's joins `fetchPlannerMotion` (`carat-calculator/plannerMotion.ts`), which fetches it while the loader is up:

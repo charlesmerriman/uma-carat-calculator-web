@@ -35,6 +35,8 @@ const TILE_BAR = ".enc-tile__silk"
 const HERO = ".enc-page > .enc-hero"
 const HERO_ART = ":scope > .enc-hero__artbox > *"
 const HERO_FIELD = ":scope > .enc-hero__field"
+/** What React takes away when a list or a page of hers is left. */
+const GOING = ".enc-listwrap, .enc-page"
 
 /** A page's two colours: they are its article's, so a copy outside it brings its own. */
 type Silks = Record<"--c1" | "--c2", string>
@@ -49,6 +51,7 @@ interface Look {
 	to: string
 	page: string
 	picture: HTMLElement
+	/** In the window, or there is nothing to look at. */
 	box: DOMRect
 	/** The bar or the header whose colours fly, and where it is. Only a header is copied. */
 	colours: { box: DOMRect; from?: { hero: HTMLElement; field: DOMRect; silks: Silks } } | null
@@ -83,17 +86,33 @@ function look(to: string): Look | null {
 	if (hero && picture) {
 		// Home is the list her page belongs to and nothing above it: every page here is under /app too.
 		if (from.slice(0, from.lastIndexOf("/")) !== to) return null
+		const place = picture.getBoundingClientRect()
+		if (!inWindow(place)) return null
 		const box = hero.getBoundingClientRect()
 		return {
-			at: performance.now(), to, page: from, picture, box: picture.getBoundingClientRect(),
+			at: performance.now(), to, page: from, picture, box: place,
 			colours: { box, from: { hero, field: fieldBox(hero, box), silks: silksOf(hero) } },
 		}
 	}
 	const tile = tileOf(to)
 	const small = tile?.querySelector<HTMLElement>(TILE_ART)
 	if (!tile || !small) return null
+	const place = small.getBoundingClientRect()
+	if (!inWindow(place)) return null
 	const bar = tile.querySelector(TILE_BAR)
-	return { at: performance.now(), to, page: to, picture: small, box: small.getBoundingClientRect(), colours: bar && { box: bar.getBoundingClientRect() } }
+	return { at: performance.now(), to, page: to, picture: small, box: place, colours: bar && { box: bar.getBoundingClientRect() } }
+}
+
+/**
+ * The link that was pressed has the focus, and goes with its page. Taking a focused
+ * link off the page makes the browser work out every style on it first, and by then
+ * React has changed enough of it that this is the whole list, about to be gone: a fifth
+ * of a second on a slowed one. Let go of now, while nothing has changed, it costs
+ * nothing, and it ends with no focus either way. A keyboard's shows, so it stays.
+ */
+function letGoOfFocus(): void {
+	const focused = document.activeElement
+	if (focused instanceof HTMLElement && focused.closest(GOING) && !focused.matches(":focus-visible")) focused.blur()
 }
 
 /**
@@ -110,6 +129,7 @@ export function watch(): () => void {
 		const { origin, pathname } = new URL(destination.url)
 		const to = plain(pathname)
 		looked = origin === location.origin && to !== here() ? look(to) : null
+		if (looked) letGoOfFocus()
 	}
 	navigation?.addEventListener("navigate", leaves)
 	return () => navigation?.removeEventListener("navigate", leaves)
@@ -138,11 +158,15 @@ function liftField(hero: HTMLElement, box: DOMRect, silks: Silks): HTMLElement {
 	return copy
 }
 
-/** As the page goes: she stays where she was, over the next one. */
+/**
+ * As the page goes: she stays where she was, over the next one. It asks the page
+ * nothing, not even the window's size (inWindow): React is halfway through changing it,
+ * and it would be laid out as it is now and then once more when it is whole.
+ */
 export function liftOff(): void {
 	const from = looked
 	looked = null
-	if (!from || from.to !== here() || performance.now() - from.at > LOOK_MS || !canPlay() || !inWindow(from.box)) return
+	if (!from || from.to !== here() || performance.now() - from.at > LOOK_MS || !canPlay()) return
 	land()
 	const copy = lift(from.picture, from.box)
 	// Her shadow belongs to the place she lands in.
