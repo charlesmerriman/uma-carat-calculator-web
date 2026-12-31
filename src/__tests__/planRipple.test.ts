@@ -137,23 +137,15 @@ describe("a change runs down the plan", () => {
 		expect(document.querySelectorAll("[data-rolling]")).toHaveLength(1)
 	})
 
-	it("changes at once for a press on the pad, which the field still answers, and rolls for the next arrow", () => {
+	it("rolls for a press on the pad, which the field answers too", () => {
 		const row = makeRow("100", "10", "neutral")
-		const pad = document.createElement("div")
-		pad.dataset.countPad = ""
-		pad.innerHTML = "<button><span>+10</span></button>"
-		document.body.append(pad)
 		ripple = createPlanRipple()
 		see(row)
-		pad.querySelector("span")!.click()
+		document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }))
 		change(row, "200", "20", "neutral")
 		land()
-		expect(rolls(row)).toHaveLength(0)
-		expect(answers(row).map(({ keyframes }) => keyframes[1].transform)).toEqual(["translateY(-3px)"])
-		row.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }))
-		change(row, "300", "30", "neutral")
-		land()
 		expect(rolls(row)).toHaveLength(1)
+		expect(answers(row).map(({ keyframes }) => keyframes[1].transform)).toEqual(["translateY(-3px)"])
 	})
 
 	it("takes a press after a digit that changed nothing for a press", () => {

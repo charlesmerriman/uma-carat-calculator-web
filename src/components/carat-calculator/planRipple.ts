@@ -10,9 +10,8 @@ import "./planRipple.css"
  * know nothing about this: React draws them finished, and `changed` compares
  * what is on screen with what was there before.
  *
- * Under someone's typing, and for a press on the pad, the figures change at once
- * and only the field and the budget answer: holding the old figures costs the
- * answering frame a little, and the speed gate would not have it reliably there.
+ * Under someone's typing the figures change at once and only the field and the
+ * budget answer: holding the old figures costs the answering frame a little.
  *
  * Only layouts in the window are ever read. A layout the stylesheet hides (the
  * card on a wide sheet) is never in the window, so it is left out without asking.
@@ -22,7 +21,6 @@ import "./planRipple.css"
 const ROWS = "[data-plan-row]"
 const FIGURES = "[data-figure]"
 const FIELD = "input.pull-count"
-const PAD = "[data-count-pad] button"
 
 /** Each row starts this long after the one above it, up to a limit, so the last is never far behind. */
 const BEAT_MS = 65
@@ -83,8 +81,8 @@ export function createPlanRipple() {
 	/** The rows in the window, and what each one's field said last. */
 	const onScreen = new Map<HTMLElement, Answer | null>()
 	const answering = new Map<HTMLElement, Animation[]>()
-	/** What the change now landing came from, where the figures don't roll for it. */
-	let from: "typing" | "pad" | null = null
+	/** Whether the change now landing was typed: the figures don't roll for it. */
+	let byHand = false
 	let stopped = false
 
 	const observer = new IntersectionObserver((entries) => {
@@ -149,27 +147,22 @@ export function createPlanRipple() {
 	const note = (event: Event) => {
 		// A paste is one change, like a press.
 		const typed = (event as InputEvent).inputType !== "insertFromPaste" && !!(event.target as Element | null)?.matches?.(FIELD)
-		from = typed ? "typing" : null
-	}
-	const notePad = (event: Event) => {
-		if ((event.target as Element | null)?.closest?.(PAD)) from = "pad"
+		byHand = typed
 	}
 	// Whatever is done next rolls until it turns out to be one of those.
 	const forget = () => {
-		from = null
+		byHand = false
 	}
 	document.addEventListener("keydown", forget, true)
 	document.addEventListener("pointerdown", forget, true)
 	document.addEventListener("input", note, true)
-	document.addEventListener("click", notePad, true)
 	watch()
 
 	return {
 		/** Call in a layout effect, once the rows are drawn with what changed. */
 		changed(): void {
 			const plays = canPlay()
-			const byHand = from === "typing"
-			const atOnce = from !== null
+			const atOnce = byHand
 			const groups: RollGroup[] = []
 			const starts: Array<() => void> = []
 			let place = 0
@@ -198,7 +191,7 @@ export function createPlanRipple() {
 				starts.push(() => {
 					answering.get(field)?.forEach((one) => one.cancel())
 					const answers = pressed
-						? answerPress(field, was, now, byHand)
+						? answerPress(field, was, now, atOnce)
 						: answerChange(field, now, delay > 0 && !atOnce ? delay + FIELD_AFTER_MS : delay)
 					answering.set(field, answers.filter((one) => one !== null))
 				})
@@ -208,7 +201,7 @@ export function createPlanRipple() {
 					if (!stopped) starts.forEach((start) => start())
 				})
 			}
-			from = null
+			byHand = false
 			if (!atOnce) roller.play(groups)
 		},
 
@@ -216,7 +209,6 @@ export function createPlanRipple() {
 			document.removeEventListener("keydown", forget, true)
 			document.removeEventListener("pointerdown", forget, true)
 			document.removeEventListener("input", note, true)
-			document.removeEventListener("click", notePad, true)
 			stopped = true
 			observer.disconnect()
 			roller.stop()

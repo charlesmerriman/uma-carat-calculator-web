@@ -1196,10 +1196,9 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
 - A figure that has rolled keeps its overlay, hidden, so showing it again costs no layout. A hidden
   overlay in every figure was tried: the browser looks over each box in each frame, and the answer
   came later for it.
-- Under someone's typing and for a press on the pad the figures change at once, and only the field
-  answers and the shakes play. Arrows, a paste and leaving the field roll. Holding the old figures
-  costs the answering frame about 1.7 ms (13 slowed six times), and the pad didn't pass the gate
-  reliably with it.
+- Under someone's typing the figures change at once, and only the field answers and the shakes
+  play. Everything else rolls: arrows, the pad, a paste and leaving the field. Holding the old figures
+  costs the answering frame about 1.7 ms (13 slowed six times).
 - The ring closes in with `transform` and `opacity` alone. A line that draws itself round the field
   (`stroke-dashoffset`) is painted again by the page in every frame, and stood still through the forecast's
   redraw.
