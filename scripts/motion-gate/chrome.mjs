@@ -138,11 +138,15 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 				const element = [...document.querySelectorAll(${JSON.stringify(css)})].find((one) => one.getClientRects().length > 0)
 				if (!element) return null
 				const box = element.getBoundingClientRect()
-				return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+				const spot = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+				return { ...spot, isInWindow: spot.x >= 0 && spot.x < innerWidth && spot.y >= 0 && spot.y < innerHeight }
 			})()`)
 			if (!spot) throw new Error(`Nothing to press: ${css}`)
-			const at = { ...spot, button: "left", clickCount: 1 }
-			await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...spot })
+			// The browser takes such a press without a word, and nothing ever answers it.
+			if (!spot.isInWindow) throw new Error(`Outside the window: ${css}`)
+			const { x, y } = spot
+			const at = { x, y, button: "left", clickCount: 1 }
+			await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y })
 			await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at })
 			await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at })
 		},

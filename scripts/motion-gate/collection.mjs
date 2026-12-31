@@ -67,7 +67,8 @@ export async function readyToImport(page) {
 	})()`)
 	const save = `[...${PANEL}.querySelectorAll(".btn-main")].at(-1)`
 	await page.until(`${save} && !${save}.disabled`, "the file read")
-	await page.run(`${save}.dataset.gate = "save"`)
+	// Under the window's edge on a phone, where a real press would land on nothing.
+	await page.run(`{ const save = ${save}; save.dataset.gate = "save"; save.scrollIntoView({ block: "center" }) }`)
 }
 
 export default {
