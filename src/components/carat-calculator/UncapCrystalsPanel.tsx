@@ -1,6 +1,6 @@
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useEstimateBanner } from "../../hooks/useEstimateBanner"
-import { useUncapCrystals } from "../../hooks/useUncapCrystals"
+import { useSsrCrystalsLeft, useUncapCrystals } from "../../hooks/useUncapCrystals"
 import { projectionAnchor } from "../../utils/projectionAnchor"
 import { EstimateBannerSelect } from "./EstimateBannerSelect"
 
@@ -8,7 +8,8 @@ import { EstimateBannerSelect } from "./EstimateBannerSelect"
 // `unit` is the singular noun; it pluralises on anything but exactly 1, so the
 // cell reads "1 Crystal" / "0 Crystals" rather than relying on the column header
 // to say what the number counts.
-const CrystalCell = ({ value, selected, green, unit, className = "" }: { value: number; selected: boolean; green: boolean; unit: string; className?: string }) => (
+// `left` is what the plan's other banners leave of `value`: "13 of 19 left".
+const CrystalCell = ({ value, left, selected, green, unit, className = "" }: { value: number; left?: number; selected: boolean; green: boolean; unit: string; className?: string }) => (
 	<div
 		className={[
 			"flex items-center justify-center px-2 py-1.5 text-sm font-bold",
@@ -16,7 +17,10 @@ const CrystalCell = ({ value, selected, green, unit, className = "" }: { value: 
 			className,
 		].join(" ")}
 	>
-		{selected ? `${value.toLocaleString()} ${unit}${value === 1 ? "" : "s"}` : "–"}
+		{left !== undefined ? (
+			// Leading 4 keeps the larger number inside the line of the words beside it, so the row is no taller than without it.
+			<span><span className="text-xl leading-4">{left.toLocaleString()}</span> of {value.toLocaleString()} left</span>
+		) : selected ? `${value.toLocaleString()} ${unit}${value === 1 ? "" : "s"}` : "–"}
 	</div>
 )
 
@@ -45,6 +49,10 @@ export const UncapCrystalsPanel = () => {
 		selectedEndDate,
 		calculationConstants,
 	)
+	// Only once the plan's other banners have taken some. Until then what is left
+	// is all of them, and the cell says that once.
+	const left = useSsrCrystalsLeft(selected?.banner ?? null)
+	const ssrLeft = left !== null && left < crystals.ssrCrystals ? left : undefined
 
 	return (
 		<div className="flex flex-1 flex-col gap-3">
@@ -56,7 +64,7 @@ export const UncapCrystalsPanel = () => {
 				<div className="border-b border-gray-700 col-name px-2 py-1.5 text-center">SR</div>
 
 				{/* Crystal rows (green) */}
-				<CrystalCell value={crystals.ssrCrystals} selected={!!selectedEndDate} green unit="Crystal" className="border-r border-b border-gray-700" />
+				<CrystalCell value={crystals.ssrCrystals} left={ssrLeft} selected={!!selectedEndDate} green unit="Crystal" className="border-r border-b border-gray-700" />
 				<CrystalCell value={crystals.srCrystals} selected={!!selectedEndDate} green unit="Crystal" className="border-b border-gray-700" />
 
 				{/* Shard rows (neutral) — each cell names its own unit now, so the

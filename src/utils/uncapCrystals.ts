@@ -7,7 +7,8 @@
  * panel's number and the chart's cannot be two numbers.
  *
  * SSR HERE AND SSR IN THE ROWS are counted apart, and only the rows take
- * crystals off, so the forecast's SSR line is the rows' (utils/caratForecast).
+ * crystals off, so the forecast's SSR line is the rows' (utils/caratForecast)
+ * and so is what the panel says is left (ssrCrystalsLeft, hooks/useUncapCrystals).
  * Both pay a race's shards on the ledger's `shards_at` (a League of Heroes' on
  * day 3), so before anything is taken off they agree on every date.
  */
