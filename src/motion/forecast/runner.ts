@@ -154,7 +154,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		return () => go(now, steps, open, dots)
 	}
 
-	const go = (now: ForecastShape, steps: RunStep[], open: () => Animation[], dots: () => Animation[]) => {
+	const go = (now: ForecastShape, steps: RunStep[], open: () => Animation[], dots: Waiting[]) => {
 		const mine = run
 		if (!mine) return
 		uma.style.transform = ""
@@ -167,13 +167,16 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 			],
 			{ duration: RUN_MS / HOPS, iterations: HOPS }
 		)
-		mine.animations = [along, hops, ...open(), ...dots()]
+		mine.animations = [along, hops, ...open()]
 		let last = 0
+		let next = 0
 		const tick = (time: number) => {
 			mine.frame = requestAnimationFrame(tick)
+			const at = Math.min(1, Number(along.currentTime ?? 0) / RUN_MS)
+			// Each dot set off as she comes to it, not all of them with her: 30 at once is one long task.
+			for (; dots[next] && dots[next].at <= at; next++) pop(dots[next].circle)
 			if (time - last < COUNT_MS) return
 			last = time
-			const at = Math.min(1, Number(along.currentTime ?? 0) / RUN_MS)
 			const step = steps[Math.min(steps.length - 1, Math.floor(at * (steps.length - 1)))]
 			say(caratsOn(now.line, step.t))
 			side(now, step.t, step.ground)
@@ -292,6 +295,17 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	}
 }
 
+/** A dot she hasn't come to, and when she does: 0 to 1 through the run. */
+interface Waiting {
+	circle: SVGCircleElement
+	at: number
+}
+
+function pop(circle: SVGCircleElement): void {
+	circle.style.transform = ""
+	circle.animate({ transform: ["scale(0)", "scale(1.7)", "scale(1)"] }, { duration: 300, easing: "ease-out" })
+}
+
 /**
  * The finished line under a window that opens to the right, and the dots over it,
  * each waiting for her to come past.
@@ -339,9 +353,7 @@ function lay(shape: ForecastShape, steps: RunStep[]) {
 			opening.animate(slide(-1), { duration: RUN_MS, fill: "forwards" }),
 			standing.animate(slide(1), { duration: RUN_MS, fill: "forwards" }),
 		],
-		dots: () => dots.map(({ circle, at }) =>
-			circle.animate({ transform: ["scale(0)", "scale(1.7)", "scale(1)"] }, { duration: 300, delay: at * RUN_MS, easing: "ease-out", fill: "forwards" })
-		),
+		dots: dots.sort((one, other) => one.at - other.at),
 	}
 }
 

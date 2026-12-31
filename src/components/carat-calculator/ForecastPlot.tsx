@@ -1,5 +1,5 @@
 import type React from "react"
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { memo, startTransition, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
 	Area,
 	ComposedChart,
@@ -1067,8 +1067,13 @@ const MovingForecast: React.FC<{
 	const [host, setHost] = useState<SVGGElement | null>(null)
 	const [chart, setChart] = useState<HTMLElement | null>(null)
 	const onHost = useCallback((group: SVGGElement | null) => {
-		setHost(group)
-		setChart(group?.closest<HTMLElement>(".recharts-wrapper") ?? null)
+		const mount = () => {
+			setHost(group)
+			setChart(group?.closest<HTMLElement>(".recharts-wrapper") ?? null)
+		}
+		// The chart is painted first, and what plays on it is made ready after.
+		if (group) startTransition(mount)
+		else mount()
 	}, [])
 	const bend = useRef<ForecastBend | null>(null)
 	useLayoutEffect(() => {
