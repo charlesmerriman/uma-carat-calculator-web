@@ -12,6 +12,9 @@
 // time, so these are constants, not lookups.
 export const API_URL: string = import.meta.env.VITE_API_URL ?? ""
 
+/** The API's server without the /api it answers under in production: where its /admin and /static are. */
+export const API_SERVER_URL = API_URL.replace(/\/api\/?$/, "").replace(/\/+$/, "")
+
 // Anything that isn't a loopback host is a remote backend — in practice the
 // live DigitalOcean app via `npm run dev:live`. Deliberately a positive test for
 // "local" rather than a match against the production hostname, so pointing at

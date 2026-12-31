@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom"
+import { useMemo } from "react"
 import ReactMarkdown from "react-markdown"
 import type { Components } from "react-markdown"
+import { API_SERVER_URL } from "../../config/apiSource"
+import type { ChangelogEntry, ChangelogPicture } from "../../types"
 import { isInternalHref } from "../../utils/internalHref"
 
 const link = "text-brand transition hover:text-brand/75"
 
 /** The tags an entry's notes can hold. Anything else is unwrapped to its words. */
-const ALLOWED = ["p", "h2", "ul", "li", "strong", "a"]
+const ALLOWED = ["p", "h2", "ul", "li", "strong", "a", "img"]
 
 /**
  * What draws each tag. The API refuses anything outside this slice of Markdown
@@ -40,11 +43,47 @@ const COMPONENTS: Components = {
 		),
 }
 
-/** One entry's free-written text. */
-export function ChangelogNotes({ notes }: { notes: string }) {
+/** The tallest a picture is drawn, in px: a phone's screenshot would fill the page at full width. */
+const MAX_HEIGHT = 560
+
+/** A picture under the words it belongs to, sharing their left edge. Press it for the whole file. */
+function Picture({ picture, words }: { picture: ChangelogPicture; words?: string }) {
+	const url = API_SERVER_URL + picture.src
+	// A width of its own, with the height following from the two attributes, is
+	// what keeps its room before it loads. Never wider than the file.
+	const width = Math.round(Math.min(picture.width, (MAX_HEIGHT * picture.width) / picture.height))
+	return (
+		<a href={url} target="_blank" rel="noopener noreferrer" className="my-3 block w-fit max-w-full">
+			<img
+				src={url}
+				alt={words}
+				width={picture.width}
+				height={picture.height}
+				// A folded entry's pictures aren't fetched until it is opened.
+				loading="lazy"
+				style={{ width }}
+				className="h-auto max-w-full rounded-xl border border-edge"
+			/>
+		</a>
+	)
+}
+
+/** One entry's free-written text, with the pictures it names. */
+export function ChangelogNotes({ notes, pictures }: Pick<ChangelogEntry, "notes" | "pictures">) {
+	const components = useMemo<Components>(
+		() => ({
+			...COMPONENTS,
+			img: ({ src, alt }) => {
+				// Only a file the API named: an address written in the notes is never asked for.
+				const picture = typeof src === "string" ? pictures?.[src] : undefined
+				return picture ? <Picture picture={picture} words={alt} /> : null
+			},
+		}),
+		[pictures],
+	)
 	return (
 		<div className="leading-relaxed text-gray-300">
-			<ReactMarkdown allowedElements={ALLOWED} unwrapDisallowed components={COMPONENTS}>
+			<ReactMarkdown allowedElements={ALLOWED} unwrapDisallowed components={components}>
 				{notes}
 			</ReactMarkdown>
 		</div>

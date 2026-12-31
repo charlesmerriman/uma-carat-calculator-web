@@ -76,7 +76,8 @@ export type {
 export type {
 	ChangeCategory,
 	ChangelogChange,
-	ChangelogEntry
+	ChangelogEntry,
+	ChangelogPicture
 } from "./changelog"
 
 export type {

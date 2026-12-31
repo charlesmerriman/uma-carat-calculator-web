@@ -227,7 +227,7 @@ export const Changelog: React.FC = () => {
 
 									{entry.notes && (
 										<div className="-mt-2 px-5 pb-5">
-											<ChangelogNotes notes={entry.notes} />
+											<ChangelogNotes notes={entry.notes} pictures={entry.pictures} />
 										</div>
 									)}
 

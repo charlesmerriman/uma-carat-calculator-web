@@ -100,6 +100,33 @@ describe('Changelog page', () => {
     expect(screen.getByText('press')).not.toHaveAttribute('href', expect.stringContaining('javascript'))
   })
 
+  it('draws a picture inside the line it belongs to, with its room kept', async () => {
+    renderPage([entry(1, {
+      notes: '- The parent.\n  ![A wide one](wide.webp)\n  - The child.\n    ![A tall one](tall.webp)\n- Next.\n\n![Not there](gone.webp)',
+      pictures: {
+        'wide.webp': { src: '/static/changelog/wide.1a2b.webp', width: 1440, height: 720 },
+        'tall.webp': { src: '/static/changelog/tall.1a2b.webp', width: 780, height: 1560 },
+      },
+    })])
+
+    const wide = await screen.findByAltText('A wide one')
+    const parent = wide.closest('li')!
+    expect(parent).toHaveTextContent('The parent.')
+    expect(within(parent).getByText(/The child/)).toBeInTheDocument()
+    expect(wide).toHaveAttribute('src', expect.stringMatching(/^http.*[^/]\/static\/changelog\/wide\.1a2b\.webp$/))
+    expect(wide).toHaveAttribute('loading', 'lazy')
+    expect(wide).toHaveAttribute('width', '1440')
+    expect(wide).toHaveStyle({ width: '1120px' })
+    expect(wide.closest('a')).toHaveAttribute('href', wide.getAttribute('src'))
+
+    const tall = screen.getByAltText('A tall one')
+    expect(tall.closest('li')).toHaveTextContent('The child.')
+    expect(tall).toHaveStyle({ width: '280px' })
+    // The API had no file for this one.
+    expect(screen.queryByAltText('Not there')).not.toBeInTheDocument()
+    expect(screen.queryByText(/gone\.webp|!\[/)).not.toBeInTheDocument()
+  })
+
   it('marks nothing as new on a first visit, and opens the newest', async () => {
     renderPage([entry(3), entry(2), entry(1)])
 
