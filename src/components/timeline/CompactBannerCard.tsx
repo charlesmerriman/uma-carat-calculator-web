@@ -61,7 +61,7 @@ export function CompactBannerCard({
 	today: Date
 	/** Which of its banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
 	marks: string
-	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
+	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 	legendRaces: DatedRelease[]
 	storyEvents: StoryEvent[]
 	legendRaceEvents: LegendRaceEvent[]
@@ -138,7 +138,7 @@ function SectionLine({ section, group, today, title, campaign, marks, onAddBanne
 	/** The window's campaign, on its first line only. */
 	campaign: BannerWindowGroup["anniversary_event"]
 	marks: string
-	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
+	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 	onOpen?: () => void
 }) {
 	const { primary, umaWindow, supportWindow, isStaggered } = section
@@ -183,7 +183,7 @@ function SectionLine({ section, group, today, title, campaign, marks, onAddBanne
 					freePulls={umaBanner.free_pulls}
 					recommended={umaBanner.is_recommended === true}
 					status={windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, marks)}
-					onStage={() => onAddBanner(umaBanner, "Uma")}
+					onStage={(button) => onAddBanner(umaBanner, "Uma", button)}
 				/>
 			)}
 			{supportBanner && (
@@ -196,7 +196,7 @@ function SectionLine({ section, group, today, title, campaign, marks, onAddBanne
 					freePulls={supportBanner.free_pulls}
 					recommended={supportBanner.is_recommended === true}
 					status={windowSideStatus("Support", supportBanner, supportWindow.end_date, today, marks)}
-					onStage={() => onAddBanner(supportBanner, "Support")}
+					onStage={(button) => onAddBanner(supportBanner, "Support", button)}
 				/>
 			)}
 		</CompactLine>
@@ -217,7 +217,8 @@ function CompactSide<T extends MiniArt>({ kind, bannerId, alone, items, hrefOf, 
 	freePulls: number
 	recommended: boolean
 	status: BannerCardStatus
-	onStage: () => void
+	/** `button` is the one that was pressed. */
+	onStage: (button: HTMLElement) => void
 }) {
 	const adminTarget = useAdminTarget(kind === "uma" ? "banneruma" : "bannersupport", bannerId)
 	const many = items.length > MANY_TILES
@@ -272,7 +273,7 @@ function CompactSide<T extends MiniArt>({ kind, bannerId, alone, items, hrefOf, 
 					{status !== "expired" && (
 						<button
 							type="button"
-							onClick={onStage}
+							onClick={(event) => onStage(event.currentTarget)}
 							disabled={status !== "available"}
 							data-status={status}
 							aria-label={`${getBannerStatusShortLabel(status)}: ${names.join(", ")}`}

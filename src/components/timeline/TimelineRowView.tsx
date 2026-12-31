@@ -71,7 +71,7 @@ export const TimelineRowView = memo(function TimelineRowView({
 	legendRaceEventsForBanner: ReadonlyMap<number, LegendRaceEvent[]>
 	/** The Legend Race event a deep link names, on the link's own row; null on every other. */
 	focusedLegendEvent: number | null
-	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
+	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 	/** Open or fold a row of the compact view. */
 	onRowOpen: (rowKey: string, open: boolean) => void
 	/**

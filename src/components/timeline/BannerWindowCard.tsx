@@ -49,7 +49,7 @@ type BannerWindowCardProps = {
 	today: Date
 	/** Which of its banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
 	marks: string
-	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
+	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 	/** Daily legend race batches arriving with a banner in this window. */
 	legendRaces?: DatedRelease[]
 	/** Story events running with a banner in this window: the row beneath the card. */

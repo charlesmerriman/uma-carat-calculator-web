@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
 	BookOpen,
 	ChevronLeft,
@@ -18,6 +18,7 @@ import { allRateUps } from "../../utils/bannerHelpers"
 import { useStageBanner } from "../../hooks/useStageBanner"
 import { TimelineCardDataContext, type TimelineCardData } from "../../hooks/useTimelineCardData"
 import { TimelineRowView } from "./TimelineRowView"
+import { useTimelineMotion } from "./useTimelineMotion"
 import { stageMarks } from "./bannerCardStatus"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
@@ -382,6 +383,7 @@ export const Timeline = () => {
 	// row" means the topmost row BELOW it. See measureAnchorRow.
 	const listRef = useRef<HTMLDivElement | null>(null)
 	const controlsRef = useRef<HTMLDivElement | null>(null)
+	const { isFull, beforeSettle, staged, afterDraw } = useTimelineMotion(listRef, controlsRef)
 
 	/**
 	 * The row the list is held on after the search box is cleared.
@@ -524,7 +526,7 @@ export const Timeline = () => {
 	// Banners nested inside BannerTimelineForViewing have banner_timeline omitted by the API serializer.
 	// We look up the full object from umaBannerData/supportBannerData (which always include it)
 	// so the staged banner in CaratCalculator is structurally complete.
-	const handleAddBanner = useCallback((banner: BannerUma | BannerSupport, type: "Uma" | "Support"): void => {
+	const handleAddBanner = useCallback((banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement): void => {
 		const fullBanner = type === "Uma"
 			? umaBannerData.find((b) => b.id === banner.id)
 			: supportBannerData.find((b) => b.id === banner.id)
@@ -542,7 +544,8 @@ export const Timeline = () => {
 				: { number_of_pulls: 0, reserved_copies: 0, banner_support: fullBanner as BannerSupport, initialBannerType: "Support" },
 			fullBanner.name
 		)
-	}, [umaBannerData, supportBannerData, stageBanner])
+		staged(button)
+	}, [umaBannerData, supportBannerData, stageBanner, staged])
 
 	// What the filter offers: only kinds the data can draw something for, so no
 	// box can only ever answer "No events found."
@@ -939,6 +942,7 @@ export const Timeline = () => {
 	 */
 	const handleSearchChange = (value: string): void => {
 		const anchor = searchQuery !== "" && value === "" ? measureAnchorRow() : null
+		beforeSettle(anchor?.key ?? null)
 		setSearchQuery(value)
 		rebuildList(anchor)
 	}
@@ -948,6 +952,7 @@ export const Timeline = () => {
 			next.only === filter.only &&
 			options.every((option) => option.group === "event" || tickState(option, next) === tickState(option, filter))
 		const anchor = widens || keepsRows ? measureAnchorRow() : null
+		beforeSettle(anchor?.key ?? null)
 		setStoredFilter(next)
 		storeFilter(next)
 		rebuildList(anchor)
@@ -968,6 +973,7 @@ export const Timeline = () => {
 	const filtersActive = searchQuery !== "" || isFilterChanged(filter)
 	const resetFilters = (): void => {
 		const anchor = measureAnchorRow()
+		beforeSettle(anchor?.key ?? null)
 		setSearchQuery("")
 		setStoredFilter(DEFAULT_FILTER)
 		storeFilter(DEFAULT_FILTER)
@@ -1071,6 +1077,8 @@ export const Timeline = () => {
 		anchorRowIndex >= 0 ? `${focusParam ?? `${anchorRowKey}~${anchorRun}`}#${anchorRowIndex}` : null,
 		anchorOffsetRef
 	)
+	// After the scroll above, which may have put a row back where it was.
+	useLayoutEffect(afterDraw)
 
 	return (
 		<div className="w-full pb-6">
@@ -1167,8 +1175,9 @@ export const Timeline = () => {
 						</div>
 					) : viewMode === "infinite" && timelineRows.length > 0 ? (
 						<span className={`tl-readout ${countClass}`}>
-							Showing <span className="mx-1 text-brand">{visibleRows.length}</span> of{" "}
-							{timelineRows.length}
+							{/* `data-figure` and `{null}` are the number roller's (motion/roll.ts). */}
+							Showing <span className="mx-1 text-brand" data-figure={isFull ? "" : undefined}>{visibleRows.length}{null}</span>{" "}
+							{isFull ? <>of{"\u00a0"}<span data-figure="">{timelineRows.length}{null}</span></> : `of ${timelineRows.length}`}
 						</span>
 					) : <div className="hidden lg:block" />}
 					{/* Narrowing controls, grouped at the trailing edge: the filter

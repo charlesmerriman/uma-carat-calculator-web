@@ -55,7 +55,7 @@ type BannerSectionProps = {
 	today: Date
 	/** Which of the card's banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
 	marks: string
-	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
+	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support", button: HTMLElement) => void
 }
 
 export function BannerSection({
@@ -131,7 +131,7 @@ export function BannerSection({
 			layout={layout.uma === "band" ? "band" : "column"}
 			status={umaStatus}
 			actionIcon={Star}
-			onAdd={() => umaBanner && onAddBanner(umaBanner, "Uma")}
+			onAdd={(button) => umaBanner && onAddBanner(umaBanner, "Uma", button)}
 			// Per banner: the uma and support sides of a window are flagged
 			// independently. `=== true` so a payload from before the field existed
 			// reads as not recommended.
@@ -154,7 +154,7 @@ export function BannerSection({
 			layout={layout.support === "band" ? "band" : "column"}
 			status={supportStatus}
 			actionIcon={Ticket}
-			onAdd={() => supportBanner && onAddBanner(supportBanner, "Support")}
+			onAdd={(button) => supportBanner && onAddBanner(supportBanner, "Support", button)}
 			recommended={supportBanner?.is_recommended === true}
 			freePulls={supportBanner?.free_pulls ?? 0}
 			adminTarget={supportTarget}

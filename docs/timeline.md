@@ -578,6 +578,18 @@ checks both, with a test per thing a card shows.
   field a card needs is added to `TimelineCardData`. Two small pieces stay on the whole
   calculator: the Legend Race flags, and a paid picture's panel, which reads it only while open.
 
+### What moves with Animations on Full
+
+Two things, fetched on Full alone (`src/motion/timeline/`, handed out by `useTimelineMotion`):
+
+- **A search or a filter**: the rows that stay slide to their new places and the count rolls.
+- **Stage banner**: the banner's pictures fly to the Calculator place in the bar, which counts what
+  was staged since the Calculator was last open (`src/motion/stagedCount.ts`).
+
+They look at the rows by `data-row-key`, never at the list's children, so an ad's box is left alone
+wherever it lands. A row held in place by `useFocusScroll` is never moved: its box is what that
+hook measures. The hook's functions never change, so no row is drawn again for an animation.
+
 ### Step-ups are announced on the campaign strip
 
 `AnniversaryEventStrip` renders a chip such as "2 ★3 + 3 SSR Step-Up" from the

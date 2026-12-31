@@ -13,7 +13,8 @@ const answers = new Map()
 /** An API's answer, asked for once in a run: { status, type, body in base64 }. */
 export const answerOf = (url) => {
 	if (!answers.has(url)) {
-		answers.set(url, fetch(url).then(async (response) => ({
+		// Once more if it fails: a first request after a quiet while sometimes does.
+		answers.set(url, fetch(url).catch(() => fetch(url)).then(async (response) => ({
 			status: response.status,
 			type: response.headers.get("content-type") ?? "",
 			body: Buffer.from(await response.arrayBuffer()).toString("base64"),
