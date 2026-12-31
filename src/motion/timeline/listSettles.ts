@@ -2,7 +2,6 @@ import { beforeGlide } from "../glide"
 import { canPlay } from "../play"
 import { createRoller } from "../roll"
 import { onceAnswered } from "./onceAnswered"
-import "./listSettles.css"
 
 /**
  * SEARCHING SETTLES THE LIST.
@@ -39,45 +38,9 @@ export function beforeSettle(list: HTMLElement, held: string | null): () => void
 	}
 }
 
-/** What each figure said last, for the one frame before the roller has it. */
-const said = new WeakMap<HTMLElement, string>()
-
-/** The old number over the new one, as a roll's first frame would be. Returns how to take it off. */
-function hold(figure: HTMLElement, number: string): () => void {
-	const held = document.createElement("span")
-	held.className = "roll"
-	held.setAttribute("aria-hidden", "true")
-	held.textContent = number
-	figure.append(held)
-	figure.dataset.held = ""
-	return () => {
-		held.remove()
-		delete figure.dataset.held
-	}
-}
-
-/**
- * After every draw: roll the count if a search changed it, else take it in.
- *
- * The roller hears of it once the list is on screen. It holds the old number
- * itself, but called in the frame that answers the key press it failed the speed
- * gate by a hair, two runs of three on a page slowed six times.
- */
+/** After every draw: roll the count if a search changed it, else take it in. */
 export function count(figures: HTMLElement[]): void {
-	const changed = figures.flatMap((figure) => {
-		const [was, now] = [said.get(figure), figure.firstChild?.nodeValue ?? ""]
-		said.set(figure, now)
-		return was === undefined || was === now ? [] : [{ figure, was }]
-	})
 	const isSearch = performance.now() - settledAt < COUNT_FOLLOWS_MS
 	if (!isSearch || !canPlay()) return roller.learn(figures)
-	if (changed.length === 0) return
-	// One still rolling, or still held, has an old number over the new one already.
-	const held = changed.flatMap(({ figure, was }) =>
-		"rolling" in figure.dataset || "held" in figure.dataset ? [] : [hold(figure, was)]
-	)
-	onceAnswered(() => {
-		for (const release of held) release()
-		roller.play([{ figures, delay: 0, duration: SETTLE_MS }])
-	})
+	roller.play([{ figures, delay: 0, duration: SETTLE_MS }])
 }

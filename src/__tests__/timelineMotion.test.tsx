@@ -99,14 +99,11 @@ describe("a search that settles the list", () => {
 		// The list is on screen first. Until the digits turn, the old number stays over the new one.
 		expect(runs).toHaveLength(0)
 		expect(figure.querySelector(".roll")!.textContent).toBe("90")
-		expect(figure.hasAttribute("data-held")).toBe(true)
 		await vi.waitFor(() => expect(runs.length).toBeGreaterThan(0))
 		await act(async () => runs.forEach(({ end }) => end()))
 		// The overlay stays, hidden: the number a player sees is the figure's own again.
 		await vi.waitFor(() => expect(figure.hasAttribute("data-rolling")).toBe(false))
 		expect(figure.firstChild?.nodeValue).toBe("14")
-		expect(figure.hasAttribute("data-held")).toBe(false)
-		expect(figure.querySelectorAll(".roll")).toHaveLength(1)
 	})
 })
 

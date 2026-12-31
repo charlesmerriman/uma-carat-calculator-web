@@ -1,9 +1,0 @@
-/* The old number over the new one, until the frame that answers a search is out
-   (listSettles.ts). The roller's own overlay, if there is one, stays hidden under it. */
-[data-held] {
-	position: relative;
-	-webkit-text-fill-color: transparent;
-}
-[data-held] > .roll:last-child {
-	visibility: visible;
-}
