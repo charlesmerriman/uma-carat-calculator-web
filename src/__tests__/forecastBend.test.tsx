@@ -116,7 +116,7 @@ async function open(mode: MotionMode, spent = 40_000) {
 	const { rerender } = render(plot(plan(spent)))
 	await act(async () => { await import("../motion/forecast/bend") })
 	// In turns: what one of them sets, React draws at its end.
-	for (let turn = 0; turn < 18; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
+	for (let turn = 0; turn < 10; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 	return (next: number) => rerender(plot(plan(next)))
 }
 const at = async (ms: number) => {
