@@ -127,7 +127,8 @@ describe("eventRewardsByDate", () => {
 		const differ = ends.filter((end) => JSON.stringify(lookUp(end)) !== JSON.stringify(cumulativeEventRewards(ledger, now, end)))
 		expect(ends.length).toBeGreaterThan(3_000)
 		expect(differ).toStrictEqual([])
-	})
+		// Under 2 s here; CI's slower machine went past the usual 5 s.
+	}, 30_000)
 
 	it("answers nothing for an empty ledger and for a date that doesn't parse", () => {
 		for (const end of [NOW, new Date("")]) {
