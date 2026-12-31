@@ -43,6 +43,77 @@
       })();
     </script>
     <!--
+      A page whose own files are gone reloads itself, once. The host's edge can
+      hold a page for a day, and after a release that page may name a stylesheet or
+      an entry script that no longer exists. The host answers those with 200 and
+      the HTML shell, so the browser refuses them and the visitor gets bare text
+      (2026-12-30). The reload carries a throwaway query, _fresh: the edge
+      caches by full address, so a new one always gets the current page.
+      scripts/carry-assets.mjs makes this rare; this is the net under it.
+
+      Before Analytics and Raptive on purpose: both read the address, and by then
+      the query is gone from it again. The app, the canonical tag and the visit
+      counter never see it either.
+
+      ONE RELOAD, NEVER A LOOP. A page that arrived by the reload (the query, or the
+      sessionStorage note in case something strips the query) never reloads. Both
+      are used up on arrival, so the next visit or refresh gets its own one try.
+
+      THREE THINGS BROWSERS DO, checked 2026-12-30 in Chrome 142, WebKit 26 and
+      Firefox 142. All three fire "error" for the script. For the stylesheet Chrome
+      fires "load" with an empty sheet instead, hence the cssRules check. WebKit can
+      run the app before the stylesheet has failed, so the listener can't stop at
+      DOMContentLoaded.
+
+      Only the files in this document count (`own`, taken before the app
+      runs). Vite adds a stylesheet tag for a lazy chunk, and reloading an open tab
+      for one of those could lose something half typed. And never for a stylesheet on
+      the sign-in return page: its code works once, and the app may have spent it.
+      stalePageScript.test.ts runs this block.
+    -->
+    <script>
+      (function () {
+        var KEY = "uma-planner-fresh-reload";
+        var retried = false;
+        var own = null;
+        try {
+          retried = sessionStorage.getItem(KEY) !== null;
+          sessionStorage.removeItem(KEY);
+        } catch (e) {}
+        function params() {
+          return location.search.slice(1).split("&").filter(Boolean);
+        }
+        function address(list) {
+          return location.origin + location.pathname + (list.length ? "?" + list.join("&") : "") + location.hash;
+        }
+        var kept = params().filter(function (param) { return param.indexOf("_fresh=") !== 0; });
+        if (kept.length < params().length) {
+          retried = true;
+          try { history.replaceState(history.state, "", address(kept)); } catch (e) {}
+        }
+        function check(event) {
+          var el = event.target;
+          var style = el.tagName === "LINK" && el.rel === "stylesheet";
+          if (!style && el.tagName !== "SCRIPT") return;
+          if ((el.href || el.src || "").indexOf(location.origin + "/assets/") !== 0) return;
+          if (own && own.indexOf(el) < 0) return;
+          if (event.type === "load") {
+            try { if (!style || el.sheet.cssRules.length > 0) return; } catch (e) { return; }
+          }
+          if (retried || navigator.onLine === false) return;
+          if (style && location.pathname.indexOf("/auth/callback") === 0) return;
+          retried = true;
+          try { sessionStorage.setItem(KEY, "1"); } catch (e) {}
+          location.replace(address(params().concat("_fresh=" + Date.now().toString(36))));
+        }
+        document.addEventListener("error", check, true);
+        document.addEventListener("load", check, true);
+        document.addEventListener("readystatechange", function () {
+          own = own || [].slice.call(document.querySelectorAll("link, script"));
+        });
+      })();
+    </script>
+    <!--
       Google Analytics 4 (gtag.js), added for the Raptive application, which reads
       traffic from GA. Google asks for it immediately after <head>, but it sits after
       the theme script, which must stay the first script (themeScript.test.ts);
