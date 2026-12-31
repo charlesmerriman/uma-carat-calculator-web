@@ -36,6 +36,13 @@ export const inWindow = (box: DOMRect): boolean =>
  */
 const arrived = new Map<() => Promise<unknown>, unknown>()
 
+/** Fetch it before what uses it is on the page, for `useFullOnly` to have it from the first draw. */
+export async function fetchFull<Module>(load: () => Promise<Module>): Promise<Module> {
+	const loaded = await load()
+	arrived.set(load, loaded)
+	return loaded
+}
+
 /**
  * The code of an animation only Full has: null until it is here, and always
  * null under None and Some, which never fetch it. `load` is a module-scope
@@ -47,8 +54,7 @@ export function useFullOnly<Module>(load: () => Promise<Module>): Module | null 
 	useEffect(() => {
 		if (!full) return
 		let wanted = true
-		load().then((loaded) => {
-			arrived.set(load, loaded)
+		fetchFull(load).then((loaded) => {
 			if (wanted) setModule(() => loaded)
 		}, () => {})
 		return () => {
