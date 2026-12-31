@@ -27,4 +27,17 @@ export default defineConfig([
       }],
     },
   },
+  {
+    // A browser that blocks site data throws on every touch of storage, `typeof`
+    // included. One unguarded read as a module loaded kept the whole app from
+    // starting there (2026-12-31).
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/__tests__/**'],
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'Identifier[name=/^(local|session)Storage$/]:not(TryStatement > BlockStatement.block *)',
+        message: 'Browser storage can throw on any access. Use it inside a try, and decide what a browser that blocks it should see.',
+      }],
+    },
+  },
 ])

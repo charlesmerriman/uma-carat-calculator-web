@@ -32,7 +32,6 @@ export const STAFF_MARKER_KEY = "uma-planner-staff"
  * so it cannot loop; false when storage refuses (no reload either).
  */
 export function applyStaffMarker(isStaff: boolean): boolean {
-	if (typeof localStorage === "undefined") return false
 	try {
 		const had = localStorage.getItem(STAFF_MARKER_KEY) === "true"
 		if (isStaff) {

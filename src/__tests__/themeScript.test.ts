@@ -42,13 +42,16 @@ describe("the inline theme script in index.html", () => {
 	 * `stored` is what localStorage holds for the theme key; `prefersLight` is the
 	 * device's colour-scheme answer. Returns the attributes set and what was saved.
 	 */
-	function runScript(stored: string | null, prefersLight = false) {
+	function runScript(stored: string | null, prefersLight = false, blocked = false) {
 		const attributes: Record<string, string> = {}
 		const saved: Record<string, string> = {}
 		const run = new Function("localStorage", "document", "window", script)
 		run(
 			{
-				getItem: (key: string) => key === THEME_STORAGE_KEY ? stored : "true",
+				getItem: (key: string) => {
+					if (blocked) throw new Error("blocked")
+					return key === THEME_STORAGE_KEY ? stored : "true"
+				},
 				setItem: (key: string, value: string) => { saved[key] = value },
 			},
 			{
@@ -100,5 +103,14 @@ describe("the inline theme script in index.html", () => {
 		const { attributes, saved } = runScript("a-newer-theme", true)
 		expect(attributes["data-theme"]).toBe(DEFAULT_LIGHT_THEME)
 		expect(saved).toEqual({})
+	})
+
+	it("follows the device where storage is blocked, instead of setting nothing", () => {
+		const { attributes } = runScript(null, true, true)
+		expect(attributes).toEqual({
+			"data-theme": DEFAULT_LIGHT_THEME,
+			"data-theme-mode": "light",
+			"data-colorblind-mode": "false",
+		})
 	})
 })

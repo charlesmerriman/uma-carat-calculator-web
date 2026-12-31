@@ -7,7 +7,7 @@
  * here rather than left to the consumers.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
 	authHeaders,
 	clearAuthToken,
@@ -18,6 +18,11 @@ import {
 
 beforeEach(() => {
 	localStorage.clear()
+})
+
+afterEach(() => {
+	vi.restoreAllMocks()
+	vi.resetModules()
 })
 
 describe('authToken', () => {
@@ -69,5 +74,20 @@ describe('authToken', () => {
 		// An unrelated key must not wake anything up.
 		window.dispatchEvent(new StorageEvent('storage', { key: 'uma-planner-theme' }))
 		expect(listener).toHaveBeenCalledTimes(2)
+	})
+
+	it('reads as a guest in a browser that blocks storage, from the moment it loads', async () => {
+		// Such a browser throws on naming localStorage at all. The module reads the
+		// token as it loads, so a throw there kept the whole app from starting.
+		vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+			throw new DOMException('blocked', 'SecurityError')
+		})
+		vi.resetModules()
+		const fresh = await import('../services/authToken')
+		expect(fresh.getAuthToken()).toBeNull()
+		expect(fresh.authHeaders()).toEqual({})
+		expect(() => fresh.clearAuthToken()).not.toThrow()
+		// A sign-in it can't keep is not a sign-in: the caller has to hear of it.
+		expect(() => fresh.setAuthToken('abc123')).toThrow()
 	})
 })

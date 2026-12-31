@@ -43,15 +43,21 @@ function notify(): void {
 }
 
 /** The raw token, or null for a guest. Also null where there is no storage at
- *  all — a build-time render — so a stray call there reads as a guest rather
- *  than a crash. */
+ *  all (a build-time render) and where the browser blocks it: there even
+ *  `typeof localStorage` throws, and this runs as the module loads, so a throw
+ *  here stopped the whole app from starting. */
 export function getAuthToken(): string | null {
-	if (typeof localStorage === "undefined") return null
-	return localStorage.getItem(STORAGE_KEY)
+	try {
+		return localStorage.getItem(STORAGE_KEY)
+	} catch {
+		return null
+	}
 }
 
-/** Store a freshly issued token and tell everyone watching. */
+/** Store a freshly issued token and tell everyone watching. Throws when the
+ *  browser won't keep it: the sign-in failed, and its page has to say so. */
 export function setAuthToken(token: string): void {
+	// eslint-disable-next-line no-restricted-syntax -- the throw is the answer, see above
 	localStorage.setItem(STORAGE_KEY, token)
 	notify()
 }
@@ -63,7 +69,11 @@ export function setAuthToken(token: string): void {
  * believing the user is signed in.
  */
 export function clearAuthToken(): void {
-	localStorage.removeItem(STORAGE_KEY)
+	try {
+		localStorage.removeItem(STORAGE_KEY)
+	} catch {
+		// Storage blocked: no token was ever kept, so there is none to forget.
+	}
 	notify()
 }
 
