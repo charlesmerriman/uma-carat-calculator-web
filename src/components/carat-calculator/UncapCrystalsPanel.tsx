@@ -18,8 +18,8 @@ const CrystalCell = ({ value, left, selected, green, unit, className = "" }: { v
 		].join(" ")}
 	>
 		{left !== undefined ? (
-			// The line height is the other cells' own, so the larger number doesn't make the row taller.
-			<span><span className="text-xl leading-5">{left.toLocaleString()}</span> of {value.toLocaleString()} left</span>
+			// Leading 4 keeps the larger number inside the line of the words beside it, so the row is no taller than without it.
+			<span><span className="text-xl leading-4">{left.toLocaleString()}</span> of {value.toLocaleString()} left</span>
 		) : selected ? `${value.toLocaleString()} ${unit}${value === 1 ? "" : "s"}` : "–"}
 	</div>
 )
