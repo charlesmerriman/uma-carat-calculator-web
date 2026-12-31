@@ -1165,7 +1165,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
-   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|card`,
+   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|event|rank|log|laps`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
@@ -1192,6 +1192,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
   that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
   on screen, just opens.
+- An uma comes up into her frame on her page, once a session each, when a link opened it and no tile flew
+  there; a press makes her duck (`motion/library/heroRise.ts`). Her layers move in windows of their own over
+  the real frame, so `.uma-frame`'s rules are untouched.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
