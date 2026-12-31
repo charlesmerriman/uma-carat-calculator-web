@@ -2316,8 +2316,12 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   a unique's inherited copy stays, since any uma can take it (owner, 2026-12-30). It has eight
   rows then "Show all" (a search draws a hundred at a time), and style pills with the guide tab's style first (`useStyleTab`, a store
   snapshot of the address), which keep a skill only when its style condition and its placing suit
-  the style (`shownForStyle`); a unique, or its inherited white (the same name), shows the uma's
-  `FramedUma` and names her on a quieter line; a click pins one and shows its card. Beside the
+  the style (`shownForStyle`); a unique, its inherited white (the same name) and an evolved skill
+  show the uma's `FramedUma` and name her beside the skill's kind (`KindPill`); a gold says its kind
+  too, an ordinary white nothing. The row's spine and wash are the Encyclopedia rows' colours
+  (`.course-skill`, `encyclopedia.css`). **A row never changes size as it lights** (only its edge and
+  fill do), and the grade shares the name's line alone, so every zone bar is the same length and two
+  rows compare. A click pins one and shows its card. Beside the
   map the column is as tall as the map and no taller (a floor of `20rem`, about a row and a
   half), its rows scrolling under a header that stays put, so an open column never leaves the
   page blank beside a short strip, and Track or Both give it more room (owner, 2026-11-18). "Show

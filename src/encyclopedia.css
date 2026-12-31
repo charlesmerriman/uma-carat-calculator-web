@@ -2378,17 +2378,35 @@
 		background: var(--kind);
 		content: "";
 	}
-	.enc-skill[data-kind="gold"] {
+	:is(.enc-skill, .course-skill)[data-kind="gold"] {
 		--kind: linear-gradient(180deg, #fff4d7, #e8b51a);
 		--kind-wash: rgb(232 181 26 / 24%);
 	}
-	.enc-skill[data-kind="evolved"] {
+	:is(.enc-skill, .course-skill)[data-kind="evolved"] {
 		--kind: linear-gradient(180deg, #ffecee, #ff9ad9);
 		--kind-wash: rgb(242 140 188 / 22%);
 	}
-	.enc-skill[data-kind="unique"] {
+	:is(.enc-skill, .course-skill)[data-kind="unique"] {
 		--kind: linear-gradient(180deg, #9be7ff, #c9b1ff 45%, #ffb3d9 75%, #ffe08a);
 		--kind-wash: rgb(201 177 255 / 20%);
+	}
+	/* A row of the course map's "Skills on This Course" (components/course/
+	   CourseAccelList.tsx) in the same colours: the spine and the wash as two
+	   background pictures, so the row's own fill, edge and pinned colours stay
+	   utilities, and nothing is clipped (an uma's ears rise over her frame).
+	   Background only: a kind never changes a row's size. */
+	.course-skill {
+		--kind: none;
+		--kind-wash: transparent;
+		background-image: var(--kind), linear-gradient(90deg, var(--kind-wash), transparent 75%);
+		background-origin: border-box;
+		background-repeat: no-repeat;
+		/* A pinned row's 1px edge is drawn over the first of the four. */
+		background-size: 4px 100%, 100% 100%;
+	}
+	/* The unique's foil as the spine only, as on the Skills list: any uma can take this one. */
+	.course-skill[data-kind="inherited"] {
+		--kind: linear-gradient(180deg, #9be7ff, #c9b1ff 45%, #ffb3d9 75%, #ffe08a);
 	}
 	a.enc-skill:hover,
 	a.enc-skill:focus-visible {
