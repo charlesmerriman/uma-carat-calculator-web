@@ -212,6 +212,27 @@ describe("RecordForm", () => {
 		expect(body.fields).toEqual({ extra_links: [{ label: "Global post", url: "https://x.com/umamusume_eng/status/1" }] })
 	})
 
+	it("fills an empty Global source in from the JP article, to be looked at before saving", async () => {
+		fetchMock.mockResolvedValueOnce(answer(200, banner))
+		const from = (jp: string, global = "") => ({ ...banner, values: { ...banner.values, jp_link: jp, global_link: global } })
+		const { unmount } = renderForm(from("https://example.com/news/936"))
+		expect(screen.queryByRole("button", { name: "Fill in the Global link" })).toBeNull()
+		unmount()
+		const written = renderForm(from("https://umapyoi.net/news/936", "https://umamusume.com/news/1"))
+		expect(screen.queryByRole("button", { name: "Fill in the Global link" })).toBeNull()
+		written.unmount()
+
+		renderForm(from("https://umapyoi.net/news/936?lang=en"))
+		fireEvent.click(screen.getByRole("button", { name: "Fill in the Global link" }))
+		expect(screen.getByLabelText("Global source")).toHaveValue("https://umapyoi.net/en/news/936")
+		expect(screen.getByRole("link", { name: "Open the Global link" })).toHaveAttribute("href", "https://umapyoi.net/en/news/936")
+		expect(fetchMock).not.toHaveBeenCalled()
+		fireEvent.click(screen.getByRole("button", { name: "Save" }))
+		await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+		const body = JSON.parse((fetchMock.mock.calls[0] as [string, RequestInit])[1].body as string)
+		expect(body.fields).toEqual({ global_link: "https://umapyoi.net/en/news/936" })
+	})
+
 	it("draws no source that isn't a web address", () => {
 		renderForm({ ...banner, sources: [{ label: "Bad", url: "javascript:alert(1)" }, { label: "Good", url: "https://example.com/" }] })
 		expect(screen.queryByRole("link", { name: "Bad" })).toBeNull()

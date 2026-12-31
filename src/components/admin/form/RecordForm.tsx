@@ -61,7 +61,7 @@ import { SaveImpact } from "./SaveImpact"
 import { previewsOf } from "./previewValues"
 import { RaceFill } from "./RaceFill"
 import type { EditorSeed } from "../adminSelection"
-import { SourceLinks } from "./SourceLinks"
+import { GlobalLinkFill, SourceLinks } from "./SourceLinks"
 import { EMPTY_DRAFT, addRow, errorsByKey, fieldValue, isDirty, rebase, setField, setNewRowField, toSaveBody, type Draft } from "./draft"
 import { ChangeList } from "../panel/ChangeList"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY, ADMIN_QUIET, ADMIN_SMALL, adminCount } from "./adminStyles"
@@ -331,6 +331,13 @@ export const RecordForm = ({ record: loaded, onSaved, onDirty, onOpenRow, seed, 
 								update(setField(record, draft, name, value))
 							}}
 						/>
+						{name === "global_link" && !readOnly && !field.locked && (
+							<GlobalLinkFill
+								jp={fieldValue(record, draft, "jp_link")}
+								value={fieldValue(record, draft, name)}
+								onFill={(url) => update(setField(record, draft, name, url))}
+							/>
+						)}
 					</div>
 				)
 			})}
