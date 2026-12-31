@@ -35,8 +35,6 @@ const TILE_BAR = ".enc-tile__silk"
 const HERO = ".enc-page > .enc-hero"
 const HERO_ART = ":scope > .enc-hero__artbox > *"
 const HERO_FIELD = ":scope > .enc-hero__field"
-/** What React takes away when a list or a page of hers is left. */
-const GOING = ".enc-listwrap, .enc-page"
 
 /** A page's two colours: they are its article's, so a copy outside it brings its own. */
 type Silks = Record<"--c1" | "--c2", string>
@@ -104,18 +102,6 @@ function look(to: string): Look | null {
 }
 
 /**
- * The link that was pressed has the focus, and goes with its page. Taking a focused
- * link off the page makes the browser work out every style on it first, and by then
- * React has changed enough of it that this is the whole list, about to be gone: a fifth
- * of a second on a slowed one. Let go of now, while nothing has changed, it costs
- * nothing, and it ends with no focus either way. A keyboard's shows, so it stays.
- */
-function letGoOfFocus(): void {
-	const focused = document.activeElement
-	if (focused instanceof HTMLElement && focused.closest(GOING) && !focused.matches(":focus-visible")) focused.blur()
-}
-
-/**
  * Look as the browser sets off for another page, by a link or by Back. Its own
  * `navigate` event is the one moment before both that: a listener for Back alone
  * (`popstate`) runs after the router's, when React has changed the page already. A
@@ -129,7 +115,6 @@ export function watch(): () => void {
 		const { origin, pathname } = new URL(destination.url)
 		const to = plain(pathname)
 		looked = origin === location.origin && to !== here() ? look(to) : null
-		if (looked) letGoOfFocus()
 	}
 	navigation?.addEventListener("navigate", leaves)
 	return () => navigation?.removeEventListener("navigate", leaves)
