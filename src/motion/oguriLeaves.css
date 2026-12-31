@@ -1,0 +1,24 @@
+/* The loader leaving (oguriLeaves.ts): 80px, as OguriSpinner's "lg". Over the page and
+   under the navbar (z-50), and nothing on it takes a press. */
+.oguri-leaves {
+	position: fixed;
+	z-index: 45;
+	width: 5rem;
+	height: 5rem;
+	pointer-events: none;
+}
+.oguri-leaves i {
+	position: absolute;
+	bottom: -0.25rem;
+	left: 0.75rem;
+	width: 3.5rem;
+	height: 0.625rem;
+	border-radius: 50%;
+	background: rgb(60 40 90 / 0.22);
+	transform: scale(0);
+}
+/* The crouch is from the feet, the turn about the middle: one box each. */
+.oguri-leaves b {
+	display: block;
+	transform-origin: 50% 100%;
+}

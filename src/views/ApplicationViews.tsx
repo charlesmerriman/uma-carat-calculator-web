@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type ReactNode } from "react"
+import { Suspense, useEffect, type ReactNode, type Ref } from "react"
 import { Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { Navbar } from "../components/navbar/Navbar.tsx"
@@ -32,14 +32,15 @@ import { useRankingsPin } from "../services/rankingsPinStore"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
 import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
 import { UmadumpPanelSlot } from "../components/umadump/UmadumpPanelSlot"
+import { useOguriLeaves } from "../hooks/useOguriLeaves"
 import { AnimatePresence } from "framer-motion"
 
 /* The page area while the initial fetch is still out. Sized to roughly fill the
    space the calculator will occupy, so the footer doesn't ride up under the
    navbar and then jump down when the data lands. */
-const PageLoading = () => (
+const PageLoading = ({ oguri }: { oguri?: Ref<HTMLImageElement> }) => (
 	<div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
-		<OguriSpinner />
+		<OguriSpinner ref={oguri} />
 		<span className="sr-only">Loading your plan…</span>
 	</div>
 )
@@ -110,6 +111,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 		if (onCalculator) void loadForecastPlot().catch(() => {})
 	}, [onCalculator])
 	usePagesAhead(pathname, !isLoading)
+
+	// The planner and the Timeline alone. A shared plan has a loader of its own after this one.
+	const oguri = useOguriLeaves(!isLoading && !fetchError && ["/app", "/app/timeline"].includes(pathname.replace(/\/+$/, "")))
 
 	return (
 		// The player's PvP teams, shared by the PvP page and (R2b) the team
@@ -202,10 +206,10 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 							    show its spinner each time. */}
 							{ungated || (!isLoading && !fetchError) ? (
 								<PageErrorBoundary>
-									<Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
+									<Suspense fallback={<PageLoading oguri={oguri.next} />}>{children ?? <Outlet />}</Suspense>
 								</PageErrorBoundary>
 							) : isLoading ? (
-								<PageLoading />
+								<PageLoading oguri={oguri.loader} />
 							) : (
 								<PageError onRetry={retryLoad} />
 							)}
