@@ -70,6 +70,9 @@ export function writeFigure(): SVGTextElement {
 	return figure
 }
 
+/** Between two counts, in ms: a figure is read, not watched, and writing one is the dearest thing a frame does. */
+export const COUNT_MS = 50
+
 let gradients = 0
 
 /** The line and the wash under it, and the paid band over them; `draw` sets them to a row of points. */

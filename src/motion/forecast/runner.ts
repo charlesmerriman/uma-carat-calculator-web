@@ -1,7 +1,7 @@
 import { canPlay } from "../play"
 import { between, type Corner } from "./bendLine"
 import { RUN_MS, caratsOn, reaches, runSteps, type RunStep } from "./runPath"
-import { create, createLine, dates, heights, paintDot, samePlot, tenth, type ForecastShape } from "./shape"
+import { COUNT_MS, create, createLine, dates, heights, paintDot, samePlot, tenth, type ForecastShape } from "./shape"
 import "./runner.css"
 
 /**
@@ -48,8 +48,6 @@ export const willRun = (): boolean => !hasRun() && canPlay()
 /** Standing at the gate, before she goes. */
 const GATE_MS = 350
 const HOPS = 13
-/** Between two counts: the figure is read, not watched. */
-const COUNT_MS = 50
 /** Past this share of the way her count is on her other side, or it would leave the chart. */
 const TURNS_AT = 0.72
 /** Closer to the chart's top than this, in pixels, the count would stand in the row above it. */
@@ -250,9 +248,12 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		const animation = point.animate({ transform: [placeOf(was, t, from), placeOf(now, t, to)] }, RIDE)
 		const mine = { animation, from, to, frame: 0 }
 		ride = mine
-		const tick = () => {
-			say(riding())
+		let last = 0
+		const tick = (time: number) => {
 			mine.frame = requestAnimationFrame(tick)
+			if (time - last < COUNT_MS) return
+			last = time
+			say(riding())
 		}
 		mine.frame = requestAnimationFrame(tick)
 		animation.finished.then(() => {
@@ -309,7 +310,7 @@ interface Waiting {
 }
 
 function pop(circle: SVGCircleElement): void {
-	circle.style.transform = ""
+	circle.style.visibility = ""
 	circle.animate({ transform: ["scale(0)", "scale(1.7)", "scale(1)"] }, { duration: 300, easing: "ease-out" })
 }
 
@@ -338,12 +339,10 @@ function lay(shape: ForecastShape, steps: RunStep[]) {
 
 	const over = create("svg", size)
 	const dots = shape.dots.map((dot) => {
-		const group = create("g", { transform: `translate(${tenth(x(dot.t))} ${tenth(y(dot.value))})` })
-		const circle = create("circle", { r: 4.5, "stroke-width": 2 })
+		const circle = create("circle", { r: 4.5, "stroke-width": 2, cx: tenth(x(dot.t)), cy: tenth(y(dot.value)) })
 		paintDot(circle, dot)
-		circle.style.transform = "scale(0)"
-		group.append(circle)
-		over.append(group)
+		circle.style.visibility = "hidden"
+		over.append(circle)
 		return { circle, at: reaches(steps, dot.t) }
 	})
 	laid.append(opening, over)

@@ -1,6 +1,6 @@
 import { canPlay } from "../play"
 import { between, firstChange, heightAt, pairLines, reached, type PairedCorner } from "./bendLine"
-import { createLine, create, dates, heights, paintDot, samePlot, tenth, writeFigure, type ForecastDot, type ForecastMark, type ForecastShape } from "./shape"
+import { COUNT_MS, createLine, create, dates, heights, paintDot, samePlot, tenth, writeFigure, type ForecastDot, type ForecastMark, type ForecastShape } from "./shape"
 import "./bend.css"
 
 /**
@@ -179,12 +179,11 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 
 	const dots = to.dots.map((dot) => {
 		const was = dotBefore(from, dot)
-		const group = create("g", {})
-		const circle = create("circle", { r: 4.5, "stroke-width": 2 })
+		// Moved by its place and not by a `transform`: thirty of those are thirty layers for the browser to sort, each frame.
+		const circle = create("circle", { r: 4.5, "stroke-width": 2, cx: tenth(x(dot.t)) })
 		paintDot(circle, was)
-		group.append(circle)
-		root.append(group)
-		return { dot, was, group, circle, left: x(dot.t), turned: was.fill === dot.fill && was.ring === dot.ring }
+		root.append(circle)
+		return { dot, was, circle, turned: was.fill === dot.fill && was.ring === dot.ring }
 	})
 
 	const figure = writeFigure()
@@ -194,6 +193,8 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 	const span = end - edited || 1
 	const after = pairs.map(({ t }) => (t - edited) / span)
 	const last = pairs[pairs.length - 1]
+	const chart = host.ownerSVGElement!
+	let written = 0
 	host.replaceChildren(root)
 
 	return {
@@ -216,13 +217,17 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 				group.setAttribute("opacity", String(top < area.y - 1 || top > foot + 1 ? 0 : way === "stays" ? 1 : way === "goes" ? 1 - all : all))
 			}
 			for (const part of dots) {
-				const { dot, was, group, circle, left: across } = part
+				const { dot, was, circle } = part
 				const share = reached(now, (dot.t - edited) / span)
-				group.setAttribute("transform", `translate(${tenth(across)} ${tenth(y(between(was.value, dot.value, share)))})`)
+				circle.setAttribute("cy", String(tenth(y(between(was.value, dot.value, share)))))
 				if (part.turned || share <= 0.5) continue
 				part.turned = true
 				paintDot(circle, dot)
 			}
+			// Her own count stands in for it (runner.ts).
+			if (chart.dataset.runner === "end") return
+			if (now < 1 && now > 0 && (now - written) * BEND_MS < COUNT_MS) return
+			written = now
 			const share = reached(now, 1)
 			figure.firstChild!.nodeValue = to.say(between(last.from.value, last.to.value, share))
 			figure.setAttribute("x", String(tenth(between(from.figure.x, place.x, share))))

@@ -6,6 +6,11 @@
 	z-index: 1;
 	pointer-events: none;
 	will-change: transform;
+	/* Of no size and laid out alone: her count is written twenty times a second, and
+	   without this each one lays the whole page out again. */
+	width: 0;
+	height: 0;
+	contain: layout size style;
 }
 .forecast-runner__uma {
 	position: absolute;
