@@ -20,6 +20,7 @@ describe("the ad places Raptive looks for", () => {
 		expect(AD_PLACES_CLASS).toEqual({
 			home: "mx-auto w-full max-w-[80rem] px-4 py-5 sm:px-6 lg:px-8 lg:py-5",
 			legendRaces: "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-5xl flex-col gap-4 sm:w-[calc(100%-2rem)]",
+			selectors: "flex flex-col gap-4",
 		})
 	})
 
