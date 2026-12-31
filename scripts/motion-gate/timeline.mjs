@@ -1,6 +1,7 @@
-// The Timeline: a search that narrows the list and is cleared again, a banner staged.
+// The Timeline: a search that narrows the list and is cleared again, on the cards or
+// on the compact rows (more of them move), and a banner staged.
 //
-//   node scripts/motion-gate.mjs --action timeline --how search|stage
+//   node scripts/motion-gate.mjs --action timeline --how search|search-compact|stage
 
 const SEARCH = ".field-search input"
 const STAGE = '.tl-stage[data-status="available"]'
@@ -8,7 +9,7 @@ const STAGE = '.tl-stage[data-status="available"]'
 export default {
 	path: "/app/timeline",
 	watch: ".page-container",
-	storage: () => ({ "uma-planner-timeline-compact": "off" }),
+	storage: ({ how }) => ({ "uma-planner-timeline-compact": how === "search-compact" ? "on" : "off" }),
 	async ready(page) {
 		await page.until('document.querySelectorAll("[data-row-key]").length >= 10', "the list")
 		// The entrance, the pictures, and the animations' own code.
@@ -16,7 +17,7 @@ export default {
 	},
 	/** `turn` counts from 0: there, then back, so every press changes the list. */
 	async act(page, turn, { how = "search" }) {
-		if (how === "search") {
+		if (how.startsWith("search")) {
 			await page.run(`document.querySelector(${JSON.stringify(SEARCH)}).focus({ preventScroll: true })`)
 			return turn % 2 === 0
 				// A letter some of the first rows have and some don't.

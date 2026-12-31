@@ -33,7 +33,8 @@ export function beforeSettle(list: HTMLElement, held: string | null): () => void
 	return () => {
 		settledAt = performance.now()
 		// A row from far down the list sets off from just outside the window, not from there.
-		play(rowsOf(list, held), { duration: SETTLE_MS, reach: window.innerHeight })
+		// All of them a frame after the key press is answered: in the compact view a dozen can move.
+		play(rowsOf(list, held), { duration: SETTLE_MS, reach: window.innerHeight, start: onceAnswered })
 	}
 }
 
