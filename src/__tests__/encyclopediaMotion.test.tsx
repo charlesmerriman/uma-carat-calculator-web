@@ -76,6 +76,8 @@ function Page() {
 	return (
 		<article className="enc-page">
 			<Link to="/app/umas" onClick={going("/app/umas")}>Umas</Link>
+			<Link to="/app" onClick={going("/app")}>Calculator</Link>
+			<Link to="/" onClick={going("/")}>Home</Link>
 			<header className="enc-hero">
 				<span className="enc-hero__field"><i /><i /></span>
 				<div className="enc-hero__artbox"><span data-testid="her" className="uma-frame">{pictures && <><img alt="Her" /><img alt="" /></>}</span></div>
@@ -95,6 +97,7 @@ async function open(at: string, mode: MotionMode = "full") {
 			<Routes>
 				<Route path="/app/umas" element={<List />} />
 				<Route path={HER} element={<Page />} />
+				<Route path="/app?" element={<p>Another page</p>} />
 				<Route path="/app/rankings" element={<Link to={HER} onClick={going(HER)}>Her rank</Link>} />
 			</Routes>
 		</MemoryRouter>
@@ -136,6 +139,17 @@ describe("a tile and its page", () => {
 		fireEvent.click(screen.getByText("Her tile"))
 		await settled()
 		fireEvent.pointerDown(document.body)
+		expect(copies()).toEqual([])
+	})
+
+	// Their addresses are the start of hers, as her list's is.
+	it.each(["Calculator", "Home"])("leaves nothing of her over %s", async (place) => {
+		await open("/app/umas")
+		fireEvent.click(screen.getByText("Her tile"))
+		await settled()
+		await ended()
+		fireEvent.click(screen.getByText(place))
+		expect(screen.getByText("Another page")).toBeTruthy()
 		expect(copies()).toEqual([])
 	})
 
