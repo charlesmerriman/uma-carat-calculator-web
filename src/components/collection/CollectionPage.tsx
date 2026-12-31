@@ -28,6 +28,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
@@ -310,10 +312,7 @@ function PullsChunk() {
 	if (loaded === "failed") return <Notice>Your pulls didn&apos;t load. Reload the page to try again.</Notice>
 	if (loaded) return <loaded.Tab />
 	return (
-		<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-			<Loader2 className="h-4 w-4 animate-spin" />
-			Loading your pulls…
-		</div>
+		<OguriLoading in="page">Loading your pulls…</OguriLoading>
 	)
 }
 
@@ -344,15 +343,13 @@ function RosterTab({ tab, isImporting }: { tab: "umas" | "cards"; isImporting: b
 	// First Global banner start per uma and card: the grids' "Release date" sort.
 	const { umaBannerData, supportBannerData } = useCalculatorData()
 	const releases = useMemo(() => cardReleases(umaBannerData ?? [], supportBannerData ?? []), [umaBannerData, supportBannerData])
+	const oguri = useOguriLeaves(`collection/${tab}`, roster.data !== undefined && catalogue.status === "ready")
 	if (roster.isError || catalogue.status === "error") {
 		return <Notice>Your collection didn't load. Reload the page to try again.</Notice>
 	}
 	if (roster.isPending || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your collection…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading your collection…</OguriLoading>
 		)
 	}
 	const status = <SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam />

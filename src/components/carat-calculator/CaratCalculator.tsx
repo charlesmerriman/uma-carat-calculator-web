@@ -4,6 +4,7 @@ import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { EmptyBox } from "../EmptyBox"
 import { BannerRow } from "./BannerRow"
@@ -222,7 +223,7 @@ export const CaratCalculator: React.FC = () => {
 	const [flashIndex, setFlashIndex] = useState<number | null>(null)
 
 	if (!userStatsData) {
-		return <div>Loading...</div>
+		return <OguriLoading in="page">Loading your plan…</OguriLoading>
 	}
 
 	// Every click stages another row. The staging area is a queue, not a single

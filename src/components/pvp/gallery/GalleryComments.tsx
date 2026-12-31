@@ -27,6 +27,7 @@ import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { Flag, Loader2, Pencil, Reply, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../OguriLoading"
 import { Avatar } from "../../account/Avatar"
 import { CommentTitle, PosterLine, YouChip } from "./GalleryBits"
 import { splitText } from "../../../utils/galleryText"
@@ -96,10 +97,7 @@ export function GalleryComments({
 			)}
 
 			{thread.isPending ? (
-				<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading comments…
-				</p>
+				<OguriLoading in="row">Loading comments…</OguriLoading>
 			) : thread.isError && comments.length === 0 ? (
 				<div className="flex flex-col items-start gap-2 text-sm text-gray-400" role="alert">
 					The comments didn't load.

@@ -11,6 +11,7 @@
 
 import { useState, type CSSProperties, type ReactNode } from "react"
 import { Search, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import type { VeteranFilters } from "../../hooks/useVeteranFilters"
 import type { SparkKind } from "../../types/trainedUma"
 import {
@@ -43,7 +44,7 @@ function Row({ label, waiting, said, children }: { label: string; waiting: boole
 			<span className="enc-filter__label" aria-hidden="true">{label}</span>
 			<div className={`enc-filter__chips${waiting ? " enc-filter__chips--waiting" : ""}`}>
 				{children}
-				{waiting && said && <span role="status">Loading</span>}
+				{waiting && said && <OguriLoading in="row" className="">Loading</OguriLoading>}
 			</div>
 		</div>
 	)

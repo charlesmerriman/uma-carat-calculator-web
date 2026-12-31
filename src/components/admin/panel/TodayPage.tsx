@@ -9,8 +9,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { CalendarRange, ChevronDown, ChevronRight, Plus } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useChanges, useSiteAdminSchema } from "../../../services/siteAdminQueries"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_PANEL_PATH, ADMIN_SCHEDULE_PATH } from "../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_PRIMARY, ADMIN_QUIET, ADMIN_SMALL, capitalize } from "../form/adminStyles"
 import { AttentionList } from "./AttentionList"
@@ -95,7 +95,7 @@ export const TodayPage = () => {
 						</div>
 						<div className="px-2 pb-2">
 							{changes.isPending ? (
-								<OguriSpinner />
+								<OguriLoading in="panel">Loading the latest changes</OguriLoading>
 							) : changes.isError ? (
 								<p role="alert" className="admin-error px-1 text-sm">{changes.error.message}</p>
 							) : changes.data.results.length === 0 ? (

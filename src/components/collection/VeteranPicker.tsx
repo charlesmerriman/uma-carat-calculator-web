@@ -20,6 +20,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { Check, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { FramedUma } from "../FramedUma"
 import { useVeteranFilters } from "../../hooks/useVeteranFilters"
 import { formatDate } from "../../utils/dateFormat"
@@ -196,7 +197,9 @@ function FilteredChoices({ options, ...list }: ChoiceList) {
 					}}
 				/>
 				{/* Waiting with the panel open, its spark rows say so already. */}
-				{(waiting ? !filters.open : shown.length === 0) && <p className="px-4 pb-6 pt-3 text-center text-sm text-gray-400">{waiting ? "Loading" : "No match"}</p>}
+				{waiting
+					? !filters.open && <OguriLoading in="panel">Loading</OguriLoading>
+					: shown.length === 0 && <p className="px-4 pb-6 pt-3 text-center text-sm text-gray-400">No match</p>}
 			</div>
 		</>
 	)

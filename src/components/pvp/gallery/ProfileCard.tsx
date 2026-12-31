@@ -12,8 +12,9 @@
 
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { ArrowUpRight, Loader2 } from "lucide-react"
+import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router-dom"
+import { OguriLoading } from "../../OguriLoading"
 import { useOshiIds } from "../../../hooks/useOshiIds"
 import { profileCardFetch, refusalText } from "../../../services/galleryFetchCalls"
 import { HttpError } from "../../../services/queryClient"
@@ -57,10 +58,7 @@ export function ProfileCard({ target, name, chips, onClose }: {
 					</div>
 				)}
 				{card.isPending && (
-					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-						Loading their card…
-					</p>
+					<OguriLoading in="panel">Loading their card…</OguriLoading>
 				)}
 				{card.isError && <p className="text-sm text-gray-300">This card isn't available.</p>}
 				{card.data && <CardBody card={card.data} onClose={onClose} />}

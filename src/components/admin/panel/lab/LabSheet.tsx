@@ -30,13 +30,13 @@ import {
 	ArrowDown, ArrowDownToLine, ArrowUp, Check, ClipboardCheck, Columns3, Copy, Download, Replace, Search, Sparkles, Undo2,
 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../../OguriLoading"
 import { useAdminView } from "../../../../services/adminModeStore"
 import { countLabRecords, dropLabCell, stageCells, useLabChanges } from "../../../../services/labChanges"
 import { useLabDay } from "../../../../services/labDay"
 import { useLabTable, type LabRow, type LabSnapshot, type LabTable, type LabValue } from "../../../../services/labSnapshot"
 import { useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { formatDate, formatTime } from "../../../../utils/dateFormat"
-import { OguriSpinner } from "../../../OguriSpinner"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { openAdminEditor } from "../../adminSelection"
 import { ADMIN_BUTTON, ADMIN_FIELD, ADMIN_ICON, ADMIN_PRIMARY, adminChip, adminCount, capitalize } from "../../form/adminStyles"
@@ -135,7 +135,7 @@ export const LabSheet = ({ snapshot }: { snapshot: LabSnapshot }) => {
 			<>
 				<div className="lab-head">{picker}</div>
 				{big.isPending && big.fetchStatus !== "idle"
-					? <OguriSpinner />
+					? <OguriLoading in="page">Loading the table</OguriLoading>
 					: <p role="alert" className="admin-error text-sm">{big.error?.message ?? "That table isn't one the Lab can open."}</p>}
 			</>
 		)

@@ -14,7 +14,8 @@
 import { useId, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
-import { ChevronDown, Loader2, Map as MapIcon } from "lucide-react"
+import { ChevronDown, Map as MapIcon } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import type { RaceCourse } from "../../types"
 import { useCourseShape, usePrefetchCourseShape } from "../../services/courseQueries"
 import { useTrackColours } from "../../services/courseShapeStore"
@@ -42,9 +43,7 @@ function DrawerTrack({ course }: { course: RaceCourse }) {
 	const [boxRef, trackPx] = useTrackWidth(PHONE_TRACK_PX)
 	if (shape.isPending) {
 		return (
-			<div className="mx-auto flex aspect-[2/1] w-full max-w-250 items-center justify-center">
-				<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
-			</div>
+			<OguriLoading in="panel" className="mx-auto aspect-[2/1] w-full max-w-250">Loading the course map</OguriLoading>
 		)
 	}
 	if (!shape.data) {

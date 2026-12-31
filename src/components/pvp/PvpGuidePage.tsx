@@ -58,13 +58,14 @@ import {
 	History,
 	LayoutGrid,
 	Link2,
-	Loader2,
 	PenLine,
 	Plus,
 	Trophy,
 	Users,
 	type LucideIcon,
 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import {
@@ -393,6 +394,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	// the /app loading gate. Marking it does not fold the intro on this visit;
 	// the next one opens folded.
 	const [introSeen] = useState(pvpIntroSeen)
+	const oguri = useOguriLeaves("pvp/guide", guideState.status === "ready")
 	useEffect(() => {
 		if (guideState.status === "ready") markPvpIntroSeen()
 	}, [guideState.status])
@@ -497,10 +499,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							{community && (
 								<Suspense
 									fallback={
-										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-											<Loader2 className="h-4 w-4 animate-spin" />
-											Loading the community guides…
-										</div>
+										<OguriLoading in="page">Loading the community guides…</OguriLoading>
 									}
 								>
 									{draft !== null ? (
@@ -545,10 +544,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 										/>
 									)}
 									{guideState.status === "loading" && (
-										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-											<Loader2 className="h-4 w-4 animate-spin" />
-											Loading the guide…
-										</div>
+										<OguriLoading in="page" ref={oguri}>Loading the guide…</OguriLoading>
 									)}
 									{guideState.status === "none" && (
 										<EmptyBox>No guide for this event yet.</EmptyBox>
@@ -584,10 +580,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 								<Suspense
 									fallback={
 										// RunsView's own line while its runs load, so the two read as one wait.
-										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-											<Loader2 className="h-4 w-4 animate-spin" />
-											Loading your runs…
-										</div>
+										<OguriLoading in="page">Loading your runs…</OguriLoading>
 									}
 								>
 									<RunsView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
@@ -596,10 +589,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							{view === "gallery" && (
 								<Suspense
 									fallback={
-										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-											<Loader2 className="h-4 w-4 animate-spin" />
-											Loading the gallery…
-										</div>
+										<OguriLoading in="page">Loading the gallery…</OguriLoading>
 									}
 								>
 									<GalleryView event={event} onOpenMyTeam={() => setParam(VIEW_PARAM, "team")} />
@@ -608,10 +598,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							{view === "editor" && (
 								<Suspense
 									fallback={
-										<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-											<Loader2 className="h-4 w-4 animate-spin" />
-											Loading the editor…
-										</div>
+										<OguriLoading in="page">Loading the editor…</OguriLoading>
 									}
 								>
 									{/* Keyed by event, so switching events starts a fresh editor on that guide. */}

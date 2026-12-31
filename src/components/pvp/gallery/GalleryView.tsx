@@ -43,6 +43,7 @@ import { Component, useEffect, useRef, useState, useSyncExternalStore, type Reac
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom"
 import { AnimatePresence, MotionConfig, animate, motion, type MotionProps } from "framer-motion"
 import { Eye, Loader2, MessageSquare, Send } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryPostPanel } from "./GalleryPostPanel"
 import { EmptyBox } from "../../EmptyBox"
 import { GalleryVote, PosterLine, SavedLink, StyleChip, UmaPortrait, YouChip } from "./GalleryBits"
@@ -358,18 +359,8 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 									}}
 								/>
 							) : (
-								<div
-									className="card-panel flex items-center justify-center gap-2 p-8 text-sm text-gray-400 app-shell:sticky app-shell:top-[calc(var(--pvp-below-tabs,3.5rem)+1rem)]"
-									role="status"
-								>
-									{catalogue.status === "error" ? (
-										"The gallery didn't load."
-									) : (
-										<>
-											<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-											Loading the team…
-										</>
-									)}
+								<div className="card-panel p-8 text-center text-sm text-gray-400 app-shell:sticky app-shell:top-[calc(var(--pvp-below-tabs,3.5rem)+1rem)]">
+									{catalogue.status === "error" ? "The gallery didn't load." : <OguriLoading in="panel">Loading the team…</OguriLoading>}
 								</div>
 							)}
 						</motion.div>

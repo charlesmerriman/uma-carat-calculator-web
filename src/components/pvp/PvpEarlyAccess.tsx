@@ -15,7 +15,8 @@
  */
 
 import { Link } from "react-router-dom"
-import { Heart, Loader2, Swords } from "lucide-react"
+import { Heart, Swords } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useAccount } from "../../services/AuthContext"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { PATREON_URL } from "../../constants/links"
@@ -43,10 +44,7 @@ export function PvpEarlyAccess({ pending, freeEvent = null, title = "This guide 
 	return (
 		<div className="w-full px-4 py-10">
 			{pending ? (
-				<div className="flex items-center justify-center gap-2 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Checking your account…
-				</div>
+				<OguriLoading in="page">Checking your account…</OguriLoading>
 			) : (
 				<section className="card-panel mx-auto flex max-w-lg flex-col items-center gap-4 p-6 text-center" aria-labelledby="pvp-early-access">
 					<Swords className="h-8 w-8 text-brand" aria-hidden="true" />

@@ -17,7 +17,8 @@
 
 import { Suspense, lazy, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { ChevronDown, Loader2, MessageSquare } from "lucide-react"
+import { ChevronDown, MessageSquare } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { loadGalleryComments } from "./gallery/loadGallery"
 import { useIsCommunityGuide } from "./communityGuideContext"
 import { useLinkedComment, type LinkedComment } from "../../hooks/useCommentArrival"
@@ -82,10 +83,7 @@ export function GuideComments({ guide, section, label, placeholder, className = 
 				<div className="mt-3">
 					<Suspense
 						fallback={
-							<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-								<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-								Loading comments…
-							</p>
+							<OguriLoading in="row">Loading comments…</OguriLoading>
 						}
 					>
 						<GalleryComments source={guideThread(guideRef(guide), section)} linked={linked} heading={false} placeholder={placeholder} />

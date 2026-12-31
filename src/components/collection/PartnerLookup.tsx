@@ -19,6 +19,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { Loader2, Plus, Search } from "lucide-react"
+import { OguriSpinner } from "../OguriSpinner"
 import { FramedUma } from "../FramedUma"
 import { GradeBadge } from "./veteranBadges"
 import { Aptitudes, Skills, Stats } from "./VeteranCard"
@@ -160,8 +161,9 @@ export function PartnerLookup({ index, oshiIds, setAlone, onOpen }: {
 			    the first words of a status that was hidden. The margin takes back the gap. */}
 			<div id={`${ids}-status`} role="status" className="text-sm empty:-mt-3">
 				{lookup.step === "waiting" && (
-					<span className="flex items-center gap-2 text-gray-300">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+					// Not an OguriLoading: the line around it is the status, always in the page.
+					<span className="flex items-center justify-center gap-2 text-gray-300">
+						<OguriSpinner size="sm" />
 						Looking her up…
 					</span>
 				)}

@@ -20,8 +20,9 @@
  */
 import { useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ChevronUp, Loader2, Pin, PinOff, Zap } from "lucide-react"
+import { ChevronUp, Pin, PinOff, Zap } from "lucide-react"
 import { createPortal } from "react-dom"
+import { OguriLoading } from "../OguriLoading"
 import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import { AuthContext } from "../../services/AuthContext"
@@ -730,8 +731,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 							{...lapProps}
 						/>
 					) : (
-						<div className="flex items-center justify-center" style={{ height: STUCK_PHONE_TRACK_PX.height }}>
-							<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
+						<div className="grid" style={{ height: STUCK_PHONE_TRACK_PX.height }}>
+							<OguriLoading in="panel" className="">Loading the course map</OguriLoading>
 						</div>
 					)}
 				</div>
@@ -740,8 +741,8 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{stuckView !== "strip" && (
 					<div className="shrink-0">
 						{stuckTrackWaiting ? (
-							<div className="flex items-center justify-center" style={{ width: stuckTrackPx.height * 1.5, height: stuckTrackPx.height }}>
-								<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
+							<div className="grid" style={{ width: stuckTrackPx.height * 1.5, height: stuckTrackPx.height }}>
+								<OguriLoading in="panel" className="">Loading the course map</OguriLoading>
 							</div>
 						) : (
 							// Words on when alone; beside the strip, bare (icon chips),
@@ -873,9 +874,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 					>
 						{view !== "strip" && (waiting
 							? (
-								<div className="mx-auto flex aspect-[2/1] w-full max-w-[900px] items-center justify-center">
-									<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
-								</div>
+								<OguriLoading in="panel" className="mx-auto aspect-[2/1] w-full max-w-[900px]">Loading the course map</OguriLoading>
 							)
 							: <CourseTrack course={course} shape={shape} widthPx={trackPx.desktopPx} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} morph={morph} {...wideLapProps} />)}
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (

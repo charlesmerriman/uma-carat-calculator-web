@@ -4,9 +4,10 @@ import { useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
 import { ChevronDown, Link2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
-import { OguriSpinner } from "../OguriSpinner"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { ChangelogNotes } from "./ChangelogNotes"
 import { EmptyBox } from "../EmptyBox"
 import { changelogFetch } from "../../services/changelogFetchCalls"
@@ -87,6 +88,7 @@ export const Changelog: React.FC = () => {
 	const [openIds, setOpenIds] = useState<ReadonlySet<number>>(new Set())
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState(false)
+	const oguri = useOguriLeaves("changelog", !isLoading && !error)
 
 	useEffect(() => {
 		const controller = new AbortController()
@@ -145,10 +147,7 @@ export const Changelog: React.FC = () => {
 
 					{/* Loading */}
 					{isLoading && (
-						<div className="mt-10 flex justify-center" role="status" aria-live="polite">
-							<OguriSpinner />
-							<span className="sr-only">Loading the changelog…</span>
-						</div>
+						<OguriLoading in="page" ref={oguri}>Loading the changelog…</OguriLoading>
 					)}
 
 					{/* Error */}

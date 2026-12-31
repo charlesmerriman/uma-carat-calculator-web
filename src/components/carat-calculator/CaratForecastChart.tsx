@@ -1,5 +1,6 @@
 import type React from "react"
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { OguriLoading } from "../OguriLoading"
 import { useXrayOn } from "../../hooks/useAdminTarget"
 import { selectAdminTarget } from "../admin/adminSelection"
 import { AlertTriangle, ArrowDownToLine, ArrowUpToLine, ChevronDown } from "lucide-react"
@@ -717,7 +718,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					    own height holds their place, so nothing below the chart jumps
 					    when it lands. Usually it is already loaded (see loadForecastPlot). */}
 					<Suspense
-						fallback={<div className={LOADING_HEIGHT[unit]} aria-busy="true" aria-label="Loading the chart" />}
+						fallback={<OguriLoading in="panel" className={LOADING_HEIGHT[unit]}>Loading the chart</OguriLoading>}
 					>
 						<ForecastPlot
 							forecast={forecast}

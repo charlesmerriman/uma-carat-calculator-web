@@ -26,12 +26,12 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ChevronDown, ChevronUp, Copy, FlaskConical, Pencil } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useLabDates } from "../../services/labSnapshot"
 import { SiteAdminError } from "../../services/siteAdminFetchCalls"
 import { useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
 import type { AdminRecord, DisplayValue, WireValue } from "../../types/siteAdmin"
 import { formatDate, formatTime, localZoneName } from "../../utils/dateFormat"
-import { OguriSpinner } from "../OguriSpinner"
 import { DateSteps } from "./DateSteps"
 import { ADMIN_LAB_PATH } from "./adminRoutes"
 import { closeAdminEditor, openAdminEditor, openAdminXray, type AdminSelection } from "./adminSelection"
@@ -52,7 +52,7 @@ type Tab = "date" | "record" | "history"
 const WhyThisDate = ({ resource, id }: { resource: string; id: string }) => {
 	// Read again on every open: no Lab page is mounted here to notice a change (useLabDates).
 	const dates = useLabDates({ alwaysFresh: true })
-	if (dates.isPending) return <OguriSpinner />
+	if (dates.isPending) return <OguriLoading in="panel">Loading the dates</OguriLoading>
 	if (dates.isError) {
 		const hidden = dates.error instanceof SiteAdminError && dates.error.status === 404
 		return <p role="alert" className="admin-error text-sm">{hidden ? "The date working is part of the Lab, which this account can't open." : dates.error.message}</p>
@@ -220,7 +220,7 @@ export const XrayWindow = ({ selection, controls }: Props) => {
 				{tab === "date" ? (
 					<WhyThisDate resource={resource} id={id} />
 				) : record.isPending ? (
-					<OguriSpinner />
+					<OguriLoading in="panel">Loading the record</OguriLoading>
 				) : record.isError ? (
 					<p role="alert" className="admin-error text-sm">{record.error.message}</p>
 				) : tab === "record" ? (

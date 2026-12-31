@@ -36,11 +36,11 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Columns3, ExternalLink, LayoutGrid, Plus, Rows3, Search, Sparkles, X } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import type { AdminRecord, DisplayValue, SourceLink } from "../../../types/siteAdmin"
 import { formatDate, formatTime } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ToggleSwitch } from "../../ToggleSwitch"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
 import { FramedCard } from "../../FramedCard"
@@ -245,7 +245,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 		}
 	}, [choosing])
 
-	if (list.isPending) return <OguriSpinner />
+	if (list.isPending) return <OguriLoading in="page">Loading the table</OguriLoading>
 	if (list.isError) return <p role="alert" className="admin-error text-sm">{list.error.message}</p>
 	const data = list.data
 	const order = params.get("o") ?? ""

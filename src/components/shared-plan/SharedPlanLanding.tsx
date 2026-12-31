@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { OguriLoading } from "../OguriLoading"
 import { useLimit } from "../../hooks/useLimit"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { sharedPlanSummaryFetch } from "../../services/planFetchCalls"
@@ -9,7 +10,7 @@ import { PLAN_NAME_MAX_LENGTH } from "../../types"
 import type { SharedPlanSummary } from "../../types"
 import { formatDate } from "../../utils/dateFormat"
 import { planTotalsLine, plural } from "../../utils/planTotals"
-import { OguriSpinner } from "../OguriSpinner"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { MakeRoom, PlanRows } from "./PlanRows"
 
 /**
@@ -110,12 +111,10 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 		return () => controller.abort()
 	}, [publicId, attempt])
 
+	const oguri = useOguriLeaves("shared-plan", state.status === "ready")
 	if (state.status === "loading") {
 		return (
-			<div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
-				<OguriSpinner />
-				<span className="sr-only">Loading the shared plan…</span>
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading the shared plan…</OguriLoading>
 		)
 	}
 

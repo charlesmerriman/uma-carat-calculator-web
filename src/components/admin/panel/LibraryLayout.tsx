@@ -17,9 +17,9 @@
 import { useState } from "react"
 import { Navigate, NavLink, Outlet, useLocation, useParams } from "react-router-dom"
 import { Search } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import type { SiteAdminResource } from "../../../services/siteAdminFetchCalls"
 import { useSiteAdminSchema } from "../../../services/siteAdminQueries"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_PANEL_PATH } from "../adminRoutes"
 import { ADMIN_INPUT, capitalize } from "../form/adminStyles"
 
@@ -40,7 +40,7 @@ export const LibraryLayout = ({ section }: { section: string }) => {
 	const { resource, id } = useParams()
 	const { pathname } = useLocation()
 	const [find, setFind] = useState("")
-	if (schema.isPending) return <OguriSpinner />
+	if (schema.isPending) return <OguriLoading in="page">Loading the tables</OguriLoading>
 	if (schema.isError) return <p role="alert" className="admin-error text-sm">{schema.error.message}</p>
 
 	// The People page lists its own tables; the Library lists content and site together.

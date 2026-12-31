@@ -29,7 +29,8 @@
 
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import type { RaceEvent } from "../../types"
 import { isLimited, type BeatenByRow, type PvpRankingsPayload, type WinRateRow } from "../../types/rankingsTabs"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -100,16 +101,14 @@ function PvpEventRankings({ event }: { event: RaceEvent }) {
 	const ref = refForRaceEvent(event)
 	const state = useRankingsPayload<PvpRankingsPayload>(`/rankings/pvp/${ref.kind}/${ref.id}`)
 	const catalogue = usePvpCatalogue()
+	const oguri = useOguriLeaves("rankings/pvp", state.status === "ready" && catalogue.status === "ready")
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
 	if (state.status === "error" || catalogue.status === "error") {
 		return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	}
 	if (state.status !== "ready" || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Counting the teams...
-			</div>
+			<OguriLoading in="page" ref={oguri}>Counting the teams...</OguriLoading>
 		)
 	}
 	return <PvpBody event={event} payload={state.payload} catalogue={catalogue} />

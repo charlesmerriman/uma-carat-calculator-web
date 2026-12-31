@@ -53,6 +53,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { FileUp, Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useAccount } from "../../services/AuthContext"
 import { trainedUmaKeys, useImportVeterans } from "../../services/trainedUmaQueries"
 import { fillLineupFromMatch, type PickedMatchFile } from "../../services/trialsMatchImport"
@@ -351,9 +352,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 			</label>
 
 			{filling && (
-				<p role="status" aria-label="Loading">
-					<Loader2 className="h-4 w-4 animate-spin text-gray-400" aria-hidden="true" />
-				</p>
+				<OguriLoading in="row">Loading</OguriLoading>
 			)}
 
 			{read.problems.map((problem) => (

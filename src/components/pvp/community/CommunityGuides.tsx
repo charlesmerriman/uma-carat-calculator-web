@@ -22,9 +22,11 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowLeft, Eye, Flag, Link2, Loader2, MessageSquare, Trash2 } from "lucide-react"
+import { ArrowLeft, Eye, Flag, Link2, MessageSquare, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
+import { OguriLoading } from "../../OguriLoading"
+import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { EmptyBox } from "../../EmptyBox"
 import { GalleryComments } from "../gallery/GalleryComments"
 import { GalleryVote, PosterLine, SaveButton, UmaPortrait, YouChip } from "../gallery/GalleryBits"
@@ -50,7 +52,6 @@ import { GUIDE_SORTS, type GuidePostRow, type GuideSort } from "../../../types/g
 import type { RaceEvent } from "../../../types"
 import type { PvpDeck, PvpStyleTab } from "../../../types/pvpGuide"
 
-const LOADING = "flex items-center gap-2 text-sm text-gray-400"
 const NOTE = "card-panel p-4 text-sm text-gray-300"
 
 export function CommunityGuides({ event, sort, onSort, openGuide, guideHref, onBack, style, onStyleChange, onUseDeck, top, onOpenDraft }: {
@@ -97,6 +98,7 @@ function GuideList({ event, sort, onSort, guideHref, top, onOpenDraft }: {
 	onOpenDraft?: (guideId: number) => void
 }) {
 	const feed = useGuideFeed(refForRaceEvent(event), sort)
+	const oguri = useOguriLeaves("pvp/community", feed.data !== undefined)
 	const loaded = usePvpCatalogue()
 	// The rows draw their umas once the catalogue is in; until then, empty frames.
 	const catalogue = loaded.status === "ready" ? loaded : null
@@ -119,10 +121,7 @@ function GuideList({ event, sort, onSort, guideHref, top, onOpenDraft }: {
 			</div>
 			{onOpenDraft && <MyGuides event={event} onOpenDraft={onOpenDraft} />}
 			{feed.isPending && (
-				<p className={LOADING} role="status">
-					<Loader2 className="h-4 w-4 animate-spin" />
-					Loading the community guides…
-				</p>
+				<OguriLoading in="page" ref={oguri}>Loading the community guides…</OguriLoading>
 			)}
 			{feed.isError && <p className={NOTE}>{failureText(feed.error, "The community guides didn't load.")}</p>}
 			{feed.data && feed.data.results.length === 0 && (
@@ -241,6 +240,8 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 		if (ready) galleryView(publicId)
 	}, [ready, publicId])
 
+	const oguri = useOguriLeaves("pvp/community-guide", ready)
+
 	const back = (
 		<button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm text-brand transition hover:text-brand/75">
 			<ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -258,10 +259,7 @@ function CommunityGuideReader({ publicId, event, onBack, style, onStyleChange, o
 		return (
 			<div className="flex flex-col gap-3">
 				{header}
-				<p className={LOADING} role="status">
-					<Loader2 className="h-4 w-4 animate-spin" />
-					Loading the guide…
-				</p>
+				<OguriLoading in="page" ref={oguri}>Loading the guide…</OguriLoading>
 			</div>
 		)
 	}

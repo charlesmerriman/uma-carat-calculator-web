@@ -24,7 +24,10 @@ const CROUCH_MS = 260
 const HOP_AFTER_MS = TURN_MS + 170
 const HOP_MS = 640
 
-/** Read while the loader is still on the page. */
+/** Up for less than this and she was hardly seen: no hop, and the place's turn is kept for later. */
+const SEEN_MS = 400
+
+/** Read while the loader is still on the page. Null when she wasn't there to be seen. */
 export function lookAt(spinner: HTMLImageElement): LastSeen | null {
 	// The middle of the box is the one point her turning doesn't move.
 	const box = spinner.getBoundingClientRect()
@@ -33,6 +36,7 @@ export function lookAt(spinner: HTMLImageElement): LastSeen | null {
 	const turn = Number(spin?.effect?.getComputedTiming().duration)
 	// By the clock, not the animation's own time, which stood still while the page was being drawn.
 	const at = typeof spin?.startTime === "number" ? performance.now() - spin.startTime : 0
+	if (at < SEEN_MS) return null
 	return { x: box.left + box.width / 2, y: box.top + box.height / 2, angle: turn > 0 ? ((at % turn) / turn) * 360 : 0, src: spinner.src }
 }
 
@@ -70,5 +74,5 @@ export function oguriLeaves({ x, y, angle, src }: LastSeen): void {
 	hop.finished.then(gone, gone)
 }
 
-/** Once a session, and never in a tab nobody is looking at. Asking uses it up. */
-export const mayLeave = (): boolean => canPlay() && onceASession("oguri-left")
+/** Once a session for each place, and never in a tab nobody is looking at. Asking uses it up. */
+export const mayLeave = (place: string): boolean => canPlay() && onceASession(`oguri-left:${place}`)

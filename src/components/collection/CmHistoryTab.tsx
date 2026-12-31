@@ -12,7 +12,8 @@
 
 import { useMemo, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
 import { useTrainedUmas } from "../../services/trainedUmaQueries"
@@ -53,15 +54,14 @@ export function CmHistoryTab() {
 	const rows = useMemo(() => eventHistory(history.data ?? [], events), [history.data, events])
 	const records = useMemo(() => veteranRecords(history.data ?? []), [history.data])
 
+	const oguri = useOguriLeaves("collection/history", history.data !== undefined && catalogue.status === "ready")
+
 	if (history.isError || catalogue.status === "error") {
 		return <Notice>Your CM History didn't load. Reload the page to try again.</Notice>
 	}
 	if (history.isPending || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your CM History…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading your CM History…</OguriLoading>
 		)
 	}
 	if (rows.length === 0) {

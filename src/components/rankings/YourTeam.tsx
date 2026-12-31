@@ -8,6 +8,7 @@
 
 import { useEffect } from "react"
 import { Link } from "react-router-dom"
+import { OguriLoading } from "../OguriLoading"
 import type { RaceEvent } from "../../types"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -42,8 +43,10 @@ export function YourTeam({ event, ranked, catalogue }: {
 
 	return (
 		<Panel title="Your Team" hint={`Where the umas on your saved ${shortEventName(event)} team sit in this ranking.`}>
-			{status !== "ready" ? (
-				<p className="px-1 text-xs text-gray-400">{status === "error" ? "Your teams didn't load." : "Loading your teams..."}</p>
+			{status === "error" ? (
+				<p className="px-1 text-xs text-gray-400">Your teams didn't load.</p>
+			) : status !== "ready" ? (
+				<OguriLoading in="row" className="text-xs text-gray-400">Loading your teams...</OguriLoading>
 			) : members.length === 0 ? (
 				<EmptyBox>
 					Save a team for this event to see where it sits.{" "}

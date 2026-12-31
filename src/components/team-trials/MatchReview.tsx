@@ -19,7 +19,8 @@
  */
 
 import { useMemo, useState } from "react"
-import { ChevronDown, ChevronUp, ChevronsUp, CircleAlert, Loader2, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
+import { ChevronDown, ChevronUp, ChevronsUp, CircleAlert, Route, Sparkles, Star, Zap, type LucideIcon } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import type { TrialsPlace, TrialsRaces } from "../../types/teamTrials"
 import type { TrialsMatch } from "../../utils/gameImport/umadumpTeamTrials"
 import { matchPlayedText, ordinal } from "../../utils/teamTrialsMatch"
@@ -207,10 +208,7 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 				<p>Points missed in this match, before bonuses. Some skills could not have fired that day.</p>
 			</div>
 			{loading ? (
-				<p className="g-loading" role="status">
-					<Loader2 aria-hidden="true" />
-					Loading…
-				</p>
+				<OguriLoading in="panel">Loading…</OguriLoading>
 			) : (
 				<div className="g-grid2">
 					{shown.map((card, at) => (

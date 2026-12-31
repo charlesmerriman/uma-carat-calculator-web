@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Bell, BookOpen, PlayCircle, ScrollText, Trophy } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useAccount } from "../../services/AuthContext"
 import { useMarkRead, useNotificationList, useUnreadCount } from "../../services/notificationQueries"
 import { Avatar } from "../account/Avatar"
-import { OguriSpinner } from "../OguriSpinner"
 import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
 import { posterName } from "../../utils/galleryText"
@@ -113,7 +113,8 @@ export const NotificationBell = () => {
 					</div>
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						{list.isPending ? (
-							<div className="flex justify-center py-8"><OguriSpinner size="sm" /></div>
+							// As tall as "Nothing yet." is, so an empty window doesn't shrink.
+							<OguriLoading in="panel" className="min-h-28">Loading your notifications…</OguriLoading>
 						) : list.isError ? (
 							<p className="px-4 py-6 text-sm text-gray-400">{list.error.message}</p>
 						) : list.data.items.length === 0 ? (

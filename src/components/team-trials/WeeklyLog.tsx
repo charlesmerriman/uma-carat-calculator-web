@@ -23,8 +23,9 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react"
-import { ChevronDown, Loader2, Plus, Trash2 } from "lucide-react"
+import { ChevronDown, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { failureText } from "../../services/galleryQueries"
 import { useRemoveTrialsMatch, useRemoveTrialsWeek, useSaveTrialsWeek } from "../../services/teamTrialsQueries"
 import type { CatalogueUma } from "../../types/pvpTeam"
@@ -126,10 +127,7 @@ export function WeeklyLog({ log, status, onRetry, umasById, runners, classNames,
 			</header>
 
 			{status === "loading" && (
-				<p className="g-empty" role="status">
-					<Loader2 className="mr-2 inline h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading your weeks…
-				</p>
+				<OguriLoading in="panel">Loading your weeks…</OguriLoading>
 			)}
 			{status === "error" && (
 				<p className="g-empty" role="alert">

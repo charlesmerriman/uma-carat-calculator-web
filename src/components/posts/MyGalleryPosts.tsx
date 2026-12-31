@@ -27,8 +27,10 @@
 
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ArrowBigUp, Bookmark, Copy, Eye, Link2, Loader2, MessageSquare } from "lucide-react"
+import { ArrowBigUp, Bookmark, Copy, Eye, Link2, MessageSquare } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { UmaPortrait } from "../pvp/gallery/GalleryBits"
 import { EmptyBox } from "../EmptyBox"
 import { PageTabPanel, PageTabs, type PageTab } from "../PageTabs"
@@ -99,6 +101,7 @@ export function MyGalleryPosts() {
 
 function YourPosts() {
 	const posts = useMyGalleryPosts()
+	const oguri = useOguriLeaves("posts/mine", posts.data !== undefined)
 	const pictures = useUmaPictures((posts.data?.length ?? 0) > 0)
 	const takeDown = useTakeDownPost()
 	const calculator = useCalculatorDataSafe()
@@ -125,10 +128,7 @@ function YourPosts() {
 					</button>
 				</div>
 			) : posts.isPending ? (
-				<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading your posts…
-				</p>
+				<OguriLoading in="page" ref={oguri}>Loading your posts…</OguriLoading>
 			) : posts.data.length === 0 ? (
 				<EmptyBox>You haven't posted anything yet.</EmptyBox>
 			) : (
@@ -303,6 +303,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	useEffect(() => {
 		if (isEmptied && !isFetchingNextPage) void fetchNextPage()
 	}, [isEmptied, isFetchingNextPage, fetchNextPage])
+	const oguri = useOguriLeaves(`posts/${list}`, posts.data !== undefined && !isEmptied)
 
 	if (posts.isError && !posts.data) {
 		return (
@@ -316,10 +317,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	}
 	if (posts.isPending || isEmptied) {
 		return (
-			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				Loading…
-			</p>
+			<OguriLoading in="page" ref={oguri}>Loading…</OguriLoading>
 		)
 	}
 	if (shown.length === 0 && !hasNextPage) {

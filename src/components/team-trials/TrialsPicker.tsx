@@ -50,6 +50,7 @@
 
 import { useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
+import { OguriLoading } from "../OguriLoading"
 import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import type {
 	TeamTrialsRules, TrialsPlace, TrialsPlannedRunner, TrialsRaceKey, TrialsRaces, TrialsSlot, TrialsStyle,
@@ -341,7 +342,9 @@ function VeteranList({ rules, book, veterans, races, place, race, sorts = [], qu
 					})}
 				</ul>
 				{/* Waiting with the panel open, its spark rows say so already. */}
-				{rows.length === 0 && !(filters.waiting && filters.open) && <p className="g-empty">{filters.waiting ? "Loading" : "None fit the filters"}</p>}
+				{rows.length === 0 && (filters.waiting
+					? !filters.open && <OguriLoading in="panel">Loading</OguriLoading>
+					: <p className="g-empty">None fit the filters</p>)}
 			</div>
 			{rows.length > shown && (
 				<div className="g-center g-pick__more">

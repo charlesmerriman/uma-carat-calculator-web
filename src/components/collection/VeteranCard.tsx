@@ -20,7 +20,8 @@
 
 import { useId, useMemo, useState, type ReactNode, type Ref } from "react"
 import { toast } from "sonner"
-import { ArrowLeft, ChevronUp, FileUp, Link2, Loader2, Pencil, Trash2 } from "lucide-react"
+import { ArrowLeft, ChevronUp, FileUp, Link2, Pencil, Trash2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
 import { EmptyBox } from "../EmptyBox"
@@ -162,10 +163,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 				) : detail.isError ? (
 					<p className="text-sm text-gray-300">Her details didn&apos;t load. Open her again to retry.</p>
 				) : !detail.data ? (
-					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-						<Loader2 className="h-4 w-4 animate-spin" />
-						Loading her details…
-					</p>
+					<OguriLoading in="panel">Loading her details…</OguriLoading>
 				) : !game ? (
 					// Loaded, but an import may carry no game object (the API takes `game_data: null`):
 					// nothing to draw, said once, never an endless loading line.

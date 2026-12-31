@@ -21,7 +21,8 @@
  */
 
 import { useState } from "react"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { isLimited, type PlayersRankingsPayload } from "../../types/rankingsTabs"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
@@ -51,16 +52,14 @@ const DAILY_CARAT = "daily_carat"
 export function PlayersTab() {
 	const state = useRankingsPayload<PlayersRankingsPayload>("/rankings/players")
 	const catalogue = usePvpCatalogue()
+	const oguri = useOguriLeaves("rankings/players", state.status === "ready" && catalogue.status === "ready")
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
 	if (state.status === "error" || catalogue.status === "error") {
 		return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	}
 	if (state.status !== "ready" || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Counting the players...
-			</div>
+			<OguriLoading in="page" ref={oguri}>Counting the players...</OguriLoading>
 		)
 	}
 	// A free reader's favourites wall is cut at twenty by the server (kit/limited.ts).
