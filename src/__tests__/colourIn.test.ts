@@ -99,6 +99,23 @@ describe("the Collection's colour", () => {
 		expect(opened()).toHaveLength(3)
 	})
 
+	it("gives an import's cards below the window their colour a few at a time, with no show", async () => {
+		const many = Array.from({ length: 60 }, (_, place) => 101 + place)
+		list.insertAdjacentHTML("beforeend", many.map((id) => `<li><button data-tile="${id}"><span class="card-frame"></span></button></li>`).join(""))
+		const colouring = start()
+		const grey = () => list.querySelectorAll('[data-fresh="waits"]').length
+		colouring.follow(new Map([1, ...many].map((id) => [id, row("import")])), true)
+		const left = [grey()]
+		while (left.at(-1)! > 0) {
+			await new Promise(requestAnimationFrame)
+			left.push(grey())
+		}
+		expect(left[0]).toBe(60)
+		for (const [place, now] of left.slice(1).entries()) expect(left[place] - now).toBeLessThanOrEqual(16)
+		await vi.waitFor(() => expect(list.querySelectorAll("[data-fresh]")).toHaveLength(0))
+		expect(runs).toEqual([])
+	})
+
 	it("is over at once for a card taken away again, or when the grid goes", async () => {
 		const colouring = start()
 		press(2, 50, 25)
