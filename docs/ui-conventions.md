@@ -1219,6 +1219,8 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
 - **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
   the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
 - **The run** (`runner.ts`): once a session, when the chart is seen, which opens without its line for her.
+  A line that has been on screen is never taken away: when she is late (a second), the chart shows itself
+  and she runs the next time.
   Her whole way is worked out first (`runPath.ts`) and handed over as `transform`s. The line isn't
   redrawn: a window over a copy of it opens to the right while the copy slides back as far. A press, a
   pointer moved by hand or an edit ends it; a page scrolled under a still pointer doesn't.

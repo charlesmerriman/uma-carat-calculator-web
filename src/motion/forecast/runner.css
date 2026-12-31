@@ -58,7 +58,7 @@
 /* Hers to lay down, so not there first. Never an animation: each is a layer, and the
    chart's first frame would wait for them. */
 [data-runner="readying"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end, .recharts-active-dot, .recharts-tooltip-cursor),
-[data-runner="readying"] ~ :is(.forecast-runner, .recharts-tooltip-wrapper) {
+[data-runner="readying"] ~ .forecast-runner {
 	opacity: 0;
 }
 
