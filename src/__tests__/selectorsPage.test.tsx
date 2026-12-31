@@ -60,11 +60,11 @@ beforeEach(() => {
 
 describe("the list", () => {
 	it("keeps its cards where Raptive's rule finds them, one ad place each", () => {
+		campaigns = [...campaigns, campaign(2, "Second Fest", "2098-09-01T22:00:00Z", { products: [product(20, "$21 Uma Selector")] })]
 		const { container } = page()
-		const cards = container.querySelectorAll(".card-panel h2, .card-panel h3").length
 		const places = container.querySelectorAll(`div[class="${AD_PLACES_CLASS.selectors}"] > .card-panel`)
-		expect(places.length).toBeGreaterThan(1)
-		expect(places.length).toBeLessThanOrEqual(cards)
+		// The year's ribbon sits in the same box and must not count as a place.
+		expect([...places].map((place) => place.querySelector("h2, h3")?.textContent)).toEqual(["First Fest", "Second Fest"])
 	})
 
 	it("has a ribbon where the year changes, and one for the campaigns with no dates", () => {
