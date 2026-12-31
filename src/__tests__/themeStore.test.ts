@@ -7,8 +7,11 @@ import {
 	DEFAULT_LIGHT_THEME,
 	THEME_STORAGE_KEY,
 	RETIRED_THEMES,
+	readColorblindMode,
 	readTheme,
 	settleStoredTheme,
+	writeColorblindMode,
+	writeTheme,
 } from "../services/themeStore"
 
 /** Stand in for the device's colour-scheme setting (jsdom has no matchMedia). */
@@ -17,6 +20,7 @@ function preferLight(light: boolean) {
 }
 
 afterEach(() => {
+	vi.restoreAllMocks()
 	vi.unstubAllGlobals()
 	localStorage.clear()
 })
@@ -61,5 +65,28 @@ describe("the first-visit theme", () => {
 
 	it("falls back to Dark with no matchMedia at all", () => {
 		expect(readTheme()).toBe(DEFAULT_DARK_THEME)
+	})
+})
+
+describe("a browser that blocks storage", () => {
+	it("still changes the theme and the status colours, for as long as the page is open", () => {
+		preferLight(true)
+		const blocked = vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+			throw new DOMException("blocked", "SecurityError")
+		})
+		settleStoredTheme()
+		expect(readTheme()).toBe(DEFAULT_LIGHT_THEME)
+		writeTheme("midnight")
+		writeColorblindMode(true)
+		expect(readTheme()).toBe("midnight")
+		expect(readColorblindMode()).toBe(true)
+		expect(document.documentElement.getAttribute("data-theme")).toBe("midnight")
+
+		// A write that is kept takes over from the one that wasn't.
+		blocked.mockRestore()
+		writeTheme("light")
+		writeColorblindMode(false)
+		expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe("light")
+		expect(readTheme()).toBe("light")
 	})
 })

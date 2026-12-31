@@ -95,12 +95,27 @@ export function subscribeToTheme(listener: Listener): () => void {
 	}
 }
 
+/** Picks the browser refused to store: they last this page's life. */
+const unsaved = new Map<string, string>()
+
 /** A storage read that cannot throw: a blocked or absent localStorage reads as unset. */
 function readKey(key: string): string | null {
+	const pick = unsaved.get(key)
+	if (pick !== undefined) return pick
 	try {
 		return localStorage.getItem(key)
 	} catch {
 		return null
+	}
+}
+
+/** A storage write that cannot throw. */
+function saveKey(key: string, value: string): void {
+	try {
+		localStorage.setItem(key, value)
+		unsaved.delete(key)
+	} catch {
+		unsaved.set(key, value)
 	}
 }
 
@@ -167,13 +182,13 @@ export function applyThemeAttributes(theme: string, colorblindMode: boolean): vo
 
 export function writeTheme(id: string): void {
 	if (!isThemeId(id)) return
-	localStorage.setItem(THEME_STORAGE_KEY, id)
+	saveKey(THEME_STORAGE_KEY, id)
 	applyThemeAttributes(id, readColorblindMode())
 	notify()
 }
 
 export function writeColorblindMode(enabled: boolean): void {
-	localStorage.setItem(COLORBLIND_MODE_STORAGE_KEY, String(enabled))
+	saveKey(COLORBLIND_MODE_STORAGE_KEY, String(enabled))
 	applyThemeAttributes(readTheme(), enabled)
 	notify()
 }

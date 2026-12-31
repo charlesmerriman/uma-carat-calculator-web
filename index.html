@@ -16,7 +16,13 @@
           var lightThemes = ["light", "light-blue", "light-green", "light-red", "light-lilac", "light-pearl", "tracen"];
           // Removed themes and where their users go (RETIRED_THEMES in themeStore.ts).
           var retired = { "tracen-night": "winning-live" };
-          var theme = localStorage.getItem("uma-planner-theme");
+          // Where the browser blocks storage every read throws: that is a first visit, not a page with no theme.
+          var theme = null;
+          var colorblind = false;
+          try {
+            theme = localStorage.getItem("uma-planner-theme");
+            colorblind = localStorage.getItem("uma-planner-colorblind-mode") === "true";
+          } catch (e) {}
           var root = document.documentElement;
           if (theme !== null && retired.hasOwnProperty(theme)) {
             theme = retired[theme];
@@ -35,10 +41,7 @@
           }
           root.setAttribute("data-theme", theme);
           root.setAttribute("data-theme-mode", lightThemes.indexOf(theme) >= 0 ? "light" : "dark");
-          root.setAttribute(
-            "data-colorblind-mode",
-            localStorage.getItem("uma-planner-colorblind-mode") === "true" ? "true" : "false"
-          );
+          root.setAttribute("data-colorblind-mode", colorblind ? "true" : "false");
         } catch (e) {}
       })();
     </script>
