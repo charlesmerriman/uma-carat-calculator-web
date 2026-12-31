@@ -83,7 +83,7 @@ export const MLBChanceDisplay = ({
 					    from copyDistribution, and reads as a blank cell: "0.0%"
 					    looked like a chance that merely rounded down (a tester,
 					    2026-12-08). A tiny real chance still prints 0.0%. */}
-					<div className="mlb-value">{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}</div>
+					<div data-figure="" className="mlb-value">{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}{null}</div>
 				</div>
 			))}
 		</div>

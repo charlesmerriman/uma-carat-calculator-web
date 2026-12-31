@@ -70,6 +70,12 @@ const LINE_EM = 1.25
 const MOST_FIGURES = 60
 /** On a slow device several rows come due while the page is busy: about one a frame, never all in one lump. */
 const BUILT_A_FRAME = 8
+/** Fewer on a page as heavy as the ones that wait for their redraw. */
+const BUILT_A_FRAME_AFTER_REDRAW = 3
+/** The longest the digits wait for the page's redraw. The old figures stand until then. */
+const PATIENCE_MS = 450
+/** The most that wait puts off the groups after the first: after a long one they close up. */
+const CLOSE_UP_MS = 64
 
 /** The figure as React wrote it: its first child, and never the overlay's digits. */
 const textOf = (figure: HTMLElement) => figure.firstChild?.nodeValue ?? ""
@@ -104,7 +110,41 @@ const whenIdle = (work: () => void): void => {
 	else setTimeout(work, 200)
 }
 
-export function createRoller() {
+/**
+ * Once the page has nothing left to redraw: it was idle, drew a frame, and is idle
+ * again. React's late renders (`useDeferredValue`) go in slices with frames on time
+ * between them, so counting those says nothing, but the next slice is always
+ * waiting and the browser isn't idle until the last. Safari can't say when it is
+ * idle, so there it is the frame after the answer. Returns how to call it off.
+ */
+function onceRedrawn(start: () => void): () => void {
+	if (typeof requestIdleCallback !== "function") return afterAnswer(start)
+	let frame = 0
+	const go = () => {
+		stop()
+		start()
+	}
+	let idle = requestIdleCallback(() => {
+		frame = requestAnimationFrame(() => {
+			idle = requestIdleCallback(go)
+		})
+	})
+	const patience = setTimeout(go, PATIENCE_MS)
+	const stop = () => {
+		clearTimeout(patience)
+		cancelIdleCallback(idle)
+		cancelAnimationFrame(frame)
+	}
+	return stop
+}
+
+/**
+ * `afterRedraw`: the page goes on redrawing once it has answered, as the planner's
+ * forecast does, and the digits wait for that to be over. Built in the middle of
+ * it they share its longest task and hold it up.
+ */
+export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } = {}) {
+	const builtAFrame = afterRedraw ? BUILT_A_FRAME_AFTER_REDRAW : BUILT_A_FRAME
 	const shown = new WeakMap<HTMLElement, string>()
 	/** Each figure's overlay, which outlives its rolls. */
 	const overlays = new Map<HTMLElement, HTMLElement>()
@@ -199,7 +239,7 @@ export function createRoller() {
 		const now = performance.now()
 		const started: Array<[HTMLElement, Roll]> = []
 		for (const [figure, turn] of waiting) {
-			if (started.length >= BUILT_A_FRAME) break
+			if (started.length >= builtAFrame) break
 			if (turn.at > now) continue
 			waiting.delete(figure)
 			const roll = start(figure, turn)
@@ -272,7 +312,17 @@ export function createRoller() {
 				}
 			}
 			makeReady(still)
-			if (waiting.size > 0) callOff ??= afterAnswer(build)
+			if (waiting.size === 0 || callOff) return
+			// With digits already turning (a held key) nothing waits: they would land on an old number.
+			const isTurning = [...rolling.values()].some(({ strips }) => strips.length > 0)
+			callOff = afterRedraw && !isTurning
+				? onceRedrawn(() => {
+					// The groups keep their distance from each other.
+					const late = Math.min(performance.now() - now, CLOSE_UP_MS)
+					for (const turn of waiting.values()) turn.at += late
+					build()
+				})
+				: afterAnswer(build)
 		},
 
 		/** Everything still rolling lands at once, and the figures are as React left them. */

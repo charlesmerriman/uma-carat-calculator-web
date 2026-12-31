@@ -24,6 +24,7 @@ import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useSheetLayouts } from "../../hooks/useSheetLayouts"
+import { usePlanRipple } from "./usePlanRipple"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -163,6 +164,9 @@ export const CaratCalculator: React.FC = () => {
 
 	// The rows' layout on show, card or table, so each row is built once.
 	const { layouts, probeRef } = useSheetLayouts()
+
+	// Full only: the figures roll, row after row, on every change that lands.
+	usePlanRipple(bannerResources, stagedBanners, ownedCopies)
 
 	// Above the rows or below them (the default), remembered per device.
 	const forecastPosition = useForecastPosition()
