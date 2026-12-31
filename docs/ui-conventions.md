@@ -1154,6 +1154,26 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
+**The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
+Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
+in, from a description of the chart in carats and dates (`shape.ts`, filled in by `ForecastPlot`), so
+nothing on the page is measured. Hiding what it stands in for is an attribute on the chart's own SVG
+(`data-bending`, `data-runner`); taking the drawing and the attribute away is all there is to stopping.
+
+- **The bend** (`bend.ts`): an edit takes the line from the shape it had to the new one, from the banner
+  that was changed on to the right. It redraws one path a frame, the one thing `transform` can't do, so
+  it plays only with the chart on screen, for a change of half a pixel or more, on the same dates and
+  the same layers. A changed end date, a zoom or a layer lands at once. A second edit halfway sets off
+  from what is showing. When the scale changes too, the gridlines and their numbers go with it.
+- **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
+  the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
+- **The run** (`runner.ts`): once a session, when the chart is seen. Her whole way is worked out first
+  (`runPath.ts`) and handed over as `transform`s. The line isn't redrawn: a window over a copy of it
+  opens to the right while the copy slides back as far. A press, a pointer moved by hand or an edit
+  ends it; a page scrolled under a still pointer doesn't.
+- **The uma** is the account's first favorite, or the first uma on the plan. She stands where the readout
+  is, and at the end of the line without one, where her count takes the place of the end figure.
+
 ---
 
 ### Loading indicator (`components/OguriSpinner.tsx`)
