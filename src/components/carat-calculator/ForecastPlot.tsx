@@ -38,11 +38,11 @@ import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderP
 import ForecastEventMarks from "./ForecastEventMarks"
 import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
-import { useFullMotion, useNoMotion } from "../../services/motionStore"
+import { useNoMotion } from "../../services/motionStore"
 import { whenIdle } from "../../hooks/usePagesAhead"
 import { useFullOnly } from "../../motion/play"
 import type { ForecastBend } from "../../motion/forecast/bend"
-import { loadForecastMotion, loadedForecastMotion } from "./loadForecastPlot"
+import { loadForecastMotion } from "./loadForecastPlot"
 import type { ForecastDot, ForecastShape } from "../../motion/forecast/shape"
 
 /**
@@ -238,8 +238,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	// lands at once. Remembered per view, so switching to the other one
 	// still draws it in. A paid band switched on later appears at once too.
 	// Not the view an uma is about to run: she lays the line down herself.
-	const full = useFullMotion()
-	const motion = useFullOnly(loadForecastMotion) ?? (full ? loadedForecastMotion() : null)
+	const motion = useFullOnly(loadForecastMotion)
 	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(() => (unit === "carats" && motion?.willRun() ? unit : null))
 	const animate = !noMotion && enteredUnit !== unit
 	const entered = () => setEnteredUnit(unit)

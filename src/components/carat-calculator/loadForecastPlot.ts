@@ -1,3 +1,4 @@
+import { fetchFull } from "../../motion/play"
 import { motionMode } from "../../services/motionStore"
 
 /**
@@ -25,13 +26,8 @@ export const loadForecastPlot = () => {
 	if (motionMode() !== "full") return plot
 	// Both before the first draw: a small file that comes a moment later has the whole
 	// chart drawn twice, and the run takes the place of the line drawing itself in.
-	return loadForecastMotion().then(() => plot, () => plot)
+	return fetchFull(loadForecastMotion).then(() => plot, () => plot)
 }
 
 /** What the chart plays on Full (motion/forecast), in a file nobody else downloads. */
-export const loadForecastMotion = (): Promise<ForecastMotion> => import("../../motion/forecast").then((motion) => (loaded = motion))
-
-type ForecastMotion = typeof import("../../motion/forecast")
-let loaded: ForecastMotion | null = null
-/** It, when it is here already. */
-export const loadedForecastMotion = () => loaded
+export const loadForecastMotion = () => import("../../motion/forecast")
