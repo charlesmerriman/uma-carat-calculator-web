@@ -2,7 +2,7 @@ import { Component, type ReactNode } from "react"
 
 interface Props {
 	/** What the change is told by: only a new value of it is looked at. */
-	on: string
+	on: unknown
 	/** Called just before React changes the page; what it returns, just after, before the browser paints. */
 	look: (() => () => void) | null
 	children: ReactNode

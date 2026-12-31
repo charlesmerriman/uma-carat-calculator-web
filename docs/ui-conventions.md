@@ -1166,7 +1166,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`.
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1195,6 +1195,11 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 - An uma comes up into her frame on her page, once a session each, when a link opened it and no tile flew
   there; a press makes her duck (`motion/library/heroRise.ts`). Her layers move in windows of their own over
   the real frame, so `.uma-frame`'s rules are untouched.
+- A staged banner that is added flies to its row while the others make room (`motion/planner/rowsMove.ts`).
+  The new row itself travels, by `translate`, from the staged card's place: no copy, so no picture to decode.
+  On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
+  (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
+  A row past the window's edge is flown to the edge and no further.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers

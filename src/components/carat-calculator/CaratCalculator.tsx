@@ -1,5 +1,5 @@
 import type React from "react"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
@@ -25,6 +25,8 @@ import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useSheetLayouts } from "../../hooks/useSheetLayouts"
 import { usePlanRipple } from "./usePlanRipple"
+import { BeforeChange } from "../../motion/BeforeChange"
+import { useFullOnly } from "../../motion/play"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -78,6 +80,8 @@ const ADD_BANNER_BUTTONS: {
 		hook: "add-banner-button--step-up",
 	},
 ]
+
+const loadRowsMove = () => import("../../motion/planner/rowsMove")
 
 export const CaratCalculator: React.FC = () => {
 	const {
@@ -187,6 +191,18 @@ export const CaratCalculator: React.FC = () => {
 		[plannerRows, stagedIds, forecastPosition.position, plannedGone]
 	)
 
+	// On Full the rows glide and an added banner flies to its place (motion/planner/rowsMove.ts),
+	// in the place of Framer Motion's `layout`: two of them would fight over a row.
+	const rowsMove = useFullOnly(loadRowsMove)
+	/** The staged banner just added: what the flight finds its card and its row by. */
+	const added = useRef<{ tempId: number; key: string | null } | null>(null)
+	const beforeMove = rowsMove && (() => {
+		const adding = added.current
+		added.current = null
+		const play = rowsMove.beforeMove(adding?.tempId ?? null)
+		return () => play(adding?.key ?? null)
+	})
+
 	// The row wearing .row-arrival, a one-off brand flash, by its index in
 	// userPlannedBannerData. Two things flash a row: confirming it from staging
 	// (so the eye can follow it to wherever the date sort put it) and clicking
@@ -246,6 +262,7 @@ export const CaratCalculator: React.FC = () => {
 		// sharing its start date, purely because it was added last.
 		const updated = [...userPlannedBannerData, banner].sort(comparePlannedBanners)
 
+		added.current = { tempId, key: stagedKey }
 		setUserPlannedBannerData(updated)
 		setStagedBanners((prev) => prev.filter((b) => b.tempId !== tempId))
 		setFlashIndex(updated.indexOf(banner))
@@ -327,6 +344,7 @@ export const CaratCalculator: React.FC = () => {
 	)
 
 	return (
+		<BeforeChange on={plannedPlaces} look={beforeMove}>
 		<div className="w-full">
 			{/* Admin view: a picked row's income trace (PR 16). Draws nothing. */}
 			<TraceBridge now={projectedFrom} />
@@ -473,6 +491,7 @@ export const CaratCalculator: React.FC = () => {
 								{stagedBanners.length > 0 && (
 									<motion.div
 										key="staging-area"
+										data-staging=""
 										initial={{ opacity: 0, y: -6 }}
 										animate={{ opacity: 1, y: 0 }}
 										exit={{ opacity: 0, y: -6 }}
@@ -522,6 +541,7 @@ export const CaratCalculator: React.FC = () => {
 													{stagedBanners.map((banner) => (
 														<motion.div
 															key={banner.tempId}
+															data-staged-id={banner.tempId}
 															layout
 															layoutDependency={stagedPlaces}
 															initial={{ opacity: 0, y: -6 }}
@@ -594,14 +614,15 @@ export const CaratCalculator: React.FC = () => {
 												</p>
 											</EmptyBox>
 										)}
-										<div className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
+										<div data-plan-rows="" className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
 											<AnimatePresence initial={false} onExitComplete={() => setPlannedGone((count) => count + 1)}>
 												{plannerRows.map((plannerRow) => {
 													if (plannerRow.kind === "band") {
 														return (
 															<motion.div
 																key={plannerRow.key}
-																layout
+																data-plan-key={plannerRow.key}
+																layout={!rowsMove}
 																layoutDependency={plannedPlaces}
 																initial={{ opacity: 0, y: -6 }}
 																animate={{ opacity: 1, y: 0 }}
@@ -623,7 +644,8 @@ export const CaratCalculator: React.FC = () => {
 													return (
 														<motion.div
 															key={rowKey}
-															layout
+															data-plan-key={plannedBannerKey(plannedBanner) ?? undefined}
+															layout={!rowsMove}
 															layoutDependency={plannedPlaces}
 															initial={{ opacity: 0, y: -6 }}
 															animate={{ opacity: 1, y: 0 }}
@@ -677,5 +699,6 @@ export const CaratCalculator: React.FC = () => {
 				</div>
 			</div>
 		</div>
+		</BeforeChange>
 	)
 }
