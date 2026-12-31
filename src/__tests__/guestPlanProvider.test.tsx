@@ -365,6 +365,29 @@ describe('signing in with a plan on the device', () => {
 		expect(toast.success).toHaveBeenCalledTimes(1)
 	})
 
+	it('nests the Timeline\'s banners in the answer it asks for again, as on any load', async () => {
+		// The refs shape of /calculator-data (utils/timelineBanners.ts).
+		const answer = (rows: UserPlannedBanner[]) => json({
+			...accountPayload(rows),
+			banner_uma_data: [{ ...BANNERS[0], umas: [{ id: 1, name: 'Kitasan Black' }] }],
+			banner_timeline_data: [{
+				id: 5, start_date: '2026-01-01T00:00:00Z',
+				banner_uma_refs: [{ id: 100, umas: [1], recommendations: { 1: 'Pull her' } }], banner_support_refs: [],
+			}],
+		})
+		const shown = () => ctx().organizedTimelineData.map((event) => 'banner_umas' in event && event.banner_umas[0].umas[0].recommendation)
+
+		mockedInitialFetch.mockImplementation(() => Promise.resolve(answer([])))
+		await renderLoaded()
+		expect(mockedInitialFetch).toHaveBeenCalledTimes(2)
+		expect(shown()).toEqual(['Pull her'])
+
+		// And with nothing left to bring along: the first answer is the only one.
+		await renderLoaded()
+		expect(mockedInitialFetch).toHaveBeenCalledTimes(3)
+		expect(shown()).toEqual(['Pull her'])
+	})
+
 	it('adds the rows as a NEW plan when the account already has one, and leaves its numbers alone', async () => {
 		mockedInitialFetch.mockResolvedValue(json(accountPayload([ACCOUNT_ROW])))
 		await renderLoaded()

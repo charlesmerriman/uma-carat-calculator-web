@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 import {
+	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
 	prefetchCalculatorData,
 	resetCalculatorDataPrefetch,
@@ -55,6 +56,15 @@ describe('prefetchCalculatorData', () => {
 		const res = await initialCalculatorDataFetch()
 		expect(fetchMock).toHaveBeenCalledTimes(1)
 		await expect(res.json()).resolves.toEqual({ marker: 'call-1' })
+	})
+
+	it('asks for the smaller Timeline list, the provider and Admin mode too', async () => {
+		prefetchCalculatorData()
+		resetCalculatorDataPrefetch()
+		await initialCalculatorDataFetch()
+		await freshCalculatorDataFetch()
+		for (const [url] of fetchMock.mock.calls) expect(url).toMatch(/\/calculator-data\?timeline=refs$/)
+		expect(fetchMock).toHaveBeenCalledTimes(3)
 	})
 
 	it('does not stack duplicate requests', async () => {

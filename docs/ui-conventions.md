@@ -4254,7 +4254,9 @@ Three sources feed one context, in this order:
    row, the homepage and `/faq` carry the FAQ, `/terms` carries `{}`. The homepage also
    reads `latestVideo()` (key `latest_video`: the channel's newest video, read by the API from
    YouTube, never strict, `null` in the snapshot), so its iframe hydrates with the video it
-   was built with and falls back to a fixed one when there is none.
+   was built with and falls back to a fixed one when there is none. `changelogDate()`, the date on
+   its Changelog tile, is the opposite: `null` in a build and never embedded, because "Updated 2
+   days ago" is read off the visitor's clock.
 2. **The embedded block.** `injectContent` writes that subset into each document as
    `<script id="site-content" type="application/json">`, with every `<` as `\u003c` so
    an answer containing `</script>` cannot end it. `main.tsx` reads it back and hands it

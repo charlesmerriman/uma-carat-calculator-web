@@ -104,6 +104,22 @@ function hydrate(
 	return { recoverable, errors: errors.filter((line) => /hydrat|did not match|server/i.test(line)), embedded: content }
 }
 
+describe("the home page's Changelog tile", () => {
+	it("says nothing about the date in the build, and says it once this browser has asked", async () => {
+		const fresh = { ...CONTENT, changelog_date: "2026-01-05" }
+		vi.stubGlobal("fetch", vi.fn((url: string) =>
+			url.endsWith("/site-content") ? Promise.resolve(new Response(JSON.stringify(fresh))) : new Promise(() => {})))
+		const tile = () => container.querySelector('main a[href="/changelog"]')?.textContent
+
+		const { recoverable, embedded } = hydrate("/", undefined, fresh)
+		expect(recoverable).not.toHaveBeenCalled()
+		expect(embedded).not.toHaveProperty("changelog_date")
+		expect(tile()).toContain("View updates")
+
+		await vi.waitFor(() => expect(tile()).toContain("Updated "))
+	})
+})
+
 describe("the home page's video (notes/latest-video-plan.md)", () => {
 	const VIDEO = { video_id: "aaaaaaaaaaa", title: "Pisces Cup guide", published_at: "2026-12-06T17:00:12Z" }
 

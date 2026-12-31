@@ -41,6 +41,7 @@ import {
 	CALCULATOR_DATA_TIMEOUT_MS,
 	freshCalculatorDataFetch,
 	initialCalculatorDataFetch,
+	readCalculatorData,
 	refusedNotes,
 	resetCalculatorDataPrefetch,
 	userCalculatorDataPatch,
@@ -479,7 +480,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			if (!response.ok) {
 				throw new Error(`calculator-data fetch failed: ${response.status}`)
 			}
-			return (await response.json()) as CalculatorData
+			return readCalculatorData(response)
 		}
 
 		const load = async (): Promise<void> => {
@@ -565,7 +566,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const refreshCatalogue = useCallback(async (): Promise<void> => {
 		const response = await freshCalculatorDataFetch()
 		if (!response.ok) return
-		const data = (await response.json()) as CalculatorData
+		const data = await readCalculatorData(response)
 		catalogueRef.current = data
 		applyCatalogue(data)
 	}, [applyCatalogue])
