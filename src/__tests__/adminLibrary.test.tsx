@@ -73,6 +73,27 @@ describe("LibraryTable", () => {
 		expect(screen.getByText(`${LIST_WINDOWS.count} of ${LIST_WINDOWS.total}`)).toBeInTheDocument()
 	})
 
+	it("opens a row's JP and Global source from its own cell", async () => {
+		const [row, ...rest] = LIST_WINDOWS.rows
+		const at = (name: string) => LIST_WINDOWS.columns.findIndex((column) => column.name === name)
+		const cells: unknown[] = [...row.cells]
+		cells[at("jp_source")] = "JP"
+		cells[at("global_source")] = "Global"
+		const sources = [
+			{ label: "JP source", url: "https://example.com/index.php?page" },
+			{ label: "Global source", url: "https://example.com/global" },
+		]
+		const bare = { ...rest[0], sources: [], cells: rest[0].cells.map((cell, index) => (index === at("jp_source") || index === at("global_source") ? "\u2013" : cell)) }
+		routeFetch({ "GET bannertimeline": { ...LIST_WINDOWS, rows: [{ ...row, cells, sources }, bare] } })
+		renderAt("/app/admin/content/bannertimeline", <LibraryTable section="content" />)
+		const jp = await screen.findByRole("link", { name: "JP source" })
+		expect(jp).toHaveTextContent("JP")
+		expect(jp).toHaveAttribute("href", "https://example.com/index.php?page")
+		expect(jp).toHaveAttribute("target", "_blank")
+		// One each: the row with no sources has dashes.
+		expect(screen.getByRole("link", { name: "Global source" })).toHaveAttribute("href", "https://example.com/global")
+	})
+
 	it("lists every source of the rows in view in one dialog", async () => {
 		routeFetch()
 		renderAt("/app/admin/content/bannertimeline", <LibraryTable section="content" />)
