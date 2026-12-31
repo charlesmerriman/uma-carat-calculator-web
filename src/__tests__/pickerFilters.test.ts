@@ -6,7 +6,7 @@ import {
 	type PickerEntry, type PickerOffer, type PickerPicks, type PickerSort,
 } from "../utils/pickerFilters"
 
-/** What the card and uma pickers filter and sort by. The dialogs' own tests are PvpCardPicker and SelectorTargetPicker. */
+/** What the card and uma pickers filter and sort by. The dialogs' own tests are PvpCardPicker and SelectorPickers. */
 
 const card = (id: number, name: string, more: Partial<PickerEntry> = {}): PickerEntry => ({
 	id, name, cardType: "speed", rarity: 3, apt: null, ...more,

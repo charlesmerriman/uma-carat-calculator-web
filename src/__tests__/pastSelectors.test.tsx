@@ -169,7 +169,7 @@ describe("an ended campaign", () => {
 		expect(screen.queryByRole("checkbox", { name: /Claim/ })).toBeNull()
 		expect(screen.queryByRole("textbox")).toBeNull()
 		expect(screen.queryByText("Carats not counted")).toBeNull()
-		expect(screen.queryByText(/Cumulative/)).toBeNull()
+		expect(screen.queryByText(/Running total/)).toBeNull()
 	})
 
 	it("closes the ten picks of its step-up, which an upcoming one keeps open", () => {

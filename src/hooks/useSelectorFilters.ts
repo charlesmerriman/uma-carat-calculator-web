@@ -1,5 +1,5 @@
 /**
- * The Selectors page's two pickers (SelectorTargetPicker, StepUpSelectionPicker):
+ * The Selectors page's two pickers (SelectorPickerDialog, StepUpSelectionPicker):
  * their search, filters and sort over the cards a ticket or a step-up may take.
  *
  * IT ONLY NARROWS AND REORDERS WHAT IS DRAWN. What is eligible is

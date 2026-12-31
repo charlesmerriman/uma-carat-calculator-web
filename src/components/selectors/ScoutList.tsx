@@ -12,7 +12,7 @@ export const ScoutList = ({ scouts }: { scouts: BannerStepUp[] }) => {
 	const pictured = scouts.filter(hasPictures)
 	return (
 		<>
-			{pictured.length > 0 && <PaidPictureShelf banners={pictured} word="scout" className="border-t border-gray-700" />}
+			{pictured.length > 0 && <PaidPictureShelf banners={pictured} word="scout" headingClassName="card-heading" className="border-t border-gray-700" />}
 			<PaidBannerList
 				title="Paid Scouts"
 				banners={scouts.filter((scout) => !hasPictures(scout))}

@@ -34,11 +34,12 @@ let notes: UserCampaignNote[] | null = null
 const setNotes = vi.fn()
 let plans: { id: number; name: string; income_profile_id: number | null }[] = []
 
-const UMAS = [{ id: 1, name: 'Oguri Cap', umas: [{ id: 104, name: 'Oguri Cap', rarity: 3, is_limited: false, image: 'o.png', portrait: 'o.png', first_jp_date: '2022-01-01' }] }] as unknown as BannerUma[]
+const UMAS = [{ id: 1, name: 'Oguri Cap', banner_timeline: { id: 1, name: 'Window' }, umas: [{ id: 104, name: 'Oguri Cap', rarity: 3, is_limited: false, image: 'o.png', portrait: 'o.png', first_jp_date: '2022-01-01' }] }] as unknown as BannerUma[]
 const CARDS = [
   {
     id: 1,
     name: 'Kitasan Black',
+    banner_timeline: { id: 2, name: 'Window' },
     support_cards: [
       { id: 7, name: 'Kitasan Black', rarity: 3, card_type: 'speed', image: 'k.png', first_jp_date: '2022-01-01' },
       { id: 8, name: 'Too New', rarity: 3, card_type: 'speed', image: 'n.png', first_jp_date: '2025-01-01' },
@@ -310,7 +311,8 @@ describe("a campaign's note", () => {
     notes = [{ anniversary_event: 2, note: 'Free one' }]
     page()
     // Every card but the first starts folded in a window this narrow.
-    expect(screen.getByRole('button', { name: /Second Fest.*Has a note/ })).toHaveAttribute('aria-expanded', 'false')
+    const card = screen.getByRole('button', { name: 'Open Second Fest' }).closest('section')!
+    expect(within(card).getByRole('img', { name: 'Has a note' })).toBeInTheDocument()
     expect(screen.getAllByRole('img', { name: 'Has a note' })).toHaveLength(1)
   })
 

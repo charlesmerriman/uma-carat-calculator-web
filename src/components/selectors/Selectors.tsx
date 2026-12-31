@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { Fragment, useMemo, useRef, useState } from "react"
 import { History } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 import { useCalculatorData } from "../../services/CalculatorContext"
@@ -9,14 +9,17 @@ import {
 	SELECTORS_CAMPAIGN_PARAM,
 	parseCampaignFocus,
 } from "../../utils/selectorsFocus"
+import { campaignArtReader } from "../../utils/campaignArt"
+import { parseApiDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
 import { EmptyBox } from "../EmptyBox"
+import { TimelineMonthHeading } from "../timeline/TimelineCard"
 import { CampaignCard } from "./CampaignCard"
 import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
 import { pictureCampaigns } from "./share/selectorsPictureLayout"
-import type { PlannedProduct } from "../../hooks/useSelectorPlanner"
+import type { PastCampaign, PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { UserPlannedPurchase } from "../../types"
 
 /** A stat tile in the summary strip. `note` is an optional second line. */
@@ -35,6 +38,13 @@ const Total = ({
 		{note && <span className="truncate text-xs text-gray-400">{note}</span>}
 	</div>
 )
+
+/** The ribbon a campaign sits under: the year its purchases open, as its dates say it. */
+const yearOf = ({ event }: PlannedCampaign | PastCampaign): string => {
+	const opens = event.main_start_date ?? event.start_date
+	const year = opens && parseApiDate(opens)?.getFullYear()
+	return year ? String(year) : "Dates Unknown"
+}
 
 export const Selectors = () => {
 	const {
@@ -71,6 +81,8 @@ export const Selectors = () => {
 	// What "Share picture" would draw; with nothing in it there is no button.
 	const noteOf = new Map(userCampaignNoteData?.map((row) => [row.anniversary_event, row.note]))
 	const toShare = pictureCampaigns(plan.campaigns, stepUpBannerData, userStepUpSelectionData, noteOf)
+
+	const artOf = useMemo(() => campaignArtReader(umaBannerData, supportBannerData), [umaBannerData, supportBannerData])
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
@@ -189,38 +201,14 @@ export const Selectors = () => {
 			    First child, above the header, so returning to it returns to the top
 			    of the page. */}
 			<div ref={topRef} aria-hidden="true" />
-			<header className="flex flex-col gap-3">
-				{/* The screen's own bar names the page, so the name is for a screen
-				    reader and the sentence shares its line with the button. */}
-				<h1 className="sr-only">Selectors &amp; Purchases</h1>
-				<div className="flex flex-wrap items-center justify-between gap-3">
-					<div className="min-w-0 flex-1 basis-60">
-						<p className="text-sm text-gray-400">
-							Plan what you'd spend at each anniversary. Prices are for reference
-							only. Nothing here buys anything.
-						</p>
-						{purchasesBelongToPlan && (
-							<p className="mt-1 text-sm text-gray-400">
-								These purchases belong to {openPlan.name}, which uses separate
-								resources. Your other plans don't see them.
-							</p>
-						)}
-					</div>
-					{toShare.length > 0 && (
-						<ShareSelectorsButton
-							plan={plan}
-							campaigns={toShare}
-							umaBannerData={umaBannerData}
-							supportBannerData={supportBannerData}
-							planName={purchasesBelongToPlan ? openPlan.name : null}
-						/>
-					)}
-				</div>
+			{/* The screen's own bar names the page, so the name is for a screen reader. */}
+			<h1 className="sr-only">Selectors &amp; Purchases</h1>
 
-				<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-					<Total label="Total spend" value={formatUsd(plan.totalUsd)} />
+			<div className="sel-top">
+				<div className="sel-totals">
+					<Total label="Total Spend" value={formatUsd(plan.totalUsd)} />
 					<Total
-						label="Paid carats"
+						label="Paid Carats"
 						value={plan.totalPaidCarats.toLocaleString()}
 						// The webstore bonus is free currency, so it is called out
 						// separately rather than swelling the paid figure — paid is the
@@ -231,55 +219,54 @@ export const Selectors = () => {
 								: undefined
 						}
 					/>
-					<Total label="Uma selectors" value={String(plan.umaSelectors)} />
-					<Total label="Support selectors" value={String(plan.supportSelectors)} />
+					<Total label="Uma Selectors" value={String(plan.umaSelectors)} />
+					<Total label="Support Selectors" value={String(plan.supportSelectors)} />
 				</div>
-
-				<div className="flex flex-col gap-3 rounded-lg border border-edge bg-gray-800 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
-					<label className="flex flex-1 items-center gap-3">
+				<div className="sel-switches">
+					<label>
 						<ToggleSwitch
 							checked={userStatsData.include_purchases_in_projection}
 							onChange={setStat("include_purchases_in_projection")}
 							ariaLabel="Include purchases in the calculator projection"
 						/>
-						<span className="min-w-0 text-sm text-gray-300">
-							Include these purchases in the calculator
-							<span className="block text-xs text-gray-500">
-								Off by default. Your banner estimates don't change until you
-								switch this on.
-							</span>
-						</span>
+						Include these purchases in the calculator
 					</label>
-					<label className="flex flex-1 items-center gap-3">
+					<label>
 						<ToggleSwitch
 							checked={userStatsData.webstore_bonus}
 							onChange={setStat("webstore_bonus")}
 							ariaLabel="Apply the webstore bonus to carat packs"
 						/>
-						<span className="min-w-0 text-sm text-gray-300">
-							Buying through the webstore
-							<span className="block text-xs text-gray-500">
-								Applies each pack's bonus carats.
-							</span>
-						</span>
+						Buying through the webstore
 					</label>
 				</div>
-			</header>
+			</div>
 
-			{(plan.pastCampaigns.length > 0 || shown.length > 0) && (
-				<div className="-mb-1 flex flex-wrap items-center gap-x-4 gap-y-2">
+			{purchasesBelongToPlan && (
+				<p className="text-sm text-gray-300">
+					These purchases belong to {openPlan.name}, which uses separate
+					resources. Your other plans don't see them.
+				</p>
+			)}
+
+			{(plan.pastCampaigns.length > 0 || toShare.length > 0) && (
+				<div className="flex flex-wrap items-center gap-2">
 					{plan.pastCampaigns.length > 0 && (
 						<button type="button" className="btn" onClick={() => setShowPastOverride(!showPast)}>
 							<History className="text-brand" aria-hidden="true" />
 							{showPast ? "Show current/future selectors" : "Show past selectors"}
 						</button>
 					)}
-					{/* Said once here; each campaign card used to repeat it. An
-					    ended campaign's can't be ticked. */}
-					{!showPast && shown.length > 0 && (
-						<p className="text-sm text-gray-400">
-							Tick a selector in a campaign to choose the card it takes.
-						</p>
+					{toShare.length > 0 && (
+						<div className="ml-auto">
+							<ShareSelectorsButton
+								plan={plan}
+								campaigns={toShare}
+								umaBannerData={umaBannerData}
+								supportBannerData={supportBannerData}
+								planName={purchasesBelongToPlan ? openPlan.name : null}
+							/>
+						</div>
 					)}
 				</div>
 			)}
@@ -287,25 +274,30 @@ export const Selectors = () => {
 			{shown.length === 0 ? (
 				<EmptyBox>{plan.pastCampaigns.length > 0 ? "No upcoming campaigns." : "No campaigns have been added yet."}</EmptyBox>
 			) : (
-				<div className="flex flex-col gap-4">
+				<div className="sel-list">
 					{shown.map((campaign, index) => (
-						<CampaignCard
-							key={campaign.event.id}
-							campaign={campaign}
-							focusRef={index === focusIndex ? focusCardRef : undefined}
-							// The first campaign and a deep link's start open at
-							// every width; see CampaignCard for the rest.
-							defaultOpen={index === 0 || index === focusIndex}
-							umaBannerData={umaBannerData}
-							supportBannerData={supportBannerData}
-							stepUpBannerData={stepUpBannerData}
-							stepUpSelections={userStepUpSelectionData}
-							onQuantityChange={handleQuantityChange}
-							onTargetChange={handleTargetChange}
-							onStepUpSelectionChange={setUserStepUpSelectionData}
-							note={noteOf.get(campaign.event.id) ?? ""}
-							onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
-						/>
+						<Fragment key={campaign.event.id}>
+							{(index === 0 || yearOf(shown[index - 1]) !== yearOf(campaign)) && (
+								<TimelineMonthHeading label={yearOf(campaign)} />
+							)}
+							<CampaignCard
+								campaign={campaign}
+								art={artOf(campaign.event)}
+								focusRef={index === focusIndex ? focusCardRef : undefined}
+								// The first campaign and a deep link's start open at
+								// every width; see CampaignCard for the rest.
+								defaultOpen={index === 0 || index === focusIndex}
+								umaBannerData={umaBannerData}
+								supportBannerData={supportBannerData}
+								stepUpBannerData={stepUpBannerData}
+								stepUpSelections={userStepUpSelectionData}
+								onQuantityChange={handleQuantityChange}
+								onTargetChange={handleTargetChange}
+								onStepUpSelectionChange={setUserStepUpSelectionData}
+								note={noteOf.get(campaign.event.id) ?? ""}
+								onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
+							/>
+						</Fragment>
 					))}
 				</div>
 			)}

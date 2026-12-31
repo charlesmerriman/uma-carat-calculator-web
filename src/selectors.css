@@ -11,6 +11,314 @@
    ========================================================================== */
 
 @layer components {
+	/* ---- The page's top ------------------------------------------------------
+	   Four totals, and the two switches beside them. */
+	.sel-top {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.sel-totals {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
+	}
+
+	/* Room for the webstore line whether it is there or not, so its switch
+	   moves nothing. */
+	.sel-totals > :nth-child(-n + 2) {
+		min-height: 5rem;
+	}
+
+	.sel-switches {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: 0.625rem 1rem;
+		border: 1px solid var(--color-edge);
+		border-radius: var(--radius-lg);
+		background: var(--card-fill);
+		font-size: 0.875rem;
+		color: var(--color-gray-200);
+	}
+
+	.sel-switches label {
+		display: flex;
+		align-items: center;
+		gap: 0.625rem;
+	}
+
+	/* ---- The list: the Timeline's cards and ribbons -------------------------- */
+	.sel-list {
+		/* The ribbon starts at the cards' own edge. */
+		--tl-gutter: 0rem;
+
+		display: flex;
+		flex-direction: column;
+		gap: 1rem;
+	}
+
+	.sel-list .tl-month {
+		margin: 0.25rem 0 -0.5rem;
+	}
+
+	.sel-head {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.625rem 0.75rem;
+	}
+
+	/* A folded card opens from anywhere on its header: the button reaches over it.
+	   Without its press-down nudge, which would shrink that reach back to the
+	   button in the middle of a tap. */
+	.sel-head[data-folded] > .btn::after {
+		position: absolute;
+		inset: 0;
+		content: "";
+	}
+
+	.sel-head[data-folded] > .btn:active {
+		transform: none;
+	}
+
+	/* 16:9 whatever was uploaded, so every campaign's picture shares its edges. */
+	.sel-art {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: var(--radius-lg);
+		background: var(--color-gray-700);
+	}
+
+	.sel-art img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 30%;
+	}
+
+	.sel-body {
+		display: grid;
+		gap: 1rem;
+		padding: 0.25rem 0.75rem 0.875rem;
+	}
+
+	.sel-body > .sel-art {
+		width: 100%;
+	}
+
+	/* ---- The carat packs -----------------------------------------------------
+	   Under each other in a narrow place, beside each other in a wide one. */
+	.sel-packs {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+		column-gap: 2rem;
+	}
+
+	.sel-pack {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding-block: 0.5rem;
+		border-bottom: 1px solid var(--color-gray-700);
+	}
+
+	/* ---- The selector tickets ------------------------------------------------
+	   Five take one look whatever each holds: a card's box is one size off,
+	   ticked or picked, and a row too narrow for them wraps, never squeezes. */
+	.sel-tickets {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 0.625rem;
+	}
+
+	.sel-ticket {
+		display: flex;
+		width: 8rem;
+		flex-direction: column;
+	}
+
+	.sel-ticket[data-pool="support"] {
+		width: 6rem;
+	}
+
+	.sel-ticket__name {
+		display: flex;
+		min-height: 1.5rem;
+		align-items: center;
+		gap: 0.4375rem;
+		/* Room for a layered uma's ears. */
+		margin-bottom: 1.375rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		white-space: nowrap;
+		color: var(--color-gray-100);
+	}
+
+	label.sel-ticket__name,
+	label.sel-ticket__art {
+		cursor: pointer;
+	}
+
+	label[data-locked].sel-ticket__name,
+	label[data-locked].sel-ticket__art {
+		cursor: not-allowed;
+	}
+
+	.sel-ticket__art {
+		position: relative;
+		display: flex;
+		width: 100%;
+		height: 8rem;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--color-gray-600);
+		border-radius: var(--radius-lg);
+		color: var(--color-gray-400);
+		transition: border-color 0.15s, color 0.15s;
+	}
+
+	.sel-ticket__art[data-state="off"] {
+		background: var(--field-fill);
+		color: var(--color-gray-500);
+	}
+
+	.sel-ticket__art[data-state="empty"] {
+		border: 2px dashed var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	.sel-ticket__art[data-state="picked"] {
+		border-width: 0;
+	}
+
+	.sel-ticket__art:hover:not(:disabled, [data-locked]) {
+		border-color: var(--color-brand);
+		color: var(--color-brand);
+	}
+
+	/* Ticked at a campaign with nothing to choose from (or no dates): a flat gray
+	   box, as every button that is off. */
+	.sel-ticket__art[data-state="empty"]:disabled {
+		border-color: var(--color-gray-600);
+		color: var(--color-gray-500);
+		cursor: not-allowed;
+	}
+
+	.sel-ticket__art:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+
+	.sel-ticket__pencil {
+		position: absolute;
+		right: 0.25rem;
+		bottom: 0.25rem;
+		display: flex;
+		width: 1.5rem;
+		height: 1.5rem;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 20.5%;
+		background: color-mix(in srgb, var(--color-gray-900) 90%, transparent);
+		color: var(--color-gray-300);
+	}
+
+	.sel-ticket__clear {
+		position: absolute;
+		z-index: 1;
+		top: -0.5rem;
+		right: -0.375rem;
+		display: flex;
+		width: 1.375rem;
+		height: 1.375rem;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--color-gray-600);
+		border-radius: 999px;
+		background: var(--color-gray-800);
+		color: var(--color-gray-300);
+	}
+
+	.sel-ticket__clear:hover {
+		border-color: var(--color-gray-500);
+		color: var(--color-gray-100);
+	}
+
+	/* Two lines kept for the name, so a long one moves nothing. */
+	.sel-ticket__caption {
+		min-height: 2rem;
+		margin: 0.4375rem -0.25rem 0;
+		font-size: 0.75rem;
+		font-weight: 600;
+		line-height: 1rem;
+		text-align: center;
+		text-wrap: balance;
+		color: var(--color-gray-100);
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 40rem) {
+		.sel-totals {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.sel-head {
+			padding-inline: 1rem;
+		}
+
+		.sel-body {
+			padding-inline: 1rem;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.sel-body {
+			grid-template-columns: minmax(14rem, 22rem) minmax(0, 1fr);
+			align-items: start;
+			gap: 1.5rem;
+		}
+
+		/* Until all five tickets a campaign can sell fit a third column (37.5rem:
+		   two at 8rem, three at 6rem, the gaps), they take a row of their own. */
+		.sel-body[data-both] > :nth-child(3) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 72rem) {
+		.sel-top {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+	}
+
+	@media (min-width: 86rem) {
+		.sel-body[data-both] {
+			grid-template-columns: minmax(14rem, 22rem) minmax(15rem, 1fr) minmax(0, 37.5rem);
+		}
+
+		.sel-body[data-both] > :nth-child(3) {
+			grid-column: auto;
+		}
+	}
+}
+
+/* A scout's name wraps before it is cut: the shelf counts its columns by the
+   window, and this page's cards are narrower than the Timeline's. Outside the
+   layers, because `truncate` is a utility. */
+.sel-list .tl-paid .truncate {
+	overflow: visible;
+	white-space: normal;
+}
+
+@layer components {
 	/* ---- A step-up's ten ----------------------------------------------------
 	   The box is a button as wide as ten faces look right at. Five to a line on
 	   a phone, ten from sm. */

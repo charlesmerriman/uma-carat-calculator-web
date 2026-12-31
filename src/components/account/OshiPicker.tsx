@@ -14,7 +14,7 @@ import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
  * The modal for choosing a favorite uma ("oshi" in the code and on the wire;
  * "your favorite uma musume" on screen): a search box over a grid of art tiles, the
  * same browse-and-search shape as the Selectors page's card pickers
- * (SelectorTargetPicker, StepUpSelectionPicker). Those two are bound to the
+ * (SelectorPickerDialog, StepUpSelectionPicker). Those two are bound to the
  * calculator's banner catalogue and to a ticket; this one is bound to GET /umas
  * and to nothing else, which is why it is its own component rather than a
  * third caller of theirs.

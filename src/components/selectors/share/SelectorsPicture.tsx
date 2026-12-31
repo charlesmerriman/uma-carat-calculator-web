@@ -37,7 +37,7 @@ export function SelectorsPicture({ plan, campaigns, umaBannerData, supportBanner
 	campaigns: PictureCampaign[]
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
-	/** Shown only when the player ticks the box; null reads "My selectors and packs". */
+	/** Shown only when the player ticks the box; null reads "My Selectors and Packs". */
 	ownerName: string | null
 	/** The account's picture (its first favorite uma), beside the name under the same box. */
 	ownerPicture: string | null

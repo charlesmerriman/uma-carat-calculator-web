@@ -9,7 +9,7 @@ import type { BannerUma, BannerSupport, Uma, SupportCard } from '../types'
  * The catalogue behind both card pickers: the selector ticket's, and the
  * step-up's ten-slot selection.
  *
- * These rules had no tests while they were inline in SelectorTargetPicker.
+ * These rules had no tests while they were inline in the ticket picker.
  * They are individually small and collectively easy to get wrong — the "(All)"
  * exclusion in particular is invisible from the outside and would silently make
  * hundreds of non-gacha cards selectable if it were ever dropped.

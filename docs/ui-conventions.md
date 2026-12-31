@@ -3345,7 +3345,7 @@ first, from 2026-11-12; `notes/encyclopedia-open-plan.md`).
 - **The catalogue is 106 KB on the wire** and the links and cards need it
   (`useEncyclopediaHrefs`). `HoverCardLayer` sits on every `/app` page, so it skips the load
   where no tile can open a card (`pageDrawsHoverCards`: the calculator and Selectors), and
-  `SelectorTargetPicker` asks only once there is a pick to link.
+  `SelectorTicket` asks only once there is a pick to link.
 
 ### The look (the redesign of 2026-11-17, on the 2026-11-12 overhaul)
 
@@ -3899,20 +3899,34 @@ USD budgeting, and the two toggles that govern whether any of it reaches the pro
 
 - **`Selectors.tsx`** — page root. Zero props, reads `useCalculatorData()`, owns the
   purchase upsert handlers. Follows `UncapCrystalsPanel`'s conventions.
-- **`CampaignCard.tsx`** — one campaign: packs with quantity steppers, the selector
-  ticket column with its strip of card tiles, and the per-campaign / cumulative footer.
-  Below `lg` a card starts folded to one line (name, dates, totals), except the first one and
+- **The page looks like the Timeline** (the owner's pick, 2026-12-30): one list of cards with the
+  campaign's picture, under a ribbon per year (`TimelineMonthHeading`; "Dates Unknown" last). Its
+  own rules are `src/selectors.css` (`.sel-*`); everything else is the shared pieces. There is no
+  sentence explaining the page: a control's own label says it.
+- **`CampaignCard.tsx`**: one campaign. The header holds the name, purchase window, tags, its
+  dollars and carats, and the button that opens or hides the card. Under it, the picture, the
+  packs and the tickets side by side, the paid banners, then the note and the running total.
+  Below `lg` a card starts folded to its header, except the first one and
   a deep link's; what the reader opened or hid is remembered per campaign until a reload.
-  The player's note on the campaign is its last line above the footer, always in full, with
-  the button that edits it in the footer. The field is the planner's `BannerNoteEditor`. A
-  folded card shows only a mark. → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
-- **`share/`** — "Share picture", at the right end of the first line, hidden while nothing is
-  planned. See "Share picture" below.
-- **`SelectorTargetPicker.tsx`** — the single-card picker for a selector ticket,
-  filtered by that ticket's JP cutoff. **The tile is the whole control**; see below.
+  **A folded card opens from anywhere on its header**: the button's `::after` covers it, with the
+  button's press-down nudge off (a `transform` would shrink that cover mid-tap). It keeps a small
+  picture, its totals, a mark for a note, and its step-ups, scouts and stamps in full.
+  The player's note is always drawn in full on an open card, under the button
+  that edits it. The field is the planner's `BannerNoteEditor`.
+  → `state-and-guest-mode.md` ("Auto-save") for how it is saved.
+- **The picture** (`CampaignArt.tsx`, `utils/campaignArt.ts`) is the campaign's own, else its main
+  part's banner picture, in a 16:9 box that is there before the picture is. **Always
+  `loading="lazy"`**: the anniversaries' originals are large files, and a phone draws three of
+  twenty on arrival.
+- **`share/`** — "Share picture", at the right end of the line above the list, hidden while nothing
+  is planned. See "Share picture" below.
+- **`SelectorTicket.tsx`**: one selector ticket, its checkbox over the card it takes, and
+  **`SelectorPickerDialog.tsx`**, the window it opens, filtered by that ticket's JP cutoff. See
+  "A ticket's box is the whole control" below.
   The pick is load-bearing, not decoration: a purchased selector pays for a reserved
   copy only on a banner featuring the picked card, and with no pick it pays for nothing
   (`resource-projection-logic.md`, "A purchased selector pays only for the card picked").
+- **`CaratPacks.tsx`**: the discounted packs, each with its price and a quantity pad.
 - **`StepUpSelectionStrip.tsx`**: a campaign card's step-ups, one box each with **all ten
   cards in view** (five to a line on a phone). The box is the button that opens the picker. It
   filters `stepUpBannerData` on `anniversary_event` and renders nothing when a campaign sells none.
@@ -3955,44 +3969,29 @@ while nothing has ended, and a `?campaign=` link to an ended campaign opens that
 - **A claimed ticket's card can still be changed.** A ticket outlives its campaign, nothing stores
   an expiry for one, the API judges a pick on the cutoff alone, and the planner banks the ticket
   whatever the date. A pick moves no carats, but it decides which reserved copy the ticket pays for.
-- **A ticket nobody claimed** has a "See cards" tile: the picker with nothing to press
-  (`SelectorTargetPicker` with `onChange={null}`).
+- **A ticket nobody claimed** has a "See cards" box: the picker with nothing to press
+  (`SelectorPickerDialog` with `onChoose={null}`).
 
-### The selector block is the source sheet's shape
+### A ticket's box is the whole control
 
-One narrow column of tickets, and everything to the right of it is the cards they take —
-mirroring the sheet's own block, which the users of this page already read. Ticking a
-ticket is what makes its tile appear; the tiles render in the column's order, so a tile
-and its checkbox always line up left to right.
+Each ticket is a column: checkbox and name, the box its card goes in, and the card's name.
 
-- **The tile *is* the control — there is no name dropdown beside it.** A button repeating
-  the chosen card's name cost a row of width per ticket to say what the art already says,
-  and on a phone that row was most of the screen. The price chip says which ticket the
-  tile belongs to, the caption says which card, the pencil says it can be changed.
-- **The affordance is drawn, never hovered**: a dashed frame with a plus while empty, a
-  persistent pencil badge once filled. A hover-only cue leaves a touch user unable to tell
-  a picture from a button — and this page is used on a phone.
-- **Tiles are a fixed size and `shrink-0`** (`w-32` uma / `w-24` support, on an `h-32`
-  frame). Five claimed tickets in one strip must look exactly like one, so a strip too
-  narrow for them **wraps** — it never squeezes the art. Sizing them to fit was the
-  vertical-space problem this layout replaced.
-- **The strip's grid track is the constant `minmax(20rem, 49rem)`, sized to the widest
-  strip any campaign can have** — the 10rem ticket column, the cell's padding and gap,
-  and the fullest ticket set sold (2 uma at `w-32` + 3 support at `w-24`). It is a
-  constant and not `max-content` on purpose: a campaign never fills a 96rem card, so
-  ~200px of slack has to land somewhere, and both of the obvious answers are worse.
-  As an `fr` share it collected between the last tile and the card's border and read as
-  a torn edge; as an intrinsic track it sized **each card to its own contents**, and
-  since campaigns sell anywhere from five tickets to none, the column boundaries then
-  fell in a different place on every card and the stack lost its rhythm. Pinned to the
-  maximum, a full campaign's tiles end flush and every other card keeps that geometry.
-  **Change a tile width and 49rem moves with it.** Nothing here is an `@container`
-  either — with a constant track there is no question left that `lg:` doesn't answer,
-  and `lg` is the same breakpoint that puts the card in three columns.
-- **The ticket's JP cutoff is not printed on the tile.** It governs which cards the dialog
+- **The box is there whether the ticket is ticked or not**, and two lines are kept for the name, so
+  ticking, picking and clearing move nothing on the page. Off, the box is a `<label>` for the
+  checkbox, so pressing it ticks the ticket.
+- **The affordance is drawn, never hovered**: a dashed frame with a plus while ticked and empty, a
+  persistent pencil once filled. A hover-only cue leaves a touch user unable to tell
+  a picture from a button, and this page is used on a phone.
+- **The name drops " Selector"** ("$21 Uma"), since the heading over the row says it. The full name
+  stays in the control's label and title.
+- **Sizes are fixed** (8rem uma, 6rem support, 8rem tall). Five tickets in one row look like one, so
+  a row too narrow **wraps** and never squeezes the art. The third column is 37.5rem, the five
+  tickets a campaign sells at most (2 uma, 3 support) with their gaps, and it exists only from
+  86rem; from 64rem to there the tickets take a row of their own.
+  **Change a box's width and 37.5rem moves with it.**
+- **The ticket's JP cutoff is not printed.** It governs which cards the dialog
   offers, which is where it is legible (`N eligible cards`, `12 of 89 eligible cards` once
-  filtered); beside a card already chosen
-  it was a date with nothing to act on.
+  filtered); beside a card already chosen it was a date with nothing to act on.
 
 **Both pickers share `useEligibleCardCatalogue`** (`hooks/`), which owns the catalogue
 rules: candidates come from the calculator's past and upcoming gacha-banner catalogue
