@@ -33,6 +33,9 @@
 	left: auto;
 	right: 28px;
 }
+.forecast-runner[data-high] .forecast-runner__count {
+	bottom: 4px;
+}
 /* The readout on a day says the figure. */
 .forecast-runner[data-pointing] .forecast-runner__count {
 	visibility: hidden;

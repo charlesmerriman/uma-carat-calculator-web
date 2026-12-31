@@ -25,9 +25,9 @@ const RAN_KEY = "uma-planner-forecast-ran"
 /** Where storage is blocked: once per page. */
 let ranHere = false
 
-export function hasRun(): boolean {
+function hasRun(): boolean {
 	try {
-		return ranHere || sessionStorage.getItem(RAN_KEY) !== null
+		return sessionStorage.getItem(RAN_KEY) !== null
 	} catch {
 		return ranHere
 	}
@@ -42,11 +42,6 @@ function noteRun(): void {
 	}
 }
 
-/** Tests only. */
-export function forgetRun(): void {
-	ranHere = false
-}
-
 /** Standing at the gate, before she goes. */
 const GATE_MS = 350
 const HOPS = 13
@@ -54,6 +49,8 @@ const HOPS = 13
 const COUNT_MS = 50
 /** Past this share of the way her count is on her other side, or it would leave the chart. */
 const TURNS_AT = 0.72
+/** Closer to the chart's top than this, in pixels, the count would stand in the row above it. */
+const HIGH = 44
 /** The chart is this much on screen before she goes. */
 const SEEN = 0.35
 /** This close to the window, everything is laid out for her. */
@@ -101,8 +98,10 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		count.textContent = shape!.say(value)
 	}
 	const placeOf = (now: ForecastShape, t: number, value: number) => `translate(${tenth(dates(now)(t))}px, ${tenth(heights(now, now.low, now.high)(value))}px)`
-	const side = (now: ForecastShape, t: number) => {
+	/** Which side of her the count is on, and lower down where the line is high: over it are the chart's checkboxes. */
+	const side = (now: ForecastShape, t: number, value: number) => {
 		point.dataset.side = (t - now.start) / (now.end - now.start) > TURNS_AT ? "left" : "right"
+		point.toggleAttribute("data-high", heights(now, now.low, now.high)(value) < HIGH)
 	}
 
 	const stopRiding = () => {
@@ -119,7 +118,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		svg.dataset.runner = pointed ? "pointing" : "end"
 		point.toggleAttribute("data-pointing", Boolean(pointed))
 		point.style.transform = placeOf(shape, at.t, at.value)
-		side(shape, at.t)
+		side(shape, at.t, at.value)
 		say(at.value)
 	}
 
@@ -143,7 +142,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		svg.dataset.runner = "running"
 		point.removeAttribute("data-pointing")
 		point.style.transform = placeOf(now, now.start, steps[0].ground)
-		side(now, now.start)
+		side(now, now.start, steps[0].ground)
 		say(steps[0].ground)
 		uma.style.transform = CROUCH
 		run = { laid, animations: [], timer: 0, frame: 0 }
@@ -172,7 +171,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 			const at = Math.min(1, Number(along.currentTime ?? 0) / RUN_MS)
 			const step = steps[Math.min(steps.length - 1, Math.floor(at * (steps.length - 1)))]
 			say(caratsOn(now.line, step.t))
-			side(now, step.t)
+			side(now, step.t, step.ground)
 		}
 		mine.frame = requestAnimationFrame(tick)
 		along.finished.then(() => {
