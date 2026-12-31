@@ -1,3 +1,4 @@
+import { onceASession } from "./onceASession"
 import { canPlay } from "./play"
 import "./oguriLeaves.css"
 
@@ -69,20 +70,5 @@ export function oguriLeaves({ x, y, angle, src }: LastSeen): void {
 	hop.finished.then(gone, gone)
 }
 
-const SESSION_KEY = "oguri-left"
-/** For a browser that refuses to keep it: once for this page's life. */
-let left = false
-
 /** Once a session, and never in a tab nobody is looking at. Asking uses it up. */
-export function mayLeave(): boolean {
-	if (!canPlay()) return false
-	try {
-		if (sessionStorage.getItem(SESSION_KEY)) return false
-		sessionStorage.setItem(SESSION_KEY, "1")
-		return true
-	} catch {
-		const first = !left
-		left = true
-		return first
-	}
-}
+export const mayLeave = (): boolean => canPlay() && onceASession("oguri-left")
