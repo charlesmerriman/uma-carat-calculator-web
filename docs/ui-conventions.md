@@ -1160,7 +1160,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`.
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
+   `skill.mjs` `--how open|press` (a skill's page).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
@@ -1177,6 +1178,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
+- A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
+  `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
+  press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
