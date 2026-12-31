@@ -12,7 +12,7 @@ export const MarkedCards = ({ lines, oshiIds, now, actions }: {
 	<section aria-label="Marked" className="card-panel overflow-hidden">
 		<ol className="flex snap-x overflow-x-auto [scrollbar-width:thin]">
 			{lines.map((line, index) => (
-				<li key={line.uma.id} className="flex min-w-[14.4rem] flex-1 snap-start items-center gap-2 border-l border-edge px-2.5 pt-2.5 pb-2 first:border-l-0">
+				<li key={line.uma.id} data-marked={line.uma.id} className="flex min-w-[14.4rem] flex-1 snap-start items-center gap-2 border-l border-edge px-2.5 pt-2.5 pb-2 first:border-l-0">
 					<Face uma={line.uma} oshiIds={oshiIds} className="w-12 shrink-0" />
 					<div className="min-w-0 flex-1">
 						<UmaName uma={line.uma} oshi={oshiIds.has(line.uma.id)} look="card" />

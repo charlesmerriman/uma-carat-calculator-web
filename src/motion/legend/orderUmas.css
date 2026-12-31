@@ -1,0 +1,38 @@
+/* Two marked umas trading places (orderUmas.ts, Full alone). They pass over each
+   other, so each has the panel's own fill while she is on her way. */
+[data-passes] {
+	position: relative;
+	z-index: 1;
+	background: var(--card-fill);
+}
+[data-passes="over"] {
+	z-index: 2;
+}
+[data-passes="over"]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	box-shadow: 0 8px 18px rgb(61 27 2 / 18%);
+	opacity: 0;
+	pointer-events: none;
+}
+/* A date's overlay (dayTurn.ts), in the roller's place and from where the date
+   starts. A part of the date to a cell, and in it a window on the two days. */
+.roll.day-turn {
+	justify-content: flex-start;
+}
+.roll.day-turn > i {
+	display: flex;
+	overflow: visible;
+}
+.roll.day-turn i i {
+	height: 1.25em;
+	/* Never above or below. A part that gets shorter hangs out at the side. */
+	overflow: visible clip;
+	font-style: normal;
+}
+.day-turn b {
+	display: block;
+	font: inherit;
+}

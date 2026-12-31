@@ -11,6 +11,7 @@ import type { DailyLegendRaceUma } from "../../types"
 import { MarkFlag } from "./MarkFlag"
 import { markInPlace } from "./markInPlace"
 import { BatchDate, Face, UmaName } from "./parts"
+import { useMarkMotion, type BeforeMark } from "./useLegendMotion"
 
 const RARITIES = [3, 2, 1] as const
 
@@ -52,11 +53,12 @@ const LAYOUT = {
  * link is two things under one finger. With no `onMark` (an API without marks)
  * the picture is a link too, as it is on every other page.
  */
-const Tile = memo(function Tile({ uma, oshiIds, isMarked, onMark, picture }: {
+const Tile = memo(function Tile({ uma, oshiIds, isMarked, onMark, beforeMark, picture }: {
 	uma: DailyLegendRaceUma
 	oshiIds: ReadonlySet<number>
 	isMarked: boolean
 	onMark: ((umaId: number) => void) | null
+	beforeMark: BeforeMark
 	picture: boolean
 }) {
 	const href = useEncyclopediaHrefs().uma(uma.id)
@@ -75,7 +77,7 @@ const Tile = memo(function Tile({ uma, oshiIds, isMarked, onMark, picture }: {
 						type="button"
 						aria-pressed={isMarked}
 						aria-label={`Mark ${uma.name}`}
-						onClick={(event) => markInPlace(event.currentTarget, () => onMark(uma.id))}
+						onClick={(event) => markInPlace(event.currentTarget, () => onMark(uma.id), (button) => beforeMark(button, uma.id))}
 						className="group/mark absolute -top-1 -right-2 bottom-0 left-0 z-[1] cursor-pointer rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-brand"
 					>
 						<span
@@ -110,6 +112,7 @@ export function BatchRows({ batches, marked, onMark, oshiIds, now, focusId = nul
 	picture?: boolean
 }) {
 	const layout = LAYOUT[picture ? "picture" : "page"]
+	const beforeMark = useMarkMotion()
 	return (
 		<div className="card-panel overflow-hidden">
 			{batches.map(({ release, start, state, umas }) => {
@@ -152,7 +155,7 @@ export function BatchRows({ batches, marked, onMark, oshiIds, now, focusId = nul
 										</span>
 										<ul className={`min-w-0 flex-1 ${layout.list}`}>
 											{umas.filter((uma) => uma.rarity === rarity).map((uma) => (
-												<Tile key={uma.id} uma={uma} oshiIds={oshiIds} isMarked={marked.has(uma.id)} onMark={onMark} picture={picture} />
+												<Tile key={uma.id} uma={uma} oshiIds={oshiIds} isMarked={marked.has(uma.id)} onMark={onMark} beforeMark={beforeMark} picture={picture} />
 											))}
 										</ul>
 									</>

@@ -7,10 +7,19 @@ import { flushSync } from "react-dom"
  * button moved can be measured and scrolled back. The page turns the browser's
  * own version of this off (`overflow-anchor`, DailyLegendRaces): Safari may not
  * have it, no browser does it at the top of a page, and both would move twice.
+ *
+ * `motion` is told before the change and, by what it returns, once everything is in its place.
  */
-export function markInPlace(button: HTMLElement, mark: () => void): void {
+export function markInPlace(button: HTMLElement, mark: () => void, motion?: (button: HTMLElement) => (() => void) | undefined): void {
+	// Before `motion`, which writes to the page: measured after that, it would be laid out once more.
 	const before = button.getBoundingClientRect().top
+	const play = motion?.(button)
 	flushSync(mark)
+	scrollBack(button, before)
+	play?.()
+}
+
+function scrollBack(button: HTMLElement, before: number): void {
 	// Unmarked while only the marked ones are shown: her tile is gone.
 	if (!button.isConnected) return
 	const moved = button.getBoundingClientRect().top - before

@@ -48,7 +48,7 @@ export function MarkedChart({ lines, batches, oshiIds, now, actions, picture = f
 					</div>
 					<ol>
 						{lines.map((line, index) => (
-							<li key={line.uma.id} className="flex items-center gap-2 border-t border-edge px-2 pt-1" style={{ height: ROW }}>
+							<li key={line.uma.id} data-marked={picture ? undefined : line.uma.id} className="flex items-center gap-2 border-t border-edge px-2 pt-1" style={{ height: ROW }}>
 								{actions && !picture && <Mover line={line} actions={actions} first={index === 0} last={index === lines.length - 1} />}
 								<Face uma={line.uma} oshiIds={oshiIds} className="w-8 shrink-0" />
 								<span className="min-w-0 flex-1"><UmaName uma={line.uma} oshi={oshiIds.has(line.uma.id)} look="chart" plain={picture} /></span>
@@ -89,16 +89,18 @@ export function MarkedChart({ lines, batches, oshiIds, now, actions, picture = f
 					<div className="h-12" />
 					<ol aria-label="When each is ready">
 						{lines.map((line) => (
-							<li key={line.uma.id} className="relative border-t border-edge" style={{ height: ROW }}>
+							<li key={line.uma.id} data-marked={picture ? undefined : line.uma.id} className="relative border-t border-edge" style={{ height: ROW }}>
 								<span className="sr-only">{line.uma.name}: </span>
 								{line.estimate.runs.map(([start, end]) => (
 									<span
 										key={start.getTime()}
+										data-days=""
 										className="absolute top-3 h-4.5 rounded border border-legend-race/70 bg-legend-race/20"
 										style={{ left: at(start), width: `calc(${at(end)} - ${at(start)})` }}
 									/>
 								))}
 								<span
+									data-days=""
 									className="absolute top-0 flex items-center bg-[var(--card-fill)] pr-1 pl-2 text-xs whitespace-nowrap"
 									style={{ left: at(wordsAt(line)), height: ROW - 2 }}
 								>
