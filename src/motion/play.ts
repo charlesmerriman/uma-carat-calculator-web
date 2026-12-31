@@ -25,6 +25,12 @@ export function afterAnswer(start: (now: number) => void): () => void {
 	return () => cancelAnimationFrame(frame)
 }
 
+/** Safari has no idle callback; a moment later does there. */
+export const whenIdle = (work: () => void): void => {
+	if (typeof requestIdleCallback === "function") requestIdleCallback(work)
+	else setTimeout(work, 200)
+}
+
 /** Whether any of it is in the window. A box that isn't drawn at all has no width. */
 export const inWindow = (box: DOMRect): boolean =>
 	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth

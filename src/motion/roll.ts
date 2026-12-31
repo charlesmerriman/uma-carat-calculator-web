@@ -1,4 +1,4 @@
-import { EASE_OUT, afterAnswer, canPlay } from "./play"
+import { EASE_OUT, afterAnswer, canPlay, whenIdle } from "./play"
 import { rollPlan, type Turn } from "./rollPlan"
 import "./roll.css"
 
@@ -102,12 +102,6 @@ function stripOf(turn: Turn): { cell: HTMLElement; strip: HTMLElement; keyframes
 	cell.append(strip)
 	const at = (place: number): Keyframe => ({ transform: `translateY(${(first - place) * LINE_EM}em)` })
 	return { cell, strip, keyframes: [at(turn.from), at(turn.to)] }
-}
-
-/** Safari has no idle callback; a moment later does there. */
-const whenIdle = (work: () => void): void => {
-	if (typeof requestIdleCallback === "function") requestIdleCallback(work)
-	else setTimeout(work, 200)
 }
 
 /**

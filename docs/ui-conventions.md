@@ -1254,6 +1254,8 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
 - A Rankings list on PvP or Team Trials shows who moved, once a session per list: rows start in the places they held and
   the ones that rose pass over the others (`motion/pvp/overtake.ts`, `useOvertake`). On screen it plays at once; only a list
   wholly off screen waits in the old order, and one with less than a row showing is left in today's.
+- The course map bends between Schematic and Real shape (`motion/pvp/lapMorph.ts`): an overlay of the
+  same track, over a map that is already the new one and keeps its size. The pinned map changes at once.
 
 ---
 
