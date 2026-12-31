@@ -36,6 +36,8 @@ const STEP_MS = 70
 const MOST = 24
 /** On a slow device several come due while the page is busy: a few a frame, never all in one lump. */
 const BUILT_A_FRAME = 2
+/** Off screen, where nobody sees them turn: a phone has the whole list there. */
+const COLOURED_A_FRAME = 16
 /** A copy is made this long before its turn, for its picture to be there by then. */
 const AHEAD_MS = 100
 
@@ -87,7 +89,7 @@ export function createColouring(list: HTMLElement) {
 	let press: { id: number; at: Point } | null = null
 	/** New and still grey, and where each one's colour comes from: until its turn comes. */
 	const fresh = new Map<number, Point>()
-	/** In colour at once, with no fade to pay for: until the last turn is over. */
+	/** In colour at once, with no fade to pay for: until the next frame. */
 	const landed: HTMLElement[] = []
 	/** An import's that weren't in the window: the panel it came from can be in front of them. */
 	const unseen = new Set<number>()
@@ -155,16 +157,24 @@ export function createColouring(list: HTMLElement) {
 		landed.push(tile)
 	}
 
-	/** Every frame until the last has opened: the ones whose turn it is, and the copies of the ones after them. */
-	const openDue = (turns: Turn[], now: number) => {
+	/**
+	 * Every frame until the last has opened: the ones whose turn it is, and the copies of the ones after them.
+	 * `below` is off screen and goes to colour with no show, a few in each frame: an import can bring hundreds,
+	 * and all of them at once would hold up the browser.
+	 */
+	const openDue = (turns: Turn[], below: Pick<Turn, "id" | "tile">[], now: number) => {
+		// The last frame's are on screen in colour by now.
+		land()
+		for (const each of below.slice(0, COLOURED_A_FRAME)) if (fresh.has(each.id)) drop(each)
+		const later = below.slice(COLOURED_A_FRAME)
 		const waiting = turns.filter(({ id }) => fresh.has(id))
 		for (const turn of waiting) if (turn.isReady === false) drop(turn)
 		for (const turn of waiting.filter(({ due, isReady }) => isReady && due <= now).slice(0, BUILT_A_FRAME)) if (turn.copy) open(turn, turn.copy)
 		const left = waiting.filter(({ id }) => fresh.has(id))
 		for (const turn of left.filter(({ due, copy }) => !copy && due <= now + AHEAD_MS).slice(0, BUILT_A_FRAME)) prepare(turn)
 		callOff = null
-		if (left.length === 0) return land()
-		const next = requestAnimationFrame((then) => openDue(left, then))
+		if (left.length === 0 && later.length === 0) return land()
+		const next = requestAnimationFrame((then) => openDue(left, later, then))
 		callOff = () => cancelAnimationFrame(next)
 	}
 
@@ -176,15 +186,16 @@ export function createColouring(list: HTMLElement) {
 			return { id, tile, frame }
 		})
 		const turns: Turn[] = []
+		const below: Pick<Turn, "id" | "tile">[] = []
 		for (const { id, tile, frame } of all) {
-			if (frame && turns.length < MOST) {
-				turns.push({ id, tile, frame, due: now + turns.length * STEP_MS })
-				continue
+			if (frame && turns.length < MOST) turns.push({ id, tile, frame, due: now + turns.length * STEP_MS })
+			else if (frame) drop({ id, tile })
+			else {
+				if (isPanelOpen) unseen.add(id)
+				below.push({ id, tile })
 			}
-			if (!frame && isPanelOpen) unseen.add(id)
-			drop({ id, tile })
 		}
-		openDue(turns, now)
+		openDue(turns, below, now)
 	}
 
 	return {
