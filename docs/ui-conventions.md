@@ -628,6 +628,13 @@ stay behind their own bar.
 - **42rem is the width where the longest values fit** (the sum is beside the token in `index.css`),
   and a small tablet held upright gives the sheet only 678 to 702px, so there is no room to raise it.
 
+**Only the layout on show is built** (`hooks/useSheetLayouts.ts`). The CSS still switches between card
+and table; the hook reads which one it is showing off two empty marks in the sheet's `@container` and
+hands `BannerRow` that one as `layouts`, so a row costs about half the elements. When the sheet
+crosses the width, the other layout is **added** before the frame is painted and the first one stays
+hidden, as both used to: an open list or a half-typed note is still there on the way back. Never take
+a layout out once a player has been in it. With nothing to measure (tests) both are built.
+
 The one width the phone card cannot simply absorb is ~320px, where the date line wants 3px
 more than its column has. That is handled with a container-query variant on the date text
 (`@max-[18rem]:text-[11px]`), not a media query: the question is how wide *this card* is,

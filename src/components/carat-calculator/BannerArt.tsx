@@ -10,7 +10,7 @@ import {
 	type StepFiveCard
 } from "../../utils/stepUpSelection"
 import { hasLadder } from "../../utils/paidBanner"
-import { buildEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
+import { sharedCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { FramedUma } from "../FramedUma"
 import { ExtraCardsBadge } from "./ExtraCardsBadge"
@@ -26,11 +26,11 @@ import { cardFrameArt } from "../../utils/cardFrame"
  * picker and the campaign card use, so all three always agree about what the
  * user is looking at.
  *
- * Module-level and un-memoized on purpose. The React Compiler memoizes the call
- * for us; a manual useMemo here could not be preserved (and building the
- * catalogue through useEligibleCardCatalogue instead would mean flattening and
- * sorting the whole uma catalogue on every uma and support row too, since a hook
- * cannot be skipped for the rows that do not need it).
+ * The catalogue comes from sharedCardCatalogue, which keeps each sorted list
+ * until the banner data changes: this runs for every step-up row on every key
+ * press, and nothing memoizes a plain function call for us. Not the hook
+ * (useEligibleCardCatalogue): a hook can't be skipped, so the uma and support
+ * rows, which never need the list, would build it too.
  */
 function resolveStepFiveCards(
 	stepUp: BannerStepUp,
@@ -38,7 +38,7 @@ function resolveStepFiveCards(
 	umaBannerData: BannerUma[],
 	supportBannerData: BannerSupport[]
 ) {
-	const catalogue = buildEligibleCardCatalogue({
+	const catalogue = sharedCardCatalogue({
 		pool: stepUp.card_type === "uma" ? "uma" : "support",
 		jpCutoffDate: stepUp.jp_cutoff_date,
 		umaBannerData,

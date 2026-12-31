@@ -316,6 +316,10 @@ things matter here:
   days into a four-day story event gets two days. Tickets and shards come at `date`. The
   Uncap Crystals panel reads its event shards from the same ledger rows
   (`utils/uncapCrystals.ts`), so it can't disagree with the banner rows. See "Event payouts" below.
+- **The projection looks events up, it doesn't add them up again.** `eventRewardsByDate` puts every
+  event payment in date order with a running total, once per projection, because the chart asks for up
+  to 400 dates on each key press. `cumulativeEventRewards` is the same rule as a plain walk (the
+  average tiles use it), and `eventRewardsByDate.test.ts` holds the two equal on every date.
 
 - **`date` is when the reward lands** — an event's start; a race event's **end,
   less that kind's lead time**. A Champions Meeting or League of Heroes pays out at the

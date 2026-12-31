@@ -12,6 +12,8 @@ import type {
 import React, { useContext, useState } from "react"
 import type { OwnedCopies } from "../../hooks/useOwnedCopies"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
+import { BOTH_LAYOUTS } from "../../hooks/useSheetLayouts"
+import type { SheetLayouts } from "../../hooks/useSheetLayouts"
 import { Link } from "react-router-dom"
 import { BannerNoteButton, BannerNoteEditor } from "./BannerNote"
 import { RowOptionsPanel } from "./RowOptionsPanel"
@@ -157,6 +159,11 @@ interface BannerRowProps {
 	 * text: no role, no tab stop, no listener.
 	 */
 	onOpenBreakdown?: (box: DOMRect) => void
+	/**
+	 * Which of the two layouts to build (useSheetLayouts). The stylesheet still
+	 * shows one and hides the other; absent, both are here for it to choose from.
+	 */
+	layouts?: SheetLayouts
 }
 
 /**
@@ -192,7 +199,8 @@ export const BannerRow = ({
 	setUserPlannedBannerData,
 	initialBannerType,
 	onOpenBreakdown,
-	isLastRow = false
+	isLastRow = false,
+	layouts = BOTH_LAYOUTS
 }: BannerRowProps) => {
 	// Search-only nicknames for the banner dropdown (utils/characterNicknames.ts).
 	const calculator = useCalculatorDataSafe()
@@ -792,10 +800,10 @@ export const BannerRow = ({
 		/>
 	)
 
-	const bannerSelect = renderBannerSelect(
+	const bannerSelect = layouts.table && renderBannerSelect(
 		compactSelectStyles as import("react-select").StylesConfig<BannerOption, false>
 	)
-	const mobileBannerSelect = renderBannerSelect(
+	const mobileBannerSelect = layouts.card && renderBannerSelect(
 		mobileBannerSelectStyles as import("react-select").StylesConfig<BannerOption, false>
 	)
 
@@ -1241,6 +1249,7 @@ export const BannerRow = ({
 
 	return (
 		<>
+		{layouts.card && (
 		<MobileBannerCard
 			bannerType={bannerType}
 			images={images}
@@ -1266,9 +1275,11 @@ export const BannerRow = ({
 			paid={paid}
 			unpicked={!hasBanner}
 		/>
+		)}
 
 		{/* Column widths come from .banner-grid (App.css), shared with the header
 		    row and StagedBannerRow — never re-declare a width on a cell here. */}
+		{layouts.table && (
 		<div className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
 			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
@@ -1397,15 +1408,16 @@ export const BannerRow = ({
 			</button>
 			</div>
 		</div>
+		)}
 
 		{/* The drawer (row options, the odds picker and the note), as a strip
 		    under the table row. Outside the grid so the row keeps its fixed h-16
 		    and the columns stay aligned; the motion.div around each row
 		    (CaratCalculator) animates the height change. */}
-		{renderExcludedNotice(
+		{layouts.table && renderExcludedNotice(
 			"hidden @banner-table:block border-t border-gray-700 bg-gray-800 px-3 py-1.5"
 		)}
-		{renderNoteEditor(
+		{layouts.table && renderNoteEditor(
 			`fields-on-card hidden @banner-table:flex border-t border-gray-700 bg-gray-800 px-3 py-2 ${ROW_DRAWER_CLASS[bannerType]}`,
 			true
 		)}

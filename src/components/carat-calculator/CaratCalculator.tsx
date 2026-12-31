@@ -23,6 +23,7 @@ import { useForecastPosition } from "../../hooks/useForecastPosition"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOwnedCopies } from "../../hooks/useOwnedCopies"
+import { useSheetLayouts } from "../../hooks/useSheetLayouts"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -157,6 +158,9 @@ export const CaratCalculator: React.FC = () => {
 		(last, row) => (row.kind === "banner" ? row.index : last),
 		-1
 	)
+
+	// The rows' layout on show, card or table, so each row is built once.
+	const { layouts, probeRef } = useSheetLayouts()
 
 	// Above the rows or below them (the default), remembered per device.
 	const forecastPosition = useForecastPosition()
@@ -553,6 +557,12 @@ export const CaratCalculator: React.FC = () => {
 									{forecastPosition.position === "top" && renderForecast("mb-3")}
 									{/* Own @container, as in the staging area above. */}
 									<div className="@container">
+										{/* What useSheetLayouts reads: the first mark is there with the cards, the
+										    second with the table. 1px wide and no height, so nothing moves. */}
+										<div ref={probeRef} aria-hidden="true" className="h-0">
+											<div className="w-px @banner-table:hidden" />
+											<div className="hidden w-px @banner-table:block" />
+										</div>
 										<div className="banner-grid hidden w-full col-name items-center leading-4 bg-gray-800 border-b border-edge rounded-t-lg py-1.5 @banner-table:grid">
 											<div className="text-center">Type</div>
 											<div className="text-center">Images</div>
@@ -644,6 +654,7 @@ export const CaratCalculator: React.FC = () => {
 																ownedCopies={ownedCopies}
 																initialBannerType={plannedBanner.initialBannerType}
 																isLastRow={plannerRow.index === lastRowIndex}
+																layouts={layouts}
 																onOpenBreakdown={(anchor) => setBreakdownAt({ index: plannerRow.index, anchor, sheet: window.innerWidth < BREAKDOWN_SHEET_BELOW })}
 															/>
 														</motion.div>

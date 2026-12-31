@@ -134,6 +134,80 @@ export function cumulativeEventRewards(
 }
 
 /**
+ * cumulativeEventRewards for one ledger and one `now`, answering any end date
+ * from running totals instead of reading the ledger again.
+ *
+ * The forecast chart asks for up to 400 dates on every key press, and each one
+ * used to walk every row (877 on 2026-12-30): two thirds of the work of a press
+ * on a 30-banner plan. Here the rows are read once. Each thing an event pays is
+ * a payment at one instant, the payments are put in date order with the total so
+ * far beside each, and a date is answered by the last payment at or before it.
+ *
+ *   payment    Dec 4: 1,200    Dec 9: 500    Dec 30: 2,400
+ *   total so far     1,200          1,700           4,100
+ *   asked for Dec 15 -> 1,700
+ *
+ * The rules are cumulativeEventRewards' own: an instant before `now` never
+ * counts, a multi-day event's carats land day by day, and its tickets, shards
+ * and crystals all land at the start. The amounts are whole numbers (the API's
+ * columns are integers), so adding them in another order gives the same total
+ * exactly. eventRewardsByDate.test.ts holds the two to each other on every date:
+ * change a rule in one and it must change in the other.
+ */
+export function eventRewardsByDate(ledger: ParsedLedgerRow[], now: Date): (end: Date) => Readonly<LedgerRewards> {
+	const payments: Array<{ at: number } & Partial<LedgerRewards>> = []
+	for (const row of ledger) {
+		if (row.kind !== "event") continue
+		const start = row.parsedDate.getTime()
+		const days = row.day_carats
+		if (days?.length && days.length === row.parsedPayouts.length) {
+			days.forEach((carats, index) => payments.push({ at: row.parsedPayouts[index].getTime(), carats }))
+		} else {
+			payments.push({ at: start, carats: row.carats })
+		}
+		payments.push({
+			at: start,
+			umaTickets: row.uma_tickets,
+			supportTickets: row.support_tickets,
+			ssrShards: row.ssr_shards,
+			ssrCrystals: row.ssr_crystals,
+			srShards: row.sr_shards,
+			srCrystals: row.sr_crystals,
+		})
+	}
+
+	const from = now.getTime()
+	// `>=` also drops a date that didn't parse (NaN), which would upset the sort.
+	const ahead = payments.filter((payment) => payment.at >= from).sort((a, b) => a.at - b.at)
+	let sum: LedgerRewards = NO_REWARDS
+	const totals = ahead.map((payment) => {
+		sum = {
+			carats: sum.carats + (payment.carats ?? 0),
+			umaTickets: sum.umaTickets + (payment.umaTickets ?? 0),
+			supportTickets: sum.supportTickets + (payment.supportTickets ?? 0),
+			ssrShards: sum.ssrShards + (payment.ssrShards ?? 0),
+			ssrCrystals: sum.ssrCrystals + (payment.ssrCrystals ?? 0),
+			srShards: sum.srShards + (payment.srShards ?? 0),
+			srCrystals: sum.srCrystals + (payment.srCrystals ?? 0),
+		}
+		return sum
+	})
+
+	return (end) => {
+		const until = end.getTime()
+		// How many payments have landed by `end`: halve the list until one spot is left.
+		let low = 0
+		let high = ahead.length
+		while (low < high) {
+			const middle = (low + high) >> 1
+			if (ahead[middle].at <= until) low = middle + 1
+			else high = middle
+		}
+		return low === 0 ? NO_REWARDS : totals[low - 1]
+	}
+}
+
+/**
  * The rows cumulativeEventRewards adds, one by one, each with what it adds
  * (Admin mode's "where a number comes from", notes/admin-mode-plan.md PR 16).
  * The same rule (eventCountsInWindow, eventCaratsInWindow), so the list and
