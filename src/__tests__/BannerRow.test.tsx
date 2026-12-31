@@ -97,6 +97,7 @@ function renderRow(numberOfPulls: number, maxPulls: number, layouts?: SheetLayou
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: maxPulls }}
@@ -157,6 +158,7 @@ function renderReserved(
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={{
@@ -400,6 +402,7 @@ function renderStepUpRow(steps: number, maxSteps: number, stepLabel = '0') {
 			stepUpBannerData={[stepUpBanner]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={{
@@ -474,6 +477,7 @@ describe('BannerRow — step-up rows', () => {
 })
 
 describe('opening where a row\'s figures come from', () => {
+  const onDelete = vi.fn()
   const draw = (end_date: string, onOpenBreakdown?: (box: DOMRect) => void) => {
     const banner = { ...umaBanner, banner_timeline: { ...timeline, start_date: '2025-08-01T22:00:00Z', end_date } }
     const planned: UserPlannedBanner = { tempId: 1, number_of_pulls: 0, reserved_copies: 0, banner_uma: banner, initialBannerType: 'Uma' }
@@ -481,7 +485,7 @@ describe('opening where a row\'s figures come from', () => {
       <BannerRow
         plannedBanner={planned} userPlannedBannerData={[planned]} clubRankData={[]} teamTrialsRankData={[]}
         championsMeetingRankData={[]} userStatsData={userStats} umaBannerData={[banner]} supportBannerData={[]}
-        userStepUpSelectionData={[]} stepUpBannerData={[]} constants={DEFAULT_CONSTANTS} setUserPlannedBannerData={vi.fn()}
+        userStepUpSelectionData={[]} stepUpBannerData={[]} constants={DEFAULT_CONSTANTS} setUserPlannedBannerData={vi.fn()} onDelete={onDelete}
         pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
         resources={{ ...EMPTY_BANNER_RESOURCES, freeCarats: 1230 }} initialBannerType="Uma" onOpenBreakdown={onOpenBreakdown}
       />,
@@ -489,6 +493,17 @@ describe('opening where a row\'s figures come from', () => {
     )
     return screen.queryAllByTitle('Where these figures come from')
   }
+
+  it('is deleted at one click, on the table row and the phone card', () => {
+    const confirm = vi.spyOn(window, 'confirm')
+    draw('2025-08-10T21:59:59Z')
+    const buttons = screen.getAllByRole('button', { name: 'Delete banner' })
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) fireEvent.click(button)
+    expect(onDelete).toHaveBeenCalledTimes(2)
+    expect(onDelete).toHaveBeenCalledWith(expect.objectContaining({ tempId: 1 }))
+    expect(confirm).not.toHaveBeenCalled()
+  })
 
   it('is offered on both shapes of the row, its carats underlined, by click and by key', () => {
     const open = vi.fn()

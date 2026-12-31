@@ -58,6 +58,7 @@ import {
 	writeGuestPlan
 } from "./guestPlanStore"
 import { importGuestPlan } from "./guestPlanImport"
+import { useDeleteBanner } from "./useDeleteBanner"
 import { toastPlansFull } from "./plansFullToast"
 import { plansFullIn } from "../utils/planLimit"
 import { reloadPage } from "./reloadPage"
@@ -132,6 +133,16 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// The impermanence is stated in the UI instead: see the hint under the
 	// "Staging" heading in CaratCalculator.
 	const [stagedBanners, setStagedBanners] = useState<UserPlannedBanner[]>([])
+	// How many saves have carried the banner rows, which decides whether an
+	// undone delete may keep its id (useDeleteBanner).
+	const bannerSavesSentRef = useRef(0)
+	const { deleteBanner: deletePlannedBanner, forgetDeleted, canUndo } = useDeleteBanner({
+		banners: userPlannedBannerData,
+		staged: stagedBanners,
+		setBanners: setUserPlannedBannerData,
+		planId: activePlanId,
+		savesSent: bannerSavesSentRef
+	})
 	const [championsMeetingData, setChampionsMeetingData] = useState<ChampionsMeeting[]>([])
 	const [leagueOfHeroesData, setLeagueOfHeroesData] = useState<LeagueOfHeroes[]>([])
 	const [anniversaryEventData, setAnniversaryEventData] = useState<AnniversaryEvent[]>([])
@@ -263,6 +274,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		// `notes` and `marks` may be null already, which means the same.
 		const changed = <T,>(key: keyof typeof collections, payload: T): T | null =>
 			before[key] === sent[key] ? null : payload
+		const banners = changed("banners", collections.banners)
+		if (banners !== null) bannerSavesSentRef.current += 1
 		savesInFlightRef.current += 1
 		let landed = false
 		try {
@@ -272,7 +285,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					// even if the timer fires mid-switch. See userCalculatorDataPatch.
 					activePlanId,
 					userStatsData,
-					changed("banners", collections.banners),
+					banners,
 					changed("purchases", collections.purchases),
 					changed("selections", collections.selections),
 					changed("notes", collections.notes),
@@ -292,7 +305,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				// The box let it be typed, so the limit this tab holds is out of
 				// date: a pledge ended since the page loaded.
 				refreshAccount?.()
-			} else {
+			} else if (!canUndo()) {
+				// The newest message covers the others, and an Undo has to stay in reach.
 				toast.success("Saved")
 			}
 		} catch {
@@ -308,7 +322,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					: { planId: null, payloads: {} }
 		}
 	}, [activePlanId, userStatsData, prepareBannerData, preparePurchaseData,
-		prepareStepUpSelectionData, userCampaignNoteData, userLegendRaceMarkData, refreshAccount])
+		prepareStepUpSelectionData, userCampaignNoteData, userLegendRaceMarkData, refreshAccount, canUndo])
 
 	const { timerIsGoing, startTimer, saveNow, cancelTimer, waitForSave } = useAutoSave({
 		saveFn: performSave,
@@ -662,7 +676,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		setUserStepUpSelectionData([])
 		setUserCampaignNoteData([])
 		setStagedBanners([])
-	}, [])
+		forgetDeleted()
+	}, [forgetDeleted])
 
 	// ── Plans ────────────────────────────────────────────────────────────────
 	//
@@ -1226,6 +1241,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		resetGuestPlan,
 		saveNow,
 		setUserPlannedBannerData,
+		deletePlannedBanner,
 		setStagedBanners,
 		setUserPlannedPurchaseData,
 		setUserCampaignNoteData,

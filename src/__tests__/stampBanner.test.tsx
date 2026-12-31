@@ -313,6 +313,7 @@ describe('the row', () => {
         stepUpBannerData={[stampBanner()]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setUserPlannedBannerData}
+        onDelete={vi.fn()}
         pullSources={{ tickets: true, paid: true }}
         ownedCopies={ownedCopiesOf()}
         resources={resources}

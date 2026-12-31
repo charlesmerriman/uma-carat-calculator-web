@@ -144,6 +144,7 @@ function renderEmptyRow(bannerType: 'Uma' | 'Support') {
 			stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}
@@ -177,6 +178,7 @@ describe('BannerRow: picking another banner', () => {
         stepUpBannerData={[]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setUserPlannedBannerData}
+        onDelete={vi.fn()}
         pullSources={{ tickets: true, paid: true }}
         ownedCopies={ownedCopiesOf()}
         resources={EMPTY_BANNER_RESOURCES}

@@ -293,6 +293,7 @@ describe('a banner an editor hid', () => {
         stepUpBannerData={[scoutBanner({ id: 3, name: 'On Sale' }), scoutBanner({ id: 4, name: 'Uma Scouts', card_type: 'uma' })]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={vi.fn()}
+        onDelete={vi.fn()}
         pullSources={{ tickets: true, paid: true }}
         ownedCopies={ownedCopiesOf()}
         resources={resources}

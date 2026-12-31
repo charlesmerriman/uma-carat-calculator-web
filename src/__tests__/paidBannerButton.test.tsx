@@ -231,6 +231,7 @@ describe('a planned paid row', () => {
             userStepUpSelectionData={[]}
             constants={DEFAULT_CONSTANTS}
             setUserPlannedBannerData={setPlanned}
+            onDelete={vi.fn()}
             pullSources={{ tickets: true, paid: true }}
             ownedCopies={ownedCopiesOf()}
             resources={EMPTY_BANNER_RESOURCES}

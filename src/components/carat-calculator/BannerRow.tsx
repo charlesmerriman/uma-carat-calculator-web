@@ -147,6 +147,8 @@ interface BannerRowProps {
 	setUserPlannedBannerData: React.Dispatch<
 		React.SetStateAction<UserPlannedBanner[]>
 	>
+	/** Take this row off the sheet (the calculator's deletePlannedBanner, which offers Undo). */
+	onDelete: (row: UserPlannedBanner) => void
 	initialBannerType?: BannerRowType
 	/**
 	 * The last banner row on screen. Its bulk-adjust pads open above their
@@ -197,6 +199,7 @@ export const BannerRow = ({
 	now: projectedFrom,
 	ownedCopies,
 	setUserPlannedBannerData,
+	onDelete,
 	initialBannerType,
 	onOpenBreakdown,
 	isLastRow = false,
@@ -298,15 +301,7 @@ export const BannerRow = ({
 		})
 	}
 
-	const handleDeleteBannerClick = (): void => {
-		const confirmed = window.confirm("Are you sure you want to delete this banner?")
-		if (!confirmed) return
-		const updated = userPlannedBannerData.filter(
-			(b) =>
-				b.tempId ? b.tempId !== plannedBanner.tempId : b.id !== plannedBanner.id
-		)
-		setUserPlannedBannerData(updated)
-	}
+	const handleDeleteBannerClick = (): void => onDelete(plannedBanner)
 
 	// Keys of banners already on the sheet, excluding this row's own current selection.
 	// Keyed by type+id, never by bare id — uma and support banners have independent

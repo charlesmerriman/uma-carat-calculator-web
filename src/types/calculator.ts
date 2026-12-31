@@ -318,6 +318,8 @@ export interface CalculatorContextType {
 	resetGuestPlan: () => void
 	saveNow: () => Promise<void>
 	setUserPlannedBannerData: Dispatch<SetStateAction<UserPlannedBanner[]>>
+	/** Take a row (one of `userPlannedBannerData`) off the sheet, with a message that can undo it. */
+	deletePlannedBanner: (row: UserPlannedBanner) => void
 	setStagedBanners: Dispatch<SetStateAction<UserPlannedBanner[]>>
 	setUserPlannedPurchaseData: Dispatch<SetStateAction<UserPlannedPurchase[]>>
 	setUserCampaignNoteData: Dispatch<SetStateAction<UserCampaignNote[] | null>>

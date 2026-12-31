@@ -79,6 +79,7 @@ function renderRow(extra: Partial<UserPlannedBanner> = {}, ticketsSpent = 0, ope
         stepUpBannerData={[]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setUserPlannedBannerData}
+        onDelete={vi.fn()}
         pullSources={{ tickets: true, paid: true }}
         ownedCopies={ownedCopiesOf()}
         resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 500, ticketsSpent, dailyPullDays: 25, dailyPullsAllowed: 25 }}
