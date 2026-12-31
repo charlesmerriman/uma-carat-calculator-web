@@ -74,6 +74,7 @@ import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { FramedUma } from "../FramedUma"
+import { NotSureSquare } from "./NotSureSquare"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { ReplayImport } from "./ReplayImport"
 import { UmadumpButton } from "../umadump/UmadumpButton"
@@ -91,6 +92,7 @@ import {
 	CM_NOT_STARTED,
 	LOH_MAX_PLACEMENT,
 	RUN_RACES,
+	WINNER_NOT_SAID,
 	bestText,
 	bestTicketPoints,
 	dayLabel,
@@ -109,6 +111,7 @@ import {
 	nextRaceToPlace,
 	lineupFromTeam,
 	logRace,
+	namesEveryWin,
 	openingTab,
 	ordinal,
 	placeOf,
@@ -138,6 +141,8 @@ import {
 	ticketNumber,
 	ticketRange,
 	ticketState,
+	umaRate,
+	umaWins,
 	unloggedTickets,
 	unracedSlots,
 	type RunShape,
@@ -691,10 +696,11 @@ function startLabel(choice: LineupChoice): string {
 /**
  * A ticket's content with a choice's lineup, following its team (null for the
  * Top 96's "Same three as"). A race won by a spot the new lineup leaves empty
- * goes back to "not run".
+ * goes back to "not run"; one won by nobody in particular stays won.
  */
 function withLineup(current: PvpRunContent, choice: Pick<LineupChoice, "runners" | "team">): PvpRunContent {
 	const spots = new Set(choice.runners.map((runner) => runner.position))
+	if (spots.size > 0) spots.add(WINNER_NOT_SAID)
 	return {
 		...current,
 		runners: choice.runners,
@@ -1171,10 +1177,17 @@ function TicketTitle({ title, status, muted = false }: { title: string; status: 
 	)
 }
 
-/** One race on a closed row: the winner's face, a cross for a loss, a dash if stopped before it, else its number. */
+/** One race on a closed row: the winner's face, a check for a win nobody was named for, a cross for a loss, a dash if stopped before it, else its number. */
 function Pip({ race, run, shared }: { race: number; run: PvpRun; shared: Shared }) {
 	const size = "size-6.5 rounded-md sm:size-7.5 sm:rounded-[7px]"
 	const entry = run.races.find((candidate) => candidate.race === race)
+	if (entry?.winner === WINNER_NOT_SAID) {
+		return (
+			<span title={`Race ${race}: won, not sure who`} className={`${size} flex items-center justify-center text-brand ring-2 ring-brand`}>
+				<Check className="h-3.5 w-3.5" aria-hidden="true" />
+			</span>
+		)
+	}
 	if (entry && entry.winner !== null) {
 		const runner = run.runners.find((candidate) => candidate.position === entry.winner)
 		const uma = runner && shared.umasById.get(runner.uma)
@@ -1475,6 +1488,13 @@ const useLogPlaces = deviceSwitch("uma-runs-log-places", false)
 const useLohLogPlaces = deviceSwitch("uma-runs-log-places-loh", true)
 
 /**
+ * "Not sure who won", per device (notes/runs-without-winners-plan.md): the
+ * column for a win nobody is named for. Off to start, so the grid everybody taps
+ * stays as it is.
+ */
+const useNotSure = deviceSwitch("uma-runs-not-sure", false)
+
+/**
  * The "Fill from replays" panel open or folded, per device (owner, 2026-11-25:
  * it took a lot of room). Open to start, so a player finds it once.
  */
@@ -1528,6 +1548,11 @@ function PlacesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
  * next race opens by itself and a race is 3 taps. A result button still works
  * with the switch on: a winner is her 1st, and the strips stay for the rest.
  *
+ * "Not sure who won" adds a column between the umas and Loss, for a win the
+ * player can't name an uma for (WINNER_NOT_SAID). A ticket that has such a win
+ * always shows it. A Champions Meeting's only: a League of Heroes race is
+ * scored by its places, and the API refuses it there.
+ *
  * Every loss gets a Won by, switch or not (decision 6). Its chips open by
  * themselves only on the loss just logged, never on older ones.
  *
@@ -1545,8 +1570,10 @@ function RaceGrid({ title, run, shared, onWrite }: {
 	const [chosenRace, setChosenRace] = useState<number | null | undefined>(undefined)
 	// The loss whose Won by chips are open, or null.
 	const [wonByOpen, setWonByOpen] = useState<number | null>(null)
-	// A spot per runner, then null for Loss.
-	const columns: Array<number | null> = [...run.runners.map((runner) => runner.position), null]
+	const [notSure, setNotSure] = useNotSure()
+	const showNotSure = !shared.points && (notSure || !namesEveryWin(run))
+	// A spot per runner, then WINNER_NOT_SAID when it shows, then null for Loss.
+	const columns: Array<number | null> = [...run.runners.map((runner) => runner.position), ...(showNotSure ? [WINNER_NOT_SAID] : []), null]
 	const placing = shared.logPlaces
 	const openRace = placing ? (chosenRace === undefined ? nextRaceToPlace(run) : chosenRace) : null
 	// The race `race` as a change would leave it, read from the run on screen
@@ -1566,9 +1593,9 @@ function RaceGrid({ title, run, shared, onWrite }: {
 		else if (wonByOpen === race) setWonByOpen(null)
 		// With places on, a winner tapped is her 1st (setPlace logs the win).
 		const change = (current: PvpRunContent) =>
-			placing && column !== null ? setPlace(current, race, column, 1) : logRace(current, race, column)
-		// The strips stay on this race until all three are placed.
-		if (placing) setChosenRace(fullyPlaced(after(change, race), run.runners) ? undefined : race)
+			placing && column !== null && column !== WINNER_NOT_SAID ? setPlace(current, race, column, 1) : logRace(current, race, column)
+		// The strips stay on this race until all three are placed, which they can't be with nobody named.
+		if (placing) setChosenRace(column === WINNER_NOT_SAID || fullyPlaced(after(change, race), run.runners) ? undefined : race)
 		onWrite(change)
 	}
 
@@ -1616,6 +1643,18 @@ function RaceGrid({ title, run, shared, onWrite }: {
 				<span className="col-name pb-1.5 max-sm:invisible">Who won</span>
 				{columns.map((column) => {
 					const runner = run.runners.find((candidate) => candidate.position === column)
+					if (column === WINNER_NOT_SAID) {
+						return (
+							<div key="not-sure" className="flex min-w-0 flex-col items-center gap-0.75 sm:flex-row sm:gap-2 sm:px-0.5">
+								<NotSureSquare className="size-7.5 rounded-[7px] border-gray-600 sm:size-8 sm:rounded-lg" />
+								<span className="flex min-w-0 flex-col gap-px">
+									<span className="text-[10px] font-semibold whitespace-nowrap text-gray-300 sm:hidden">Not sure</span>
+									<span className="hidden text-xs font-semibold text-gray-300 sm:block">Won</span>
+									<span className="hidden truncate text-[11px] text-gray-400 sm:block">Not sure who</span>
+								</span>
+							</div>
+						)
+					}
 					if (!runner) {
 						return (
 							<div key="loss" className="flex min-w-0 flex-col items-center gap-0.75 sm:flex-row sm:gap-2 sm:px-0.5">
@@ -1688,7 +1727,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 								return (
 									<RaceButton
 										key={column ?? "loss"}
-										label={`${label}: ${column === null ? "Loss" : `${umaName(shared.umasById, runner)} won`}`}
+										label={`${label}: ${column === null ? "Loss" : column === WINNER_NOT_SAID ? "Won, not sure who" : `${umaName(shared.umasById, runner)} won`}`}
 										loss={column === null}
 										decided={entry !== undefined}
 										skipped={skipped}
@@ -1739,6 +1778,12 @@ function RaceGrid({ title, run, shared, onWrite }: {
 				})}
 				{shared.points && pointsCell(tallyPoints([run]).scored ? tallyPoints([run]).points : null, true)}
 			</div>
+			{!shared.points && (
+				<button type="button" aria-pressed={showNotSure} onClick={() => setNotSure(!showNotSure)} className="btn mt-2 self-start max-sm:min-h-10 sm:mt-3">
+					{showNotSure && <Check aria-hidden="true" />}
+					Not sure who won
+				</button>
+			)}
 		</div>
 	)
 }
@@ -2515,7 +2560,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 	const earned = carats && eventCarats(runs, carats)
 	const known = earned?.payouts.flatMap((amount, index) => (amount === null ? [] : [index < shape.days ? `Day ${index + 1}` : "Finals"])) ?? []
 	const dayRuns = runsOf(runs, {})
-	const { total, umas: tallies } = summarizeRuns(dayRuns)
+	const { total, unnamed, umas: tallies } = summarizeRuns(dayRuns)
 	// A LoH's headline is points, not a win rate (notes/loh-places-plan.md).
 	const points = tallyPoints(dayRuns)
 	// Places and who beat you (notes/cm-runs-plan-2.md): over every logged race, the Finals included.
@@ -2609,7 +2654,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 												{uma?.name ?? "Unknown uma"}
 											</span>
 											<span data-figure="" className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
-												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : formatRate(tally)}
+												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : umaRate(tally)}
 												{null}
 											</span>
 										</div>
@@ -2627,7 +2672,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 													? placed
 														? perRaceText(placed)
 														: "No places yet"
-													: `${tally.wins} of ${tally.raced} won`}
+													: umaWins(tally)}
 											</span>
 										</div>
 										{placed && (
@@ -2650,6 +2695,21 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 								</li>
 							)
 						})}
+						{unnamed.wins > 0 && (
+							<li className="flex items-center gap-2.5 sm:gap-3">
+								<NotSureSquare className="size-9.5 rounded-[8px] border-gray-500 sm:size-10.5" />
+								<div className="flex min-w-0 flex-1 flex-col gap-1.25 sm:gap-1.5">
+									<div className="flex items-baseline justify-between gap-2">
+										<span className="text-[13px] font-semibold text-gray-100 sm:text-sm">Not sure who</span>
+										<span data-figure="" className="shrink-0 font-display text-base font-bold text-gray-50 sm:text-[17px]">
+											{formatRate(unnamed)}
+											{null}
+										</span>
+									</div>
+									<span className="self-end text-[11px] text-gray-400 sm:text-xs">{`${unnamed.wins} of ${unnamed.raced} won`}</span>
+								</div>
+							</li>
+						)}
 					</ul>
 				)}
 				<p className="border-t border-edge pt-2.5 text-[11px] text-gray-400 sm:hidden">{footnote}</p>

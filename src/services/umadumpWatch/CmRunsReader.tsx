@@ -96,7 +96,7 @@ function describe(group: PlannedGroup, fresh: ReadonlySet<ReplayRace>): string {
 
 /** How many of the group's races the ticket lacks something of: a saved race beside a new one isn't counted. */
 function unsaved({ outcome, races }: PlannedGroup): number {
-	return outcome.status === "fill" ? outcome.added + Math.max(outcome.placed, outcome.named) : races.length
+	return outcome.status === "fill" ? outcome.added + Math.max(outcome.placed, outcome.named + outcome.settled) : races.length
 }
 
 /** The reader and its count, outside React: a save and a count both wait on the network in the middle. */

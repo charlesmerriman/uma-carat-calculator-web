@@ -276,6 +276,17 @@ describe("the CM history tab", () => {
 		expect(screen.getByRole("tab", { name: /CM History/ })).toHaveTextContent("1")
 	})
 
+	it("counts the wins nobody was named for beside the umas, and leaves their tickets out of the veterans", async () => {
+		stored = [veteran(1, { label: "Main Oguri" })]
+		// Ticket 2 names nobody. Ticket 1 alone is what her record reads.
+		runs = [day(1, [0, 0, 1, null]), day(2, [9, 9, null])]
+		show("/app/collection?tab=history")
+		const umas = within(await screen.findByRole("list", { name: "Umas that ran" }))
+		expect(screen.getByText("5 of 7 races")).toBeInTheDocument()
+		expect(umas.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Oguri Cap29%, 2 of 7", "Maruzensky14%, 1 of 7", "Not sure who29%, 2 of 7"])
+		expect(screen.getByText("2 of 4 races in 1 event")).toBeInTheDocument()
+	})
+
 	it("points to CM Runs when nothing is logged", async () => {
 		show("/app/collection?tab=history")
 		expect(await screen.findByText(/Nothing logged yet/)).toBeInTheDocument()

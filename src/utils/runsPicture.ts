@@ -19,6 +19,7 @@ import {
 	CM_SHAPE,
 	LOH_SHAPE,
 	RUN_RACES,
+	WINNER_NOT_SAID,
 	bestText,
 	bestTicketPoints,
 	dayLabel,
@@ -41,6 +42,8 @@ import {
 	tallyRun,
 	ticketNumber,
 	ticketState,
+	umaRate,
+	umaWins,
 	type PlaceTally,
 	type RunShape,
 	type Tally,
@@ -66,14 +69,15 @@ export interface PictureUma {
 }
 
 /**
- * One race's square. `won` holds the runner who won, `lost` is a loss, `scored`
+ * One race's square. `won` holds the runner who won, `unnamed` is a win nobody
+ * was named for, `lost` is a loss, `scored`
  * a LoH race none of yours won, with the points it earned anyway, `never` a
  * race a stopped ticket didn't get to, `empty` a race not run (yet).
  */
 export type PictureRace =
 	| { result: "won"; runner: PvpRunRunner | undefined }
 	| { result: "scored"; points: number }
-	| { result: "lost" | "never" | "empty" }
+	| { result: "unnamed" | "lost" | "never" | "empty" }
 
 export interface PictureTicket {
 	/** The number on it: 1 to 4 a day in a CM, 1 to 30 in a LoH. */
@@ -118,7 +122,13 @@ export interface PictureFinals {
 
 export interface RunsFigures {
 	/** Null when no day ticket was raced (only the Finals is logged): no win rate, no umas, no tickets. */
-	days: { total: Tally; umas: PictureUma[]; rounds: PictureRound[] } | null
+	days: {
+		total: Tally
+		umas: PictureUma[]
+		/** The "Not sure who" card, or null when every win names its uma. */
+		unnamed: Pick<PictureUma, "figure" | "detail"> | null
+		rounds: PictureRound[]
+	} | null
 	finals: PictureFinals | null
 }
 
@@ -145,7 +155,7 @@ const NO_PLACES = "No places yet"
  */
 export function runsFigures(runs: PvpRun[], veterans: TrainedUma[] | null): RunsFigures {
 	const dayRuns = ticketsWith(runs, veterans)
-	const { total } = summarizeRuns(dayRuns)
+	const { total, unnamed } = summarizeRuns(dayRuns)
 	const finals = finalsFigures(runs)
 	if (total.raced === 0) return { days: null, finals }
 
@@ -154,8 +164,16 @@ export function runsFigures(runs: PvpRun[], veterans: TrainedUma[] | null): Runs
 		// A round nobody has touched would be forty empty squares: left out until something is in it.
 		if (touched(runsOf(dayRuns, { round }))) rounds.push(roundFigures(dayRuns, round))
 	}
-	const umas = umaFigures(dayRuns, veterans, (tally) => ({ figure: formatRate(tally), detail: `${tally.wins} of ${tally.raced} won` }))
-	return { days: { total, umas, rounds }, finals }
+	const umas = umaFigures(dayRuns, veterans, (tally) => ({ figure: umaRate(tally), detail: umaWins(tally) }))
+	return {
+		days: {
+			total,
+			umas,
+			unnamed: unnamed.wins ? { figure: formatRate(unnamed), detail: `${unnamed.wins} of ${unnamed.raced} won` } : null,
+			rounds,
+		},
+		finals,
+	}
 }
 
 /**
@@ -276,6 +294,7 @@ function ticketFigures(run: PvpRun | undefined, ticket: number, shape: RunShape)
 			const entry = run?.races.find((candidate) => candidate.race === index + 1)
 			// The page's Pip, square for square, but for the points of a LoH race none of yours won.
 			if (!entry) return { result: run?.skipped ? "never" : "empty" }
+			if (entry.winner === WINNER_NOT_SAID) return { result: "unnamed" }
 			if (entry.winner !== null) return { result: "won", runner: run?.runners.find((runner) => runner.position === entry.winner) }
 			const points = shape.points ? racePoints(entry, run?.runners ?? []) : null
 			return points === null ? { result: "lost" } : { result: "scored", points }

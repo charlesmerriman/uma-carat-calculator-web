@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { groupReplays, mergeReplays, planReplays, replayDay, watchStep, type ReplayContext } from "../utils/replayTickets"
+import { WINNER_NOT_SAID } from "../utils/pvpRuns"
 import type { ReplayRace, ReplayRunner } from "../utils/gameImport/umadumpReplays"
 import type { RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent } from "../types/pvpRun"
@@ -109,7 +110,7 @@ describe("planReplays and mergeReplays", () => {
 	it("fills a ticket the player tapped, adding only what's missing", () => {
 		const tapped = run(1, { runners: LINEUP, races: [{ race: 1, winner: null }, { race: 2, winner: null, lost_to: 99 }] })
 		const plan = planReplays(day4(3), [tapped], CTX)
-		expect(plan.groups[0].outcome).toEqual({ status: "fill", added: 1, placed: 2, named: 1 })
+		expect(plan.groups[0].outcome).toEqual({ status: "fill", added: 1, placed: 2, named: 1, settled: 0 })
 		const { content } = mergeReplays(tapped, day4(3), CTX)
 		// Race 1 gains places and Won by; race 2 keeps the player's Won by; race 3 is added.
 		expect(content?.races[0]).toMatchObject({ lost_to: 50, places: expect.any(Array) })
@@ -128,6 +129,20 @@ describe("planReplays and mergeReplays", () => {
 		expect(mergeReplays(others, day4(2), CTX).outcome.status).toBe("mismatch")
 		const stopped = run(1, { runners: LINEUP, races: [{ race: 1, winner: null }], skipped: true })
 		expect(mergeReplays(stopped, day4(2), CTX).outcome.status).toBe("mismatch")
+	})
+
+	it("names a win the player couldn't, and still leaves a ticket that disagrees", () => {
+		const unsure = (places?: PvpRunContent["races"][number]["places"]) =>
+			run(1, { runners: LINEUP, races: [{ race: 1, winner: WINNER_NOT_SAID, places }] })
+		// Kitasan, in spot 1, won the replay.
+		const merged = mergeReplays(unsure(), day4(1, [0]), CTX)
+		expect(merged.outcome).toEqual({ status: "fill", added: 0, placed: 1, named: 0, settled: 1 })
+		expect(merged.content?.races[0]).toMatchObject({ race: 1, winner: 1, places: [{ position: 0, place: 4 }, { position: 1, place: 1 }, { position: 2, place: 6 }] })
+		// The place the player typed for another of theirs is theirs to keep.
+		expect(mergeReplays(unsure([{ position: 0, place: 5 }]), day4(1, [0]), CTX).content?.races[0]).toMatchObject({ winner: 1, places: [{ position: 0, place: 5 }] })
+		const another = { status: "mismatch", reason: "Race 1 has another result in what you logged." }
+		expect(mergeReplays(unsure(), day4(1), CTX).outcome).toEqual(another)
+		expect(mergeReplays(unsure([{ position: 1, place: 3 }]), day4(1, [0]), CTX).outcome).toEqual(another)
 	})
 
 	it("finds the tapped ticket that agrees, wherever it sits, before a free one", () => {

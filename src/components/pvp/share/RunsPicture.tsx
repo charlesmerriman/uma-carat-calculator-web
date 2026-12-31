@@ -1,4 +1,4 @@
-import { X } from "lucide-react"
+import { Check, X } from "lucide-react"
 import type { RaceEvent } from "../../../types"
 import type { PortraitLayers } from "../../../types/portraitLayers"
 import type { CatalogueUma } from "../../../types/pvpTeam"
@@ -113,7 +113,7 @@ function CmResults({ figures: { days, finals }, faces, fill }: { figures: RunsFi
 			</div>
 			{days && (
 				<>
-					<UmaCards umas={days.umas} faces={faces} />
+					<UmaCards umas={days.umas} unnamed={days.unnamed} faces={faces} />
 					{days.rounds.map((round) => (
 						<RoundTickets key={round.round} round={round} faces={faces} />
 					))}
@@ -296,8 +296,13 @@ function WinnerCrown() {
 	)
 }
 
-function UmaCards({ umas, faces }: { umas: PictureUma[]; faces: Faces }) {
-	const across = acrossClass(umas.length)
+function UmaCards({ umas, unnamed = null, faces }: {
+	umas: PictureUma[]
+	/** The wins nobody was named for, a card of their own. */
+	unnamed?: Pick<PictureUma, "figure" | "detail"> | null
+	faces: Faces
+}) {
+	const across = acrossClass(umas.length + (unnamed ? 1 : 0))
 	return (
 		<div className="relative mx-10 mt-7">
 			<h3 className={HEADING}>By Uma</h3>
@@ -305,6 +310,17 @@ function UmaCards({ umas, faces }: { umas: PictureUma[]; faces: Faces }) {
 				{umas.map((uma) => (
 					<UmaCard key={uma.key} uma={uma} faces={faces} wide={across === "grid-cols-2"} />
 				))}
+				{unnamed && (
+					<section aria-label="Not sure who" className={`${BLOCK} flex flex-col justify-between bg-(--card-fill) px-4 pt-5 pb-4`}>
+						<div className="flex min-h-[86px] items-start gap-3">
+							<span className="flex size-[76px] shrink-0 items-center justify-center rounded-[9px] border-2 border-dashed border-gray-500 text-gray-300">
+								<Check className="h-8 w-8" />
+							</span>
+							<p className="text-[17px] leading-[1.15] font-bold text-gray-50">Not sure who</p>
+						</div>
+						<CardFigure figure={unnamed.figure} detail={unnamed.detail} />
+					</section>
+				)}
 			</div>
 		</div>
 	)
@@ -335,14 +351,21 @@ function UmaCard({ uma, faces, wide }: {
 					)}
 				</div>
 			</div>
-			<div className="mt-2 flex items-baseline justify-between gap-2">
-				<p className="font-display text-[34px] leading-none font-bold text-gray-50 tabular-nums">{uma.figure}</p>
-				<p className="text-[16.5px] text-gray-200 tabular-nums">{uma.detail}</p>
-			</div>
+			<CardFigure figure={uma.figure} detail={uma.detail} />
 			{uma.places && <p className="mt-2 text-[14.5px] text-gray-300 tabular-nums">{uma.places}</p>}
 			{uma.veteran && <p className="mt-2 text-[14.5px] font-semibold text-brand">{veteranText(uma.veteran)}</p>}
 			{uma.noVeteran && <p className="mt-2 text-[14.5px] text-gray-300">No veteran picked</p>}
 		</section>
+	)
+}
+
+/** A By Uma card's number and what is beside it. */
+function CardFigure({ figure, detail }: Pick<PictureUma, "figure" | "detail">) {
+	return (
+		<div className="mt-2 flex items-baseline justify-between gap-2">
+			<p className="font-display text-[34px] leading-none font-bold text-gray-50 tabular-nums">{figure}</p>
+			<p className="text-[16.5px] text-gray-200 tabular-nums">{detail}</p>
+		</div>
 	)
 }
 
@@ -414,7 +437,7 @@ function TicketLine({ ticket, faces }: { ticket: PictureTicket; faces: Faces }) 
 }
 
 /**
- * The winner's face, a cross for a loss, a dash for a race a stopped ticket
+ * The winner's face, a check for a win nobody was named for, a cross for a loss, a dash for a race a stopped ticket
  * never ran, or an empty square. A LoH race none of yours won still scored, so
  * its square holds the points: a cross would sit beside a total it added to.
  */
@@ -425,6 +448,13 @@ function RaceSquare({ race, faces }: { race: PictureRace; faces: Faces }) {
 		return (
 			<span role="img" aria-label={`${race.points} points`} className={`${square} border border-edge bg-gray-900/60 text-[17px] font-bold text-gray-100 tabular-nums`}>
 				{race.points}
+			</span>
+		)
+	}
+	if (race.result === "unnamed") {
+		return (
+			<span role="img" aria-label="Won, not sure who" className={`${square} border-2 border-brand text-brand`}>
+				<Check className="h-6 w-6" />
 			</span>
 		)
 	}

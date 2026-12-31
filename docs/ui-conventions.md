@@ -2738,6 +2738,22 @@ A player's logged Champions Meeting tickets and their win rates (the team, 2026-
   `PvpCardPicker`) open by themselves only on a loss just logged; an older unnamed loss shows
   a quiet "Won by…", a named one "Won by Kitasan Black · Change". Mid-placing, the race is a
   loss in the data (setPlace's rule) but Won by waits for the third place.
+- **A win without a name** (`notes/runs-without-winners-plan.md`): `winner` is
+  `WINNER_NOT_SAID` (9), for a player who remembers three of five and not who won them. On a CM
+  day, "Not sure who won" under the Total row adds a fifth column between the umas and Loss, a
+  per-device switch off to start; a ticket that holds such a win shows the column whatever the
+  switch says. Never on the Finals (its placement says it was won) or a League of Heroes (its
+  places are its points). The mark is a check in a green square, dashed where nothing is pressed
+  (`NotSureSquare`), never an uma's frame. Naming the winner later, by a tap, a 1st or her
+  replay, is an ordinary edit.
+  **It counts for the ticket, never for an uma.** The day's score, win rates, "best 3 of 5" and
+  the carats read `wonRaces`, which counts it. Anything that divides wins between umas has two
+  rules, so that no named uma's rate drops because someone was unsure: a list that can say it
+  shows one more row, "Not sure who" (By Uma, CM History, the share picture; there
+  `umaRate` draws a dash for an uma with no named win when every win she could have had is
+  unnamed), and one that can't leaves the whole ticket out (By Veteran and `hasRaced` through
+  `namesEveryWin`; Rankings and a gallery post's rates on the API). A new reader of
+  `race.winner` picks one of the two and never indexes the lineup with it.
 - **Fill from replays** (`ReplayImport.tsx`, CM only) is a panel under the day tabs whose
   title folds it (owner, 2026-11-25: open, it took a lot of room). Open to start, then the
   player's choice per device (`useReplaysOpen`, the same `deviceSwitch` store as "Log

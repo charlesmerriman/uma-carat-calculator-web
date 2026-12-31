@@ -502,6 +502,59 @@ describe("logging a ticket", () => {
 	})
 })
 
+describe("won, not sure who", () => {
+	const column = (scope: HTMLElement, race: number) => within(scope).queryByRole("button", { name: `Ticket 1, race ${race}: Won, not sure who` })
+
+	it("is a column behind its button, one tap logs and a second clears", async () => {
+		runs.list = [logged(1, [])]
+		show()
+		const ticket = await screen.findByRole("region", { name: "Ticket 1" })
+		const button = within(ticket).getByRole("button", { name: "Not sure who won" })
+		expect(column(ticket, 1)).toBeNull()
+		fireEvent.click(button)
+		expect(button).toHaveAttribute("aria-pressed", "true")
+
+		fireEvent.click(column(ticket, 1)!)
+		await waitFor(() => expect(puts().at(-1)?.body.races).toEqual([{ race: 1, winner: 9 }]))
+		expect(column(ticket, 1)).toHaveAttribute("aria-pressed", "true")
+		expect(within(ticket).getByTitle("Race 1: won, not sure who")).toBeTruthy()
+		const summary = screen.getByRole("complementary", { name: "Your win rates" })
+		expect(within(summary).getByText("Not sure who").closest("li")).toHaveTextContent("Not sure who100%1 of 1 won")
+		expect(within(summary).getAllByText("1 race")).toHaveLength(3)
+
+		fireEvent.click(column(ticket, 1)!)
+		await waitFor(() => expect(puts().at(-1)?.body.races).toEqual([]))
+		fireEvent.click(button)
+		expect(column(ticket, 1)).toBeNull()
+	})
+
+	it("always shows on a ticket that has one, and new umas keep the win", async () => {
+		teams.list = [TEAM, { ...TEAM, key: "t2", id: 2, members: TEAM.members.map((member) => (member.position === 0 ? { ...member, uma: 44 } : member)) }]
+		runs.list = [logged(1, [{ race: 1, winner: 9 }, { race: 2, winner: null }])]
+		show()
+		const ticket = await screen.findByRole("region", { name: "Ticket 1" })
+		expect(column(ticket, 1)).toHaveAttribute("aria-pressed", "true")
+		fireEvent.click(within(ticket).getByRole("button", { name: "Change umas" }))
+		fireEvent.click(await within(ticket).findByRole("button", { name: /Team 2/ }))
+		await waitFor(() => expect(puts()).toHaveLength(1))
+		expect(puts()[0].body.runners).toContainEqual(expect.objectContaining({ uma: 44 }))
+		expect(puts()[0].body.races).toEqual([{ race: 1, winner: 9 }, { race: 2, winner: null }])
+	})
+
+	it("is not on a League of Heroes or the Finals", async () => {
+		runs.list = [logged(1, [], { kind: "loh" })]
+		const { unmount } = show(LOH)
+		expect(await screen.findByRole("button", { name: "Ticket 1, race 1: Loss" })).toBeTruthy()
+		expect(screen.queryByRole("button", { name: "Not sure who won" })).toBeNull()
+		unmount()
+		runs.list = [logged(1, [], { stage: "final", day: null, ticket: null })]
+		show()
+		fireEvent.click(await screen.findByRole("tab", { name: /Finals/ }))
+		expect(await screen.findByRole("button", { name: "The Finals race: Maruzensky won" })).toBeTruthy()
+		expect(screen.queryByRole("button", { name: "Not sure who won" })).toBeNull()
+	})
+})
+
 describe("skipping", () => {
 	it("skips an unplayed ticket and takes it back", async () => {
 		show()
@@ -947,6 +1000,19 @@ describe("places and Won by (notes/cm-runs-plan-2.md)", () => {
 		const toggle = within(scope).getByRole("switch", { name: "Log places" })
 		if (toggle.getAttribute("aria-checked") !== "true") fireEvent.click(toggle)
 	}
+
+	it("logs a win with nobody named and moves on, and a 1st names her later", async () => {
+		runs.list = [logged(1, [{ race: 1, winner: 9 }])]
+		show()
+		const ticket = await screen.findByRole("region", { name: "Ticket 1" })
+		placesOn(ticket)
+		fireEvent.click(within(ticket).getByRole("button", { name: "Ticket 1, race 2: Won, not sure who" }))
+		await waitFor(() => expect(lastRaces()[1]).toMatchObject({ race: 2, winner: 9 }))
+		expect(within(ticket).getByRole("button", { name: "Ticket 1, race 3: places" })).toHaveAttribute("aria-expanded", "true")
+		fireEvent.click(within(ticket).getByRole("button", { name: "Ticket 1, race 1: places" }))
+		fireEvent.click(within(ticket).getByRole("button", { name: "Ticket 1, race 1: Gold Ship finished 1st" }))
+		await waitFor(() => expect(lastRaces()[0]).toMatchObject({ race: 1, winner: 2 }))
+	})
 
 	it("logs a win in three taps, greys a taken place, and opens the next race", async () => {
 		runs.list = [logged(1, [])]
