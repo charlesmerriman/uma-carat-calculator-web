@@ -1,0 +1,46 @@
+/* The slot in the share panel and the paper that comes out of it (PicturePrint.tsx, Full alone).
+   At rest the paper is inside the slot until the picture is there, and out of it after. */
+.print-slot {
+	position: relative;
+	margin: 2px 0 12px;
+	overflow: hidden;
+	border-top: 3px solid var(--color-gray-600);
+	border-radius: 3px;
+}
+.print-slot[hidden] {
+	display: none;
+}
+.print-paper {
+	position: absolute;
+	inset: 0 4px;
+	overflow: hidden;
+	background: var(--color-gray-900);
+	border: 1px solid var(--color-gray-600);
+	border-top: 0;
+	border-radius: 0 0 8px 8px;
+	transform: translateY(-100%);
+}
+.print-slot[data-cut] .print-paper {
+	bottom: -10px;
+}
+.print-slot[data-printed] .print-paper {
+	transform: none;
+}
+.print-paper canvas {
+	display: block;
+	width: 100%;
+	height: auto;
+	opacity: 0;
+}
+.print-slot[data-printed] canvas {
+	opacity: 1;
+}
+.print-sheen {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.2) 50%, transparent 65%);
+	transform: translateX(-110%);
+}
+[data-theme-mode="light"] .print-sheen {
+	background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.75) 50%, transparent 65%);
+}

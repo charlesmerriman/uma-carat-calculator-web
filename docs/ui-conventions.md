@@ -1166,7 +1166,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan).
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
+   `share.mjs` (the planner's share panel).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1200,6 +1201,11 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
   (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
   A row past the window's edge is flown to the edge and no further.
+- The share panel prints a preview of its picture (`motion/PicturePrint.tsx`, in `SharePictureButton`, so on
+  every page that shares one): blank paper comes out of a slot and rests while the picture is made, then the picture
+  comes up in it. It reads the finished file through a small copy made off the page's thread, takes only the
+  height the window has left, and nothing waits for it. The line that says the picture is being made is in there too,
+  so the panel doesn't drop when it goes. Some and None have no preview at all.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers

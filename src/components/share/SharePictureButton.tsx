@@ -6,6 +6,10 @@ import { toast } from "sonner"
 import { copyImage, downloadImage, newDrawCache, renderNodeToPng, shareImageFile, shareSupport } from "../../utils/shareImage"
 import type { DrawCache, DrawnPicture, ShareSupport } from "../../utils/shareImage"
 import { fileStamp } from "../../utils/shareFileName"
+import { useFullOnly } from "../../motion/play"
+import type { PicturePrintHandle } from "../../motion/PicturePrint"
+
+const loadPrint = () => import("../../motion/PicturePrint")
 
 // Gap between the button and the panel, and the least room kept to any
 // viewport edge. Same numbers CountStepper and PlanSwitcher use.
@@ -56,6 +60,10 @@ const REDRAW_DELAY_MS = 250
  * ends before the panel does. The portal renders only after a click, never
  * during the prerender.
  *
+ * WITH ANIMATIONS ON FULL the panel also shows the picture, printed out of a
+ * slot over the actions (motion/PicturePrint.tsx). It reads the finished file
+ * and is told nothing else, so the picture and its timing are the same without it.
+ *
  * INSIDE A <dialog> IT IS PORTALLED TO THE DIALOG INSTEAD. An open one is above
  * everything on <body> and makes it inert, so the panel would be underneath and
  * dead, and a toast unreadable: there the panel says its own messages, and
@@ -99,6 +107,8 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	const buttonRef = useRef<HTMLButtonElement>(null)
 	const panelRef = useRef<HTMLDivElement>(null)
 	const stageRef = useRef<HTMLDivElement>(null)
+	const print = useFullOnly(loadPrint)
+	const printRef = useRef<PicturePrintHandle>(null)
 	// The draw in progress, if any. A draw can't be stopped once it has
 	// started, so a newer one waits for it to finish (its picture is then
 	// thrown away) instead of running beside it and doubling the work.
@@ -158,8 +168,11 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 	// Before paint, and again when the panel's height changes (the loading line
 	// goes, an error replaces the buttons).
 	useLayoutEffect(() => {
-		if (open) place()
-	}, [open, ready, failed, said, place])
+		if (!open) return
+		// The preview takes what room there is first: it is part of the height.
+		if (buttonRef.current) printRef.current?.fit(buttonRef.current, stageRef.current?.firstElementChild)
+		place()
+	}, [open, ready, failed, said, place, print])
 
 	// Close on Escape or a click outside both the button and the panel (the
 	// panel lives in <body>, outside the button's box); follow scrolls and resizes.
@@ -223,6 +236,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 
 	const copy = async () => {
 		if (!ready) return
+		printRef.current?.dip()
 		try {
 			await copyImage(drawn.blob)
 			say("Picture copied. Paste it wherever you like.")
@@ -269,6 +283,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 				>
 					<p className="mb-2 text-gray-400">{blurb}</p>
 					{options && <div className="mb-3 flex flex-col gap-1.5">{options}</div>}
+					{print && !failed && <print.PicturePrint ref={printRef} blob={drawn?.blob ?? null} />}
 					{failed ? (
 						<p className="text-highlight" role="alert">
 							Couldn't make the picture. Close this and try again.
