@@ -263,13 +263,6 @@ const COUNT_TEXT: Record<PullCountStatus, string> = {
 	over: "text-pull-over",
 }
 
-/** The meter's affordable part, in the sheet's field colours. */
-const METER_FILL: Record<PullCountStatus, string> = {
-	ok: "bg-pull-ok-border",
-	neutral: "bg-pull-neutral-border",
-	over: "bg-pull-neutral-border",
-}
-
 /** The small name over each of a card's two figures. */
 const STAT_LABEL = "text-[13.5px] font-normal text-gray-300"
 
@@ -296,15 +289,9 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 
 	// number_of_pulls carries STEPS on a step-up row (step-up.md).
 	const count = banner.number_of_pulls
-	const ceiling = isStepUp ? figures.stepUpperBound : figures.pullUpperBound
 	const words = paidUnit(banner.banner_step_up)
 	const unit = isStepUp ? (count === 1 ? words.one : words.many) : count === 1 ? "pull" : "pulls"
 
-	// What the meter says: how much of the planned count the carats cover,
-	// against the most the banner could take. Over budget, the part past the
-	// ceiling turns red. An ended or uncounted banner gets no meter.
-	const scale = Math.max(count, ceiling, 1)
-	const showMeter = !figures.bannerHasEnded && !excluded && count > 0
 	const caption: ReactNode = figures.bannerHasEnded ? (
 		<span className="text-gray-300">Ended</span>
 	) : excluded ? (
@@ -382,12 +369,6 @@ function BannerEntry({ plannerRow, resources, pullSources, umaBannerData, suppor
 						{count.toLocaleString()}
 					</p>
 					<p className="mt-0.5 text-[15px] text-gray-300">{unit}</p>
-					{showMeter && (
-						<div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-gray-700">
-							<div className={METER_FILL[figures.countStatus]} style={{ width: `${(Math.min(count, ceiling) / scale) * 100}%` }} />
-							{count > ceiling && <div className="bg-pull-over-border" style={{ width: `${((count - ceiling) / scale) * 100}%` }} />}
-						</div>
-					)}
 					{caption && <p className="mt-1 text-[14px] leading-tight font-semibold">{caption}</p>}
 					{banner.reserved_copies > 0 && (
 						<p className={`mt-0.5 text-[13.5px] leading-tight ${figures.reservedStatus === "over" ? "text-pull-over" : "text-gray-300"}`}>

@@ -12,8 +12,9 @@
  * Why 31: one column of about 30 banners is as tall as an iPhone can draw at
  * double size (its canvas cap, utils/shareImage.ts pixelRatioFor): measured
  * with 200 pulls on nearly every banner, whose cards are the taller ones (a
- * line under the meter), 30 came to 960 x 4,260 CSS px, drawn at 1.98x. Past that, one ever-taller column would
- * only be drawn at a lower scale, and a 10:1 strip is hard to read in
+ * line under the count), 30 came to 960 x 4,260 CSS px, drawn at 1.98x. That
+ * was with a bar under each count too, gone since 2026-12-30: a little shorter
+ * now. Past that, one ever-taller column would only be drawn at a lower scale, and a 10:1 strip is hard to read in
  * Discord's viewer, so the picture grows wider instead. Worked example, 80
  * banners at about 125 px each: one column would be about 960 x 10,400 CSS px
  * (11:1, drawn at 1.3x on an iPhone); two columns are about 1,880 x 5,400

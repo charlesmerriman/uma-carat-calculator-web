@@ -70,6 +70,7 @@ import type {
 } from "../../types/pvpGuide"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { useNoMotion } from "../../services/motionStore"
+import { framedCardPicture } from "../../utils/cardFrame"
 
 
 // Module scope, so MarkdownContent's memoised components keep one identity.
@@ -376,7 +377,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	// switch has its pictures ready: without it a new card grew in as words and
 	// its art arrived half a second later (2026-10-24). Keyed on the art's
 	// addresses, since `decks` is a fresh array on every render.
-	const artKey = ladder.flatMap((deck) => deck.slots.map((row) => row.support_card?.image ?? "")).join("\n")
+	const artKey = ladder.flatMap((deck) => deck.slots.map((row) => (row.support_card && framedCardPicture(row.support_card)) ?? "")).join("\n")
 	useEffect(() => {
 		for (const src of new Set(artKey.split("\n"))) {
 			if (src) new Image().src = src

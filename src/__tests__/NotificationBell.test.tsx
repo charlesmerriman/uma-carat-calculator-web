@@ -150,6 +150,30 @@ describe("NotificationBell", () => {
 		expect(screen.getByRole("button", { name: "Notifications" })).toBeInTheDocument()
 	})
 
+	it("shows what's new on a second opening before marking it read", async () => {
+		const reads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/notifications/read")).length
+		renderBell()
+		const bell = screen.getByRole("button", { name: /notifications/i })
+		fireEvent.click(bell)
+		await waitFor(() => expect(reads()).toBe(1))
+		fireEvent.click(bell)
+
+		// The next list is on its way: the last one shows, and nothing is marked read on it.
+		let arrive = () => {}
+		const answered = new Promise<void>((resolve) => { arrive = resolve })
+		fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+			if (url.endsWith("/notifications")) await answered
+			return { ok: true, status: 200, json: async () => respond(url, init) }
+		})
+		fireEvent.click(bell)
+		expect(await screen.findByText("Why Pace first?")).toBeInTheDocument()
+		await new Promise((resolve) => setTimeout(resolve, 20))
+		expect(reads()).toBe(1)
+
+		arrive()
+		await waitFor(() => expect(reads()).toBe(2))
+	})
+
 	it("closes on Escape and on following a row", async () => {
 		renderBell()
 		const bell = screen.getByRole("button", { name: /notifications/i })

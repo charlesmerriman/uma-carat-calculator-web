@@ -73,7 +73,7 @@ export interface FramedCardArt {
 	rarity: number | null
 }
 
-export function FramedCard({ card, limitBreaks = null, alt = "", className = "", hover }: {
+export function FramedCard({ card, limitBreaks = null, alt = "", className = "", hover, first = false }: {
 	card: FramedCardArt
 	/** 0..4 on an owned card (the Collection); null draws no diamonds. */
 	limitBreaks?: number | null
@@ -81,7 +81,10 @@ export function FramedCard({ card, limitBreaks = null, alt = "", className = "",
 	className?: string
 	/** The card's card attributes (utils/hoverCards.ts hoverCardProps), for plain art with no tile of its own: a click on it opens the card. */
 	hover?: Record<string, string>
+	/** The page's main picture, on screen as it opens: fetched at once and ahead of the rest. */
+	first?: boolean
 }) {
+	const loading = first ? ({ loading: "eager", fetchPriority: "high" } as const) : ({ loading: "lazy" } as const)
 	const art = card.image_borderless ?? null
 	const frame = card.rarity === null ? undefined : FRAMES[card.rarity]
 	const icon = card.card_type ? TYPE_ICONS[card.card_type] : undefined
@@ -91,7 +94,7 @@ export function FramedCard({ card, limitBreaks = null, alt = "", className = "",
 		<span className={`card-frame ${className}`} {...hover}>
 			{art ? (
 				<>
-					<img src={art} alt={alt} loading="lazy" decoding="async" className="card-frame__art" />
+					<img src={art} alt={alt} {...loading} decoding="async" className="card-frame__art" />
 					{frame && <img src={frame} alt="" aria-hidden="true" className="card-frame__layer" />}
 					{icon && <img src={icon} alt="" aria-hidden="true" className="card-frame__layer" />}
 				</>
@@ -103,7 +106,7 @@ export function FramedCard({ card, limitBreaks = null, alt = "", className = "",
 					    sat behind it (half the Timeline tile's fill, half its name
 					    plate; a tester, 2026-11-24). */}
 					<span className="card-frame__backing" aria-hidden="true" />
-					<img src={card.image} alt={alt} loading="lazy" decoding="async" className="card-frame__whole" />
+					<img src={card.image} alt={alt} {...loading} decoding="async" className="card-frame__whole" />
 				</>
 			) : (
 				<span className="card-frame__empty" aria-hidden="true" />

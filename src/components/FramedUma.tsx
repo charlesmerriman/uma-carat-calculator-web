@@ -27,7 +27,7 @@ import type { PortraitLayers } from "../types/portraitLayers"
  * favorite matters to a screen reader, the caller says so beside the name.
  */
 
-export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", title, word, className = "", onError, hover }: {
+export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", title, word, className = "", onError, hover, first = false }: {
 	/** The borderless art (`portrait`), falling back to the bordered `image`. */
 	src: string | null | undefined
 	/** The layered art (`portrait_layers`), drawn instead of `src` when the frame is on. */
@@ -56,7 +56,10 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 	 * opens the card.
 	 */
 	hover?: Record<string, string>
+	/** The page's main picture, on screen as it opens: fetched at once and ahead of the rest. */
+	first?: boolean
 }) {
+	const loading = first ? ({ loading: "eager", fetchPriority: "high" } as const) : ({ loading: "lazy" } as const)
 	const layered = frame && layers ? layers : null
 	return (
 		<span
@@ -72,12 +75,12 @@ export function FramedUma({ src, layers, oshi = false, frame = true, alt = "", t
 			)}
 			{layered ? (
 				<>
-					<img src={layered.base} alt={alt} loading="lazy" decoding="async" onError={onError} />
+					<img src={layered.base} alt={alt} {...loading} decoding="async" onError={onError} />
 					{/* Decoration over the frame: the base above carries the alt text. */}
-					<img className="uma-frame__over" src={layered.foreground} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+					<img className="uma-frame__over" src={layered.foreground} alt="" aria-hidden="true" {...loading} decoding="async" />
 				</>
 			) : (
-				src && <img src={src} alt={alt} loading="lazy" decoding="async" onError={onError} />
+				src && <img src={src} alt={alt} {...loading} decoding="async" onError={onError} />
 			)}
 		</span>
 	)

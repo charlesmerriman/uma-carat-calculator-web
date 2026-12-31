@@ -102,7 +102,7 @@ export function CardDetail({ card }: { card: CardPageData }) {
 				shape="card"
 				entry={`No. ${card.game_id}`}
 				ghost={card.jp_name || undefined}
-				art={<FramedCard card={card} limitBreaks={limitBreak ?? null} alt={card.name} className="enc-hero__art--card" />}
+				art={<FramedCard card={card} limitBreaks={limitBreak ?? null} alt={card.name} className="enc-hero__art--card" first />}
 				eyebrow="Support card"
 				name={card.name}
 				title={card.title}

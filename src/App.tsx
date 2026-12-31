@@ -44,7 +44,8 @@ import { AdminMount } from "./components/admin/AdminMount.js"
 
 const ThemedToaster = () => {
 	const { activeTheme } = useTheme()
-	return <Toaster theme={getThemeMode(activeTheme)} position="bottom-right" richColors />
+	// sonner sets a system font list of its own on the messages: `inherit` gives them the theme's.
+	return <Toaster theme={getThemeMode(activeTheme)} position="bottom-right" richColors style={{ fontFamily: "inherit" }} />
 }
 
 function App() {
