@@ -19,6 +19,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | What | Where |
 |---|---|
 | The page: filter, search, paging, infinite scroll, deep-link arrival | `Timeline.tsx` |
+| One row: its month heading, its entrance, which card it draws | `TimelineRowView.tsx` |
 | Grouping rows, markers, focus matching, the countdown label | `timelineShared.ts` |
 | The checkbox filter: its options, what each shows, storing it | `timelineFilter.ts` |
 | The Filter button and its menu | `TimelineFilterMenu.tsx` |
@@ -562,6 +563,20 @@ visible and so keeps this dependency changing on every one of them.
 Guarded by `src/__tests__/Timeline.test.tsx`, whose fake observer fires each instance
 **once**. A more permissive fake lets that regression through silently: see "Testing note" in
 ui-conventions.
+
+### A row draws again only when it changed
+
+Pressing Stage, or ten more rows arriving, draws the Timeline again but none of the rows that
+didn't change: `TimelineRowView` is `memo`. Two rules keep it so, and `timelineRedraws.test.tsx`
+checks both, with a test per thing a card shows.
+
+- **Every prop must be the same value until its own row changes.** Which of a card's banners are
+  staged or planned therefore arrives as text (`stageMarks`, `bannerCardStatus.ts`), and the
+  callbacks and the by-banner maps are kept between draws.
+- **A card reads the calculator through `useTimelineCardData()`**, the part the Timeline hands
+  its rows, never `useCalculatorData()`: that one changes on every press of a Stage button. A new
+  field a card needs is added to `TimelineCardData`. Two small pieces stay on the whole
+  calculator: the Legend Race flags, and a paid picture's panel, which reads it only while open.
 
 ### Step-ups are announced on the campaign strip
 

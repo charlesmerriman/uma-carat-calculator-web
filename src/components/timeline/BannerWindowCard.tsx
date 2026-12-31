@@ -1,6 +1,5 @@
 import { CalendarDays, Sparkles, Ticket } from "lucide-react"
 import PredictedBadge from "../PredictedBadge"
-import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
 import { DateTimeRange } from "./DateTimeRange"
 import { JpDates } from "./JpDates"
@@ -9,7 +8,7 @@ import { LegendRaceNote } from "./LegendRaceNote"
 import { StoryEventStrip } from "./StoryEventStrip"
 import { RateUpRow } from "./RateUpRow"
 import { PaidPictureShelf } from "../PaidPictureShelf"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { useTimelineCardData } from "../../hooks/useTimelineCardData"
 import { timelineNamedRateUps, timelineSupportTiles } from "../../utils/bannerHelpers"
 import { CopyTimelineLink } from "./CopyTimelineLink"
 import { BannerSection } from "./BannerSection"
@@ -25,7 +24,7 @@ import {
 	staggerNotes,
 } from "./timelineShared"
 import type { BannerWindowGroup, TimelineFocusProps } from "./timelineShared"
-import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerUma } from "../../types"
 
 /**
  * One timeline card: a date header, then one section per banner opening in that
@@ -48,8 +47,8 @@ import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
 type BannerWindowCardProps = {
 	group: BannerWindowGroup
 	today: Date
-	plannedBannerKeys: Set<BannerKey>
-	stagedBanners: UserPlannedBanner[]
+	/** Which of its banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
+	marks: string
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
 	/** Daily legend race batches arriving with a banner in this window. */
 	legendRaces?: DatedRelease[]
@@ -69,8 +68,7 @@ type BannerWindowCardProps = {
 export function BannerWindowCard({
 	group,
 	today,
-	plannedBannerKeys,
-	stagedBanners,
+	marks,
 	onAddBanner,
 	legendRaces = [],
 	storyEvents = [],
@@ -93,7 +91,7 @@ export function BannerWindowCard({
 	// The ones with their pictures from the game entered are drawn beneath the card,
 	// from their full records (the group carries a summary of each). The campaign
 	// strip then counts only the rest, so none is announced twice.
-	const data = useCalculatorDataSafe()
+	const data = useTimelineCardData()
 	const pictured = (data?.stepUpBannerData ?? []).filter(
 		(banner) => (banner.game_banners?.length ?? 0) > 0 && stepUps.some((stepUp) => stepUp.id === banner.id)
 	)
@@ -251,8 +249,7 @@ export function BannerWindowCard({
 							groupStartDate={group.start_date}
 							groupEndDate={group.end_date}
 							today={today}
-							plannedBannerKeys={plannedBannerKeys}
-							stagedBanners={stagedBanners}
+							marks={marks}
 							onAddBanner={onAddBanner}
 						/>
 					</div>

@@ -1,10 +1,9 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Sparkles, Star, Ticket } from "lucide-react"
 import { timelineSupportTiles } from "../../utils/bannerHelpers"
-import type { BannerKey } from "../../utils/bannerHelpers"
 import { formatDate } from "../../utils/dateFormat"
 import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
-import type { BannerSupport, BannerTimelineForViewing, BannerUma, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerTimelineForViewing, BannerUma } from "../../types"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
 import { FeaturePanel } from "./FeaturePanel"
 import type { FeaturedCard } from "./FeaturedTile"
@@ -54,8 +53,8 @@ type BannerSectionProps = {
 	groupStartDate: string
 	groupEndDate: string
 	today: Date
-	plannedBannerKeys: Set<BannerKey>
-	stagedBanners: UserPlannedBanner[]
+	/** Which of the card's banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
+	marks: string
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
 }
 
@@ -66,8 +65,7 @@ export function BannerSection({
 	groupStartDate,
 	groupEndDate,
 	today,
-	plannedBannerKeys,
-	stagedBanners,
+	marks,
 	onAddBanner,
 }: BannerSectionProps) {
 	// Each panel reads from its OWN row. They are the same row on every section
@@ -82,8 +80,8 @@ export function BannerSection({
 	const umaTarget = useAdminTarget("banneruma", umaBanner?.id)
 	const supportTarget = useAdminTarget("bannersupport", supportBanner?.id)
 
-	const umaStatus = windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, plannedBannerKeys, stagedBanners)
-	const supportStatus = windowSideStatus("Support", supportBanner, supportWindow.end_date, today, plannedBannerKeys, stagedBanners)
+	const umaStatus = windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, marks)
+	const supportStatus = windowSideStatus("Support", supportBanner, supportWindow.end_date, today, marks)
 
 	// A grouped section states its own end date only when it actually differs
 	// from the header's — otherwise it would just repeat the header. Real case:

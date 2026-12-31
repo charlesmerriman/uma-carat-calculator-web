@@ -1,7 +1,7 @@
 import { useAdminTarget } from "../../hooks/useAdminTarget"
 import { Link } from "react-router-dom"
 import type { BannerSupport } from "../../types"
-import { useCalculatorDataSafe } from "../../services/CalculatorContext"
+import { useTimelineCardData } from "../../hooks/useTimelineCardData"
 import { timelineNamedRateUps } from "../../utils/bannerHelpers"
 import { cardHref } from "../../utils/encyclopediaRoutes"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
@@ -28,7 +28,7 @@ const RARITY = { 2: "SR", 1: "R" } as Record<number, string>
  */
 export function RateUpRow({ banner, label }: { banner: BannerSupport; label: string | null }) {
 	const adminTarget = useAdminTarget("bannersupport", banner.id)
-	const data = useCalculatorDataSafe()
+	const data = useTimelineCardData()
 	const cards = timelineNamedRateUps(banner)
 	if (cards.length === 0) return null
 	// The planner's record of this banner carries its rate overrides and picks,

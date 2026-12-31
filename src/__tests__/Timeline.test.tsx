@@ -2,6 +2,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { TestQueryProvider } from '../test/TestQueryProvider'
+import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { TIMELINE_FOCUS_HIGHLIGHT } from '../components/timeline/timelineShared'
 import { formatDate, formatTime, localZoneName } from '../utils/dateFormat'
 import { FOCUS_TAILROOM } from '../hooks/useFocusScroll'
@@ -330,6 +331,8 @@ vi.mock('../services/CalculatorContext', () => ({
     storyEventData: storyEvents,
     optionalStoryEventData: optionalStoryEvents,
     legendRaceEventData: legendRaceEvents,
+    // The rates in the "Also on rate-up" row.
+    calculationConstants: DEFAULT_CONSTANTS,
   }),
 }))
 

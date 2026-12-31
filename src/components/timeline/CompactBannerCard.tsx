@@ -1,7 +1,6 @@
 import { CalendarClock, CalendarDays, Gift, Star } from "lucide-react"
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import { useCalculatorData } from "../../services/CalculatorContext"
-import type { BannerKey } from "../../utils/bannerHelpers"
+import { useTimelineCardData } from "../../hooks/useTimelineCardData"
 import { timelineNamedRateUps, timelineSupportTiles } from "../../utils/bannerHelpers"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import type { DatedRelease } from "../../utils/dailyLegendRaces"
@@ -9,7 +8,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { cardHref, umaHref, umaPageId } from "../../utils/encyclopediaRoutes"
 import { rarityLabel } from "../../utils/storyEvents"
 import { nameMatches } from "../../utils/searchText"
-import type { BannerSupport, BannerUma, LegendRaceEvent, StoryEvent, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerUma, LegendRaceEvent, StoryEvent } from "../../types"
 import { AnniversaryEventTag, StepUpTag } from "./AnniversaryEventStrip"
 import { CategoryTag } from "./CategoryChip"
 import {
@@ -48,8 +47,7 @@ const MANY_TILES = 4
 export function CompactBannerCard({
 	group,
 	today,
-	plannedBannerKeys,
-	stagedBanners,
+	marks,
 	onAddBanner,
 	legendRaces,
 	storyEvents,
@@ -61,8 +59,8 @@ export function CompactBannerCard({
 }: {
 	group: BannerWindowGroup
 	today: Date
-	plannedBannerKeys: Set<BannerKey>
-	stagedBanners: UserPlannedBanner[]
+	/** Which of its banners are staged or in the plan (stageMarks, bannerCardStatus.ts). */
+	marks: string
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
 	legendRaces: DatedRelease[]
 	storyEvents: StoryEvent[]
@@ -71,7 +69,7 @@ export function CompactBannerCard({
 	searchQuery: string
 	onOpen: () => void
 } & TimelineFocusProps) {
-	const { characterNicknames } = useCalculatorData()
+	const characterNicknames = useTimelineCardData()?.characterNicknames
 	const sections = buildWindowSections(group.banners)
 	const names = sections.map(sectionNames)
 	const title =
@@ -116,8 +114,7 @@ export function CompactBannerCard({
 					today={today}
 					title={title}
 					campaign={index === 0 ? group.anniversary_event : null}
-					plannedBannerKeys={plannedBannerKeys}
-					stagedBanners={stagedBanners}
+					marks={marks}
 					onAddBanner={onAddBanner}
 					onOpen={index === 0 ? onOpen : undefined}
 				/>
@@ -133,15 +130,14 @@ function sectionNames(section: BannerWindowSection): { umas: string[]; supports:
 	}
 }
 
-function SectionLine({ section, group, today, title, campaign, plannedBannerKeys, stagedBanners, onAddBanner, onOpen }: {
+function SectionLine({ section, group, today, title, campaign, marks, onAddBanner, onOpen }: {
 	section: BannerWindowSection
 	group: BannerWindowGroup
 	today: Date
 	title: string
 	/** The window's campaign, on its first line only. */
 	campaign: BannerWindowGroup["anniversary_event"]
-	plannedBannerKeys: Set<BannerKey>
-	stagedBanners: UserPlannedBanner[]
+	marks: string
 	onAddBanner: (banner: BannerUma | BannerSupport, type: "Uma" | "Support") => void
 	onOpen?: () => void
 }) {
@@ -186,7 +182,7 @@ function SectionLine({ section, group, today, title, campaign, plannedBannerKeys
 					}}
 					freePulls={umaBanner.free_pulls}
 					recommended={umaBanner.is_recommended === true}
-					status={windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, plannedBannerKeys, stagedBanners)}
+					status={windowSideStatus("Uma", umaBanner, umaWindow.end_date, today, marks)}
 					onStage={() => onAddBanner(umaBanner, "Uma")}
 				/>
 			)}
@@ -199,7 +195,7 @@ function SectionLine({ section, group, today, title, campaign, plannedBannerKeys
 					hrefOf={(card) => (card.game_id ? cardHref(card.game_id) : null)}
 					freePulls={supportBanner.free_pulls}
 					recommended={supportBanner.is_recommended === true}
-					status={windowSideStatus("Support", supportBanner, supportWindow.end_date, today, plannedBannerKeys, stagedBanners)}
+					status={windowSideStatus("Support", supportBanner, supportWindow.end_date, today, marks)}
 					onStage={() => onAddBanner(supportBanner, "Support")}
 				/>
 			)}
