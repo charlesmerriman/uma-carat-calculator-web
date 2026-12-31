@@ -93,8 +93,8 @@ async function open(mode: MotionMode, account: AuthContextType | null = favorite
 	)
 	const { unmount } = render(<AuthContext.Provider value={account!}>{plot}</AuthContext.Provider>)
 	await act(async () => { await import("../motion/forecast") })
-	// Its set-up waits for an idle browser, and jsdom has only the 0.2 s that stands in for one.
-	await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+	// Its set-up waits for an idle browser, and jsdom has only the 0.2 s that stands in for one, twice.
+	await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
 	return unmount
 }
 const doing = () => document.querySelector<SVGElement>("svg.recharts-surface")!.dataset.runner
@@ -141,6 +141,15 @@ describe("the run", () => {
 		act(() => seen.forEach((look) => look()))
 		expect(doing()).toBe("running")
 		expect(sessionStorage.getItem("uma-planner-forecast-ran")).not.toBeNull()
+	})
+
+	it("has its dots just after the first paint, and at once without a run", async () => {
+		const dots = () => document.querySelectorAll(".recharts-area-dots circle").length
+		const close = await open("full")
+		expect(dots()).toBeGreaterThan(0)
+		close()
+		await open("full")
+		expect(dots()).toBeGreaterThan(0)
 	})
 
 	it("never takes a line away that was on screen", async () => {

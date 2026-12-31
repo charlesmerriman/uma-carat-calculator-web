@@ -241,6 +241,10 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const motion = useFullOnly(loadForecastMotion)
 	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(() => (unit === "carats" && motion?.willRun() ? unit : null))
 	const animate = !noMotion && enteredUnit !== unit
+	// Her line's dots come just after the first paint, like an animated line's after it has
+	// drawn itself in: thirty of them inside the press that opens the chart make it late.
+	const [hasDots, setHasDots] = useState(enteredUnit === null)
+	const showDots = hasDots || !motion
 	const entered = () => setEnteredUnit(unit)
 	const gradientId = useId()
 	const syncId = useId()
@@ -594,11 +598,11 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								isAnimationActive={animate}
 								animationDuration={900}
 								onAnimationEnd={entered}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+								dot={showDots && ((props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
 									// A step-up's dot rides the paid band instead (below), unless
 									// there is no band to ride.
 									<LineDot key={`dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={hasPaid} />
-								)}
+								))}
 								activeDot={hovered ? false : { r: 5, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-brand)" }}
 							/>
 							{hasPaid && (
@@ -617,9 +621,9 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									fillOpacity={0.16}
 									isAnimationActive={animate}
 									animationDuration={900}
-									dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+									dot={showDots && ((props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
 										<StepUpDot key={`paid-dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
-									)}
+									))}
 									activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-gray-400)" }}
 								/>
 							)}
@@ -644,19 +648,19 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								legendType="none"
 								isAnimationActive={false}
 								activeDot={false}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) =>
+								dot={showDots && ((props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) =>
 									props.payload?.marker?.stepUp && hasPaid ? (
 										<StepUpDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} floating />
 									) : (
 										<LineDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={false} floating />
-									)
+									))
 								}
 							/>
 							{/* The one direct label: where the line ends up. */}
 							<EndFigure {...endFigure} />
 							{motion && (
 								<MovingForecast
-									motion={motion} describe={describe} figure={endFigure} entered={!animate}
+									motion={motion} describe={describe} figure={endFigure} entered={!animate} onPainted={setHasDots}
 									hovered={hovered && "value" in hovered ? hovered : null} markers={markers}
 								/>
 							)}
@@ -1043,6 +1047,8 @@ interface MovingForecastProps {
 	figure: EndFigureProps
 	/** The chart has drawn itself in; until then an edit lands at once. */
 	entered: boolean
+	/** The first paint is over: what waited for it can come. */
+	onPainted: (isPainted: true) => void
 	/** The dot the pointer is on, whose own row the readout shows. */
 	hovered: LineDatum | null
 	markers: readonly ForecastMarker[]
@@ -1053,21 +1059,25 @@ interface MovingForecastProps {
  * itself. The chart is painted without any of it, and the rest is made ready after.
  */
 const MovingForecast: React.FC<MovingForecastProps> = (props) => {
-	const { clearTheWay } = props.motion
+	const { motion: { clearTheWay }, onPainted } = props
 	const mark = useRef<SVGGElement>(null)
-	const [painted, setPainted] = useState(false)
+	const [isReady, setIsReady] = useState(false)
 	// State, not a ref: a layer's children are on the page a moment after its first effects run.
 	const [host, setHost] = useState<SVGGElement | null>(null)
-	// Once the browser has nothing to do. A layer has Recharts go over the chart again, and
-	// its own second pass, for the dots, would be one long task with the rest.
+	// Each once the browser has nothing to do, for either has Recharts go over the whole
+	// chart: the two in one would be a long task.
 	useLayoutEffect(() => {
 		clearTheWay(mark.current!.ownerSVGElement!)
-		return whenIdle(() => startTransition(() => setPainted(true)))
-	}, [clearTheWay])
+		let stop = whenIdle(() => {
+			startTransition(() => onPainted(true))
+			stop = whenIdle(() => startTransition(() => setIsReady(true)))
+		})
+		return () => stop()
+	}, [clearTheWay, onPainted])
 	return (
 		<>
 			<g ref={mark} />
-			{painted && (
+			{isReady && (
 				<ZIndexLayer zIndex={DefaultZIndexes.label}>
 					<g ref={setHost} className="pointer-events-none" aria-hidden="true" />
 					{host && <ForecastMotion {...props} host={host} />}
