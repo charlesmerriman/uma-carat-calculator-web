@@ -138,6 +138,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		cancelAnimationFrame(run.frame)
 		for (const animation of run.animations) animation.cancel()
 		run.laid.remove()
+		chart.removeAttribute("data-running")
 		uma.style.transform = ""
 		run = null
 		running = false
@@ -151,6 +152,8 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		const { laid, open, dots } = lay(now, steps)
 		chart.insertBefore(laid, point)
 		svg.dataset.runner = "running"
+		// The readout's box is beside the SVG, not in it.
+		chart.setAttribute("data-running", "")
 		point.removeAttribute("data-pointing")
 		point.style.transform = placeOf(now, now.start, steps[0].ground)
 		side(now, now.start, steps[0].ground)

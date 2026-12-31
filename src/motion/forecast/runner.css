@@ -51,7 +51,7 @@
 }
 /* What she lays down behind her stands in for these, and the readout waits for her. */
 [data-runner="running"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end, .recharts-active-dot, .recharts-tooltip-cursor),
-[data-runner="running"] ~ .recharts-tooltip-wrapper {
+[data-running] > .recharts-tooltip-wrapper {
 	opacity: 0;
 }
 
