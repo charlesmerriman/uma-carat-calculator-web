@@ -34,7 +34,9 @@
  *   moving    how many animations it is, and for how long
  *   longest   the longest task after the answer: over 50 ms and the next press waits
  *
- * An action is { path, watch, storage?, ready(page), act(page, turn, options) }:
+ * An action is { path, watch, lasts?, storage?, ready(page), act(page, turn, options) }.
+ * `lasts` (ms) counts frames for that long only, for a page whose own animations
+ * go on after the one being measured.
  * planner.mjs is one to copy.
  */
 import { pathToFileURL } from "node:url"
@@ -145,7 +147,7 @@ async function block(side, rate, count) {
 				if (turn >= 0) samples.push({ turn, ...(await page.run("__gate.read()")) })
 			}
 		})
-		side.samples[rate].push(...samples.map((sample) => ({ ...sample, onTime: onTime(events, sample.turn, sample.plays) })))
+		side.samples[rate].push(...samples.map((sample) => ({ ...sample, onTime: onTime(events, sample.turn, Math.min(sample.plays, action.lasts ?? Infinity)) })))
 	} finally {
 		await page.close()
 	}

@@ -1163,6 +1163,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 
 **What plays on Full so far**
 
+- The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
+  open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
+  over the row and under the names, and a tab carries `data-nav-place`.
 - The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
   `useOguriLeaves`). She is a copy over a page that already works.
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places

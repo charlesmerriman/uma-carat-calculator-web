@@ -19,6 +19,7 @@ import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
 import { useSiteSearch } from "../../hooks/useSiteSearch"
 import { useNavbarHeight } from "../../hooks/useNavbarHeight"
 import { useNavbarReveal } from "../../hooks/useNavbarReveal"
+import { usePlaceKey } from "../../hooks/usePlaceKey"
 import { useFullOnly } from "../../motion/play"
 
 const loadStagedCount = () => import("../../motion/StagedCount")
@@ -69,6 +70,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 	const phonePlaces = places.filter((place) => !place.desktopOnly)
 	// With Animations on Full, the Calculator's icon counts what is staged.
 	const StagedCount = useFullOnly(loadStagedCount)?.StagedCount ?? null
+	usePlaceKey(navbarRef, places.find((place) => place.isOpen(location.pathname))?.id)
 
 	// Search + team drawer, grouped so the desktop nav's branches render the
 	// same controls. TeamDrawerButton renders nothing outside app mode. The
@@ -274,11 +276,11 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 			    phone (844px) spread them across the whole width with wide gaps
 			    between small labels; a portrait phone never reaches the cap. */}
 			<nav aria-label="Site" className="site-navbar border-b border-gray-700 bg-gray-900 px-2 py-2 desktop-nav:hidden">
-				<div className="mx-auto flex max-w-[32rem] gap-1">
+				<div className="isolate mx-auto flex max-w-[32rem] gap-1">
 					{phonePlaces.map((place) => {
 						const isOpen = place.isOpen(location.pathname)
 						return (
-							<Link key={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={mobileNavClass(isOpen)} {...prefetchOnIntent}>
+							<Link key={place.id} data-nav-place={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={mobileNavClass(isOpen)} {...prefetchOnIntent}>
 								{StagedCount && place.id === "calculator" ? <StagedCount icon={place.icon} /> : <place.icon className="h-4 w-4 shrink-0" />}
 								<span className="max-w-full truncate">{place.label}</span>
 							</Link>
@@ -310,12 +312,12 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 						{logo}
 					</div>
 
-					{/* Center: Nav links */}
-					<div className="nav-tabs flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
+					{/* Center: Nav links. `isolate` on both rows: the travelling key (motion/placeKey.ts) lies under the names and over the row. */}
+					<div className="nav-tabs isolate flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
 						{places.map((place) => {
 							const isOpen = place.isOpen(location.pathname)
 							return (
-								<Link key={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={desktopNavClass(isOpen)} {...prefetchOnIntent}>
+								<Link key={place.id} data-nav-place={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={desktopNavClass(isOpen)} {...prefetchOnIntent}>
 									{StagedCount && place.id === "calculator" ? <StagedCount icon={place.icon} /> : <place.icon className="h-4 w-4" />}
 									{place.label}
 								</Link>

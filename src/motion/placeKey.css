@@ -1,0 +1,11 @@
+/* The travelling key (placeKey.ts): the open place's own look, lying under the names.
+   No transition of its own, or it would fade in as it sets off. */
+.place-key {
+	position: absolute;
+	z-index: -1;
+	margin: 0;
+	padding: 0;
+	pointer-events: none;
+	transform-origin: 0 0;
+	transition: none;
+}
