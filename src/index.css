@@ -190,6 +190,44 @@ html:has([data-screen-tabs]) {
 	display: flow-root;
 }
 
+/* The line under the bar while a pressed page is on its way and the last one is
+   still up (components/navbar/PageLine.tsx). It hangs from the bar's bottom edge
+   over the page. A still, full line to begin with, which is what None keeps; the
+   moving piece is a transform, so it goes on while the page is busy. */
+.page-line {
+	position: absolute;
+	inset: 100% 0 auto;
+	height: 3px;
+	overflow: hidden;
+	pointer-events: none;
+	background-color: color-mix(in srgb, var(--color-brand) 25%, var(--color-gray-900));
+	will-change: opacity;
+}
+.page-line[aria-hidden] {
+	opacity: 0;
+}
+.page-line::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-color: var(--color-brand);
+	will-change: transform;
+}
+:root:not([data-motion="none"]) .page-line::before {
+	width: 40%;
+}
+:root:not([data-motion="none"]) .page-line:not([aria-hidden])::before {
+	animation: page-line 1.3s linear infinite;
+}
+@keyframes page-line {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(250%);
+	}
+}
+
 @theme {
 	/* The loading spinner's turn rate (components/OguriSpinner.tsx). Tailwind's
 	   stock animate-spin is one turn per second, which made the Oguri head a

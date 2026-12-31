@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode, type RefCallback } from "react"
+import { pageLoaderUp } from "../services/pageWait"
 import { OguriSpinner } from "./OguriSpinner"
 
 /**
@@ -84,10 +85,12 @@ export function OguriLoading({ in: where, children, said = false, className, ref
 		const stopPlacing = keepBelow(spinner)
 		const letGo = keepTurning(spinner)
 		const gone = ref?.(spinner)
+		const down = pageLoaderUp()
 		return () => {
 			gone?.()
 			letGo()
 			stopPlacing()
+			down()
 		}
 	}, [ref])
 

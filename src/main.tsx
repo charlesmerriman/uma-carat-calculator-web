@@ -13,7 +13,7 @@ import '@fontsource-variable/unbounded'
 import '@fontsource-variable/nunito'
 import './index.css'
 import App from './App.tsx'
-import { BrowserRouter } from 'react-router-dom'
+import { SiteRouter } from './views/SiteRouter.tsx'
 import { shouldHydrate } from './hydrationTarget.ts'
 import { SiteContentProvider } from './services/SiteContentProvider.tsx'
 import { EMBED_ELEMENT_ID } from './services/siteContent.ts'
@@ -82,9 +82,9 @@ const app = (
   <StrictMode>
     <SiteContentProvider initial={readEmbeddedContent()}>
       <PrimedQueryClientContext.Provider value={hydrating ? readEmbeddedPage() : null}>
-        <BrowserRouter>
+        <SiteRouter>
           <App />
-        </BrowserRouter>
+        </SiteRouter>
       </PrimedQueryClientContext.Provider>
     </SiteContentProvider>
   </StrictMode>

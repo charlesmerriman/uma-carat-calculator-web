@@ -1318,6 +1318,15 @@ if (!data) return <OguriLoading in="page" ref={oguri}>Loading the rankings</Ogur
 It is the `role="status"` and holds the words, so never wrap it in another. Don't hand-roll a ring or use
 lucide's `Loader2` for a new loading state.
 
+**The one wait that isn't hers** is the one before the new page is on screen at all: a pressed link keeps the
+last page up until the next one's code is here. After half a second of that a thin line moves under the navbar
+(`navbar/PageLine.tsx`), and it is gone in the frame that brings the page or its loader. Nothing has to ask for it:
+`views/SiteRouter.tsx` compares where the last press went with the page that is up, and a page's loader says that
+it is up, so the two are never there together. The line lies over the page, takes no room, and is a still, full line on
+None. It is told through `services/pageWait.ts` and shown by hand: not a React state (one more render in a press, and a
+state set while React draws the next page in the background makes it start that over), and not a `:has()` for the loader
+(the browser then looks through the whole page at every change: 5 to 9 ms more in every press on a computer).
+
 - **The middle of the screen** is `.oguri-page__her` in `index.css`: `position: fixed` between the bars and the bottom
   edge. The `.oguri-page` around her keeps the rest of the screen's height, so the footer stays off the screen and
   nothing moves when the page lands. `oguri-page--no-bar` is for a page without the navbar (the sign-in's way back).
@@ -4408,7 +4417,8 @@ Calculator with its chart from 887 to 615.
   writes the list (`dist/page-files.json`, deleted by the prerender).
 - **Opening the next page shows nothing in between.** One `<Suspense>` in `AppShell` stays up
   across every page, and the router moves in a transition, so the last page stays until the next
-  is ready. A `<Suspense>` per route would show its spinner on every move. `hooks/usePagesAhead.ts`
+  is ready (after half a second with a line under the bar: "Loading indicator"). A `<Suspense>` per route
+  would show its spinner on every move. `hooks/usePagesAhead.ts`
   fetches ahead: whatever a link points at, and the likely next pages while the reader is idle.
 - **What pages share is gathered by `vite.chunks.ts`**, whose header says why Rollup needs telling.
   The build fails if two files need each other.

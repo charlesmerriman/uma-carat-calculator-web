@@ -246,6 +246,12 @@
 	background-repeat: no-repeat;
 }
 
+/* The line of a page on its way (index.css, "LOADING") takes the strip's place while
+   it is up: under it, the bar had two strips. The 4px are the strip and its 1px rule. */
+[data-theme="winning-live"] .page-line {
+	top: calc(100% - 4px);
+}
+
 /* Pills for the bar's tabs and controls. The active tab is solid yellow with
    dark ink instead of the shared brand tint, so the one place you are reads
    from across the room. */

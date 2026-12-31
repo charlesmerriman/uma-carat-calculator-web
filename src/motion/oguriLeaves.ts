@@ -1,3 +1,4 @@
+import { pageLoaderUp } from "../services/pageWait"
 import { onceASession } from "./onceASession"
 import { canPlay, inWindow } from "./play"
 import "./oguriLeaves.css"
@@ -71,7 +72,11 @@ export function oguriLeaves({ x, y, angle, src }: LastSeen): void {
 		],
 		{ duration: HOP_MS, delay: HOP_AFTER_MS }
 	)
-	const gone = () => box.remove()
+	const down = pageLoaderUp()
+	const gone = () => {
+		box.remove()
+		down()
+	}
 	hop.finished.then(gone, gone)
 }
 
