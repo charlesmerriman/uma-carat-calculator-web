@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					<h1 className="page-title">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 30, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 31, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -227,6 +227,8 @@ export const PrivacyPolicy: React.FC = () => {
 						account. We also store which kinds of notification you turned off on your account
 						page, and when you last opened the bell. Site news (banners, events, the changelog)
 						is worked out for everyone and isn&apos;t stored per person.
+						The Changelog page remembers in your browser which entry was the newest when you last
+						opened it, so it can mark the ones after it as new. That is never sent to us.
 					</p>
 
 					<h2 className={heading}>The PvP Gallery</h2>

@@ -1,12 +1,17 @@
 import type React from "react"
 import { useEffect, useState } from "react"
+import { useLocation } from "react-router-dom"
 import { motion } from "framer-motion"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Link2 } from "lucide-react"
+import { toast } from "sonner"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { OguriSpinner } from "../OguriSpinner"
+import { ChangelogNotes } from "./ChangelogNotes"
 import { EmptyBox } from "../EmptyBox"
 import { changelogFetch } from "../../services/changelogFetchCalls"
+import { scrollBehavior } from "../../services/motionStore"
+import { takeNewEntryIds } from "../../utils/changelogSeen"
 import { formatDate } from "../../utils/dateFormat"
 import type { ChangeCategory, ChangelogEntry } from "../../types"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
@@ -36,18 +41,50 @@ const categoryLabel: Record<ChangeCategory, string> = {
 	changed: "Changed",
 }
 
+/** The entry a #fragment names, or undefined. */
+function entryNamedBy(hash: string, entries: ChangelogEntry[]) {
+	if (hash.length < 2) return undefined
+	try {
+		const anchor = decodeURIComponent(hash.slice(1))
+		return entries.find((entry) => entry.anchor === anchor)
+	} catch {
+		// A stray % in the address: no entry's link looks like that.
+		return undefined
+	}
+}
+
+const elementId = (entry: ChangelogEntry) => `entry-${entry.id}`
+
+/** A refused clipboard shows the link in a toast to copy by hand, as the FAQ's button does. */
+async function copyLink(entry: ChangelogEntry) {
+	const url = `${window.location.origin}/changelog#${encodeURIComponent(entry.anchor)}`
+	try {
+		await navigator.clipboard.writeText(url)
+		toast.success("Link copied.")
+	} catch {
+		toast(url)
+	}
+}
+
 /**
  * Public Changelog page (route: /changelog).
  *
  * Fetches patch notes standalone (no CalculatorProvider) and renders them as a
- * newest-first timeline of dated cards, each listing categorized change lines.
+ * newest-first list of dated cards. An entry is free text (ChangelogNotes); one
+ * from before 2026-12-31 is a list of lines, each with its label.
  */
 export const Changelog: React.FC = () => {
 	useDocumentMeta("Changelog", "Recent updates to the Uma Musume Carat Calculator: new banners, corrected event data and calculator changes.")
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
+	const location = useLocation()
+
 	const [entries, setEntries] = useState<ChangelogEntry[]>([])
+	// Both worked out once, as the entries land, and set with them: nothing is
+	// drawn before then, so no tag appears late and nothing unfolds by itself.
+	const [newIds, setNewIds] = useState<ReadonlySet<number>>(new Set())
+	const [openIds, setOpenIds] = useState<ReadonlySet<number>>(new Set())
 	const [isLoading, setIsLoading] = useState(true)
 	const [error, setError] = useState(false)
 
@@ -59,6 +96,11 @@ export const Changelog: React.FC = () => {
 				const res = await changelogFetch(controller.signal)
 				if (!res.ok) throw new Error(`Changelog fetch failed: ${res.status}`)
 				const data = (await res.json()) as ChangelogEntry[]
+				const newOnes = takeNewEntryIds(data.map((entry) => entry.id))
+				// The entry the address names, or the newest one, and all the new ones.
+				const first = entryNamedBy(window.location.hash, data) ?? data[0]
+				setNewIds(newOnes)
+				setOpenIds(new Set(first ? [first.id, ...newOnes] : []))
 				setEntries(data)
 				setIsLoading(false)
 			} catch (err) {
@@ -73,6 +115,17 @@ export const Changelog: React.FC = () => {
 		load()
 		return () => controller.abort()
 	}, [])
+
+	// Go to the entry the address names, once it exists, and again when the bell
+	// sends someone who is already here to one, the same one included (so the
+	// whole location, not its hash). Opened by hand: it may have been folded since.
+	useEffect(() => {
+		const entry = entryNamedBy(location.hash, entries)
+		const card = entry && document.getElementById(elementId(entry))
+		if (!(card instanceof HTMLDetailsElement)) return
+		card.open = true
+		card.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+	}, [location, entries])
 
 	return (
 		// See PrivacyPolicy: flex-1 lets <main> absorb leftover viewport height so the
@@ -121,8 +174,9 @@ export const Changelog: React.FC = () => {
 
 					{/* Entries */}
 					{!isLoading && !error && entries.length > 0 && (
-						/* Every release is a native <details>: the newest open, the rest
-						   folded to their heading line (date, version, title) until tapped
+						/* Every release is a native <details>: the newest open, with any
+						   that came out since the last visit and the one a link names,
+						   the rest folded to their heading line (date, version, title) until tapped
 						   (design polish item 22). All open, the page ran to about
 						   23,000px on a phone. Native rather than state so the folded
 						   text stays in the page for find-in-page and screen readers, and
@@ -130,8 +184,14 @@ export const Changelog: React.FC = () => {
 						   initial value: it never changes for an entry, so React leaves
 						   the reader's own toggling alone on later renders. */
 						<div className="mt-8 space-y-3">
-							{entries.map((entry, index) => (
-								<motion.details key={entry.id} {...fadeUp} open={index === 0} className={card}>
+							{entries.map((entry) => (
+								<motion.details
+									key={entry.id}
+									id={elementId(entry)}
+									{...fadeUp}
+									open={openIds.has(entry.id)}
+									className={`${card} relative scroll-mt-6`}
+								>
 									<summary className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
 										<div className="min-w-0 flex-1">
 											<div className="flex flex-wrap items-center gap-3">
@@ -143,21 +203,43 @@ export const Changelog: React.FC = () => {
 														{entry.version}
 													</span>
 												)}
+												{newIds.has(entry.id) && <span className="tag tag-tint text-status-running">New</span>}
 											</div>
-											<h2 className="card-heading mt-1">{entry.title}</h2>
+											{/* A size up from .card-heading: the entry's own headings are that. */}
+											<h2 className="card-heading mt-1 text-lg">{entry.title}</h2>
 										</div>
 										<ChevronDown
 											className="mt-1 h-5 w-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
 											aria-hidden="true"
 										/>
 									</summary>
+									{/* Beside the arrow, but outside the summary: a button inside
+									    one would fold the entry too. */}
+									<button
+										type="button"
+										onClick={() => copyLink(entry)}
+										aria-label={`Copy link to ${entry.title}`}
+										className="btn btn-sm absolute top-4 right-13 hidden group-open:inline-flex"
+									>
+										<Link2 aria-hidden="true" />
+										<span className="max-sm:hidden">Copy link</span>
+									</button>
 
-									{entry.changes.length > 0 && (
-										<ul className="-mt-2 space-y-2 px-5 pb-5">
+									{entry.notes && (
+										<div className="-mt-2 px-5 pb-5">
+											<ChangelogNotes notes={entry.notes} />
+										</div>
+									)}
+
+									{/* An entry from before the notes. The labels share a column, so
+									    the words share an edge; as wide as "Changed", or wider in
+									    a theme whose letters are. */}
+									{!entry.notes && entry.changes.length > 0 && (
+										<ul className="-mt-2 grid grid-cols-[minmax(4.125rem,max-content)_minmax(0,1fr)] gap-x-2.5 gap-y-2 px-5 pb-5">
 											{entry.changes.map((change) => (
-												<li key={change.id} className="flex items-start gap-2.5">
+												<li key={change.id} className="col-span-2 grid grid-cols-subgrid items-start">
 													<span
-														className={`tag tag-tint mt-0.5 ${categoryStyles[change.category]}`}
+														className={`tag tag-tint mt-0.5 justify-self-start ${categoryStyles[change.category]}`}
 													>
 														{categoryLabel[change.category]}
 													</span>

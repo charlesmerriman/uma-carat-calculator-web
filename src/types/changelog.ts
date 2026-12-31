@@ -1,11 +1,12 @@
 /**
  * Changelog (patch notes) types.
  *
- * These mirror the /changelog API shape. Each entry is one dated patch note
- * with a list of individual changes, each tagged with a category.
+ * These mirror the /changelog API shape. Each entry is one dated patch note. Its
+ * words are its `notes`; an entry from before 2026-12-31 has none, and its words
+ * are its `changes`, each tagged with a category.
  */
 
-/** The kind of change a single patch-note line describes. */
+/** The kind of change a line of an older entry describes. */
 export type ChangeCategory = "added" | "fixed" | "changed"
 
 export interface ChangelogChange {
@@ -18,10 +19,15 @@ export interface ChangelogChange {
 
 export interface ChangelogEntry {
 	id: number
+	/** What names it in a link, /changelog#v3.5: its version, else its key, else its id. */
+	anchor: string
 	title: string
 	/** Optional short version label (e.g. "v1.2"); empty string when unset. */
 	version: string
 	/** ISO date string, e.g. "2026-07-16". */
 	date: string
+	/** The words, in the few marks of Markdown ChangelogNotes draws. "" on an older entry. */
+	notes: string
+	/** Draw these only when there are no `notes` (the API flattens those in here for older pages). */
 	changes: ChangelogChange[]
 }
