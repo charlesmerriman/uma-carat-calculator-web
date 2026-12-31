@@ -1377,6 +1377,10 @@ on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
   become one). Sign-out waits for them too, two seconds at most, so they leave while the token
   is still good (`services/beforeSignOut.ts`, a registry `AuthProvider` runs before the logout
   request).
+  A tile is memo'd and takes its stars, potential, limit break and spare copies as plain values,
+  **never its roster row**: the query cache makes most rows new objects after one edit. The search,
+  the chips and the sorts reach the grid through `useDeferredValue`; what the player owns doesn't, so
+  a tap shows at once (`__tests__/libraryRedraws.test.tsx`).
 - **Sorts combine** (`utils/rosterSort.ts`): chips in the order added, each flips direction,
   "then by" adds one, Reset goes back to **newest released first** (the default; a release is
   the first Global banner's start, `utils/cardRelease.cardReleases`, else the game's own date for a
@@ -3523,7 +3527,14 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   (a tester, 2026-11-25). The Skills list has them too: letters, the SP by cost (uniques last), the first three digits by game ID (no
   index: skill ids run 5 to 9 digits). It draws a page of rows at a time and grows as "Show
   more" scrolls into view; a jump to a heading not drawn yet draws up to it
-  (`GroupedGrid` `limit` / `onReveal`). Back on the list with the same filters it draws as many rows as it had, in its first render (`skillRowsDrawn`, `skillListIfLoaded`), so the restored scroll lands on them. A unique or evolved skill's row ends with its owner's
+  (`GroupedGrid` `limit` / `onReveal`). **A tile draws again only when something on it changed**:
+  `CardTile`, `UmaTile` and `SkillRow` are memo'd, and what every tile reads besides its own row (the
+  sort, the filters, the dates) reaches it as one `look` object, new only when one of those is, so
+  don't hand a tile an object or a function made in render. The grid follows the controls through
+  `useDeferredValue` with its headings and its empty note, and the address is written after the grid
+  (`hooks/useListAddress.ts`): a navigation in the middle made React start the grid again. Headings and tiles are one
+  run of keyed siblings, never a run per group, so a filter or a sort moves a tile and doesn't make it
+  again (`__tests__/libraryRedraws.test.tsx`). Back on the list with the same filters it draws as many rows as it had, in its first render (`skillRowsDrawn`, `skillListIfLoaded`), so the restored scroll lands on them. A unique or evolved skill's row ends with its owner's
   face (`SkillRow` `face`).
 - **The Skills list's rows are plates** (owner's pick, 2026-11-25, `notes/skills-list-plan.md`):
   the list's grid carries `.enc-skills--plates`, and every plate rule is scoped under it, so

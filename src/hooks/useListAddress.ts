@@ -13,7 +13,7 @@
  * Memory", 2026-11-13).
  */
 
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { useDeferredValue, useEffect, useLayoutEffect, useRef } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { readRememberedFilter, setRememberedFilters, useRememberedSnapshot } from "./useRememberedFilter"
 import { readListAddress, writeListAddress, type AddressFilter } from "../utils/listAddress"
@@ -33,7 +33,10 @@ export function useListAddress(filters: readonly AddressFilter[]): void {
 	const { pathname, search, hash, state } = useLocation()
 	const navigate = useNavigate()
 	const list = filters[0].key
-	const snapshot = useRememberedSnapshot(filters.map((filter) => filter.key))
+	// Deferred, as the page's grid is (CardListPage.tsx): the address is written
+	// once the grid has caught up. A navigation in the middle made React throw away
+	// a half-drawn grid and start again, twice the work on a slow phone.
+	const snapshot = useDeferredValue(useRememberedSnapshot(filters.map((filter) => filter.key)))
 
 	// Before paint, so a link's list never flashes unfiltered.
 	useLayoutEffect(() => {
