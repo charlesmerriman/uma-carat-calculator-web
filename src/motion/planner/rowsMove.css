@@ -1,0 +1,25 @@
+/* A staged banner on its way to its place in the plan (rowsMove.ts, Full alone). */
+[data-flies] {
+	position: relative;
+	z-index: 2;
+	/* Over the page's own fade-in: under the staged card it is there from the start. */
+	opacity: 1 !important;
+}
+/* Not visibility: a picker's field shows itself, whatever it stands in. */
+[data-flies="waits"] {
+	opacity: 0 !important;
+}
+/* Its shadow, only while it is in the air. */
+[data-flies]::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: var(--radius-xl);
+	box-shadow: 0 18px 34px -10px rgb(60 40 110 / 0.45);
+	opacity: 0;
+	pointer-events: none;
+}
+/* The flash that marks a new row waits until it has landed. */
+[data-flies].row-arrival::after {
+	animation-name: none;
+}
