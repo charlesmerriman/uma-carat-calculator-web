@@ -23,9 +23,9 @@ interface Run {
 }
 let runs: Run[] = []
 let frames: FrameRequestCallback[] = []
-/** The frame that answers a press, and the one after it, in which rolls set off. */
+/** The frame that answers a press, and the one after it, in which rolls set off. Their own clock says nothing here. */
 const passFrames = (count = 2) => {
-	for (let frame = 0; frame < count; frame++) frames.splice(0).forEach((draw) => draw(performance.now() + 1))
+	for (let frame = 0; frame < count; frame++) frames.splice(0).forEach((draw) => draw(0))
 }
 
 beforeEach(() => {
