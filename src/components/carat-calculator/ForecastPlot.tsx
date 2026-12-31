@@ -1084,7 +1084,7 @@ const ForecastMotion: React.FC<MovingForecastProps & { host: SVGGElement }> = ({
 	motion: { createBend, ForecastRunner }, describe, figure, entered, hovered, markers, host,
 }) => {
 	const pixels = usePlotPixels(figure)
-	const drawn = useMemo(describe, [describe])
+	const drawn = useMemo(() => describe(), [describe])
 	const shape = useMemo<ForecastShape | null>(
 		() => (pixels ? { ...drawn, area: pixels.plot, figure: pixels.endLabel } : null),
 		[drawn, pixels]
