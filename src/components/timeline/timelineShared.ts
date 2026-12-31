@@ -29,6 +29,7 @@ import type {
 import { nameMatches } from "../../utils/searchText"
 import { paidKind, poolLabel } from "../../utils/paidBanner"
 import type { PaidKind } from "../../utils/paidBanner"
+import { COLUMN_TILE_CAPACITY } from "./sectionLayout"
 
 // Countdown label for the badge in a card's header. Both dates are parsed
 // through parseApiDate so date-only strings land on *local* midnight —
@@ -476,6 +477,11 @@ export interface BannerWindowSection {
 	primary: BannerTimelineForViewing
 	umaWindow: BannerTimelineForViewing
 	supportWindow: BannerTimelineForViewing
+	/**
+	 * The second uma banner drawn beside `umaWindow`'s, where the support panel
+	 * would be: a rerun pair sharing one picture (pairedReruns). Null otherwise.
+	 */
+	twinWindow: BannerTimelineForViewing | null
 	/** `primary`'s art, else the other half's. */
 	image: string | null
 	/** True when two rows were fused into this section. */
@@ -508,7 +514,47 @@ export function featuredTitle(umaNames: string[], supportNames: string[]): strin
 }
 
 /**
- * A group's banners as the sections its card draws, fusing a staggered pair.
+ * A picture's own file name. Uploading one file twice stores the second copy
+ * under a name with seven random characters added ("abc.jfif", "abc_F6ERayN.jfif"),
+ * so those come off before two are compared.
+ */
+function pictureName(image: string): string {
+	const file = image.split("?")[0].split("/").pop() ?? image
+	return file.replace(/_[A-Za-z0-9]{7}(?=\.\w+$)/, "")
+}
+
+/**
+ * Whether two banners are one rerun pair, drawn as art | umas | umas.
+ *
+ * Once a year JP reruns two umas at once: two banners (two pools, so two rows,
+ * each planned by itself) announced with ONE picture and no support banner.
+ * Stacked, they were that picture twice beside two empty support panels
+ * (2026-12-31). Everything one row can only say once has to match: the dates,
+ * the category's chip and the picture. Banners that differ in any stay stacked,
+ * so nothing is ever left out.
+ */
+function pairedReruns(a: BannerTimelineForViewing, b: BannerTimelineForViewing): boolean {
+	const fits = (banner: BannerTimelineForViewing): boolean =>
+		banner.banner_supports.length === 0 &&
+		banner.banner_umas.length === 1 &&
+		banner.banner_umas[0].umas.length <= COLUMN_TILE_CAPACITY
+	return (
+		a.start_date === b.start_date &&
+		a.end_date === b.end_date &&
+		a.banner_category === b.banner_category &&
+		// A revival is always a full-width band, never a column (sectionLayout).
+		a.banner_category !== "golden_week_revival" &&
+		!!a.image &&
+		!!b.image &&
+		pictureName(a.image) === pictureName(b.image) &&
+		fits(a) &&
+		fits(b)
+	)
+}
+
+/**
+ * A group's banners as the sections its card draws, fusing a staggered pair
+ * and setting a rerun pair side by side (pairedReruns).
  *
  * Two rows fuse when they are COMPLEMENTARY: one carries an uma banner and no
  * support banner, the other a support banner and no uma banner, in the same
@@ -516,7 +562,7 @@ export function featuredTitle(umaNames: string[], supportNames: string[]): strin
  * and the pair reads as two half-finished banners; fused they are the ordinary
  * art | umas | supports row, which is what the release is.
  *
- * Anything else stacks as before. A revival beside a standard banner is two uma
+ * Anything else stacks. A revival beside a standard banner is two uma
  * banners (two pools), not two halves of one, and a category mismatch would put
  * one half under the other's chip.
  *
@@ -548,9 +594,16 @@ export function buildWindowSections(
 	}
 
 	const sections: BannerWindowSection[] = []
-	for (const banner of banners) {
+	for (const [index, banner] of banners.entries()) {
 		if (consumed.has(banner.id)) continue
 		const supportHalf = supportHalfFor.get(banner.id)
+		// Only a banner still to come: an earlier one has its section already.
+		const twin = supportHalf
+			? undefined
+			: banners
+				.slice(index + 1)
+				.find((other) => !consumed.has(other.id) && !supportHalfFor.has(other.id) && pairedReruns(banner, other))
+		if (twin) consumed.add(twin.id)
 		sections.push({
 			isStaggered:
 				supportHalf !== undefined &&
@@ -559,11 +612,19 @@ export function buildWindowSections(
 			primary: banner,
 			umaWindow: banner,
 			supportWindow: supportHalf ?? banner,
+			twinWindow: twin ?? null,
 			image: banner.image ?? supportHalf?.image ?? null,
 			isFused: supportHalf !== undefined,
 		})
 	}
 	return sections
+}
+
+/** Every uma a section features, both of a rerun pair's banners included. */
+export function sectionUmaNames(section: BannerWindowSection): string[] {
+	return [section.umaWindow, section.twinWindow].flatMap((window) =>
+		(window?.banner_umas ?? []).flatMap((banner) => banner.umas.map((uma) => uma.name))
+	)
 }
 
 /**

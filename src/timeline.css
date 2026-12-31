@@ -401,6 +401,8 @@
 	     "three"        art | umas | supports, the panels at 0.88 : 0.78
 	     "support-led"  the same, weighted to the support grid: a race-prep
 	                    batch is one uma and many cards
+	     "twins"        art | umas | umas: a rerun pair sharing one picture,
+	                    so two equal panels
 	     "pair"         art | one panel, the other having banded away below */
 	.tl-row {
 		display: grid;
@@ -437,13 +439,11 @@
 	}
 
 	@media (min-width: 40rem) {
-		.tl-row[data-shape="three"],
-		.tl-row[data-shape="support-led"] {
+		.tl-row:is([data-shape="three"], [data-shape="support-led"], [data-shape="twins"]) {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 
-		.tl-row[data-shape="three"] > .tl-row-art,
-		.tl-row[data-shape="support-led"] > .tl-row-art {
+		.tl-row:is([data-shape="three"], [data-shape="support-led"], [data-shape="twins"]) > .tl-row-art {
 			grid-column: span 2 / span 2;
 		}
 	}
@@ -483,14 +483,19 @@
 				minmax(420px, 1.7fr);
 		}
 
+		.tl-row[data-shape="twins"] {
+			grid-template-columns:
+				minmax(var(--tl-art-floor), var(--timeline-art-width))
+				repeat(2, minmax(260px, 1fr));
+		}
+
 		.tl-row[data-shape="pair"] {
 			grid-template-columns:
 				minmax(var(--tl-art-floor), var(--timeline-art-width))
 				minmax(0, 1fr);
 		}
 
-		.tl-row[data-shape="three"] > .tl-row-art,
-		.tl-row[data-shape="support-led"] > .tl-row-art {
+		.tl-row:is([data-shape="three"], [data-shape="support-led"], [data-shape="twins"]) > .tl-row-art {
 			grid-column: span 1 / span 1;
 		}
 

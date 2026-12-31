@@ -42,17 +42,18 @@ export type PanelLayout = "column" | "band"
 export type PanelPlace = PanelLayout | "hidden"
 
 /**
- * The section's shape. The first three are a row of art and panels
+ * The section's shape. The first four are a row of art and panels
  * (`.tl-row[data-shape]`); the rest have no such row.
  *
  *   three         art | umas | supports: the ordinary banner
  *   support-led   the same row weighted to the supports
+ *   twins         art | umas | umas: a rerun pair sharing one picture, equal halves
  *   pair          art | one panel, the other having banded away below
  *   panel-only    one column panel and no art to sit beside
  *   art-only      every panel banded, with art: the art sits alone above them
  *   bands-only    every panel banded and no art
  */
-export type SectionShape = "three" | "support-led" | "pair" | "panel-only" | "art-only" | "bands-only"
+export type SectionShape = "three" | "support-led" | "twins" | "pair" | "panel-only" | "art-only" | "bands-only"
 
 export type SectionLayout = {
 	shape: SectionShape
@@ -71,6 +72,7 @@ export function sectionLayout({
 	hasSupportBanner,
 	supportCount,
 	hasImage,
+	hasTwin = false,
 }: {
 	category: BannerCategory
 	hasUmaBanner: boolean
@@ -78,7 +80,12 @@ export function sectionLayout({
 	hasSupportBanner: boolean
 	supportCount: number
 	hasImage: boolean
+	/** A second uma banner stands where the support panel would (pairedReruns, timelineShared.ts). */
+	hasTwin?: boolean
 }): SectionLayout {
+	// Paired only when both fit a column and share a picture, so there is nothing left to decide.
+	if (hasTwin) return { shape: "twins", uma: "column", support: "hidden", showArt: true, hasBand: false }
+
 	const forced = CATEGORY_LAYOUT[category]
 
 	// BANDING IS PER PANEL. A panel bands only when its OWN cards overflow a

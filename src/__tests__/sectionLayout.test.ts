@@ -47,6 +47,11 @@ describe("sectionLayout", () => {
 			expected: { shape: "bands-only", uma: "band", support: "band", showArt: false, hasBand: true },
 		},
 		{
+			name: "a rerun pair: two uma panels beside one picture, no empty support panel",
+			input: section({ hasSupportBanner: false, supportCount: 0, hasTwin: true }),
+			expected: { shape: "twins", uma: "column", support: "hidden", showArt: true, hasBand: false },
+		},
+		{
 			name: "an ordinary banner: three columns",
 			input: section({ umaCount: 2, supportCount: 2 }),
 			expected: { shape: "three", uma: "column", support: "column", showArt: true, hasBand: false },

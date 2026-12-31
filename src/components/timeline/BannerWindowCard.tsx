@@ -21,6 +21,7 @@ import {
 	featuredTitle,
 	getCountdownLabel,
 	getCountdownState,
+	sectionUmaNames,
 	staggerNotes,
 } from "./timelineShared"
 import type { BannerWindowGroup, TimelineFocusProps } from "./timelineShared"
@@ -98,12 +99,12 @@ export function BannerWindowCard({
 	const unpictured = stepUps.filter((stepUp) => !pictured.some((banner) => banner.id === stepUp.id))
 	const isGrouped = group.banners.length > 1
 	// Usually one section per banner. The two halves of a staggered release
-	// fuse into one — see buildWindowSections.
+	// fuse into one, and a rerun pair shares one — see buildWindowSections.
 	const sections = buildWindowSections(group.banners)
 	// Every section's names, both halves of a fused one included, so a
 	// staggered release is titled by the pair.
 	const title = featuredTitle(
-		sections.flatMap((section) => section.umaWindow.banner_umas.flatMap((b) => b.umas.map((uma) => uma.name))),
+		sections.flatMap(sectionUmaNames),
 		sections.flatMap((section) =>
 			// What the card draws: the SSRs and any pictured SR, as the link preview names them.
 			section.supportWindow.banner_supports.flatMap((b) => timelineSupportTiles(b).map((card) => card.name))

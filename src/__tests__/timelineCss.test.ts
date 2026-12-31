@@ -173,7 +173,7 @@ describe("timeline.css", () => {
 		// One art width down the whole list: each template's first track is
 		// the shared floor and the shared width.
 		const templates = rules.filter((rule) => /grid-template-columns/.test(rule.body) && /\.tl-(row|race-row)/.test(rule.selector) && rule.media?.includes("80rem"))
-		expect(templates).toHaveLength(4)
+		expect(templates).toHaveLength(5)
 		for (const rule of templates) {
 			expect(rule.body.replace(/\s+/g, " "), rule.selector).toContain("minmax(var(--tl-art-floor), var(--timeline-art-width))")
 		}

@@ -314,6 +314,13 @@ own "Stage banner". A section whose own end date differs from the header's says 
   ("Support Banner starts 2026/10/27"). Never inside a panel: a line there makes the panel
   taller and the art row grows with it. Anything else stacks as separate sections.
 
+- **A rerun pair shares one section** (`pairedReruns`, 2026-12-31): once a year JP reruns two
+  umas as two banners with one picture and no support banner, and they draw as art | uma | uma
+  (`data-shape="twins"`), each with its own "Stage banner". Nothing marks a pair in the
+  admin: it is two uma-only banners in one card with the same dates, category and picture.
+  Pictures are compared by file name less the seven characters storage adds to a second upload of
+  the same file. If anything differs they stack, so no picture, chip or date is ever left out.
+
 ### Count drives the layout, category drives the accents
 
 The **card count** decides whether a panel abandons its column for a full-width band
