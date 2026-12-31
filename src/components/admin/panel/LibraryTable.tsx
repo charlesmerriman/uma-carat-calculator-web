@@ -6,7 +6,8 @@
  * is edited in place here too: the cell reads the record first (the list
  * carries no version), then saves just that field through `publish`.
  *
- * A table with source links (windows, CMs, LoHs) has "Open all sources": one
+ * A table with source links (windows, CMs, LoHs, events) has a JP and a Global
+ * button in each row that names them, and "Open all sources": one
  * list of every link of the rows in view, each opening in its own tab. A
  * list and not a burst of tabs, since a browser blocks one click that opens
  * many (notes/admin-mode-plan.md, PR 8).
@@ -37,7 +38,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ChevronRight, Columns3, ExternalLink, LayoutGrid, Plus, Rows3, Search, Sparkles, X } from "lucide-react"
 import { useAttention, useRecord, useResourceList, publish, siteAdminKeys, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
-import type { AdminRecord, DisplayValue } from "../../../types/siteAdmin"
+import type { AdminRecord, DisplayValue, SourceLink } from "../../../types/siteAdmin"
 import { formatDate, formatTime } from "../../../utils/dateFormat"
 import { OguriSpinner } from "../../OguriSpinner"
 import { ToggleSwitch } from "../../ToggleSwitch"
@@ -48,7 +49,7 @@ import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_ICON, ADMIN_INPUT, ADMIN_P
 import { djangoAdminUrl } from "../adminRoutes"
 import { AdminDialog } from "../form/AdminDialog"
 import { BulkBar } from "../form/BulkBar"
-import { SourceLinks } from "../form/SourceLinks"
+import { SourceButton, SourceLinks } from "../form/SourceLinks"
 
 /** A row's picture, as the list sends one. */
 function isPicture(value: DisplayValue | undefined): value is { image: string } {
@@ -61,12 +62,20 @@ const STATUS_CHIPS: Record<string, ReactNode> = {
 	Predicted: <span className={adminChip("warn")}><Sparkles aria-hidden="true" />Predicted</span>,
 }
 
-function Cell({ name, value }: { name: string; value: DisplayValue }) {
+/** The two source columns (admin.py, SourceLinksMixin), and which of a row's
+ *  `sources` each one opens: the cell itself carries only the word. */
+const SOURCE_COLUMNS: Record<string, string> = { jp_source: "JP source", global_source: "Global source" }
+
+function Cell({ name, value, sources }: { name: string; value: DisplayValue; sources?: SourceLink[] }) {
 	// Empty is an en dash at full strength, never a dimmed word.
 	if (value === null || value === undefined || value === "" || value === "\u2014") return <span className="text-(--admin-ink-2)">{"\u2013"}</span>
 	if (isPicture(value)) return <img src={value.image} alt="" loading="lazy" className="admin-thumb" />
 	if (typeof value === "boolean") return <span>{value ? "Yes" : "No"}</span>
 	if (name === "global_dates_status" && typeof value === "string" && STATUS_CHIPS[value]) return STATUS_CHIPS[value]
+	// An empty source cell left above as a dash, so the first match is the
+	// record's own link and never an "other source" given the same label.
+	const source = SOURCE_COLUMNS[name] && sources?.find((link) => link.label === SOURCE_COLUMNS[name])
+	if (source) return <SourceButton link={source} short={String(value)} />
 	// A date and time arrives as the API's own timestamp ("2023-01-20T22:00:00Z"):
 	// shown as every other date on the site is, with the time in the title.
 	if (typeof value === "string" && TIMESTAMP.test(value)) {
@@ -465,7 +474,7 @@ export const LibraryTable = ({ section }: { section: string }) => {
 													{typeof row.cells[index] === "string" || typeof row.cells[index] === "number" ? String(row.cells[index]) : row.label}
 												</Link>
 											) : (
-												<Cell name={column.name} value={row.cells[index]} />
+												<Cell name={column.name} value={row.cells[index]} sources={row.sources} />
 											)}
 										</td>
 									))}

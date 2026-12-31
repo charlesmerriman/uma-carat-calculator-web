@@ -10,26 +10,35 @@
 import { useState } from "react"
 import { ExternalLink, Plus, X } from "lucide-react"
 import type { SourceLink, WireValue } from "../../../types/siteAdmin"
-import { ADMIN_BUTTON, ADMIN_INPUT } from "./adminStyles"
+import { ADMIN_BUTTON, ADMIN_INPUT, ADMIN_SMALL } from "./adminStyles"
 
 /** The API's own cap (models/source_notes.EXTRA_LINKS_MAX). */
 const LINKS_MAX = 20
 
 const isWebAddress = (url: string) => /^https?:\/\//i.test(url)
 
+/** One source as a button that opens it. `short` is a list row's own cell: the
+ *  small size, and the column's word ("JP") for the link's whole name. */
+export const SourceButton = ({ link, short }: { link: SourceLink; short?: string }) =>
+	isWebAddress(link.url) ? (
+		<a
+			href={link.url}
+			target="_blank"
+			rel="noopener noreferrer"
+			aria-label={short && link.label}
+			className={short ? `${ADMIN_BUTTON} ${ADMIN_SMALL}` : ADMIN_BUTTON}
+		>
+			<ExternalLink aria-hidden="true" />
+			{short ?? link.label}
+		</a>
+	) : null
+
 export const SourceLinks = ({ links }: { links: SourceLink[] }) => {
 	const shown = links.filter((link) => isWebAddress(link.url))
 	if (shown.length === 0) return null
 	return (
 		<ul aria-label="Sources" className="flex flex-wrap gap-2">
-			{shown.map((link, index) => (
-				<li key={`${link.url}-${index}`}>
-					<a href={link.url} target="_blank" rel="noopener noreferrer" className={ADMIN_BUTTON}>
-						<ExternalLink className="h-4 w-4" aria-hidden="true" />
-						{link.label}
-					</a>
-				</li>
-			))}
+			{shown.map((link, index) => <li key={`${link.url}-${index}`}><SourceButton link={link} /></li>)}
 		</ul>
 	)
 }
