@@ -15,6 +15,7 @@ import { Fragment, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
+import { useHeroArrival } from "../../hooks/useEncyclopediaMotion"
 import { useSkillFires } from "../../hooks/useSkillFires"
 import { useSkillPage } from "../../services/encyclopediaQueries"
 import type { SkillCondition, SkillPhrase, SkillReadable } from "../../types/pvpGuide"
@@ -389,6 +390,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 	const owner = skill.owner_umas?.length === 1 ? skill.owner_umas[0] : null
 	// Admin view: the hero is the skill; how it works is the game files'.
 	const adminTarget = useAdminTarget("skill", skill.id)
+	useHeroArrival(skill.id)
 	const gameFiles = useAdminLocked()
 	return (
 		<Page colours={skill.colours} labelledBy="skill-page-name">
