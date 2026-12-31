@@ -101,13 +101,16 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	let seen = 0
 	let ride: { animation: Animation; from: number; to: number; frame: number } | null = null
 
+	// One text node for good: a new one each time has the browser look at far more than the figure.
+	const figure = count.appendChild(document.createTextNode(""))
 	const say = (value: number) => {
-		count.textContent = shape!.say(value)
+		figure.nodeValue = shape!.say(value)
 	}
 	const placeOf = (now: ForecastShape, t: number, value: number) => `translate(${tenth(dates(now)(t))}px, ${tenth(heights(now, now.low, now.high)(value))}px)`
 	/** Which side of her the count is on, and lower down where the line is high: over it are the chart's checkboxes. */
 	const side = (now: ForecastShape, t: number, value: number) => {
-		point.dataset.side = (t - now.start) / (now.end - now.start) > TURNS_AT ? "left" : "right"
+		const way = (t - now.start) / (now.end - now.start) > TURNS_AT ? "left" : "right"
+		if (point.dataset.side !== way) point.dataset.side = way
 		point.toggleAttribute("data-high", heights(now, now.low, now.high)(value) < HIGH)
 	}
 
@@ -298,6 +301,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 			chart.removeEventListener("keydown", end)
 			stopRun()
 			stopRiding()
+			figure.remove()
 			delete svg.dataset.runner
 		},
 	}
