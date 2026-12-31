@@ -1159,6 +1159,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      without the page's help. Read every position first, then start everything.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
    `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
+   The planner's joins `fetchPlannerMotion` (`carat-calculator/plannerMotion.ts`), which fetches it while the loader is up:
+   code that arrives after the rows are drawn has all of them drawn twice.
 4. Move only what is on screen, with a cap on how many things move at once.
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in

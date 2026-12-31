@@ -14,8 +14,7 @@ import { PlansFullText } from "../shared-plan/PlansFullText"
 import { LEVEL_MARKS } from "../../utils/planPostLevel"
 import { BeforeChange } from "../../motion/BeforeChange"
 import { useFullOnly } from "../../motion/play"
-
-const loadPlanTab = () => import("../../motion/planner/planTab")
+import { loadPlanTab } from "./plannerMotion"
 
 /**
  * The PLANS bar above the banner sheet: one tab per plan, a "New" button, and

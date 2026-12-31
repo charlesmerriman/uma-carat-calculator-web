@@ -27,6 +27,7 @@ import { useSheetLayouts } from "../../hooks/useSheetLayouts"
 import { usePlanRipple } from "./usePlanRipple"
 import { BeforeChange } from "../../motion/BeforeChange"
 import { useFullOnly } from "../../motion/play"
+import { loadRowsMove } from "./plannerMotion"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -80,8 +81,6 @@ const ADD_BANNER_BUTTONS: {
 		hook: "add-banner-button--step-up",
 	},
 ]
-
-const loadRowsMove = () => import("../../motion/planner")
 
 export const CaratCalculator: React.FC = () => {
 	const {
