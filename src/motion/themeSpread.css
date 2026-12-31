@@ -1,0 +1,19 @@
+/* A theme spreading over the page (themeSpread.ts). The browser keeps a picture of the
+   old page and draws the new one over it; its own cross-fade is off, and a press goes
+   through to the page underneath. */
+:root[data-motion="full"]::view-transition {
+	pointer-events: none;
+}
+:root[data-motion="full"]::view-transition-old(root),
+:root[data-motion="full"]::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
+}
+/* Every control on the site fades between colours of its own accord, over a thousand of
+   them on a full plan, and a new theme starts them all at once. The circle is the change
+   here, so they go straight to the new colour. */
+:root[data-theme-spreading] *,
+:root[data-theme-spreading] *::before,
+:root[data-theme-spreading] *::after {
+	transition: none !important;
+}

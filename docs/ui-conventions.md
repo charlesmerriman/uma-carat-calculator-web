@@ -1177,6 +1177,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 
 **What plays on Full so far**
 
+- A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
+  transition, at once where it has none. The new colours show about 11 ms later than on Some, over the
+  gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
 - The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
   open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
   over the row and under the names, and a tab carries `data-nav-place`.
