@@ -163,7 +163,7 @@ export const StepUpSelectionPicker = ({
 						art
 					) : selection ? (
 						// Chosen, but no longer in the eligible catalogue.
-						<span className="px-1 text-center text-[0.6rem] leading-tight text-amber-400">
+						<span className="px-1 text-center text-[0.6rem] leading-tight text-staging">
 							stale
 						</span>
 					) : (
@@ -349,7 +349,7 @@ export const StepUpSelectionPicker = ({
 							</p>
 						)}
 						{staleCount > 0 && (
-							<p className="mt-1 text-xs text-amber-400">
+							<p className="mt-1 text-xs text-staging">
 								{staleCount} pick{staleCount === 1 ? "" : "s"} no longer eligible
 								under this campaign's cutoff. Clear and re-pick{" "}
 								{staleCount === 1 ? "it" : "them"}.
