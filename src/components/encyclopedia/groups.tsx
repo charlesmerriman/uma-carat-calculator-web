@@ -7,9 +7,14 @@
  *
  * Filtered or not, once the list has MIN_GROUPED_TILES tiles. `groupsFor`
  * decides; with no groups (a shorter list) this draws the plain grid.
+ *
+ * A TILE KEEPS ITS ELEMENT whatever a search, a filter or a sort does round
+ * it: headings and tiles are one run of siblings with keys of their own, never
+ * a run per group. A run per group made every tile again each time a list
+ * gained or lost its headings, or a tile changed group.
  */
 
-import { Fragment, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { firstRows, groupId, indexEntries, rowsBefore, type ListGroup } from "../../utils/encyclopediaGroups"
 import { scrollBehavior } from "../../services/motionStore"
 
@@ -22,6 +27,7 @@ export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, li
 	scope: string
 	items: T[]
 	groups: ListGroup<T>[] | null
+	/** One tile, keyed by its row's id. */
 	tile: (item: T) => ReactNode
 	noun: [string, string]
 	className: string
@@ -35,12 +41,11 @@ export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, li
 			{groups && <GroupIndex scope={scope} groups={groups} reveal={reveal} />}
 			<ul className={className}>
 				{drawn
-					? drawn.map((group) => (
-						<Fragment key={group.key}>
-							<GroupHeading scope={scope} group={group} noun={noun} />
-							{group.items.map(tile)}
-						</Fragment>
-					))
+					? drawn.flatMap((group) => [
+						// A tile's key is its row's id, so a heading's says it is one.
+						<GroupHeading key={`heading:${group.key}`} scope={scope} group={group} noun={noun} />,
+						...group.items.map(tile),
+					])
 					: (limit !== undefined ? items.slice(0, limit) : items).map(tile)}
 			</ul>
 		</div>

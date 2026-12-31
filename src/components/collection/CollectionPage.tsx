@@ -24,7 +24,7 @@
  * Inside the /app loading gate, so it may read the clock during render.
  */
 
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
@@ -323,10 +323,15 @@ function RosterTab({ tab }: { tab: "umas" | "cards" }) {
 	}, [veterans])
 	const saving = useRosterSaving()
 	const [failed, setFailed] = useState(false)
-	const edit = useEditRoster((message) => {
+	// Both kept between renders: every tile holds the one below (RosterGrids.tsx).
+	const edit = useEditRoster(useCallback((message: string) => {
 		setFailed(true)
 		toast.error(message)
-	})
+	}, []))
+	const onEdit = useCallback((changes: RosterChanges) => {
+		setFailed(false)
+		edit(changes)
+	}, [edit])
 	const clear = useClearRoster()
 	// First Global banner start per uma and card: the grids' "Release date" sort.
 	const { umaBannerData, supportBannerData } = useCalculatorData()
@@ -341,10 +346,6 @@ function RosterTab({ tab }: { tab: "umas" | "cards" }) {
 				Loading your collection…
 			</div>
 		)
-	}
-	const onEdit = (changes: RosterChanges) => {
-		setFailed(false)
-		edit(changes)
 	}
 	const status = <SaveStatus mode="account" saveState={failed ? "error" : saving ? "saving" : "saved"} hasTeam />
 	return (

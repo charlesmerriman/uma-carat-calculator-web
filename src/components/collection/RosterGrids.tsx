@@ -20,9 +20,17 @@
  * JP-only umas and cards (`on_global: false`) are not offered: nobody owns
  * them on Global. Unowned tiles are greyed; the uma tiles keep the site's
  * frame (FramedUma), the rule for every uma, and an open editor rings it.
+ *
+ * Every tile is drawn, hundreds of them, so one draws again only when its own
+ * stars, copies or editor changed (memo). It is handed those as plain values
+ * and never its roster row, which is a new object after most edits (the query
+ * cache compares rows by their place in the list). What the player asks
+ * the grid for (the search, All / Owned / Missing, the chips, the sorts)
+ * reaches the tiles a moment after its control (useDeferredValue), so typing
+ * never waits for them. What they own never lags: a tap shows at once.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Link } from "react-router-dom"
 import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "lucide-react"
 import { EmptyBox } from "../EmptyBox"
@@ -399,31 +407,43 @@ function Choices<Value extends number>({ label, values, current, onPick, face, n
  * keyboard or a button hands focus back to the tile. A press outside the tile
  * closes it and leaves focus where the press went.
  */
-function useTileEditor(open: boolean, onToggle: (open: boolean) => void) {
+function useTileEditor(id: number, open: boolean, onToggle: OnToggle) {
 	const tileRef = useRef<HTMLLIElement>(null)
 	const buttonRef = useRef<HTMLButtonElement>(null)
 	const close = () => {
-		onToggle(false)
+		onToggle(id, false)
 		buttonRef.current?.focus()
 	}
-	useDismiss(tileRef, open, () => onToggle(false))
+	useDismiss(tileRef, open, () => onToggle(id, false))
 	return { tileRef, buttonRef, close }
+}
+
+/** Opens or closes a tile's editor. One function for every tile, so it never makes one draw again. */
+type OnToggle = (id: number, open: boolean) => void
+
+/** The tile whose editor is open, one at a time. */
+function useOpenTile(): [number | null, OnToggle] {
+	const [editing, setEditing] = useState<number | null>(null)
+	return [editing, useCallback((id, open) => setEditing(open ? id : null), [])]
 }
 
 /** An outfit's base stars, what a tap adds her at: her rarity (1 to 3) in the game. */
 const baseStars = (uma: CatalogueUma): number | null => (uma.rarity && uma.rarity >= 1 && uma.rarity <= 3 ? uma.rarity : null)
 
-function UmaTile({ uma, row, oshi, veterans, open, onToggle, onEdit }: {
+const UmaTile = memo(function UmaTile({ uma, owned, stars, potential, oshi, veterans, open, onToggle, onEdit }: {
 	uma: CatalogueUma
-	row: OwnedUmaRow | undefined
+	owned: boolean
+	/** Null when she isn't owned, or the player never set them. */
+	stars: number | null
+	potential: number | null
 	oshi: boolean
 	/** How many of the player's veterans are this outfit: a link to them. */
 	veterans: number
 	open: boolean
-	onToggle: (open: boolean) => void
+	onToggle: OnToggle
 	onEdit: (changes: RosterChanges) => void
 }) {
-	const { tileRef, buttonRef, close } = useTileEditor(open, onToggle)
+	const { tileRef, buttonRef, close } = useTileEditor(uma.id, open, onToggle)
 	// Her Encyclopedia page (early access). The tile is the add/edit button, so
 	// the name under it is the link: a link inside a button is invalid.
 	const page = useEncyclopediaHrefs().uma(uma.id)
@@ -434,26 +454,26 @@ function UmaTile({ uma, row, oshi, veterans, open, onToggle, onEdit }: {
 				ref={buttonRef}
 				type="button"
 				data-tile=""
-				aria-label={row ? `${uma.name}, owned` : uma.name}
-				aria-haspopup={row ? "dialog" : undefined}
-				aria-expanded={row ? open : undefined}
-				title={row ? "Tap to change her stars or potential." : "Tap to add her."}
-				onClick={() => (row ? onToggle(!open) : onEdit({ umas: [{ uma: uma.id, owned: true, stars: baseStars(uma) }] }))}
+				aria-label={owned ? `${uma.name}, owned` : uma.name}
+				aria-haspopup={owned ? "dialog" : undefined}
+				aria-expanded={owned ? open : undefined}
+				title={owned ? "Tap to change her stars or potential." : "Tap to add her."}
+				onClick={() => (owned ? onToggle(uma.id, !open) : onEdit({ umas: [{ uma: uma.id, owned: true, stars: baseStars(uma) }] }))}
 				className={`relative w-full rounded-[10.75%] transition ${open ? "ring-2 ring-brand ring-offset-2 ring-offset-gray-900" : ""}`}
 			>
-				<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={144} oshi={oshi} alt="" className={`w-full transition ${row ? "" : "opacity-40 grayscale hover:opacity-70"}`} />
-				{row ? (
+				<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={144} oshi={oshi} alt="" className={`w-full transition ${owned ? "" : "opacity-40 grayscale hover:opacity-70"}`} />
+				{owned ? (
 					<>
 						<span className="art-badge absolute inset-x-[9%] bottom-[8%] flex justify-center rounded-md text-xs leading-4 tracking-tighter" aria-hidden="true">
-							{STAR_LEVELS.map((stars) => (
-								<span key={stars} className={stars <= (row.stars ?? 0) ? "art-on" : "art-off"}>
+							{STAR_LEVELS.map((star) => (
+								<span key={star} className={star <= (stars ?? 0) ? "art-on" : "art-off"}>
 									★
 								</span>
 							))}
 						</span>
-						{row.talent_level !== null && (
+						{potential !== null && (
 							<span className="art-badge absolute right-[8%] top-[8%] rounded-md px-1.5 text-[10.5px] font-bold leading-[17px]" aria-hidden="true">
-								P{row.talent_level}
+								P{potential}
 							</span>
 						)}
 					</>
@@ -467,19 +487,19 @@ function UmaTile({ uma, row, oshi, veterans, open, onToggle, onEdit }: {
 					to={page}
 					{...hoverCardProps("uma", uma.id)}
 					title={CARD_LINK_TITLE}
-					className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition-colors hover:text-brand hover:underline ${row ? "text-gray-100" : "text-gray-400"}`}
+					className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition-colors hover:text-brand hover:underline ${owned ? "text-gray-100" : "text-gray-400"}`}
 				>
 					{uma.name}
 				</Link>
 			) : (
-				<span className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight ${row ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
+				<span className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight ${owned ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
 			)}
 			{veterans > 0 && (
 				<Link to={`/app/collection?uma=${uma.id}`} className="-mt-1 text-[11.5px] font-medium text-brand hover:underline">
 					{veterans === 1 ? "1 veteran" : `${veterans} veterans`}
 				</Link>
 			)}
-			{open && row && (
+			{open && owned && (
 				<TileEditor
 					label={`${uma.name}: stars and potential`}
 					title={uma.name}
@@ -493,15 +513,15 @@ function UmaTile({ uma, row, oshi, veterans, open, onToggle, onEdit }: {
 					<Choices
 						label="Stars"
 						values={STAR_LEVELS}
-						current={row.stars}
-						onPick={(stars) => set({ stars })}
-						face={(stars) => <span className={`text-lg leading-none ${stars <= (row.stars ?? 0) ? "text-brand" : "text-gray-500"}`}>★</span>}
-						name={(stars) => (stars === 1 ? "1 star" : `${stars} stars`)}
+						current={stars}
+						onPick={(value) => set({ stars: value })}
+						face={(value) => <span className={`text-lg leading-none ${value <= (stars ?? 0) ? "text-brand" : "text-gray-500"}`}>★</span>}
+						name={(value) => (value === 1 ? "1 star" : `${value} stars`)}
 					/>
 					<Choices
 						label="Potential"
 						values={STAR_LEVELS}
-						current={row.talent_level}
+						current={potential}
 						onPick={(talent_level) => set({ talent_level })}
 						face={(level) => level}
 						name={(level) => `Potential ${level}`}
@@ -510,7 +530,7 @@ function UmaTile({ uma, row, oshi, veterans, open, onToggle, onEdit }: {
 			)}
 		</li>
 	)
-}
+})
 
 function AddBadge() {
 	return (
@@ -537,25 +557,28 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	const nicknames = useCharacterNicknames()
 	const [view, setView] = useState<RosterView>("all")
 	const [steps, setSteps] = useState<Array<SortStep<UmaSortKey>>>([{ ...DEFAULT_SORT[0] }])
-	const [editing, setEditing] = useState<number | null>(null)
-	const byUma = new Map(owned.map((row) => [row.uma, row]))
-	const offered = umas.filter((uma) => uma.on_global !== false)
-	const ownedOffered = owned.filter((row) => offered.some((uma) => uma.id === row.uma))
-	const summary = umaSummary(ownedOffered)
-	const launch = earliestRelease(releases)
-	const shown = sortBySteps(
-		offered.filter((uma) => matches(uma.name, query, nicknamesOf(uma.character_id, nicknames)) && inView(view, byUma.has(uma.id))),
-		steps,
-		(key, uma) => {
-			const row = byUma.get(uma.id)
-			if (key === "released") return releases.get(uma.id) ?? launch
-			if (key === "acquired") return time(row?.obtained_at)
-			if (key === "rarity") return uma.rarity
-			if (key === "stars") return row?.stars
-			if (key === "potential") return row?.talent_level
-			return uma.name
-		}
-	)
+	const [editing, onToggle] = useOpenTile()
+	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
+	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
+	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
+	const summary = useMemo(() => umaSummary(ownedOffered), [ownedOffered])
+	const asked = useDeferredValue(useMemo(() => ({ query, view, steps }), [query, view, steps]))
+	const shown = useMemo(() => {
+		const launch = earliestRelease(releases)
+		return sortBySteps(
+			offered.filter((uma) => matches(uma.name, asked.query, nicknamesOf(uma.character_id, nicknames)) && inView(asked.view, byUma.has(uma.id))),
+			asked.steps,
+			(key, uma) => {
+				const row = byUma.get(uma.id)
+				if (key === "released") return releases.get(uma.id) ?? launch
+				if (key === "acquired") return time(row?.obtained_at)
+				if (key === "rarity") return uma.rarity
+				if (key === "stars") return row?.stars
+				if (key === "potential") return row?.talent_level
+				return uma.name
+			}
+		)
+	}, [offered, byUma, releases, nicknames, asked])
 	return (
 		<section className="flex flex-col gap-4" aria-label="Umas you own">
 			<Summary label="Your umas at a glance" status={status}>
@@ -589,11 +612,13 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 					<UmaTile
 						key={uma.id}
 						uma={uma}
-						row={byUma.get(uma.id)}
+						owned={byUma.has(uma.id)}
+						stars={byUma.get(uma.id)?.stars ?? null}
+						potential={byUma.get(uma.id)?.talent_level ?? null}
 						oshi={oshiIds.has(uma.id)}
 						veterans={veteranCounts.get(uma.id) ?? 0}
 						open={editing === uma.id}
-						onToggle={(open) => setEditing(open ? uma.id : null)}
+						onToggle={onToggle}
 						onEdit={onEdit}
 					/>
 				))}
@@ -603,19 +628,22 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	)
 }
 
-function CardTile({ card, row, open, onToggle, onEdit }: {
+const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onToggle, onEdit }: {
 	card: CatalogueSupportCard
-	row: OwnedCardRow | undefined
+	/** Null for a card the player doesn't own. */
+	limitBreak: number | null
+	spares: number
 	open: boolean
-	onToggle: (open: boolean) => void
+	onToggle: OnToggle
 	onEdit: (changes: RosterChanges) => void
 }) {
-	const { tileRef, buttonRef, close } = useTileEditor(open, onToggle)
+	const { tileRef, buttonRef, close } = useTileEditor(card.id, open, onToggle)
 	// Its Encyclopedia page, on the name: see UmaTile.
 	const page = useEncyclopediaHrefs().card(card.id)
 	const named = `${card.name}${card.title ? ` (${card.title})` : ""}`
 	const set = (change: { limit_break?: number; spare_copies?: number }) =>
 		onEdit({ support_cards: [{ support_card: card.id, owned: true, ...change }] })
+	const owned = limitBreak !== null
 	const rarity = card.rarity ? RARITY_LABELS[card.rarity] : undefined
 	return (
 		<li ref={tileRef} className="relative flex min-w-0 flex-col gap-1.5">
@@ -623,11 +651,11 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				ref={buttonRef}
 				type="button"
 				data-tile=""
-				aria-label={`${named}${row ? ", owned" : ""}`}
-				aria-haspopup={row ? "dialog" : undefined}
-				aria-expanded={row ? open : undefined}
-				title={row ? "Tap to change its limit break or spare copies." : "Tap to add it."}
-				onClick={() => (row ? onToggle(!open) : onEdit({ support_cards: [{ support_card: card.id, owned: true }] }))}
+				aria-label={`${named}${owned ? ", owned" : ""}`}
+				aria-haspopup={owned ? "dialog" : undefined}
+				aria-expanded={owned ? open : undefined}
+				title={owned ? "Tap to change its limit break or spare copies." : "Tap to add it."}
+				onClick={() => (owned ? onToggle(card.id, !open) : onEdit({ support_cards: [{ support_card: card.id, owned: true }] }))}
 				className={`relative block w-full rounded-md transition ${open ? "ring-2 ring-brand ring-offset-2 ring-offset-gray-900" : ""}`}
 			>
 				{/* An owned card wears the game's limit-break diamonds, bottom left
@@ -635,18 +663,18 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				    screen reader. A card not owned is greyed, with no diamonds. */}
 				<FramedCard
 					card={card}
-					limitBreaks={row ? row.limit_break : null}
-					className={`w-full transition ${row ? "" : "opacity-40 grayscale hover:opacity-70"}`}
+					limitBreaks={limitBreak}
+					className={`w-full transition ${owned ? "" : "opacity-40 grayscale hover:opacity-70"}`}
 				/>
-				{row ? (
+				{owned ? (
 					<>
 						<span className="sr-only" data-testid="limit-break-badge">
-							{limitBreakLabel(row.limit_break)}
+							{limitBreakLabel(limitBreak)}
 						</span>
-						{row.spare_copies > 0 && (
+						{spares > 0 && (
 							// Top left: the type icon has the top right corner.
 							<span className="art-badge absolute left-[6%] top-[5%] rounded-md px-1.5 text-[10.5px] font-bold leading-[17px]" title="Spare copies">
-								+{row.spare_copies}
+								+{spares}
 							</span>
 						)}
 					</>
@@ -655,7 +683,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				)}
 			</button>
 			<span className="flex min-w-0 flex-col">
-				<span className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${row ? "text-gray-100" : "text-gray-400"}`}>
+				<span className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${owned ? "text-gray-100" : "text-gray-400"}`}>
 					<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CARD_TYPE_COLORS[card.card_type ?? ""] ?? "var(--color-gray-500)" }} aria-hidden="true" />
 					{page ? (
 						<Link to={page} {...hoverCardProps("card", card.id)} title={CARD_LINK_TITLE} className="min-w-0 truncate transition-colors hover:text-brand hover:underline">
@@ -667,7 +695,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 				</span>
 				{card.title && <span className="truncate text-[11px] text-gray-400">{card.title}</span>}
 			</span>
-			{open && row && (
+			{open && owned && (
 				<TileEditor
 					label={`${card.name}: limit break and spare copies`}
 					title={card.name}
@@ -682,9 +710,9 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 					<Choices
 						label="Limit break"
 						values={LIMIT_BREAKS}
-						current={row.limit_break}
+						current={limitBreak}
 						onPick={(limit_break) => set({ limit_break })}
-						face={(limitBreak) => (limitBreak >= 4 ? "MLB" : limitBreak)}
+						face={(value) => (value >= 4 ? "MLB" : value)}
 						name={limitBreakLabel}
 					/>
 					<div className="flex items-center justify-between gap-2">
@@ -696,20 +724,20 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 							<button
 								type="button"
 								aria-label="One fewer spare copy"
-								disabled={row.spare_copies <= 0}
-								onClick={() => set({ spare_copies: row.spare_copies - 1 })}
+								disabled={spares <= 0}
+								onClick={() => set({ spare_copies: spares - 1 })}
 								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:text-gray-600 disabled:hover:bg-transparent"
 							>
 								<Minus className="h-4 w-4" />
 							</button>
 							<span className="min-w-6 text-center text-sm font-bold text-gray-100" aria-live="polite">
-								{row.spare_copies}
+								{spares}
 							</span>
 							<button
 								type="button"
 								aria-label="One more spare copy"
-								disabled={row.spare_copies >= SPARE_COPIES_MAX}
-								onClick={() => set({ spare_copies: row.spare_copies + 1 })}
+								disabled={spares >= SPARE_COPIES_MAX}
+								onClick={() => set({ spare_copies: spares + 1 })}
 								className="flex h-8 w-8 items-center justify-center rounded-md text-gray-200 hover:bg-gray-700 disabled:text-gray-600 disabled:hover:bg-transparent"
 							>
 								<Plus className="h-4 w-4" />
@@ -720,7 +748,7 @@ function CardTile({ card, row, open, onToggle, onEdit }: {
 			)}
 		</li>
 	)
-}
+})
 
 export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear }: {
 	cards: CatalogueSupportCard[]
@@ -738,28 +766,34 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	const [cardType, setCardType] = useState<string | null>(null)
 	const [rarity, setRarity] = useState<number | null>(null)
 	const [steps, setSteps] = useState<Array<SortStep<CardSortKey>>>([{ ...DEFAULT_SORT[0] }])
-	const [editing, setEditing] = useState<number | null>(null)
-	const byCard = new Map(owned.map((row) => [row.support_card, row]))
-	const offered = cards.filter((card) => card.on_global !== false)
-	const summary = cardSummary(offered, owned, CARD_TYPES)
-	const shown = sortBySteps(
-		offered.filter(
-			(card) =>
-				(matches(card.name, query, nicknamesOf(card.character_id, nicknames)) || matches(card.title, query)) &&
-				inView(view, byCard.has(card.id)) &&
-				(cardType === null || card.card_type === cardType) &&
-				(rarity === null || card.rarity === rarity)
+	const [editing, onToggle] = useOpenTile()
+	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
+	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
+	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
+	const asked = useDeferredValue(
+		useMemo(() => ({ query, view, cardType, rarity, steps }), [query, view, cardType, rarity, steps])
+	)
+	const shown = useMemo(
+		() => sortBySteps(
+			offered.filter(
+				(card) =>
+					(matches(card.name, asked.query, nicknamesOf(card.character_id, nicknames)) || matches(card.title, asked.query)) &&
+					inView(asked.view, byCard.has(card.id)) &&
+					(asked.cardType === null || card.card_type === asked.cardType) &&
+					(asked.rarity === null || card.rarity === asked.rarity)
+			),
+			asked.steps,
+			(key, card) => {
+				const row = byCard.get(card.id)
+				if (key === "released") return collectionCardRelease(card, releases)
+				if (key === "acquired") return time(row?.obtained_at)
+				if (key === "rarity") return card.rarity
+				if (key === "limit_break") return row?.limit_break
+				if (key === "type") return typeRank(card.card_type)
+				return card.name
+			}
 		),
-		steps,
-		(key, card) => {
-			const row = byCard.get(card.id)
-			if (key === "released") return collectionCardRelease(card, releases)
-			if (key === "acquired") return time(row?.obtained_at)
-			if (key === "rarity") return card.rarity
-			if (key === "limit_break") return row?.limit_break
-			if (key === "type") return typeRank(card.card_type)
-			return card.name
-		}
+		[offered, byCard, releases, nicknames, asked]
 	)
 	return (
 		<section className="flex flex-col gap-4" aria-label="Support cards you own">
@@ -825,9 +859,10 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 					<CardTile
 						key={card.id}
 						card={card}
-						row={byCard.get(card.id)}
+						limitBreak={byCard.get(card.id)?.limit_break ?? null}
+						spares={byCard.get(card.id)?.spare_copies ?? 0}
 						open={editing === card.id}
-						onToggle={(open) => setEditing(open ? card.id : null)}
+						onToggle={onToggle}
 						onEdit={onEdit}
 					/>
 				))}

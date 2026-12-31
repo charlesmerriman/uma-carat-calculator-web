@@ -33,7 +33,7 @@
  */
 
 import { useAdminTarget } from "../../hooks/useAdminTarget"
-import type { ReactNode } from "react"
+import { memo, type ReactNode } from "react"
 import type { SkillOwnerUma, UnlockCondition } from "../../types/skills"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -79,8 +79,12 @@ function hintedCost(cost: number, hintLevel: number | undefined): number {
 /**
  * One skill, linking to its page. `sub` is the row's second line: how this
  * uma or card has it ("Awakening level 3"), or its type and owner in a list.
+ *
+ * Drawn again only when a prop changed (memo): the Skills list keeps hundreds of
+ * them while it grows. Favorites, Admin view and its own popup redraw it
+ * themselves.
  */
-export function SkillRow({ skill, sub, hint, face = false, colours, after, hintLevel, fullCost = false }: {
+export const SkillRow = memo(function SkillRow({ skill, sub, hint, face = false, colours, after, hintLevel, fullCost = false }: {
 	skill: RowSkill
 	/**
 	 * The owner's character colours ([main, sub]), with `face`: the Skills
@@ -153,7 +157,7 @@ export function SkillRow({ skill, sub, hint, face = false, colours, after, hintL
 			{after}
 		</li>
 	)
-}
+})
 
 /**
  * An uma's unique skill, leading her skills: the icon, its name and what it

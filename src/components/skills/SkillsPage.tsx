@@ -13,7 +13,7 @@
  * cost by cost, an id block by game ID.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { rememberSkillRowsDrawn, skillRowsDrawn, useSkillListState } from "../../hooks/useSkillList"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
@@ -114,14 +114,20 @@ const SkillsPageBody = () => {
 		...pickTokens({ filter: "does", options: DOES_TAGS, picks: does, onChange: setDoes, word: (label) => `Does: ${label}` }),
 	]
 	// Every setting that changes which rows the list holds and in what order.
-	const filterKey = `${query}|${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
+	const key = `${query}|${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
+	// The rows, their count and their headings all come from this, a moment after
+	// the controls (useDeferredValue), so a letter shows before the list it asks for.
+	const asked = useDeferredValue(useMemo(
+		() => ({ key, query, colours, where, types, tagPicks, match, sort, reversed }),
+		[key, query, colours, where, types, tagPicks, match, sort, reversed]
+	))
 	// Back on the list with the filters it was left with, it draws as many rows
 	// as it had then, in one go, so the restored scroll lands on them
 	// (skillRowsDrawn, hooks/useSkillList.ts). Otherwise one page.
-	const [shown, setShown] = useState(() => skillRowsDrawn(filterKey) ?? PAGE)
+	const [shown, setShown] = useState(() => skillRowsDrawn(asked.key) ?? PAGE)
 	useEffect(() => {
-		rememberSkillRowsDrawn(filterKey, shown)
-	}, [filterKey, shown])
+		rememberSkillRowsDrawn(asked.key, shown)
+	}, [asked.key, shown])
 
 	// The catalogue (which the hover cards already load on this page) paints an
 	// owned skill's plate in her character's two colours
@@ -132,7 +138,8 @@ const SkillsPageBody = () => {
 
 	const rows = useMemo(() => {
 		if (list.status !== "ready") return []
-		const found = filterSkills(list.rows, query, colours, where, types, { picks: tagPicks, match })
+		const { sort, reversed } = asked
+		const found = filterSkills(list.rows, asked.query, asked.colours, asked.where, asked.types, { picks: asked.tagPicks, match: asked.match })
 		// A unique has no cost and goes last either way round.
 		if (sort === "cost") return sortByValue(found, (row) => row.cost ?? null, reversed)
 		// By name, the client's own order (utils/nameOrder.ts), never the API's:
@@ -140,17 +147,17 @@ const SkillsPageBody = () => {
 		// didn't, so every such name split its letter in two (a tester, 2026-11-25).
 		// The sort is stable, so a unique and its inherited copy keep the API's id order.
 		return sortList(found, sort, undefined, reversed)
-	}, [list, query, colours, where, types, tagPicks, match, sort, reversed])
+	}, [list, asked])
 
 	// Headings for whatever the list is sorted by, filtered or not, as the
 	// other two lists have them. A cost only one or two skills have (60 SP,
 	// 320 SP) shares its neighbour's heading as a range.
 	const groups = useMemo(() => {
-		if (sort === "cost") {
+		if (asked.sort === "cost") {
 			return mergeSmallGroups(groupsFor(rows, (row) => costKey(row.cost)), 3, (low, high) => `${low} to ${high} SP`)
 		}
-		return groupsFor(rows, (row) => (sort === "game_id" ? skillIdKey(row.game_id) : letterKey(row.name)))
-	}, [rows, sort])
+		return groupsFor(rows, (row) => (asked.sort === "game_id" ? skillIdKey(row.game_id) : letterKey(row.name)))
+	}, [rows, asked])
 
 	// The next page draws itself once "Show more" scrolls into view.
 	const moreRef = useRef<HTMLDivElement>(null)
@@ -166,11 +173,38 @@ const SkillsPageBody = () => {
 	}, [hasMore, shown])
 
 	// A new search starts from the first page again.
-	const [shownFor, setShownFor] = useState(filterKey)
-	if (shownFor !== filterKey) {
-		setShownFor(filterKey)
+	const [shownFor, setShownFor] = useState(asked.key)
+	if (shownFor !== asked.key) {
+		setShownFor(asked.key)
 		setShown(PAGE)
 	}
+
+	// One element while its answer is the same, so a letter doesn't walk every row to find none changed.
+	const grid = useMemo(() => (
+		<GroupedGrid
+			scope="skills"
+			items={rows}
+			groups={groups}
+			limit={shown}
+			// A jump to a heading not drawn yet draws up to it, and a page past it.
+			onReveal={(before) => setShown((count) => Math.max(count, before + PAGE))}
+			noun={["skill", "skills"]}
+			// Plates: the list's own look for the shared row (encyclopedia.css).
+			className="enc-skills enc-skills--plates"
+			tile={(row) => (
+				<SkillRow
+					key={row.game_id}
+					skill={row}
+					face
+					colours={colourOf.get(row.owner_umas?.[0]?.id ?? -1)}
+					// Sorted by game ID, the row says its ID first, as the other lists' tiles do.
+					sub={asked.sort === "game_id"
+						? [`ID ${row.game_id}`, SKILL_TYPE_WORDS[row.type ?? ""], row.owners?.join(", ")].filter(Boolean).join(" · ")
+						: undefined}
+				/>
+			)}
+		/>
+	), [rows, groups, shown, asked, colourOf])
 
 	return (
 		<div className={LIST_CONTAINER}>
@@ -243,29 +277,7 @@ const SkillsPageBody = () => {
 				<EmptyNote>No skill matches that.</EmptyNote>
 			) : (
 				<>
-					<GroupedGrid
-						scope="skills"
-						items={rows}
-						groups={groups}
-						limit={shown}
-						// A jump to a heading not drawn yet draws up to it, and a page past it.
-						onReveal={(before) => setShown((count) => Math.max(count, before + PAGE))}
-						noun={["skill", "skills"]}
-						// Plates: the list's own look for the shared row (encyclopedia.css).
-						className="enc-skills enc-skills--plates"
-						tile={(row) => (
-							<SkillRow
-								key={row.game_id}
-								skill={row}
-								face
-								colours={colourOf.get(row.owner_umas?.[0]?.id ?? -1)}
-								// Sorted by game ID, the row says its ID first, as the other lists' tiles do.
-								sub={sort === "game_id"
-									? [`ID ${row.game_id}`, SKILL_TYPE_WORDS[row.type ?? ""], row.owners?.join(", ")].filter(Boolean).join(" · ")
-									: undefined}
-							/>
-						)}
-					/>
+					{grid}
 					{hasMore && (
 						<div className="enc-more" ref={moreRef}>
 							<span>Showing {shown.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>

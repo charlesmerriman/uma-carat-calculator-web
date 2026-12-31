@@ -6,9 +6,13 @@
  * release, game id or one aptitude, either way round; a tile opens the
  * outfit's page. Under her name a tile says what the list is sorted by, then
  * her value for each picked filter (utils/encyclopediaFacts.ts).
+ *
+ * A tile draws again only when something on it changed (memo, UmaTile), and the
+ * grid follows the controls a moment later (useDeferredValue), as the Support
+ * cards list does.
  */
 
-import { useMemo } from "react"
+import { memo, useDeferredValue, useMemo } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedUma } from "../FramedUma"
@@ -23,15 +27,15 @@ import { gradeKey, groupsFor, letterKey, releaseKey, releaseYear, umaIdKey } fro
 import { Count, SearchBox, Toolbar } from "./listFilters"
 import { MatchChips, PickChips, SortControl } from "../filters/filterParts"
 import { useEntryDates } from "../../hooks/useEntryDates"
-import type { AptitudeKey } from "../../types/pvpTeam"
+import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import { EmptyNote, GridSkeleton, JpTag, OwnedMark, Stars, TileLink } from "./pieces"
 import {
 	APTITUDE_GROUPS, APTITUDE_KEYS, LIST_CONTAINER, REVERSED_VALUES, STAR_OPTIONS, UMA_SORT_OPTIONS,
 	colourStyle, countLine, filterUmas, listWhere, ownedMatches, sortAptitude,
 	sortByValue, sortList, sortsHighFirst, values,
-	type UmaSortOrder,
+	type ReleaseDates, type UmaSortOrder,
 } from "../../utils/encyclopedia"
-import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, aptitudeTokens, umaDetailsPass, yearOptions } from "../../utils/encyclopediaFilters"
+import { DEFAULT_GRADE, GRADE_VALUES, GROWTH_OPTIONS, aptitudeTokens, umaDetailsPass, yearOptions, type UmaPicks } from "../../utils/encyclopediaFilters"
 import { umaFacts } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
@@ -95,7 +99,6 @@ const UmaListBody = () => {
 		}),
 		[umas, sort, sortedAptitude, dates]
 	)
-	const colours = all?.character_colours
 	const tokens = [
 		...pickTokens({ filter: "stars", options: STAR_OPTIONS, picks: stars, onChange: setStars }),
 		...aptitudeTokens({
@@ -122,29 +125,38 @@ const UmaListBody = () => {
 	// Matched by "any", each has some of the picked stats, so the tiles have different numbers of lines.
 	const uneven = picked.growthMatch === "any" && picked.growth.length > 1
 
-	const tile = (uma: (typeof umas)[number]) => {
-		// "Special Week (Summer)": her name, then the outfit on its own quiet line.
-		// Her original outfit shows its title instead ("Special Dreamer").
-		const { base, outfit } = splitOutfit(uma.name)
-		const line = outfit ?? (uma.title ?? "").replace(/^\[|\]$/g, "")
-		return (
-			<li key={uma.id}>
-				{/* Her character's two colours as the bar under her frame; grey for one the game files don't cover. */}
-				<TileLink resource="uma" recordId={uma.id} to={umaHref(uma.game_id as number)} className="enc-tile enc-tile--uma" style={colourStyle(colours?.[String(uma.character_id)])}>
-					{showOwned && owned.umas.has(uma.id) && <OwnedMark />}
-					<FramedUma src={uma.portrait} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={160} oshi={oshiIds.has(uma.id)} className="enc-tile__art" />
-					<span className="enc-tile__silk" aria-hidden="true" />
-					<span className="enc-tile__name">{base}</span>
-					{line && <span className="enc-tile__sub">{line}</span>}
-					<span className="enc-tile__facts">
-						<Stars count={uma.rarity ?? 3} />
-						{!uma.on_global && <JpTag />}
-					</span>
-					<TileFacts facts={umaFacts(uma, sort, picked, dates)} />
-				</TileLink>
-			</li>
-		)
-	}
+	// What every tile reads besides its own uma: the same object until one of these changes.
+	const look = useMemo<UmaLook>(() => ({ sort, picked, dates }), [sort, picked, dates])
+	// Everything under the controls, as one answer (CardListPage.tsx).
+	const answer = useMemo(
+		() => ({
+			state: catalogue.status, umas, groups, uneven, look,
+			ownedUmas: showOwned ? owned.umas : null, colours: all?.character_colours,
+		}),
+		[catalogue.status, umas, groups, uneven, look, showOwned, owned, all]
+	)
+	const drawn = useDeferredValue(answer)
+
+	// One element while its answer is the same, so a letter doesn't walk every tile to find none changed.
+	const grid = useMemo(() => (
+		<GroupedGrid
+			scope="umas"
+			items={drawn.umas}
+			groups={drawn.groups}
+			tile={(uma) => (
+				<UmaTile
+					key={uma.id}
+					uma={uma}
+					look={drawn.look}
+					owned={drawn.ownedUmas?.has(uma.id) ?? false}
+					oshi={oshiIds.has(uma.id)}
+					colours={drawn.colours?.[String(uma.character_id)]}
+				/>
+			)}
+			noun={["uma", "umas"]}
+			className={`enc-grid enc-grid--umas${drawn.uneven ? " enc-grid--uneven" : ""}`}
+		/>
+	), [drawn, oshiIds])
 
 	return (
 		<div className={LIST_CONTAINER}>
@@ -188,18 +200,53 @@ const UmaListBody = () => {
 					/>
 				}
 			/>
-			{catalogue.status === "loading" ? (
+			{drawn.state === "loading" ? (
 				<GridSkeleton label="Loading umas" />
-			) : catalogue.status === "error" ? (
+			) : drawn.state === "error" ? (
 				<EmptyNote>The uma list didn't load. Reload the page to try again.</EmptyNote>
-			) : umas.length === 0 ? (
+			) : drawn.umas.length === 0 ? (
 				<EmptyNote>No uma matches that.</EmptyNote>
-			) : (
-				<GroupedGrid scope="umas" items={umas} groups={groups} tile={tile} noun={["uma", "umas"]} className={`enc-grid enc-grid--umas${uneven ? " enc-grid--uneven" : ""}`} />
-			)}
+			) : grid}
 		</div>
 	)
 }
+
+/** What an uma's lines are worked out from besides her: the list's sort, filters and dates. */
+interface UmaLook {
+	sort: UmaSortOrder
+	picked: UmaPicks
+	dates: Map<number, ReleaseDates>
+}
+
+const UmaTile = memo(function UmaTile({ uma, look, owned, oshi, colours }: {
+	uma: CatalogueUma
+	look: UmaLook
+	owned: boolean
+	oshi: boolean
+	/** Her character's two, the bar under her frame; grey for one the game files don't cover. */
+	colours: readonly string[] | undefined
+}) {
+	// "Special Week (Summer)": her name, then the outfit on its own quiet line.
+	// Her original outfit shows its title instead ("Special Dreamer").
+	const { base, outfit } = splitOutfit(uma.name)
+	const line = outfit ?? (uma.title ?? "").replace(/^\[|\]$/g, "")
+	return (
+		<li>
+			<TileLink resource="uma" recordId={uma.id} to={umaHref(uma.game_id as number)} className="enc-tile enc-tile--uma" style={colourStyle(colours)}>
+				{owned && <OwnedMark />}
+				<FramedUma src={uma.portrait} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={160} oshi={oshi} className="enc-tile__art" />
+				<span className="enc-tile__silk" aria-hidden="true" />
+				<span className="enc-tile__name">{base}</span>
+				{line && <span className="enc-tile__sub">{line}</span>}
+				<span className="enc-tile__facts">
+					<Stars count={uma.rarity ?? 3} />
+					{!uma.on_global && <JpTag />}
+				</span>
+				<TileFacts facts={umaFacts(uma, look.sort, look.picked, look.dates)} />
+			</TileLink>
+		</li>
+	)
+})
 
 /**
  * The aptitude rows' remembered picks (utils/encyclopedia.ts APTITUDE_GROUPS):

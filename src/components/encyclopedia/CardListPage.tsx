@@ -13,9 +13,14 @@
  * rarity, then what the list is sorted by (an effect, the id, the date) and the
  * card's value for each picked filter (utils/encyclopediaFacts.ts). The type's
  * word is still there for a screen reader.
+ *
+ * Every card is drawn, hundreds of them, so a tile draws again only when
+ * something on it changed (memo, CardTile), and the grid follows the search box
+ * and the chips a moment later (useDeferredValue): a letter shows at once,
+ * however many tiles its answer brings back.
  */
 
-import { useMemo } from "react"
+import { memo, useDeferredValue, useMemo } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedCard } from "../FramedCard"
@@ -38,8 +43,9 @@ import {
 	sortList, values,
 	type CardSortOrder, type EffectAt,
 } from "../../utils/encyclopedia"
-import { RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions } from "../../utils/encyclopediaFilters"
-import { cardFacts } from "../../utils/encyclopediaFacts"
+import { RARITY_PICKS, TYPE_PICKS, cardDetailsPass, effectChoices, goldOptions, yearOptions, type CardPicks } from "../../utils/encyclopediaFilters"
+import type { CatalogueSupportCard } from "../../types/pvpTeam"
+import { cardFacts, type CardFactsContext } from "../../utils/encyclopediaFacts"
 import { MATCH_OPTIONS, knownPicks, pickTokens, type Match } from "../../utils/listFilters"
 
 const GOLD_VALUES = values(TYPE_FILTERS)
@@ -155,29 +161,41 @@ const CardListBody = () => {
 	// Matched by "any", each has some of the picked effects, so the tiles have different numbers of lines.
 	const uneven = picked.effectMatch === "any" && picked.effects.length > 1
 
-	const tile = (card: (typeof shown)[number]) => {
-		const limitBreak = showOwned ? owned.cards.get(card.id) : undefined
-		const facts = cardFacts(card, picked, {
-			sort, dates, golds: goldPicks, effects: allEffects, sortedEffect: effectType, limitBreak: limitBreakOf(card),
-		})
-		return (
-			<li key={card.id}>
-				<TileLink resource="supportcard" recordId={card.id} to={cardHref(card.game_id as number)} className="enc-tile">
-					{limitBreak !== undefined && <OwnedMark />}
-					<FramedCard card={card} limitBreaks={limitBreak ?? null} className="enc-tile__art--card" />
-					<span className="enc-tile__name">{card.name}</span>
-					{card.title && <span className="enc-tile__sub">{card.title}</span>}
-					<span className="enc-tile__facts">
-						<RarityTag rarity={card.rarity} />
-						<span className="sr-only">{CARD_TYPE_LABELS[card.card_type ?? ""]}</span>
-						{!card.on_global && <JpTag />}
-					</span>
-					<TileFacts facts={facts} />
-				</TileLink>
-			</li>
-		)
+	// What every tile reads besides its own card: the same object until one of these changes.
+	const look = useMemo<CardLook>(
+		() => ({ picked, sort, dates, golds: goldPicks, effects: allEffects, sortedEffect: effectType }),
+		[picked, sort, dates, goldPicks, allEffects, effectType]
+	)
+	// Everything under the controls, as one answer: the skeleton, the note and the
+	// grid then change together, never a new list under the last one's headings.
+	const answer = useMemo(
+		() => ({
+			state: waiting ? "waiting" as const : catalogue.status, shown, groups, uneven, look,
+			ownedCards: showOwned ? owned.cards : null, limitBreakOf,
+		}),
+		[waiting, catalogue.status, shown, groups, uneven, look, showOwned, owned, limitBreakOf]
+	)
+	const drawn = useDeferredValue(answer)
 
-	}
+	// One element while its answer is the same, so a letter doesn't walk every tile to find none changed.
+	const grid = useMemo(() => (
+		<GroupedGrid
+			scope="cards"
+			items={drawn.shown}
+			groups={drawn.groups}
+			tile={(card) => (
+				<CardTile
+					key={card.id}
+					card={card}
+					look={drawn.look}
+					limitBreak={drawn.ownedCards?.get(card.id)}
+					readAt={drawn.limitBreakOf(card)}
+				/>
+			)}
+			noun={["card", "cards"]}
+			className={`enc-grid enc-grid--cards${drawn.uneven ? " enc-grid--uneven" : ""}`}
+		/>
+	), [drawn])
 
 	return (
 		<div className={LIST_CONTAINER}>
@@ -219,17 +237,45 @@ const CardListBody = () => {
 				}
 			/>
 			{(byEffect || filteringByEffect) && effects.isError && <EmptyNote>The card effects didn't load. Reload to try again.</EmptyNote>}
-			{waiting ? (
+			{drawn.state === "waiting" ? (
 				<GridSkeleton label="Loading support cards" tall />
-			) : catalogue.status === "error" ? (
+			) : drawn.state === "error" ? (
 				<EmptyNote>The card list didn't load. Reload the page to try again.</EmptyNote>
-			) : shown.length === 0 ? (
+			) : drawn.shown.length === 0 ? (
 				<EmptyNote>No card matches that.</EmptyNote>
-			) : (
-				<GroupedGrid scope="cards" items={shown} groups={groups} tile={tile} noun={["card", "cards"]} className={`enc-grid enc-grid--cards${uneven ? " enc-grid--uneven" : ""}`} />
-			)}
+			) : grid}
 			{/* A JP-only card's title is UmaTL's until Global (or an editor) names it. */}
-			{shown.some((card) => !card.on_global && card.title) && <TranslationCredit what="Some JP only titles are" />}
+			{drawn.shown.some((card) => !card.on_global && card.title) && <TranslationCredit what="Some JP only titles are" />}
 		</div>
 	)
 }
+
+/** What a card's lines are worked out from besides the card: the list's sort, filters and data. */
+type CardLook = Omit<CardFactsContext, "limitBreak"> & { picked: CardPicks }
+
+const CardTile = memo(function CardTile({ card, look, limitBreak, readAt }: {
+	card: CatalogueSupportCard
+	look: CardLook
+	/** The player's own copy, with its tick and diamonds; undefined for a card they don't have. */
+	limitBreak: number | undefined
+	/** The limit break an effect sort reads this card at. */
+	readAt: number | null
+}) {
+	const { picked, ...context } = look
+	return (
+		<li>
+			<TileLink resource="supportcard" recordId={card.id} to={cardHref(card.game_id as number)} className="enc-tile">
+				{limitBreak !== undefined && <OwnedMark />}
+				<FramedCard card={card} limitBreaks={limitBreak ?? null} className="enc-tile__art--card" />
+				<span className="enc-tile__name">{card.name}</span>
+				{card.title && <span className="enc-tile__sub">{card.title}</span>}
+				<span className="enc-tile__facts">
+					<RarityTag rarity={card.rarity} />
+					<span className="sr-only">{CARD_TYPE_LABELS[card.card_type ?? ""]}</span>
+					{!card.on_global && <JpTag />}
+				</span>
+				<TileFacts facts={cardFacts(card, picked, { ...context, limitBreak: readAt })} />
+			</TileLink>
+		</li>
+	)
+})
