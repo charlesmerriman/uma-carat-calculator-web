@@ -1165,7 +1165,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
-   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|card`.
+   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|card`,
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1217,6 +1218,8 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
 - The ring closes in with `transform` and `opacity` alone. A line that draws itself round the field
   (`stroke-dashoffset`) is painted again by the page in every frame, and stood still through the forecast's
   redraw.
+- Passing a Team Rank step fills the bar and turns the emblem over to the new one; the numbers roll with every change to
+  the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
 
 ---
 
