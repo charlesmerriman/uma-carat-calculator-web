@@ -24,7 +24,7 @@ import { SimpleSwitch } from "./sim-show/SimpleSwitch"
 import { ceremonyBursts, type Burst } from "./sim-show/particles"
 import { isHeld, pullTier, type PullTier } from "./sim-show/pullTiers"
 import { WALL_MS, revealTimes, type Reveal } from "./sim-show/revealTimes"
-import { useSimple, wantsLessMotion } from "./sim-show/simulatorView"
+import { useSimple, wantsNoMotion } from "./sim-show/simulatorView"
 import { useShow } from "./sim-show/useShow"
 import "./sim-show/simShow.css"
 
@@ -194,7 +194,7 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 		const all = [...rolled, ...fresh]
 		setRolled(all)
 		const show = staged(all, from, run)
-		const plays = !simple && !wantsLessMotion()
+		const plays = !simple && !wantsNoMotion()
 		setBatch({ ...show, confetti: plays ? show.reveal.ceremonies.flatMap(({ at }) => ceremonyBursts(at)) : [], playing: plays })
 	}
 

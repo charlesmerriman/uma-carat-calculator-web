@@ -26,7 +26,7 @@ import {
 	type Middleware,
 	type ReferenceElement,
 } from "@floating-ui/react"
-import { useReducedMotion } from "framer-motion"
+import { useNoMotion } from "../../services/motionStore"
 
 /**
  * True inside a tile or chip that has a hover detail (WithDetail), on its face
@@ -407,7 +407,7 @@ export function useHoverPopup(
 	// itself, and a box that ignores the pointer can't be swiped (the team,
 	// 2026-12-15: "unscrollable"). A touch screen has no hover for it to block.
 	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
-	const reducedMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const edges = overPicker ? popupEdgesOverPicker : popupEdges
 	const { refs, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
 		open,
@@ -518,7 +518,7 @@ export function useHoverPopup(
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [closesOnScroll, refs])
 	// A short fade in and out; none for a reader who asked for less motion.
-	const { isMounted, styles } = useTransitionStyles(context, { duration: reducedMotion ? 0 : 150 })
+	const { isMounted, styles } = useTransitionStyles(context, { duration: noMotion ? 0 : 150 })
 	const referenceProps = {
 		ref: refs.setReference,
 		...getReferenceProps({

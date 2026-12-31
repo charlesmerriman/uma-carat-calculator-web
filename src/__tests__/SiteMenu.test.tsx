@@ -312,3 +312,25 @@ describe('SiteMenu, the Umadump row', () => {
 		expect(trigger()).toHaveFocus()
 	})
 })
+
+describe('the Animations row', () => {
+	afterEach(() => {
+		localStorage.clear()
+		document.documentElement.removeAttribute('data-motion')
+	})
+
+	it.each([true, false])('sets how much of the site moves, and the menu stays open (signed in: %s)', (signedIn) => {
+		auth.isLoggedIn = signedIn
+		renderMenu()
+		fireEvent.click(screen.getByRole('button', { name: signedIn ? /account menu/i : /^menu$/i }))
+		const row = within(screen.getByRole('group', { name: 'Animations' }))
+		expect(row.getAllByRole('button').map((button) => button.textContent)).toEqual(['None', 'Some', 'Full'])
+		expect(row.getByRole('button', { name: 'Some' })).toHaveAttribute('aria-pressed', 'true')
+
+		fireEvent.click(row.getByRole('button', { name: 'Full' }))
+
+		expect(row.getByRole('button', { name: 'Full' })).toHaveAttribute('aria-pressed', 'true')
+		expect(document.documentElement).toHaveAttribute('data-motion', 'full')
+		expect(screen.getByText('Theme')).toBeInTheDocument()
+	})
+})

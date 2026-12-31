@@ -25,6 +25,7 @@ import { useSyncExternalStore } from "react"
 import type { RaceCourse } from "../types"
 import type { MemberStyle } from "../types/pvpTeam"
 import type { PortraitLayers } from "../types/portraitLayers"
+import { scrollBehavior } from "./motionStore"
 
 export interface CourseFocus {
 	skillId: number
@@ -507,6 +508,5 @@ export const COURSE_MAP_ID = "course-map"
  * since it reads the document.
  */
 export function scrollToCourseMap() {
-	const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
-	document.getElementById(COURSE_MAP_ID)?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" })
+	document.getElementById(COURSE_MAP_ID)?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
 }

@@ -42,6 +42,7 @@ import { communityCapErrors, errorsByTab, hydrateGuide, missingSummary, rowsByTa
 import type { EditorError } from "../../../types/guideDocument"
 import type { RaceEvent } from "../../../types"
 import type { GuideVisibility } from "../../../types/pvpGuide"
+import { scrollBehavior } from "../../../services/motionStore"
 
 /** What the editor is told once a new setting is saved. */
 const VISIBILITY_TOASTS: Record<GuideVisibility, string> = {
@@ -180,7 +181,7 @@ export function EditorBody({ event, editor, index, scenarios, tab, onTab, onDial
 			window.setTimeout(() => {
 				const id = section === "any" ? null : `editor-${target}-${section}`
 				const element = id ? window.document.getElementById(id) : null
-				element?.scrollIntoView({ behavior: "smooth", block: "start" })
+				element?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 			}, 50)
 		},
 		[onDialog, onTab]

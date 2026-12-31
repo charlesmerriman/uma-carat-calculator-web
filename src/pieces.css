@@ -753,16 +753,7 @@
 		background-color: var(--page-dim, rgb(0 0 0 / 60%));
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.btn,
-		.switch-tray > button,
-		.page-tab,
-		.chip,
-		.field {
-			transition: none;
-		}
-		.btn:active {
-			transform: none;
-		}
+	:root[data-motion="none"] .btn:active {
+		transform: none;
 	}
 }

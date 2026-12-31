@@ -34,7 +34,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion } from "framer-motion"
 import { Clock3, Loader2, Swords, X } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
@@ -53,6 +53,7 @@ import { TeamEditor } from "./TeamEditor"
 import { TeamNotes } from "./TeamNotes"
 import type { RaceEvent } from "../../types"
 import type { PvpTeam } from "../../types/pvpTeam"
+import { useNoMotion } from "../../services/motionStore"
 
 const AUTO = "auto"
 
@@ -64,7 +65,7 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 	// signed-in account only: a guest has no Collection, and the query shares
 	// My team's cache, so opening the window costs at most one request.
 	const roster = useRoster(mode === "account").data
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const windowRef = useRef<HTMLElement>(null)
 	const headingRef = useRef<HTMLHeadingElement>(null)
 
@@ -99,9 +100,9 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 			ref={windowRef}
 			id="team-drawer"
 			aria-label="Your PvP team"
-			initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-			exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
+			initial={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
+			animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+			exit={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
 			transition={{ duration: 0.16, ease: "easeOut" }}
 			onKeyDown={(keydown) => {
 				// Only Escapes from inside the window itself.

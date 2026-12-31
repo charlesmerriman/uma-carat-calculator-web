@@ -36,6 +36,7 @@ import {
 } from "../../utils/bannerHelpers"
 import type { BannerRowType } from "../../utils/bannerHelpers"
 import type { UserPlannedBanner } from "../../types"
+import { scrollBehavior } from "../../services/motionStore"
 
 /**
  * The "add a row" buttons, in one place rather than three near-identical blocks.
@@ -252,10 +253,9 @@ export const CaratCalculator: React.FC = () => {
 		setFlashIndex(null)
 		requestAnimationFrame(() => {
 			setFlashIndex(index)
-			const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 			document
 				.querySelector(`[data-planner-index="${index}"]`)
-				?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
+				?.scrollIntoView({ block: "center", behavior: scrollBehavior() })
 		})
 	}
 

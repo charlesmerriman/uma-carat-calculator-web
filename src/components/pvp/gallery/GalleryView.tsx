@@ -41,7 +41,7 @@
 
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from "react-router-dom"
-import { AnimatePresence, MotionConfig, animate, motion, useReducedMotion, type MotionProps } from "framer-motion"
+import { AnimatePresence, MotionConfig, animate, motion, type MotionProps } from "framer-motion"
 import { Eye, Loader2, MessageSquare, Send } from "lucide-react"
 import { GalleryPostPanel } from "./GalleryPostPanel"
 import { EmptyBox } from "../../EmptyBox"
@@ -76,6 +76,7 @@ import {
 	type GalleryRow as Row,
 	type GallerySort,
 } from "../../../types/gallery"
+import { useNoMotion } from "../../../services/motionStore"
 
 const SORT_PARAM = "sort"
 const POST_PARAM = "post"
@@ -144,7 +145,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	const catalogue = usePvpCatalogue()
 	const split = openPost !== null
 	const twoPanes = useMediaQuery(TWO_PANES)
-	const reduceMotion = useReducedMotion() ?? false
+	const noMotion = useNoMotion()
 	const glide: Glide = twoPanes ? { layout: "position", layoutDependency: split } : {}
 
 	// How long each list has grown, remembered per event, sort and filters, so
@@ -322,8 +323,8 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	// anchoring from jumping the page when the rows change height: the
 	// scrolling during a change of shape is KeepRowInPlace's alone.
 	return (
-		<MotionConfig transition={MORPH} reducedMotion="user">
-			<KeepRowInPlace split={split} openPost={openPost} locationKey={location.key} instant={reduceMotion} />
+		<MotionConfig transition={MORPH}>
+			<KeepRowInPlace split={split} openPost={openPost} locationKey={location.key} instant={noMotion} />
 			<div
 				ref={rootRef}
 				className={`relative grid scroll-mt-4 grid-cols-1 gap-6 [overflow-anchor:none] ${
@@ -411,7 +412,7 @@ interface KeepRowInPlaceProps {
 	split: boolean
 	openPost: string | null
 	locationKey: string
-	/** Reduced motion: the rows don't morph, so the scroll jumps with them. */
+	/** Animations on None: the rows don't morph, so the scroll jumps with them. */
 	instant: boolean
 }
 

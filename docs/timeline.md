@@ -493,7 +493,7 @@ slow light sweep and a few glints, plus a solid gold "★ Recommended" chip in t
 - The glow stays within 6px: `.card-panel` is `overflow-hidden` with only 8px of padding on a
   phone, so anything wider is sheared off at the card's edge.
 - Only `transform` and `opacity` animate, which the compositor handles without a per-frame
-  repaint. Reduced motion, and ended banners (`ssr-panel--still`), keep the static foil and
+  repaint. Animations on None, and ended banners (`ssr-panel--still`), keep the static foil and
   drop the motion.
 - The chip is sized to the title's 20px line box, and truncates its own label before it lets
   the title wrap — a wrapped title is a taller row.

@@ -43,6 +43,22 @@
       })();
     </script>
     <!--
+      The Animations setting before first paint, for the same reason: a page
+      animates while it arrives. A pick, else None on a device that asks for less
+      motion, else the default. Repeats src/services/motionStore.ts, and
+      motionStore.test.ts holds the two together.
+    -->
+    <script>
+      (function () {
+        var mode = null;
+        try { mode = localStorage.getItem("uma-planner-motion"); } catch (e) {}
+        if (["none", "some", "full"].indexOf(mode) < 0) {
+          mode = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "some";
+        }
+        document.documentElement.setAttribute("data-motion", mode);
+      })();
+    </script>
+    <!--
       A page whose own files are gone reloads itself, once. The host's edge can
       hold a page for a day, and after a release that page may name a stylesheet or
       an entry script that no longer exists. The host answers those with 200 and

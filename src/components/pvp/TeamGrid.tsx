@@ -14,7 +14,7 @@
 
 import { useMemo, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { ChevronDown, ChevronUp, Handshake, Heart, Plus, UserPlus, X } from "lucide-react"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { MEMBER_STYLES, PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../utils/pvpTeams"
@@ -40,6 +40,7 @@ import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { memberLetters, useMemberFamily } from "../../hooks/useMemberFamily"
 import { MemberParents } from "./MemberParents"
 import type { PortraitLayers } from "../../types/portraitLayers"
+import { useNoMotion } from "../../services/motionStore"
 
 /**
  * "Use this deck" dealing a guide's deck onto a spot (TeamBuilder; owner,
@@ -147,8 +148,8 @@ function MemberPanel({
 	byGameId,
 }: TeamGridProps & { position: number; book: ParentBook; byGameId: GameIdIndex }) {
 	const member = memberAt(members, position)
-	const reduceMotion = useReducedMotion()
-	const seconds = (value: number) => (reduceMotion ? 0 : value)
+	const noMotion = useNoMotion()
+	const seconds = (value: number) => (noMotion ? 0 : value)
 	const dealCount = deal?.counts[position] ?? 0
 	const dealtNow = deal?.now === position
 	const uma = member ? umasById.get(member.uma) : undefined

@@ -10,8 +10,8 @@
  */
 
 import { Fragment, type ReactNode } from "react"
-import { useReducedMotion } from "framer-motion"
 import { firstRows, groupId, indexEntries, rowsBefore, type ListGroup } from "../../utils/encyclopediaGroups"
+import { scrollBehavior } from "../../services/motionStore"
 
 /**
  * `limit` draws only the first rows (the Skills list, a page at a time); the
@@ -75,13 +75,12 @@ function GroupHeading<T>({ scope, group, noun }: { scope: string; group: ListGro
 
 /** The thumb index: one button per index label the list has, jumping to its first heading. Wide screens only. */
 function GroupIndex<T>({ scope, groups, reveal }: { scope: string; groups: ListGroup<T>[]; reveal?: (key: string) => void }) {
-	const reducedMotion = useReducedMotion()
 	const entries = indexEntries(groups)
 	// Years and ids ("2025", "100") need a wider column than letters.
 	const wide = entries.some((entry) => entry.label.length > 2)
 	if (entries.length === 0) return null
 	const jump = (key: string) => {
-		const scroll = () => document.getElementById(groupId(scope, key))?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })
+		const scroll = () => document.getElementById(groupId(scope, key))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 		if (document.getElementById(groupId(scope, key)) || !reveal) return scroll()
 		// Not drawn yet: draw up to it, then scroll once React has painted it.
 		reveal(key)

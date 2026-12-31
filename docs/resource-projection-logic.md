@@ -857,7 +857,7 @@ Both windows play their run on a stage (`components/carat-calculator/sim-show/`,
 the result there at once. One choice for the two, remembered on the device (`simulatorView.ts`, a `choiceStore`).
 
 **The run is made at the press and the show only decides when each part is seen.** Simple, a skip, a hidden tab and
-`prefers-reduced-motion` are all the same thing: everything in its final place now. `simulatorShow.test.tsx` holds a watched, a
+Animations on None are all the same thing: everything in its final place now. `simulatorShow.test.tsx` holds a watched, a
 skipped and a Simple run to the same figures.
 
 | Press | On the stage | Over in about |

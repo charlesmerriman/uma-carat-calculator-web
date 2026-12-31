@@ -15,6 +15,7 @@ import { ToggleSwitch } from "../ToggleSwitch"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useTheme } from "../../services/ThemeContext"
 import { Avatar } from "../account/Avatar"
+import { MotionRow } from "./MotionRow"
 import { ThemeOptions } from "./ThemeOptions"
 import { UmadumpMenuRow } from "../umadump/UmadumpMenuRow"
 import { NAV_BUTTON, NAV_PROFILE_TRIGGER } from "./navStyles"
@@ -306,6 +307,7 @@ export const SiteMenu = () => {
 							<ThemeOptions />
 						</div>
 					)}
+					<MotionRow />
 
 					<div className="my-1 border-t border-gray-700" />
 					{INFO_LINKS.map(({ to, label, icon: Icon }) => (

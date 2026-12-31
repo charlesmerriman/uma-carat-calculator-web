@@ -17,11 +17,11 @@
  * off by other skills".
  */
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
-import { useReducedMotion } from "framer-motion"
 import { Layers } from "lucide-react"
 import { Link, useInRouterContext } from "react-router-dom"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { setCourseLayers, setVeteranShown, setVeteranSkillShown, useCourseLayers } from "../../services/courseMapStore"
+import { scrollBehavior } from "../../services/motionStore"
 
 /** One veteran in the menu: her tick, and a tick per skill of hers that can fire here. */
 export interface VeteranMenuRow {
@@ -83,7 +83,6 @@ export default function CourseLayersMenu({ view, signedIn, veteransNote, veteran
 	const root = useRef<HTMLDivElement>(null)
 	const button = useRef<HTMLButtonElement>(null)
 	const panel = useRef<HTMLDivElement>(null)
-	const reduceMotion = useReducedMotion()
 
 	// Only as it opens: once the reader is picking, nothing may move the menu.
 	// A no-op with the room already there, and on the stuck bar, which is fixed.
@@ -91,8 +90,8 @@ export default function CourseLayersMenu({ view, signedIn, veteransNote, veteran
 		const box = panel.current
 		if (!open || !box) return
 		box.style.scrollMarginBottom = `${Math.max(0, LEAST_HEIGHT_PX - box.offsetHeight) + SCREEN_GAP_PX}px`
-		box.scrollIntoView?.({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" })
-	}, [open, reduceMotion])
+		box.scrollIntoView?.({ block: "nearest", behavior: scrollBehavior() })
+	}, [open])
 
 	// A click outside or Escape closes it.
 	useEffect(() => {

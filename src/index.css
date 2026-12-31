@@ -25,6 +25,32 @@
 @custom-variant desktop-nav (@media (min-width: 64rem));
 @custom-variant app-shell (@media (min-width: 64rem) and (min-height: 32rem));
 
+/* ===== THE ANIMATIONS SETTING =====
+   None, Some or Full, on <html data-motion> from index.html's script and
+   services/motionStore.ts. A pick beats the device's own setting both ways, so
+   no stylesheet asks `prefers-reduced-motion` (motionSwitch.test.ts), and
+   Tailwind's two variants for it are pointed here instead.
+
+   NONE. Every CSS animation and transition takes no time at all. No time, and
+   not `none`, on purpose: an animation that ends on its last frame (`forwards`)
+   still ends there, and `animationend` still fires for whoever waits for it.
+   Things that jump on hover or on press are stilled beside their own rules.
+   What a stylesheet can't reach asks the store.
+
+   FULL. A rule only Full uses starts with [data-motion="full"]. */
+@custom-variant motion-reduce (&:where([data-motion="none"] *));
+@custom-variant motion-safe (&:where(:root:not([data-motion="none"]) *));
+
+:root[data-motion="none"] *,
+:root[data-motion="none"] *::before,
+:root[data-motion="none"] *::after {
+	animation-duration: 0s !important;
+	animation-delay: 0s !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0s !important;
+	transition-delay: 0s !important;
+}
+
 /* ===== STICKY NAVBAR OFFSET =====
    The navbar is sticky (components/navbar/Navbar.tsx), so on any page the
    document scrolls it covers the top of the viewport. scroll-padding-top
@@ -105,8 +131,7 @@ html:has([data-screen-tabs]) {
 /* The pinned bar's tabs slide in as the masthead goes. They mount on each show,
    so the animation runs every time. The CHILD moves, never the box itself: the
    hover cards read the box's rect, and a transform shows in it. The same in the
-   band that takes the tabs on PvP (its box is data-screen-tabs-slot). Off for
-   reduced motion. */
+   band that takes the tabs on PvP (its box is data-screen-tabs-slot). */
 @keyframes screen-bar-in {
 	from {
 		opacity: 0;
@@ -115,11 +140,6 @@ html:has([data-screen-tabs]) {
 }
 :is([data-screen-tabs], [data-screen-tabs-slot]) > * {
 	animation: screen-bar-in 0.16s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-	:is([data-screen-tabs], [data-screen-tabs-slot]) > * {
-		animation: none;
-	}
 }
 
 @theme {

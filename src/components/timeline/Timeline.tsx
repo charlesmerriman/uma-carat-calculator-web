@@ -1344,8 +1344,8 @@ export const Timeline = () => {
 					//
 					// The wrapper repeats the list's own column (flex-col,
 					// items-center, full width), so every card lays out exactly as it
-					// did as a direct child. Reduced motion is the app-wide
-					// MotionConfig's job (App.tsx): the rise goes and the fade stays.
+					// did as a direct child. The Animations setting
+					// stops it on None (services/motionStore.ts).
 					//
 					// The list is inside the /app loading gate, so the opacity-0
 					// first frame never reaches prerendered HTML.

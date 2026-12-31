@@ -4,11 +4,13 @@ import { forgetOwnedCopies } from '../services/ownedCopiesStore'
 import { forgetRememberedOpen } from '../hooks/useRememberedOpen'
 import { forgetRememberedFilters } from '../hooks/useRememberedFilter'
 import { forgetSkillRowsDrawn } from '../hooks/useSkillList'
+import { forgetMotionMode } from '../services/motionStore'
 
 afterEach(forgetRememberedOpen)
 afterEach(forgetOwnedCopies)
 afterEach(forgetRememberedFilters)
 afterEach(forgetSkillRowsDrawn)
+afterEach(forgetMotionMode)
 
 // No test talks to a real server. A component that fetches on mount (every uma
 // and card tile asks for the catalogue behind its Encyclopedia link, for

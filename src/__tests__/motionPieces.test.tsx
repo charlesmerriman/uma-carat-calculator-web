@@ -1,0 +1,224 @@
+/**
+ * The shared pieces of src/motion/: the number roller, glide and fly. The test
+ * DOM can't animate, so `animate` is a stand-in whose runs the tests end by
+ * hand; what is pinned is that the page underneath is right at every moment.
+ */
+import { useLayoutEffect, useRef } from "react"
+import { act, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { fly } from "../motion/fly"
+import { beforeGlide } from "../motion/glide"
+import { useFullOnly } from "../motion/play"
+import { createRoller } from "../motion/roll"
+import { rollPlan } from "../motion/rollPlan"
+import { setMotionMode } from "../services/motionStore"
+
+interface Run {
+	element: Element
+	keyframes: Keyframe[]
+	timing: KeyframeAnimationOptions
+	progress: number
+	end: () => void
+	cancel: () => void
+}
+let runs: Run[] = []
+
+beforeEach(() => {
+	runs = []
+	Element.prototype.animate = function (keyframes, timing) {
+		let settle: { resolve: () => void; reject: (reason: Error) => void }
+		const finished = new Promise<void>((resolve, reject) => { settle = { resolve, reject } })
+		finished.catch(() => {})
+		const run: Run = {
+			element: this, keyframes: keyframes as Keyframe[], timing: timing as KeyframeAnimationOptions, progress: 0,
+			end: () => { run.progress = 1; settle.resolve() },
+			cancel: () => settle.reject(new Error("cancelled")),
+		}
+		runs.push(run)
+		return { finished, cancel: run.cancel, effect: { getComputedTiming: () => ({ progress: run.progress }) } } as unknown as Animation
+	}
+})
+afterEach(() => {
+	Reflect.deleteProperty(Element.prototype, "animate")
+	localStorage.clear()
+})
+
+describe("rollPlan", () => {
+	it("turns only the digits that changed, lined up from the right", () => {
+		expect(rollPlan("1,250", "1,310")).toEqual(["1,", { key: "0:2", from: 2, to: 3 }, { key: "0:1", from: 5, to: 11 }, "0"])
+		// 90 to 100 going up: the 9 passes 0, and the new digit comes from 0.
+		expect(rollPlan("90", "100")).toEqual([{ key: "0:2", from: 0, to: 1 }, { key: "0:1", from: 9, to: 10 }, "0"])
+	})
+
+	it("turns them the way the figure went", () => {
+		expect(rollPlan("41", "39")).toEqual([{ key: "0:1", from: 4, to: 3 }, { key: "0:0", from: 1, to: -1 }])
+	})
+
+	it("reads 0/40/36 as three figures, each going its own way", () => {
+		expect(rollPlan("0/40/36", "0/50/35")).toEqual(["0/", { key: "1:1", from: 4, to: 5 }, "0/3", { key: "2:0", from: 6, to: 5 }])
+	})
+
+	it("comes out of a dash from zero, and has nothing to roll into one", () => {
+		expect(rollPlan("–", "4.1%")).toEqual([{ key: "0:3", from: 0, to: 4 }, ".", { key: "0:1", from: 0, to: 1 }, "%"])
+		expect(rollPlan("4.1%", "–")).toBeNull()
+		expect(rollPlan("300", "Passed")).toBeNull()
+		expect(rollPlan("300", "300")).toBeNull()
+	})
+
+	it("sets off from a digit a cut-off roll left halfway", () => {
+		expect(rollPlan("35", "38", new Map([["0:0", 3.4]]))).toEqual(["3", { key: "0:0", from: 3.4, to: 8 }])
+		expect(rollPlan("35", "31", new Map([["0:0", 3.4]]))).toEqual(["3", { key: "0:0", from: 3.4, to: 1 }])
+	})
+})
+
+/** A figure as a page draws one, handed to the roller in a layout effect. */
+const roller = createRoller()
+const Page = ({ value }: { value: string }) => {
+	const ref = useRef<HTMLSpanElement>(null)
+	useLayoutEffect(() => roller.play([{ figures: [ref.current!], delay: 0 }]), [value])
+	return <span ref={ref} data-testid="figure" data-figure="">{value}{null}</span>
+}
+const figure = () => screen.getByTestId("figure")
+/** What a screen reader and a copy get: the text outside the overlay. */
+const reads = () => [...figure().childNodes].filter((node) => !(node instanceof Element && node.getAttribute("aria-hidden"))).map((node) => node.textContent).join("")
+const overlays = () => figure().querySelectorAll(".roll")
+
+describe("the roller", () => {
+	afterEach(() => roller.stop())
+
+	it("plays nothing the first time it sees a figure", () => {
+		render(<Page value="100" />)
+		expect(runs).toHaveLength(0)
+		expect(figure().childNodes).toHaveLength(1)
+	})
+
+	it("leaves React's own text node alone through a roll, a change halfway and the end", async () => {
+		const { rerender } = render(<Page value="100" />)
+		const text = figure().firstChild
+		rerender(<Page value="250" />)
+		expect(reads()).toBe("250")
+		expect(overlays()).toHaveLength(1)
+		expect(runs).toHaveLength(2)
+
+		runs[0].progress = 0.5
+		runs[1].progress = 0.5
+		rerender(<Page value="180" />)
+		expect(figure().firstChild).toBe(text)
+		expect(reads()).toBe("180")
+		expect(overlays()).toHaveLength(1)
+		// 1 to 2, cut off at 1.5, now heading back to 1.
+		expect(runs[2].keyframes[0].transform).toBe("translateY(-0.625em)")
+
+		await act(async () => runs.slice(2).forEach((run) => run.end()))
+		await waitFor(() => expect(overlays()).toHaveLength(0))
+		rerender(<Page value="190" />)
+		expect(figure().firstChild).toBe(text)
+		expect(reads()).toBe("190")
+	})
+
+	it("ends a play's other figures when one of them is rolled again", async () => {
+		const [one, two] = ["1", "1"].map((value) => {
+			const element = document.createElement("span")
+			element.append(value)
+			return element
+		})
+		const own = createRoller()
+		own.learn([one, two])
+		one.firstChild!.nodeValue = two.firstChild!.nodeValue = "2"
+		own.play([{ figures: [one, two], delay: 0 }])
+		two.firstChild!.nodeValue = "3"
+		own.play([{ figures: [one, two], delay: 0 }])
+		runs[0].end()
+		await waitFor(() => expect(one.childNodes).toHaveLength(1))
+		expect(two.childNodes).toHaveLength(2)
+	})
+
+	it("changes at once where nothing can play, past the most it moves, and once forgotten", () => {
+		const figures = Array.from({ length: 80 }, () => {
+			const element = document.createElement("span")
+			element.append("1")
+			return element
+		})
+		const own = createRoller()
+		own.learn(figures)
+		const change = (value: string) => figures.forEach((element) => { element.firstChild!.nodeValue = value })
+		change("2")
+		own.play([{ figures, delay: 0 }])
+		expect(runs).toHaveLength(60)
+		own.forget(figures)
+		expect(figures.every((element) => element.childNodes.length === 1)).toBe(true)
+		change("3")
+		own.play([{ figures, delay: 0 }])
+		expect(runs).toHaveLength(60)
+		Reflect.deleteProperty(Element.prototype, "animate")
+		change("4")
+		own.play([{ figures, delay: 0 }])
+		expect(figures.every((element) => element.textContent === "4" && element.childNodes.length === 1)).toBe(true)
+	})
+})
+
+const box = (left: number, top: number, width = 100, height = 20) => new DOMRect(left, top, width, height)
+/** An element that says it is where the test puts it. */
+const placed = (at: DOMRect) => {
+	const element = document.createElement("div")
+	element.getBoundingClientRect = () => at
+	return element
+}
+
+describe("glide", () => {
+	it("brings each piece from where its key was, and leaves the ones that stayed", () => {
+		const play = beforeGlide([["a", placed(box(0, 0))], ["b", placed(box(0, 20))], ["c", placed(box(0, 40))]])
+		const [a, b, c] = [placed(box(0, 20)), placed(box(0, 0)), placed(box(0, 40))]
+		play([["b", b], ["a", a], ["c", c]], { step: 30 })
+		expect(runs.map(({ element }) => element)).toEqual([b, a])
+		expect(runs[0].keyframes[0].transform).toBe("translate(0px, 20px)")
+		expect(runs.map(({ timing }) => timing.delay)).toEqual([0, 30])
+	})
+
+	it("moves what is on screen, up to its most, and gives new pieces the arrival asked for", () => {
+		const below = window.innerHeight + 500
+		const play = beforeGlide([["a", placed(box(0, 0))], ["far", placed(box(0, below))]])
+		const arrive = [{ opacity: 0 }, { opacity: 1 }]
+		play([["new", placed(box(0, 0))], ["a", placed(box(0, 20))], ["far", placed(box(0, below + 20))]], { arrive, most: 1 })
+		expect(runs).toHaveLength(1)
+		expect(runs[0].keyframes).toBe(arrive)
+	})
+})
+
+describe("fly", () => {
+	it("sends a copy nobody can press or hear, and clears it away", async () => {
+		const card = document.createElement("div")
+		card.id = "card"
+		card.innerHTML = '<button id="add">Add</button>'
+		document.body.append(card)
+		const flight = fly(card, box(0, 0), box(300, 50, 200))!
+		const copy = document.body.lastElementChild as HTMLElement
+		expect(copy).not.toBe(card)
+		expect(copy).toHaveAttribute("aria-hidden", "true")
+		expect(document.querySelectorAll("#card, #add")).toHaveLength(2)
+		expect(runs[0].keyframes.at(-1)!.transform).toBe("translate(300px, 50px) scale(2)")
+		flight.stop()
+		await flight.done
+		expect(copy.isConnected).toBe(false)
+		card.remove()
+	})
+
+	it("doesn't fly to or from something that isn't drawn", () => {
+		expect(fly(document.createElement("div"), box(0, 0, 0), box(10, 10))).toBeNull()
+	})
+})
+
+describe("useFullOnly", () => {
+	const load = vi.fn(() => Promise.resolve({ name: "here" }))
+	const Asks = () => <p>{useFullOnly(load)?.name ?? "nothing"}</p>
+
+	it("fetches an animation's code under Full, and only then", async () => {
+		render(<Asks />)
+		act(() => setMotionMode("none"))
+		expect(load).not.toHaveBeenCalled()
+		act(() => setMotionMode("full"))
+		expect(await screen.findByText("here")).toBeInTheDocument()
+		act(() => setMotionMode("some"))
+		expect(screen.getByText("nothing")).toBeInTheDocument()
+	})
+})

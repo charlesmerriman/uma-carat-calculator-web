@@ -45,7 +45,7 @@ const fading = (start: Keyframe, end: Keyframe, comesIn: boolean): Keyframe[] =>
 /**
  * Call before the shape changes, with the list's wrapper. Returns what to call
  * right after: it keeps the player's place, then plays the change (`animate`
- * false for reduced motion: only the place).
+ * false with Animations on None: only the place).
  *
  * `top` is where the page starts under the pinned navbar.
  */

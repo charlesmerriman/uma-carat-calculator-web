@@ -1098,10 +1098,50 @@ Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (
 
 ### Animation
 
-Framer Motion handles UI animations: the collapsible income section at the top of the
-calculator page uses a `motion.div` height transition (no `AnimatePresence` — it never
-unmounts while the page is up), the staging area uses `AnimatePresence` for enter/exit,
-and `layout` props on banner list items animate reordering.
+**The Animations setting** (the menu's row, `services/motionStore.ts`, 2026-12-30) is None, Some or
+Full, kept on the device like the theme, for guests too. `index.html`'s second script puts it on
+`<html data-motion>` before first paint. **A pick beats the device's "reduce motion" both ways**;
+with no pick, such a device gets None and every other `DEFAULT_MOTION`. A default is never saved.
+
+| | None | Some | Full |
+|---|---|---|---|
+| CSS transitions and keyframes | take no time (`index.css`) | play | play |
+| framer-motion | finishes everything at once (`MotionGlobalConfig`, set by `applyMotion`) | plays | plays |
+| what neither reaches | asks `useNoMotion()`, or `motionMode()` in a handler | plays | plays |
+| anything built on `src/motion/` | not fetched | not fetched | plays |
+
+So **nothing asks the device itself**: no `prefers-reduced-motion`, no `useReducedMotion`, no
+`MotionConfig reducedMotion`, and `motion-safe:` / `motion-reduce:` read the setting. Smooth scrolling
+passes `behavior: scrollBehavior()`, since an explicit `"smooth"` beats any stylesheet.
+`motionSwitch.test.ts` reads the source for each of these, and lists every scripted animation.
+A new library that animates on its own gets its switch wired to `useNoMotion()` and a line there.
+What None can't stop: ads and embedded videos, which are other people's pages. One gap the other
+way: Sonner's own stylesheet stills its messages on a device that asks for less motion, whatever is picked.
+
+What Some has: Framer Motion for folds, drawers, the staging area and rows that change places
+(`layout`), number-flow on the five income tiles, Recharts drawing its line, CSS for the rest.
+
+**Adding an animation** (it plays on Full alone; the list is the notes repo's `motion-plan.md`):
+
+1. React draws the finished page once, as if there were no animation. The animation is laid over it
+   and can be cut off at any moment with nothing left to put right. Nothing waits for one, and the
+   next press cancels what plays.
+2. Use a piece from `src/motion/`:
+   - `roll.ts` for numbers: one roller for a page, never a component per figure. Mark the figure
+     `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
+     screen, `forget` when it leaves, and `play` from a layout effect.
+   - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
+   - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
+   - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
+     without the page's help. Read every position first, then start everything.
+3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
+   `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
+4. Move only what is on screen, with a cap on how many things move at once.
+5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
+   modes, repeats one press at normal speed and six times slower, and compares. An action file in
+   `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy.
+   `--modes some,some` first shows how much the machine itself wobbles.
+6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
 ---
 
@@ -1112,7 +1152,7 @@ by root-absolute path like the game-resource icons. Two sizes — `sm` (32px) in
 control such as the navbar's pending-save button and the Timeline's "loading more" row,
 `lg` (80px) for page-level loaders — spinning on the `animate-spin-slow` token declared in
 `index.css` (one turn per 2s on Tailwind's stock `spin` keyframes; the 1s default was a
-blur), with `motion-reduce:animate-none` so the OS reduce-motion setting stills it. Don't hand-roll a CSS ring (`animate-spin rounded-full
+blur). She stands still with Animations on None. Don't hand-roll a CSS ring (`animate-spin rounded-full
 border-t-brand`) or reach for lucide's `Loader2` for a new loading state; render
 `<OguriSpinner />` inside your own `role="status"` wrapper with visible or `sr-only` text,
 because the image is `aria-hidden` and the caller owns the accessible name.
@@ -1876,8 +1916,7 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
   beat later. Keying the box by deck made it fold away while the next unfolded, a vertical jump.
   Every deck's card art is preloaded once the decks show, or a new card grew in as words and its
   picture came later. **Only All folds and unfolds boxes** (height, about 280ms), around the box
-  on screen. `MotionConfig reducedMotion="user"` stops transforms only, so every duration is 0
-  under `useReducedMotion()`. Overflow is hidden only while a deck folds, so hover details are
+  on screen. Overflow is hidden only while a deck folds, so hover details are
   not clipped once it settles. A style's pane is keyed `pane-<style>` (another style is another
   pane, drawn at once; the bare style collided with its comments thread's key).
 - **A swap-in deck is a row, not a deck** (`is_highlighted`, the editor's "Swap-ins"
@@ -2311,7 +2350,7 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   logic was a simulator in name only). The hook, the runner and the strip's cursor line are
   gone; a runner belongs to the run view (`notes/course-map-later.md`), with the race logic.
 - **The Timeline race card's drawer** (`CourseDrawer`): a "Course map" button at the card's
-  foot, closed by default, opening (a height animation under `useReducedMotion`) to the
+  foot, closed by default, opening (a height animation) to the
   name, the course as the one loop (`laps="real"`; owner, 2026-11-03: never the strip or the
   schematic), its lap buttons where there is more than one lap, the headline and a link to the guide. The shape is fetched on open, or earlier
   when a pointer or focus reaches the button. Two tracks, CSS picking: from `sm` up the guide's
@@ -2321,10 +2360,9 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   headline is one component (`CourseHeadline`) in both.
 - **The draw-in**: the first paint is the finished strip (the motion value starts at 1);
   after mount an `IntersectionObserver` sweeps it in once, on a motion value through a
-  `clip-path`, never a React state per frame. Reduced motion, or no observer (the test
+  `clip-path`, never a React state per frame. Animations on None, or no observer (the test
   DOM), keeps it still. **One quiet touch** (the visual plan's "Motion"): beside the headline the
-  verdict card slides in from the headline's side through `AnimatePresence` (a fade under reduced
-  motion). Nothing loops that the reader can see change state, and nothing autoplays.
+  verdict card slides in from the headline's side through `AnimatePresence`. Nothing loops that the reader can see change state, and nothing autoplays.
 
 ### Community guides (`components/pvp/community/`)
 
@@ -2613,8 +2651,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   (`layoutDependency`); the post slides in and out (`AnimatePresence mode="popLayout"`, which
   lifts a closing post out of the grid so the feed widens under it). Below two panes the
   feed is `hidden` while a post is open, and a hidden element measures as an empty box, so
-  the rows don't animate there. `MotionConfig reducedMotion="user"` turns it all off for
-  reduced motion.
+  the rows don't animate there.
 - **`KeepRowInPlace` holds the opened (or closed) row still on screen** through the morph:
   the narrower feed holds fewer cards a row, so without it the card you clicked lands lower. It
   scrolls the app scroller on the same curve and timing as the morph (`MORPH`), which cancels the
@@ -2899,7 +2936,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   right, 0.12s apart, the borrow card last, each old card rises and fades out while the
   deck's rises in from below (`AnimatePresence mode="popLayout"`); a panel that appears mid
   deal (an empty spot that just got its uma) deals its cards in too. A pick, a removal, Undo
-  and the team window keep the keys and stay instant; `useReducedMotion()` zeroes it.
+  and the team window keep the keys and stay instant.
 - **Compare teams** (`CompareTeams.tsx`, `utils/teamDifferences.ts`): a toolbar button once two of
   the event's teams have an uma, the selected team against another. Umas paired by character, then
   style, then order; the cards one deck has and the other doesn't (counted, whatever the slot); the
@@ -3757,8 +3794,6 @@ page, although only the calculator reads these settings.
 - **Layout is by container query**, like the rest of the panel: one tile per row on a
   phone, two from `@3xl`, three from `@income-wide`. A setting that is on gets the brand
   edge; off is the plain tile, never a dimmed one.
-- **The height animation asks `useReducedMotion()` itself**: `MotionConfig` stops
-  transforms only.
 - A guest's "Clear plan and start over" lives under the tiles, two presses, as it did in
   the popover.
 
@@ -5024,8 +5059,8 @@ then scrolls itself into view. Its numbers are explained in
   `activeLabel`: only a mouse move sets that, so a tap picked the place tapped before it.
 - **Folded or open is remembered per device** (`uma-planner-forecast-open`), read in an
   effect because `/app` is prerendered.
-- The line draws itself in on mount (Recharts' own animation), skipped under
-  `prefers-reduced-motion`.
+- The line draws itself in on mount (Recharts' own animation), skipped
+  with Animations on None.
 
 ## Site search
 

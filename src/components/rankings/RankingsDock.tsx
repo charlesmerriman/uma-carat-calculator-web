@@ -43,7 +43,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { ExternalLink, Loader2, PinOff, Search, X } from "lucide-react"
 import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRankingsSeen } from "../../services/rankingsPinStore"
 import { movedCount } from "../../utils/rankingsWindow"
@@ -54,6 +54,7 @@ import { SupporterLink } from "./kit/SupporterLink"
 import { parseSection, sectionHref, useVisibleSections, type SectionEntry } from "./sections"
 import { WindowSource, type WindowList } from "./WindowSources"
 import { nameMatches } from "../../utils/searchText"
+import { useNoMotion } from "../../services/motionStore"
 
 /** Rows the window shows, and the edge tab watches. */
 const TOP = 10
@@ -73,7 +74,7 @@ export function RankingsDock() {
 }
 
 function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: SectionEntry[]; docked: boolean; list: WindowList }) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const windowRef = useRef<HTMLElement>(null)
 	// Below desktop-nav only: whether the drawer is open. Starts closed each load.
 	const [phoneOpen, setPhoneOpen] = useState(false)
@@ -124,9 +125,9 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 						// Read by hooks/useCommentArrival.ts, which retracts a window that covers a comment it opened.
 						id="rankings-window"
 						aria-label={`Rankings: ${entry.label}`}
-						initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
-						animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-						exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
+						initial={noMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
+						animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+						exit={noMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
 						transition={{ duration: 0.16, ease: "easeOut" }}
 						onKeyDown={(keydown) => {
 							// Only Escapes from inside the window itself, and not one a menu inside it used.

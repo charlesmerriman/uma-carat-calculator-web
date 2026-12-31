@@ -1,0 +1,147 @@
+// A headless Chrome of its own for the speed gate, over the DevTools protocol.
+// Nothing it opens can write anywhere: only GET and OPTIONS leave the browser,
+// and the ad and analytics scripts are never fetched. What the API answers is
+// kept for the next page, so every page of a run draws from the same data and
+// the API is asked once.
+import { spawn } from "node:child_process"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+
+const THIRD_PARTY = /adthrive|raptive|googletagmanager|google-analytics|doubleclick/
+const answers = new Map()
+/** An API's answer, asked for once in a run: { status, type, body in base64 }. */
+export const answerOf = (url) => {
+	if (!answers.has(url)) {
+		answers.set(url, fetch(url).then(async (response) => ({
+			status: response.status,
+			type: response.headers.get("content-type") ?? "",
+			body: Buffer.from(await response.arrayBuffer()).toString("base64"),
+		})))
+	}
+	return answers.get(url)
+}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export async function openChrome({ width = 1440, height = 900, mobile = false, dpr = 1, api } = {}) {
+	const profile = mkdtempSync(join(tmpdir(), "motion-gate-"))
+	// --disable-web-security: a build on another port may read a deployed API.
+	// The --blink-settings say a mouse is there, or no hover style applies.
+	const chrome = spawn("google-chrome", [
+		"--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--hide-scrollbars", "--disable-web-security",
+		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+		"--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
+	], { stdio: ["ignore", "ignore", "pipe"], detached: true })
+	const port = await new Promise((resolve, reject) => {
+		let log = ""
+		chrome.stderr.on("data", (chunk) => {
+			log += chunk
+			const found = /DevTools listening on ws:\/\/[^:]+:(\d+)/.exec(log)
+			if (found) resolve(found[1])
+		})
+		chrome.on("exit", () => reject(new Error(`Chrome didn't start: ${log}`)))
+	})
+	const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json()
+	const socket = new WebSocket(targets.find((target) => target.type === "page").webSocketDebuggerUrl)
+	await new Promise((resolve) => { socket.onopen = resolve })
+
+	let id = 0
+	let traced = []
+	let traceOver = null
+	const waiting = new Map()
+	const send = (method, params = {}) => new Promise((resolve, reject) => {
+		waiting.set(++id, { resolve, reject, method })
+		socket.send(JSON.stringify({ id, method, params }))
+	})
+	socket.onmessage = ({ data }) => {
+		const message = JSON.parse(data)
+		if (message.id) {
+			const { resolve, reject, method } = waiting.get(message.id)
+			waiting.delete(message.id)
+			if (message.error) reject(new Error(`${method}: ${message.error.message}`))
+			else resolve(message.result)
+			return
+		}
+		if (message.method === "Tracing.dataCollected") traced.push(...message.params.value)
+		if (message.method === "Tracing.tracingComplete") traceOver?.()
+		if (message.method !== "Fetch.requestPaused") return
+		const { requestId, request } = message.params
+		if (api && request.method === "GET" && request.url.startsWith(`${api}/`)) {
+			answerOf(request.url).then(({ status, type, body }) => send("Fetch.fulfillRequest", {
+				requestId, responseCode: status, body,
+				responseHeaders: [{ name: "Content-Type", value: type }, { name: "Access-Control-Allow-Origin", value: "*" }],
+			}), () => send("Fetch.failRequest", { requestId, errorReason: "Failed" })).catch(() => {})
+			return
+		}
+		const allowed = ["GET", "OPTIONS"].includes(request.method) && !THIRD_PARTY.test(request.url)
+		send(allowed ? "Fetch.continueRequest" : "Fetch.failRequest", allowed ? { requestId } : { requestId, errorReason: "BlockedByClient" }).catch(() => {})
+	}
+	await send("Page.enable")
+	await send("Fetch.enable", { patterns: [{ urlPattern: "http*" }] })
+	// Without it the page never has focus, and focusing a field tells React nothing.
+	await send("Emulation.setFocusEmulationEnabled", { enabled: true })
+	await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile })
+
+	const run = async (expression) => {
+		const { result, exceptionDetails } = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })
+		if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text)
+		return result.value
+	}
+	return {
+		send,
+		run,
+		wait,
+		goto: (url) => send("Page.navigate", { url }),
+		/** Wait until an expression is true in the page. */
+		async until(expression, what = expression, ms = 60_000) {
+			const end = Date.now() + ms
+			while (Date.now() < end) {
+				if (await run(`Boolean(${expression})`).catch(() => false)) return
+				await wait(200)
+			}
+			throw new Error(`Never happened: ${what}`)
+		},
+		/** One real key press. `text` for a key that types something. */
+		async key(key, { code = key, keyCode = 0, text, modifiers = 0 } = {}) {
+			await send("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key, code, text, modifiers, windowsVirtualKeyCode: keyCode })
+			await send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers, windowsVirtualKeyCode: keyCode })
+		},
+		/** A real press at the middle of the first match that is drawn. */
+		async press(css) {
+			const spot = await run(`(() => {
+				const element = [...document.querySelectorAll(${JSON.stringify(css)})].find((one) => one.getClientRects().length > 0)
+				if (!element) return null
+				const box = element.getBoundingClientRect()
+				return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+			})()`)
+			if (!spot) throw new Error(`Nothing to press: ${css}`)
+			const at = { ...spot, button: "left", clickCount: 1 }
+			await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...spot })
+			await send("Input.dispatchMouseEvent", { type: "mousePressed", ...at })
+			await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...at })
+		},
+		/** Everything the browser drew, and the page's own marks, while `during` ran. */
+		async trace(during) {
+			traced = []
+			await send("Tracing.start", { traceConfig: { includedCategories: ["devtools.timeline.frame", "disabled-by-default-devtools.timeline.frame", "blink.user_timing"] } })
+			await during()
+			const over = new Promise((resolve) => { traceOver = resolve })
+			await send("Tracing.end")
+			await over
+			return { events: traced }
+		},
+		slow: (rate) => send("Emulation.setCPUThrottlingRate", { rate }),
+		async shot() {
+			const { data } = await send("Page.captureScreenshot", { format: "png" })
+			return Buffer.from(data, "base64")
+		},
+		async close() {
+			socket.close()
+			const gone = new Promise((resolve) => { chrome.on("exit", resolve) })
+			process.kill(-chrome.pid)
+			await gone
+			await wait(300)
+			rmSync(profile, { recursive: true, force: true })
+		},
+	}
+}

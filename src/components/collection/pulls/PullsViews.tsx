@@ -1,9 +1,9 @@
 import { type ReactNode, type RefObject } from "react"
 import { flushSync } from "react-dom"
-import { useReducedMotion } from "framer-motion"
 import { LayoutGrid, Rows3 } from "lucide-react"
 import { usePullsView, type PullsView } from "../../../hooks/usePullsView"
 import { beforeStretch } from "./stretch"
+import { useNoMotion } from "../../../services/motionStore"
 
 const VIEWS: Array<{ id: PullsView; label: string; icon: typeof LayoutGrid }> = [
 	{ id: "tiles", label: "Tiles", icon: LayoutGrid },
@@ -13,7 +13,7 @@ const VIEWS: Array<{ id: PullsView; label: string; icon: typeof LayoutGrid }> = 
 /** Tiles or full-width rows. Nothing on a screen with room for one column only. */
 export function PullsViewSwitch({ list }: { list: RefObject<HTMLElement | null> }) {
 	const { view, canSwitch, choose } = usePullsView()
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	if (!canSwitch) return null
 	const pick = (next: PullsView) => {
 		if (next === view) return
@@ -21,7 +21,7 @@ export function PullsViewSwitch({ list }: { list: RefObject<HTMLElement | null> 
 		const play = list.current && beforeStretch(list.current, Math.max(0, navbar))
 		// The new shape has to be on the page before it can be measured.
 		flushSync(() => choose(next))
-		play?.(!reduceMotion)
+		play?.(!noMotion)
 	}
 	return (
 		<div role="group" aria-label="View" className="switch-tray">
