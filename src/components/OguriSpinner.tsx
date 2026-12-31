@@ -1,4 +1,5 @@
 import type React from "react"
+import type { Ref } from "react"
 
 /**
  * The site's one loading indicator: a derpy Oguri Cap head, spinning.
@@ -43,6 +44,7 @@ type OguriSpinnerProps = {
 	size?: "sm" | "lg"
 	/** Extra utilities for the slot (margins, colour of nothing — the image is opaque). */
 	className?: string
+	ref?: Ref<HTMLImageElement>
 }
 
 const SIZE_CLASS: Record<NonNullable<OguriSpinnerProps["size"]>, string> = {
@@ -50,8 +52,9 @@ const SIZE_CLASS: Record<NonNullable<OguriSpinnerProps["size"]>, string> = {
 	lg: "h-20 w-20",
 }
 
-export const OguriSpinner: React.FC<OguriSpinnerProps> = ({ size = "lg", className = "" }) => (
+export const OguriSpinner: React.FC<OguriSpinnerProps> = ({ size = "lg", className = "", ref }) => (
 	<img
+		ref={ref}
 		src="/oguri-spinner.png"
 		alt=""
 		aria-hidden="true"

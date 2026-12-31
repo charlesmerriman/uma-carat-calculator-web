@@ -1142,7 +1142,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
+     `reach` caps how far away a piece may set off from.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
+     `delay` spaces several out, `path` bends the way.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
@@ -1150,9 +1152,16 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 4. Move only what is on screen, with a cap on how many things move at once.
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
-   `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy.
+   `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
+   `timeline.mjs` takes `--how search|stage`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
+
+**What plays on Full so far**
+
+- The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
+  `useOguriLeaves`). She is a copy over a page that already works.
+- The forecast bends after an edit, and an uma runs it once a session (below).
 
 **The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
@@ -1167,7 +1176,7 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
   from what is showing. When the scale changes too, the gridlines and their numbers go with it.
 - **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
   the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
-- **The run** (`runner.ts`): once a session, when the chart is seen. Her whole way is worked out first
+- **The run** (`runner.ts`): once a session, when the chart is seen, which opens without its line for her. Her whole way is worked out first
   (`runPath.ts`) and handed over as `transform`s. The line isn't redrawn: a window over a copy of it
   opens to the right while the copy slides back as far. A press, a pointer moved by hand or an edit
   ends it; a page scrolled under a still pointer doesn't.
@@ -1183,7 +1192,7 @@ by root-absolute path like the game-resource icons. Two sizes — `sm` (32px) in
 control such as the navbar's pending-save button and the Timeline's "loading more" row,
 `lg` (80px) for page-level loaders — spinning on the `animate-spin-slow` token declared in
 `index.css` (one turn per 2s on Tailwind's stock `spin` keyframes; the 1s default was a
-blur). She stands still with Animations on None. Don't hand-roll a CSS ring (`animate-spin rounded-full
+blur). She stands still with Animations on None. On Full she hops off the planner and the Timeline ("Animation" above). Don't hand-roll a CSS ring (`animate-spin rounded-full
 border-t-brand`) or reach for lucide's `Loader2` for a new loading state; render
 `<OguriSpinner />` inside your own `role="status"` wrapper with visible or `sr-only` text,
 because the image is `aria-hidden` and the caller owns the accessible name.

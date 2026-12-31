@@ -3,8 +3,7 @@
 //
 //   node scripts/motion-gate.mjs --action forecast --how type|arrow --settle 2000
 //
-// The rows answer the press and the chart follows a moment later. For the chart's
-// own answer: --watch .recharts-wrapper
+// The rows answer the press and the chart follows a moment later.
 import planner from "./planner.mjs"
 
 /** What 30 banners at 100 pulls spend, near enough: 1,000 pulls on the first takes the line under zero. */

@@ -20,7 +20,6 @@
  *   --bases   two sites in place of two modes, to compare two builds
  *   --action  a file in motion-gate/, or a path to one of your own (planner)
  *   --how     handed to the action
- *   --watch   what answers a press, in place of the action's own (.recharts-wrapper)
  *   --runs    presses per mode and speed (20)
  *   --slow    how many times slower the second pass is (6)
  *   --settle  how long to leave the page alone after each press, in ms (1200)
@@ -46,7 +45,7 @@ const options = Object.fromEntries(
 	process.argv.slice(2).join(" ").split("--").filter(Boolean).map((option) => option.trim().split(/\s+/))
 )
 const {
-	base, bases, api = "https://umacaratcalculator.com/api", modes = "some,full", action: name = "planner", how, watch,
+	base, bases, api = "https://umacaratcalculator.com/api", modes = "some,full", action: name = "planner", how,
 	runs = "20", slow = "6", settle = "1200", size = "1440x900",
 } = options
 if (!base && !bases) {
@@ -79,14 +78,21 @@ const RECORDER = (watch) => `(() => {
 	const gate = (window.__gate = { reset(turn) { Object.assign(gate, { turn, input: 0, painted: 0, next: 0, moving: 0, plays: 0, tasks: [] }) } })
 	gate.reset("none")
 	for (const type of ["keydown", "pointerdown"]) addEventListener(type, (event) => { if (!gate.input) gate.input = event.timeStamp }, true)
+	// What plays now, and how long after the answer it is over.
+	const look = () => {
+		const timings = document.getAnimations().map((one) => one.effect.getComputedTiming()).filter(({ endTime }) => Number.isFinite(endTime))
+		const since = performance.now() - gate.painted
+		gate.moving = Math.max(gate.moving, timings.length)
+		gate.plays = Math.max(gate.plays, ...timings.map(({ endTime, localTime }) => since + endTime - (localTime ?? 0)))
+	}
 	const channel = new MessageChannel()
 	channel.port1.onmessage = () => {
 		if (gate.painted) return
 		performance.mark("gate-painted-" + gate.turn)
 		gate.painted = performance.now()
-		const timings = document.getAnimations().map((one) => one.effect.getComputedTiming()).filter(({ endTime }) => Number.isFinite(endTime))
-		gate.moving = timings.length
-		gate.plays = Math.max(0, ...timings.map(({ endTime, localTime }) => endTime - (localTime ?? 0)))
+		look()
+		// Again a moment later: an animation may set off once the press is answered.
+		setTimeout(look, 80)
 	}
 	new MutationObserver((changes) => {
 		if (!gate.input || gate.painted || !changes.some(({ target }) => (target.nodeType === 1 ? target : target.parentElement)?.closest(${JSON.stringify(watch)}))) return
@@ -120,13 +126,13 @@ function onTime(events, turn, plays) {
 async function block(side, rate, count) {
 	const page = await openChrome({ width, height, mobile: width < 500, dpr: width < 500 ? 2 : 1, api })
 	try {
-		const storage = { "uma-planner-motion": side.mode, "uma-planner-theme": "tracen", ...(await action.storage?.({ api })) }
+		const storage = { "uma-planner-motion": side.mode, "uma-planner-theme": "tracen", ...(await action.storage?.({ api, how })) }
 		await page.send("Page.addScriptToEvaluateOnNewDocument", {
 			source: `try { ${Object.entries(storage).map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)})`).join(";")} } catch {}`,
 		})
 		await page.goto(side.site + action.path)
 		await action.ready(page)
-		await page.run(RECORDER(watch ?? action.watch))
+		await page.run(RECORDER(action.watch))
 		await page.slow(rate)
 		// Two for nothing: the first press compiles what every other one reuses.
 		const samples = []

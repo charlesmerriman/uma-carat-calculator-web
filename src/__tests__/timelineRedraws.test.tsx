@@ -8,7 +8,7 @@
  * changed here AFTER the first draw, one at a time, and the card must follow.
  * A new input belongs in the second half.
  */
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useEffect, useMemo, useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -19,6 +19,7 @@ import { publishAdminTimelineEvents } from '../services/adminTimelineEvents'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { CalculatorContext } from '../services/CalculatorContext'
 import { DEFAULT_GUEST_STATS } from '../services/guestMigration'
+import { forgetMotionMode, setMotionMode } from '../services/motionStore'
 import { publishJpDatesDrawing } from '../services/jpDatesSlot'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import type {
@@ -194,6 +195,7 @@ afterEach(() => {
     publishJpDatesDrawing(null)
   })
   vi.useRealTimers()
+  forgetMotionMode()
 })
 
 // ── How often ─────────────────────────────────────────────────────────────────
@@ -221,6 +223,18 @@ describe('a row is left alone', () => {
 
   it('when a compact row is staged or opened', () => {
     draw(windows(6), {}, { compact: true })
+    fireEvent.click(stageButtons('Uma 2')[0])
+    expect(new Set(drawn).size).toBe(1)
+    drawn.length = 0
+    fireEvent.click(within(rowOf('Uma 5')).getByRole('button', { name: /^Show more/ }))
+    expect(drawn).toEqual(['banner-5'])
+  })
+
+  it('on Full Animations too, whose code arrives after the list', async () => {
+    act(() => setMotionMode('full'))
+    draw(windows(6), {}, { compact: true })
+    await waitFor(() => expect(document.querySelector('.tl-readout [data-figure]')).not.toBeNull())
+    expect(drawn).toEqual([])
     fireEvent.click(stageButtons('Uma 2')[0])
     expect(new Set(drawn).size).toBe(1)
     drawn.length = 0
