@@ -102,6 +102,22 @@ overlap, the next save sends all five.
   `free_pulls_left`, `daily_pulls_to_use`, `excluded_from_projection`, `count_to`) work the same way. **A new row field must be added to both
   `readBanner` and `guestPlanToState`**, or a guest loses it on reload.
 
+### Deleting a banner, and Undo
+
+A row goes at one click, with a message whose Undo lasts ten seconds (`services/useDeleteBanner.ts`,
+`utils/putBackBanner.ts`). The row comes back whole and between the same neighbours. What it may
+not always keep is its id, because the server deletes the rows a save leaves out and refuses a whole
+save (404) that names an id it no longer has:
+
+| When Undo is pressed | The row goes back | The next save |
+|---|---|---|
+| before any save has carried the rows | with its id | changes nothing |
+| after one has, landed or not | with no id | makes the row again (and drops the old one, if that save never landed) |
+
+- While an Undo is up, a landed save says nothing: "Saved" would cover it.
+- A plan switch, "Clear plan and start over" and leaving `/app` take the message away, so a row can't land in another
+  plan. If the same banner has been added again since, Undo says so and adds nothing.
+
 ### How long a note may be
 
 `useLimit("note_length")` gives the number: `account.limits.note_length` as the server resolved it (2,000

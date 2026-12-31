@@ -98,6 +98,7 @@ export const CaratCalculator: React.FC = () => {
 		careerPeriods,
 		calculationConstants,
 		setUserPlannedBannerData,
+		deletePlannedBanner,
 		setStagedBanners,
 		plans,
 		activePlanId,
@@ -648,6 +649,7 @@ export const CaratCalculator: React.FC = () => {
 																userStepUpSelectionData={userStepUpSelectionData}
 																constants={calculationConstants}
 																setUserPlannedBannerData={setUserPlannedBannerData}
+																onDelete={deletePlannedBanner}
 																resources={resources}
 																pullSources={pullSources}
 																now={projectedFrom}

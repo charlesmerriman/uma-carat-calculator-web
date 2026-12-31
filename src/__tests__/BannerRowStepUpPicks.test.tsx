@@ -47,6 +47,7 @@ function renderRow(selections: UserStepUpSelection[], row: Partial<UserPlannedBa
       championsMeetingRankData={[]} userStatsData={{} as UserStats} umaBannerData={catalogue} supportBannerData={[]}
       userStepUpSelectionData={selections} stepUpBannerData={[stepUp]} constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={save} pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
+      onDelete={vi.fn()}
       resources={{
         ...EMPTY_BANNER_RESOURCES, maxPossibleSteps: 10, chargeableSteps: steps, stepLabel: '5x2',
         reservedFunding: { selectors: funded, crystals: 0, unfunded: 0 },

@@ -51,6 +51,7 @@ const pickers: Record<string, (stats: UserStats) => React.ReactNode> = {
       stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={EMPTY_BANNER_RESOURCES}

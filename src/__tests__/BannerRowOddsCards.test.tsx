@@ -87,6 +87,7 @@ function renderRow(
       stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={setUserPlannedBannerData}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf(owned, setOwned)}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 600, tenPulls }}

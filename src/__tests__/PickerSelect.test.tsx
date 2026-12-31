@@ -246,6 +246,7 @@ describe('a banner row’s select on a touch screen', () => {
         userStepUpSelectionData={[]}
         constants={DEFAULT_CONSTANTS}
         setUserPlannedBannerData={setBanners}
+        onDelete={vi.fn()}
         pullSources={{ tickets: true, paid: true }}
         ownedCopies={ownedCopiesOf()}
         resources={EMPTY_BANNER_RESOURCES}

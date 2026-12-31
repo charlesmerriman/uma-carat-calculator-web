@@ -115,6 +115,7 @@ function renderUmaRow(alreadyPlanned: UserPlannedBanner[] = []) {
       stepUpBannerData={[]}
       constants={DEFAULT_CONSTANTS}
       setUserPlannedBannerData={vi.fn()}
+      onDelete={vi.fn()}
       pullSources={{ tickets: true, paid: true }}
       ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 100 }}

@@ -126,7 +126,7 @@ describe('what was pulled on a running banner', () => {
           <BannerRow
             plannedBanner={planned} userPlannedBannerData={[planned]} clubRankData={[]} teamTrialsRankData={[]} championsMeetingRankData={[]}
             userStatsData={held} umaBannerData={[]} supportBannerData={[]} userStepUpSelectionData={[]} stepUpBannerData={[]}
-            constants={DEFAULT_CONSTANTS} setUserPlannedBannerData={vi.fn()} pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
+            constants={DEFAULT_CONSTANTS} setUserPlannedBannerData={vi.fn()} onDelete={vi.fn()} pullSources={{ tickets: true, paid: true }} ownedCopies={ownedCopiesOf()}
             resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: 500, dailyPullDays: 29, dailyPullsAllowed: 29 }} initialBannerType="Uma"
           />
         )}
