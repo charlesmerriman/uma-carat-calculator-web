@@ -11,14 +11,14 @@
  * shape: owner, 2026-12-10), the choice remembered per device, and the loop has
  * a button per lap. That switch and its laps are on the map's own row
  * (CourseShapeControls), the others in the Layers menu (owner, 2026-12-22;
- * CourseViewChoices). A switch cross-fades; a lap is redrawn in place.
+ * CourseViewChoices). A switch cross-fades (on Full it bends, motion/pvp/lapMorph.ts); a lap is redrawn in place.
  *
  * On a phone it is the compact track over the strip running down the page
  * (owner, 2026-10-29 and 2026-11-03). Two strips, one shown, CSS picking: the
  * page is prerendered and render-time code may not read the screen's width;
  * the phone's track waits for an effect to read it, since it costs a fetch.
  */
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import { ChevronUp, Loader2, Pin, PinOff, Zap } from "lucide-react"
 import { createPortal } from "react-dom"
@@ -26,7 +26,7 @@ import type { RaceCourse, RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import { AuthContext } from "../../services/AuthContext"
 import { useCachedCourseZones, useCourseShape, useCourseZones } from "../../services/courseQueries"
-import { setTrackColours, TRACK_COLOUR_OPTIONS, useCourseLapsChoice, useTrackColours, type TrackColours } from "../../services/courseShapeStore"
+import { setTrackColours, TRACK_COLOUR_OPTIONS, useCourseLapsChoice, useTrackColours, type CourseLapsChoice, type TrackColours } from "../../services/courseShapeStore"
 import {
 	COURSE_MAP_ID,
 	setAccelsOpen,
@@ -83,11 +83,14 @@ import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
 import { useTrackWidth } from "./useTrackWidth"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
-import { useNoMotion } from "../../services/motionStore"
+import { useFullMotion, useNoMotion } from "../../services/motionStore"
+import { useFullOnly } from "../../motion/play"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
 // The bar stuck to the top has the same three, chosen apart (courseMapStore).
 type View = StuckView
+const lapsDrawn = (choice: CourseLapsChoice | null, lap: number | null) => (choice === "loop" ? { laps: "real", lap } as const : { laps: "rings" } as const)
+const loadLapMorph = () => import("../../motion/pvp/lapMorph")
 // One colour per team spot for the veterans' layer (notes/course-map-visual-plan.md).
 const VETERAN_COLOURS = ["var(--color-course-vet-1)", "var(--color-course-vet-2)", "var(--color-course-vet-3)"]
 // A phone's block, less its padding (below Tailwind's sm, 640px), at its widest.
@@ -245,7 +248,15 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// own ground twice, so there is a choice, and a lap to pick, only past one lap.
 	const laps = useCourseLaps(course, realShape)
 	const showing = laps.count > 1 ? lapsChoice : null
-	const lapProps = showing === "loop" ? { laps: "real", lap: laps.lap } as const : { laps: "rings" } as const
+	const lapProps = lapsDrawn(showing, laps.lap)
+	// On Full the track bends from one drawing to the other instead of fading, in one
+	// CourseTrack that stays. On a desktop laying out the new one takes a moment, so the
+	// button answers first and the map follows it; a phone's was always drawn with the press.
+	const full = useFullMotion()
+	const following = useDeferredValue(full ? showing : null)
+	const wideLapProps = full && showing && following ? lapsDrawn(following, laps.lap) : lapProps
+	const bending = useFullOnly(loadLapMorph)
+	const morph = showing ? bending : null
 	// The phone's track: the real shape once it is in, the oval for a
 	// course with no path file, nothing while the fetch is out.
 	const phoneShape = realShape ?? (real.data === null ? schematic : null)
@@ -854,7 +865,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			<div className="hidden sm:block">
 				<AnimatePresence mode="wait" initial={false}>
 					<motion.div
-						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : `${view}-${lapProps.laps}`}
+						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : full ? view : `${view}-${lapProps.laps}`}
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}
@@ -866,7 +877,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 									<Loader2 className="h-5 w-5 animate-spin text-gray-400" aria-label="Loading the course map" />
 								</div>
 							)
-							: <CourseTrack course={course} shape={shape} widthPx={trackPx.desktopPx} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} {...lapProps} />)}
+							: <CourseTrack course={course} shape={shape} widthPx={trackPx.desktopPx} colours={trackColours} overlays={layer.overlays} preview={preview} onPreview={setPreview} cursor={cursor} morph={morph} {...wideLapProps} />)}
 						{view !== "strip" && (litSkills.length > 0 || reserveLit) && (
 							// The lit skills by icon and name, each a hover target for its arc.
 							// In a guide the line stays while empty (see reserveLit).
@@ -919,7 +930,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 						onClick={() => setTrackWords(!trackWords)}
 						className="mb-3 block w-full"
 					>
-						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact keepRoom showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} {...lapProps} />
+						<CourseTrack course={course} shape={phoneShape} widthPx={trackPx.phonePx} compact keepRoom showWords={trackWords} colours={trackColours} overlays={layer.overlays} cursor={cursor} tapReads={false} morph={morph} {...lapProps} />
 						{/* Padding, never a margin: keepRoom's margin would swallow it. */}
 						<span className="block pt-1 text-center text-[11px] text-gray-500">{trackWords ? "Tap the track to hide labels" : "Tap the track for labels"}</span>
 					</button>
