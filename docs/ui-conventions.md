@@ -4433,7 +4433,8 @@ Rules that follow from it:
 - **The request cache-busts with a query string.** The static site sits behind a CDN that
   keys its cache on the full URL, so `?t=<now>` reaches origin. The HTML itself carries
   `s-maxage=86400`; App Platform purges the edge on deploy, which is what makes the
-  Refresh button land on the new build rather than the cached old one.
+  Refresh button land on the new build rather than the cached old one. An edge location can
+  still end up with an old page (2026-12-30): development.md, "Pages from an older release".
 - **The dev server answers `/version.json` itself**, with the same id the dev bundle
   carries, so `npm run dev` and `npm run dev:live` never show the toast. To see it locally,
   change the `build` value the middleware returns, or test through `startUpdateWatch` with

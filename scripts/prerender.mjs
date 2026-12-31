@@ -55,6 +55,7 @@ import {
 	resolveContentSource,
 	stripComments,
 } from "./prerender-html.mjs"
+import { carryAssets } from "./carry-assets.mjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const dist = join(root, "dist")
@@ -175,6 +176,16 @@ for (const { relative, bytes } of written) {
 }
 
 await prerenderEncyclopedia()
+
+// The last releases' hashed files, for pages and tabs that still ask for them.
+// The one step here that never fails the build (scripts/carry-assets.mjs says
+// why). SITE_ORIGIN, not API_URL's host: that one can be a local API. A snapshot
+// build is never deployed, and CI's has no business reading the live site.
+if ((process.env.PRERENDER_CONTENT ?? "api") === "snapshot") {
+	console.log("carry-assets: skipped for a snapshot build")
+} else {
+	await carryAssets({ dist, origin: SITE_ORIGIN })
+}
 
 rmSync(ssrDir, { recursive: true, force: true })
 
