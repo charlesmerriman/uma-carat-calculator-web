@@ -333,6 +333,7 @@ function outcomeText({ outcome }: PlannedGroup): string {
 				outcome.added > 0 && `${plural(outcome.added, "race")} added`,
 				outcome.placed > 0 && `places on ${plural(outcome.placed, "race")}`,
 				outcome.named > 0 && `who won ${plural(outcome.named, "loss", "losses")}`,
+				outcome.settled > 0 && `your winner on ${plural(outcome.settled, "race")}`,
 			].filter(Boolean)
 			return parts.join(", ")
 		}

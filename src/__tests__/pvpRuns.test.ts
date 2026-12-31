@@ -50,8 +50,12 @@ import {
 	unracedSlots,
 	ticketState,
 	unloggedTickets,
+	umaRate,
+	umaWins,
 	veteranRecords,
+	WINNER_NOT_SAID,
 } from "../utils/pvpRuns"
+import { GOLD_SHIP, MARUZENSKY, UNNAMED_WINS_DAY, ticketWon } from "../test/unnamedWins"
 import { canShowWin, canShowWinRates, offersWinRates, shownWin, teamMemberOf, winPlace, winRateText } from "../utils/galleryWin"
 import type { RaceEvent } from "../types"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
@@ -90,6 +94,57 @@ const ticket = (day: number, number: number, raced: PvpRunRace[], runners: PvpRu
 	updated_at: "2026-11-01T00:00:00Z",
 })
 
+describe("a win nobody was named for (notes/runs-without-winners-plan.md)", () => {
+	const DAY = runsOf(UNNAMED_WINS_DAY, {})
+
+	it("counts the worked example: the umas and the unnamed wins add up to the team's", () => {
+		const { total, unnamed, umas } = summarizeRuns(DAY)
+		expect(total).toEqual({ wins: 10, raced: 18 })
+		expect(unnamed).toEqual({ wins: 4, raced: 18 })
+		expect(umas.map((tally) => [tally.uma, umaRate(tally), umaWins(tally)])).toEqual([
+			[OGURI, "17%", "3 of 18 won"], [MARUZENSKY, "11%", "2 of 18 won"], [GOLD_SHIP, "6%", "1 of 18 won"],
+		])
+		expect(formatRate(unnamed)).toBe("22%")
+		expect(DAY.map((run) => tallyRun(run).wins)).toEqual([3, 3, 3, 1])
+		expect(bestTicketWins(DAY, 1)).toBe(3)
+	})
+
+	it("says nothing of an uma who may have won and is named for none, and 0% of one who can't have", () => {
+		const rates = (run: PvpRun) => summarizeRuns([run]).umas.map((tally) => [umaRate(tally), umaWins(tally)])
+		expect(rates(DAY[1])).toEqual(Array(3).fill(["–", "5 races"]))
+		expect(rates(DAY[3])).toContainEqual(["0%", "0 of 3 won"])
+	})
+
+	it("leaves such a ticket out whole where veterans are compared", () => {
+		expect(veteranRecords(UNNAMED_WINS_DAY).map(({ trained_uma, wins, raced }) => [trained_uma, wins, raced])).toEqual([[1, 2, 8], [2, 2, 8], [3, 0, 8]])
+		expect(veteranRecords([DAY[1]])).toEqual([])
+	})
+
+	it("offers win rates on a post only when a ticket names every win, as the API does", () => {
+		expect(hasRaced(DAY, DAY[0].runners)).toBe(true)
+		expect(hasRaced([DAY[1], DAY[2]], DAY[0].runners)).toBe(false)
+	})
+
+	const race = (winner: number | null, ...places: number[]) =>
+		({ ...contentOf(ticketWon(1, [])), skipped: false, races: [{ race: 1, winner, places: places.map((place, position) => ({ position, place })) }] })
+	const first = (content: ReturnType<typeof contentOf>) => [content.races[0].winner, content.races[0].places?.map(({ position, place }) => [position, place])]
+
+	it("is named by a 1st, and is a loss once all three are placed without one", () => {
+		expect(first(setPlace(race(WINNER_NOT_SAID), 1, 0, 4))).toEqual([WINNER_NOT_SAID, [[0, 4]]])
+		expect(first(setPlace(race(WINNER_NOT_SAID, 4), 1, 1, 1))).toEqual([1, [[0, 4], [1, 1]]])
+		expect(first(setPlace(race(WINNER_NOT_SAID, 4, 5), 1, 2, 9))).toEqual([null, [[0, 4], [1, 5], [2, 9]]])
+	})
+
+	it("keeps the places it can, and none that would make it a loss", () => {
+		expect(first(logRace(race(0, 1, 4), 1, WINNER_NOT_SAID))).toEqual([WINNER_NOT_SAID, [[1, 4]]])
+		expect(first(logRace(race(null, 4, 5, 9), 1, WINNER_NOT_SAID))).toEqual([WINNER_NOT_SAID, []])
+	})
+
+	it("is never the race the places wait on", () => {
+		expect(nextRaceToPlace(race(WINNER_NOT_SAID, 4))).toBe(2)
+	})
+})
+
 describe("win rates", () => {
 	it("counts the worked example: a race not run is in no denominator", () => {
 		const run = ticket(1, 1, races(0, null, 0, 1))
@@ -97,9 +152,9 @@ describe("win rates", () => {
 		const { total, umas } = summarizeRuns([run])
 		expect(total).toEqual({ wins: 3, raced: 4 })
 		expect(umas).toEqual([
-			{ uma: OGURI, trained_uma: null, wins: 2, raced: 4 },
-			{ uma: MARU, trained_uma: null, wins: 1, raced: 4 },
-			{ uma: GOLD, trained_uma: null, wins: 0, raced: 4 },
+			{ uma: OGURI, trained_uma: null, wins: 2, raced: 4, unnamed: 0 },
+			{ uma: MARU, trained_uma: null, wins: 1, raced: 4, unnamed: 0 },
+			{ uma: GOLD, trained_uma: null, wins: 0, raced: 4, unnamed: 0 },
 		])
 		expect(formatRate(total)).toBe("75%")
 	})
@@ -107,9 +162,9 @@ describe("win rates", () => {
 	it("adds up an uma across tickets, and only the races she ran", () => {
 		const swapped: PvpRunRunner[] = [LINEUP[0], LINEUP[1], { position: 2, uma: 44, style: "late" }]
 		const { umas } = summarizeRuns([ticket(1, 1, races(2, 2, null)), ticket(1, 2, races(0, null), swapped)])
-		expect(umas.find((tally) => tally.uma === GOLD)).toEqual({ uma: GOLD, trained_uma: null, wins: 2, raced: 3 })
-		expect(umas.find((tally) => tally.uma === OGURI)).toEqual({ uma: OGURI, trained_uma: null, wins: 1, raced: 5 })
-		expect(umas.find((tally) => tally.uma === 44)).toEqual({ uma: 44, trained_uma: null, wins: 0, raced: 2 })
+		expect(umas.find((tally) => tally.uma === GOLD)).toEqual({ uma: GOLD, trained_uma: null, wins: 2, raced: 3, unnamed: 0 })
+		expect(umas.find((tally) => tally.uma === OGURI)).toEqual({ uma: OGURI, trained_uma: null, wins: 1, raced: 5, unnamed: 0 })
+		expect(umas.find((tally) => tally.uma === 44)).toEqual({ uma: 44, trained_uma: null, wins: 0, raced: 2, unnamed: 0 })
 	})
 
 	it("keeps two veterans of one uma, and a runner with none, as separate rows", () => {
@@ -120,9 +175,9 @@ describe("win rates", () => {
 			ticket(1, 3, races(0), withVeteran(null)),
 		])
 		expect(umas).toEqual([
-			{ uma: OGURI, trained_uma: 5, wins: 2, raced: 2 },
-			{ uma: OGURI, trained_uma: null, wins: 1, raced: 1 },
-			{ uma: OGURI, trained_uma: 6, wins: 0, raced: 1 },
+			{ uma: OGURI, trained_uma: 5, wins: 2, raced: 2, unnamed: 0 },
+			{ uma: OGURI, trained_uma: null, wins: 1, raced: 1, unnamed: 0 },
+			{ uma: OGURI, trained_uma: 6, wins: 0, raced: 1, unnamed: 0 },
 		])
 	})
 

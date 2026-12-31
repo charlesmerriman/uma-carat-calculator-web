@@ -23,8 +23,9 @@ export interface PvpRunRunner {
 
 /**
  * One race and who won it. `winner` is the spot (a runner's position) of the
- * player's uma that finished first, or null for a loss. A race that is not in
- * a run's list has not been run yet, which is not the same as a loss.
+ * player's uma that finished first, WINNER_NOT_SAID (utils/pvpRuns.ts) when one
+ * of theirs did and they didn't say which, or null for a loss. A race that is
+ * not in a run's list has not been run yet, which is not the same as a loss.
  */
 export interface PvpRunRace {
 	/** 1..5 on a day's ticket, 1 in the final. */

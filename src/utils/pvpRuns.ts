@@ -18,6 +18,23 @@
  * Two different veterans of one uma are two rows (owner, 2026-10-26): a tally
  * is per uma AND veteran, and a runner with no veteran linked is her own row.
  *
+ * A WIN NOBODY WAS NAMED FOR (notes/runs-without-winners-plan.md)
+ * --------------------------------------------------------------
+ * On a CM ticket `winner` may be WINNER_NOT_SAID: one of theirs won, and the
+ * player doesn't remember who. The ticket, day, event, best ticket and carats
+ * only ask "won or lost", so they are exact. For the umas there are two rules:
+ *
+ *   beside a "Not sure who" row  every race counts, and that row holds the wins
+ *                                nobody was named for, so the rows still add up
+ *                                to the team's (By Uma, CM History, the picture)
+ *   with no such row             the whole ticket is left out (namesEveryWin):
+ *                                By Veteran, and the API's Rankings and win
+ *                                rates on a gallery post
+ *
+ * An uma with no named win on tickets that have such wins shows a dash and
+ * never 0% (umaRate): nobody knows she didn't win. The worked example is in
+ * src/test/unnamedWins.ts.
+ *
  * SKIPPED TICKETS (owner, 2026-10-26)
  * -----------------------------------
  * A ticket's `skipped` flag is the player saying the races it does not list
@@ -87,6 +104,18 @@ export const LOH_SHAPE: RunShape = { days: 6, tickets: 5, rounds: false, places:
 
 export function runShape(event: Pick<RaceEvent, "event_type">): RunShape {
 	return event.event_type === "champions_meeting" ? CM_SHAPE : LOH_SHAPE
+}
+
+/**
+ * A race's `winner` when one of the player's umas won and they didn't say which
+ * (the API's PVP_WINNER_NOT_SAID). Never a spot: whatever looks the winner up
+ * among the runners asks for this first.
+ */
+export const WINNER_NOT_SAID = 9
+
+/** Whether every race won on the ticket says who won it. */
+export function namesEveryWin(run: Pick<PvpRun, "races">): boolean {
+	return run.races.every((race) => race.winner !== WINNER_NOT_SAID)
 }
 
 const DAY_MS = 86_400_000
@@ -256,10 +285,11 @@ export function sameUmasAndStyles(a: Array<Pick<PvpRunRunner, "uma" | "style">>,
 /**
  * Whether a logged race of the event, a ticket's or the Finals', was run by
  * these umas in these styles: what win rates on a gallery post need (backend
- * gallery_wins.run_record). A lost race counts; a lineup with no race doesn't.
+ * gallery_wins.run_record). A lost race counts; a lineup with no race doesn't,
+ * nor does a ticket with a win nobody was named for.
  */
 export function hasRaced(runs: PvpRun[], lineup: Array<Pick<PvpRunRunner, "uma" | "style">>): boolean {
-	return runs.some((run) => run.races.length > 0 && sameUmasAndStyles(run.runners, lineup))
+	return runs.some((run) => run.races.length > 0 && namesEveryWin(run) && sameUmasAndStyles(run.runners, lineup))
 }
 
 /** A Champions Meeting Finals won by one of the player's umas. */
@@ -354,7 +384,7 @@ export function restoredContent(before: PvpRunContent | null, current: PvpRunCon
 }
 
 /**
- * The races with race `race` set to `winner`: a spot, `null` for a loss, or
+ * The races with race `race` set to `winner`: a spot, WINNER_NOT_SAID, `null` for a loss, or
  * `undefined` to mark it not run (the row goes). Kept in race order.
  */
 export function setRace(races: PvpRunRace[], race: number, winner: number | null | undefined): PvpRunRace[] {
@@ -366,8 +396,8 @@ export function setRace(races: PvpRunRace[], race: number, winner: number | null
 
 /**
  * A race kept coherent with its winner (notes/cm-runs-plan-2.md): a win
- * drops another runner's 1st and its own place unless it is 1st, a loss
- * drops any 1st, and only a loss keeps a Won by. A field the race never had
+ * drops another runner's 1st and its own place unless it is 1st, a loss (and a
+ * win nobody was named for) drops any 1st, and only a loss keeps a Won by. A field the race never had
  * stays left out: the server keeps what it stores for a field a PUT leaves
  * out, so a key is only sent once this client knows it.
  */
@@ -394,8 +424,9 @@ export function placeOf(entry: PvpRunRace | undefined, position: number): number
  * The ticket with one runner's place in a race set (or cleared with null).
  * With places on, the places are the input (the plan's decision 7): 1st makes
  * her the winner; a place for a race not logged yet logs it as a loss until
- * one of yours is 1st; taking 1st away from the winner makes it a loss. A
- * place another of yours held moves to this one.
+ * one of yours is 1st; taking 1st away from the winner makes it a loss, and so
+ * does placing all of them with no 1st on a win nobody was named for. A place
+ * another of yours held moves to this one.
  */
 export function setPlace(content: PvpRunContent, race: number, position: number, place: number | null): PvpRunContent {
 	const entry = content.races.find((candidate) => candidate.race === race)
@@ -403,7 +434,8 @@ export function setPlace(content: PvpRunContent, race: number, position: number,
 	if (place !== null) places.push({ position, place, loss_reason: "" })
 	places.sort((a, b) => a.position - b.position)
 	const first = places.find((candidate) => candidate.place === 1)?.position
-	const winner = first !== undefined ? first : entry?.winner === position ? null : (entry?.winner ?? null)
+	const noneFirst = entry?.winner === position || (entry?.winner === WINNER_NOT_SAID && places.length >= content.runners.length)
+	const winner = first !== undefined ? first : noneFirst ? null : (entry?.winner ?? null)
 	const next = coherentRace({ ...entry, race, winner, places })
 	const added = entry === undefined
 	const races = [...content.races.filter((candidate) => candidate.race !== race), next].sort((a, b) => a.race - b.race)
@@ -630,7 +662,8 @@ export function fullyPlaced(entry: PvpRunRace | undefined, runners: Array<Pick<P
  * The race the place strips open on, with "Log places" on: the first race
  * that is part-placed, or not logged yet (and not skipped). A race logged with
  * a winner and no places doesn't count, or a ticket logged before places
- * existed would open on Race 1 forever. null when nothing is left.
+ * existed would open on Race 1 forever, nor does a win nobody was named for,
+ * whose umas can't all be placed. null when nothing is left.
  */
 export function nextRaceToPlace(run: Pick<PvpRun, "races" | "runners" | "skipped">): number | null {
 	for (let race = 1; race <= RUN_RACES; race++) {
@@ -640,7 +673,7 @@ export function nextRaceToPlace(run: Pick<PvpRun, "races" | "runners" | "skipped
 			if (!run.skipped) return race
 			continue
 		}
-		if ((entry.places?.length ?? 0) > 0 && !fullyPlaced(entry, run.runners)) return race
+		if (entry.winner !== WINNER_NOT_SAID && (entry.places?.length ?? 0) > 0 && !fullyPlaced(entry, run.runners)) return race
 	}
 	return null
 }
@@ -650,10 +683,16 @@ export function nextRaceToPlace(run: Pick<PvpRun, "races" | "runners" | "skipped
  * did not list takes a skip back: the player says it ran after all (they were
  * slow to type it in, owner 2026-10-26). Changing or clearing a listed race
  * keeps the skip, so "stopped after 2" stays stopped after a winner is fixed.
+ *
+ * A race with all of yours placed and none 1st can't be a win, so "won, not
+ * sure who" on one takes its places off: the last tap is what the player means.
  */
 export function logRace(content: PvpRunContent, race: number, winner: number | null | undefined): PvpRunContent {
 	const added = winner !== undefined && !content.races.some((entry) => entry.race === race)
-	return { ...content, races: setRace(content.races, race, winner), skipped: content.skipped && !added }
+	const races = setRace(content.races, race, winner).map((entry) =>
+		entry.race === race && winner === WINNER_NOT_SAID && fullyPlaced(entry, content.runners) ? { ...entry, places: [] } : entry
+	)
+	return { ...content, races, skipped: content.skipped && !added }
 }
 
 // ── Skips ────────────────────────────────────────────────────────────────
@@ -759,10 +798,14 @@ export interface UmaTally extends Tally {
 	uma: number
 	/** The veteran that ran, or null when none was linked. */
 	trained_uma: number | null
+	/** Wins on the tickets she ran that nobody was named for: any of them may be hers. */
+	unnamed: number
 }
 
 export interface RunsSummary {
 	total: Tally
+	/** The wins nobody was named for, over every race run: the "Not sure who" row, drawn when it has any. */
+	unnamed: Tally
 	/** One per uma that ran, most races first, then most wins. */
 	umas: UmaTally[]
 }
@@ -777,22 +820,42 @@ export function tallyRun(run: Pick<PvpRun, "races">): Tally {
 /** The team's and each uma's (each veteran's) wins over `runs`. See the header for the rules. */
 export function summarizeRuns(runs: Array<Pick<PvpRun, "races" | "runners">>): RunsSummary {
 	const total = { ...EMPTY }
+	let unnamedWins = 0
 	const byUma = new Map<string, UmaTally>()
 	for (const run of runs) {
 		const { wins, raced } = tallyRun(run)
 		total.wins += wins
 		total.raced += raced
+		const unnamed = run.races.filter((race) => race.winner === WINNER_NOT_SAID).length
+		unnamedWins += unnamed
 		for (const runner of run.runners) {
 			const veteran = runner.trained_uma ?? null
 			const key = `${runner.uma}:${veteran ?? ""}`
-			const tally = byUma.get(key) ?? { uma: runner.uma, trained_uma: veteran, wins: 0, raced: 0 }
+			const tally = byUma.get(key) ?? { uma: runner.uma, trained_uma: veteran, wins: 0, raced: 0, unnamed: 0 }
 			tally.raced += raced
 			tally.wins += run.races.filter((race) => race.winner === runner.position).length
+			tally.unnamed += unnamed
 			byUma.set(key, tally)
 		}
 	}
 	const umas = [...byUma.values()].sort((a, b) => b.raced - a.raced || b.wins - a.wins)
-	return { total, umas }
+	return { total, unnamed: { wins: unnamedWins, raced: total.raced }, umas }
+}
+
+/** Nobody was named for some wins she may have had, and she is named for none: her rate isn't known. */
+export function winsUnknown(tally: UmaTally): boolean {
+	return tally.wins === 0 && tally.unnamed > 0
+}
+
+/** An uma's win rate, "17%", or an en dash when it isn't known (winsUnknown). */
+export function umaRate(tally: UmaTally): string {
+	return winsUnknown(tally) ? "–" : formatRate(tally)
+}
+
+/** "3 of 18 won", or how many races she ran when her wins aren't known. */
+export function umaWins(tally: UmaTally): string {
+	if (winsUnknown(tally)) return `${tally.raced} ${tally.raced === 1 ? "race" : "races"}`
+	return `${tally.wins} of ${tally.raced} won`
 }
 
 /** The day tickets of one round, or of one day. */
@@ -848,6 +911,8 @@ export interface EventHistory {
 	total: Tally
 	/** Each uma (each veteran) that raced, most races first. */
 	umas: UmaTally[]
+	/** The wins nobody was named for (RunsSummary.unnamed). */
+	unnamed: Tally
 	final: PvpRun | undefined
 }
 
@@ -868,8 +933,8 @@ export function eventHistory(runs: PvpRun[], events: RaceEvent[]): EventHistory[
 		const ref = refForRaceEvent(event)
 		const own = byEvent.get(`${ref.kind}-${ref.id}`)
 		if (!own?.some((run) => run.runners.length > 0 || run.note || !isUnraced(run))) continue
-		const { total, umas } = summarizeRuns(runsOf(own, {}))
-		history.push({ event, runs: own, total, umas: umas.filter((tally) => tally.raced > 0), final: findRun(own, { stage: "final" }) })
+		const { total, unnamed, umas } = summarizeRuns(runsOf(own, {}))
+		history.push({ event, runs: own, total, unnamed, umas: umas.filter((tally) => tally.raced > 0), final: findRun(own, { stage: "final" }) })
 	}
 	return history
 }
@@ -883,12 +948,14 @@ export interface VeteranRecord extends Tally {
 
 /**
  * Each linked veteran's record across every event ("which of my Oguris wins
- * most"): the same counting as one event's, over every day ticket. Best win
- * rate first, then most races. Runners with no veteran linked are left out:
- * the event rows already count them.
+ * most"): the same counting as one event's, over every day ticket that names
+ * every win. The list compares veterans and has no "Not sure who" row, so a
+ * ticket with an unnamed win would only lower hers. Best win rate first, then
+ * most races. Runners with no veteran linked are left out: the event rows
+ * already count them.
  */
 export function veteranRecords(runs: PvpRun[]): VeteranRecord[] {
-	const dayRuns = runsOf(runs, {})
+	const dayRuns = runsOf(runs, {}).filter(namesEveryWin)
 	const events = new Map<number, Set<string>>()
 	for (const run of dayRuns) {
 		if (!run.races.length) continue
@@ -902,7 +969,7 @@ export function veteranRecords(runs: PvpRun[]): VeteranRecord[] {
 	const rate = (tally: Tally) => (tally.raced ? tally.wins / tally.raced : 0)
 	return summarizeRuns(dayRuns)
 		.umas.filter((tally): tally is UmaTally & { trained_uma: number } => tally.trained_uma !== null && tally.raced > 0)
-		.map((tally) => ({ ...tally, events: events.get(tally.trained_uma)?.size ?? 0 }))
+		.map(({ uma, trained_uma, wins, raced }) => ({ uma, trained_uma, wins, raced, events: events.get(trained_uma)?.size ?? 0 }))
 		.sort((a, b) => rate(b) - rate(a) || b.raced - a.raced)
 }
 

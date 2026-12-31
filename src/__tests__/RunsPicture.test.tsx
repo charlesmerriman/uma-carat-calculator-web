@@ -13,6 +13,7 @@ import type { CatalogueUma } from "../types/pvpTeam"
 import type { PvpRun, PvpRunRace, PvpRunRunner } from "../types/pvpRun"
 import { lohFigures, runsKey, runsPictureFilename, titleMetal } from "../utils/runsPicture"
 import { downloadImage, renderNodeToPng } from "../utils/shareImage"
+import { GOLD_SHIP, MARUZENSKY, OGURI, UNNAMED_WINS_DAY } from "../test/unnamedWins"
 import { makeVeteran } from "./fixtures/teamTrialsFixture"
 
 vi.mock("../utils/shareImage", () => ({
@@ -103,6 +104,16 @@ describe("RunsPicture", () => {
 		expect(block("Maruzensky").getByText("3 of 13 won")).toBeInTheDocument()
 		expect(block("Maruzensky").queryByText(/Average place/)).not.toBeInTheDocument()
 		expect(screen.queryByText("Never Raced")).not.toBeInTheDocument()
+	})
+
+	it("gives the wins nobody was named for a card and a check of their own", () => {
+		renderPicture({ runs: UNNAMED_WINS_DAY, umasById: new Map([uma(OGURI, "Oguri Cap"), uma(MARUZENSKY, "Maruzensky"), uma(GOLD_SHIP, "Gold Ship")].map((entry) => [entry.id, entry])) })
+		expect(block("Win rate").getByText("10 of 18 races")).toBeInTheDocument()
+		expect(block("Oguri Cap").getByText("3 of 18 won")).toBeInTheDocument()
+		expect(block("Not sure who").getByText("22%")).toBeInTheDocument()
+		expect(block("Not sure who").getByText("4 of 18 won")).toBeInTheDocument()
+		expect(within(ticketLine(1, 2)).getAllByRole("img", { name: "Won, not sure who" })).toHaveLength(3)
+		expect(ticketLine(1, 2)).toHaveTextContent("3/5")
 	})
 
 	it("draws every ticket of a round in each of its states", () => {

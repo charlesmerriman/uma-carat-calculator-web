@@ -32,7 +32,7 @@
  * is written whole.
  */
 
-import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, contentOf, emptyContent, findRun, RUN_RACES } from "./pvpRuns"
+import { cmDayAt, CM_NOT_STARTED, CM_RUN_TICKETS, contentOf, emptyContent, findRun, placeOf, RUN_RACES, WINNER_NOT_SAID } from "./pvpRuns"
 import { parseApiDate } from "./dateFormat"
 import { veteransByNumber } from "./trainedUmaKeys"
 import type { ReplayRace } from "./gameImport/umadumpReplays"
@@ -90,7 +90,7 @@ export function replayContext({ event, constants, umas, veterans, teams }: {
 
 export type ReplayOutcome =
 	| { status: "new" }
-	| { status: "fill"; added: number; placed: number; named: number }
+	| { status: "fill"; added: number; placed: number; named: number; settled: number }
 	| { status: "same" }
 	| { status: "mismatch"; reason: string }
 
@@ -264,12 +264,18 @@ export function mergeReplays(
 	let added = 0
 	let placed = 0
 	let named = 0
+	let settled = 0
 	const byRace = new Map(current!.races.map((entry) => [entry.race, entry]))
 	for (const [index, race] of races.entries()) {
 		const number = index + 1
 		const winner = winnerSpot(race, spotOf, ctx)
-		const logged = byRace.get(number)
+		const tapped = byRace.get(number)
+		// Won, not sure who: a replay one of theirs won says who, unless the player
+		// placed that one lower themselves.
+		const settles = tapped?.winner === WINNER_NOT_SAID && winner !== null && placeOf(tapped, winner) === null
+		const logged = settles ? { ...tapped, winner } : tapped
 		if (logged) {
+			if (settles) settled += 1
 			if (logged.winner !== winner) return keep(`Race ${number} has another result in what you logged.`)
 			const next = fillRace(logged, race, spotOf, ctx)
 			if (next.placed) placed += 1
@@ -281,9 +287,9 @@ export function mergeReplays(
 			added += 1
 		}
 	}
-	if (!added && !placed && !named) return { content: current, outcome: { status: "same" } }
+	if (!added && !placed && !named && !settled) return { content: current, outcome: { status: "same" } }
 	const content = { ...current!, races: [...byRace.values()].sort((a, b) => a.race - b.race) }
-	return { content: withFinalsPlacement(content, final), outcome: { status: "fill", added, placed, named } }
+	return { content: withFinalsPlacement(content, final), outcome: { status: "fill", added, placed, named, settled } }
 }
 
 /** A ticket with nothing raced: the replays' three, in a matching team's spots when there is one. */

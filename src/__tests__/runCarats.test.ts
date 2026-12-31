@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_CONSTANTS } from "../constants/gameConstants"
 import { caratContext, caratsText, dayCarats, eventCarats, finalsCarats, finalsTicketsText, ticketCarats, ticketCaratsText } from "../utils/runCarats"
+import { UNNAMED_WINS_DAY } from "../test/unnamedWins"
 import type { ChampionsMeetingRank, RaceEvent } from "../types"
 import type { PvpRun, PvpRunContent } from "../types/pvpRun"
 
@@ -71,6 +72,16 @@ describe("the amounts a ticket pays", () => {
 		const runs = [GRADED_A, ticket(1, 1, 0)]
 		const constants = { ...DEFAULT_CONSTANTS, cm_carats_graded_round1: [11, 0, 0, 0, 0, 0] }
 		expect(ticketCarats(runs, 1, 1, caratContext(CM, runs, constants, RANKS)!)).toEqual({ carats: 11, cost: 0 })
+	})
+})
+
+describe("a day with wins nobody was named for", () => {
+	it("pays what the wins pay, whoever they were", () => {
+		const at = context(UNNAMED_WINS_DAY)
+		expect([1, 2, 3, 4].map((number) => ticketCarats(UNNAMED_WINS_DAY, 1, number, at))).toEqual([
+			{ carats: 30, cost: 0 }, { carats: 30, cost: 0 }, { carats: 30, cost: 0 }, { carats: 15, cost: 30 },
+		])
+		expect(dayCarats(UNNAMED_WINS_DAY, 1, at)).toBe(75)
 	})
 })
 

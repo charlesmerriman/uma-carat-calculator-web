@@ -20,6 +20,7 @@ import { useTrainedUmas } from "../../services/trainedUmaQueries"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { EmptyBox } from "../EmptyBox"
+import { NotSureSquare } from "../pvp/NotSureSquare"
 import { FramedUma } from "../FramedUma"
 import { formatDate } from "../../utils/dateFormat"
 import { raceEventsInOrder } from "../../utils/pvpGuide"
@@ -32,7 +33,9 @@ import {
 	ordinal,
 	RUN_RACES,
 	ticketCounts,
+	umaWins,
 	veteranRecords,
+	winsUnknown,
 	type EventHistory,
 	type VeteranRecord,
 } from "../../utils/pvpRuns"
@@ -94,7 +97,7 @@ export function CmHistoryTab() {
 				</h2>
 				{records.length === 0 ? (
 					<p className="text-[13px] text-gray-400">
-						Pick a veteran for each runner in CM Runs to see which of yours wins most.
+						Pick a veteran for each runner in CM Runs, and who won each race, to see which of yours wins most.
 					</p>
 				) : (
 					<ul className="flex flex-col gap-3.5">
@@ -120,7 +123,7 @@ export function CmHistoryTab() {
  * the event's CM Runs tab.
  */
 function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map<number, CatalogueUma>; oshiIds: ReadonlySet<number> }) {
-	const { event, runs, total, umas, final } = row
+	const { event, runs, total, umas, unnamed, final } = row
 	const { kicker, title } = splitEventName(event)
 	const isCm = event.event_type === "champions_meeting"
 	const { used, skipped } = ticketCounts(runs)
@@ -179,11 +182,22 @@ function EventRow({ row, umasById, oshiIds }: { row: EventHistory; umasById: Map
 									<span className="max-w-36 truncate text-[13px] font-semibold text-gray-100" title={uma?.name}>
 										{uma?.name ?? "Unknown uma"}
 									</span>
-									<span className="text-xs text-gray-400">{`${formatRate(tally)}, ${tally.wins} of ${tally.raced}`}</span>
+									<span className="text-xs text-gray-400">
+										{winsUnknown(tally) ? umaWins(tally) : `${formatRate(tally)}, ${tally.wins} of ${tally.raced}`}
+									</span>
 								</span>
 							</li>
 						)
 					})}
+					{unnamed.wins > 0 && (
+						<li className="flex items-center gap-2">
+							<NotSureSquare className="size-8 rounded-[7px] border-gray-500" />
+							<span className="flex flex-col leading-tight">
+								<span className="text-[13px] font-semibold text-gray-100">Not sure who</span>
+								<span className="text-xs text-gray-400">{`${formatRate(unnamed)}, ${unnamed.wins} of ${unnamed.raced}`}</span>
+							</span>
+						</li>
+					)}
 				</ul>
 			)}
 		</li>
