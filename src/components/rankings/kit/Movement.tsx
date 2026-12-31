@@ -11,11 +11,12 @@ export type MovementValue = number | "new"
 export function Movement({ value }: { value: MovementValue | null | undefined }) {
 	if (value === null || value === undefined || value === 0) return null
 	if (value === "new") {
-		return <span className="tag tag-tint text-status-upcoming">new</span>
+		return <span data-movement="" className="tag tag-tint text-status-upcoming">new</span>
 	}
 	const up = value > 0
 	return (
 		<span
+			data-movement=""
 			className={`tag tag-tint tabular-nums ${up ? "text-status-running" : "text-status-predicted"}`}
 			title={`${up ? "Up" : "Down"} ${Math.abs(value)} this week`}
 		>

@@ -74,6 +74,7 @@ function Place({ place, muted, compact }: { place: number | null; muted: boolean
 	return (
 		<span
 			aria-label={`Place ${place}`}
+			data-place=""
 			className={`justify-self-end font-display font-bold tabular-nums ${
 				plate ? `grid place-items-center bg-(--c1-ink) text-gray-900 ${size}` : `text-gray-400 ${compact ? "text-[15px]" : "text-[17px]"}`
 			}`}

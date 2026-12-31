@@ -253,6 +253,7 @@ function UmaList({ label, hint, rows, moves, catalogue, empty, training }: {
 			hint={hint}
 			items={rows}
 			itemKey={(row) => row.uma}
+			moves={moves}
 			empty={empty}
 			render={(row, index) => {
 				const uma = catalogue.umasById.get(row.uma)

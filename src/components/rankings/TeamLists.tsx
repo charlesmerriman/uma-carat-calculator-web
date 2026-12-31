@@ -52,6 +52,7 @@ export function UmaBuildList({ label, hint, counts, catalogue, sub, detail, move
 			hint={hint}
 			items={umas}
 			itemKey={(row) => row.uma}
+			moves={moves}
 			empty="No uma to show."
 			render={(row, index) => {
 				const uma = catalogue.umasById.get(row.uma)
@@ -91,6 +92,7 @@ export function CardBuildList({ label, hint, counts, catalogue, sub, moves }: {
 			hint={hint}
 			items={cards}
 			itemKey={(row) => row.card}
+			moves={moves}
 			empty="No card to show."
 			render={(row, index) => {
 				const card = catalogue.cardsById.get(row.card)
