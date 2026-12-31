@@ -3,7 +3,7 @@
 	position: relative;
 	isolation: isolate;
 }
-/* Put in the old order at once: a row's own hover transition would take it there from today's. */
+/* Put in the old order, or back in today's, at once: a row's own hover transition would take it there. */
 [data-overtake],
 [data-overtake] > * {
 	transition: none;

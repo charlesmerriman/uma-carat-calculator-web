@@ -1252,7 +1252,8 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
   all: Recharts asks for one at every day of the line.
 - It is set up once the line has drawn itself in and the browser is idle, so opening the chart is as on Some.
 - A Rankings list on PvP or Team Trials shows who moved, once a session per list: rows start in the places they held and
-  the ones that rose pass over the others (`motion/pvp/overtake.ts`, `useOvertake`). It waits until the list is on screen.
+  the ones that rose pass over the others (`motion/pvp/overtake.ts`, `useOvertake`). On screen it plays at once; only a list
+  wholly off screen waits in the old order, and one with less than a row showing is left in today's.
 
 ---
 

@@ -11,7 +11,9 @@ import "./overtake.css"
  * number is moved the other way by as much as its row. What a row costs is two
  * layers, and only the rows on screen get any.
  *
- * It waits for the list to be on screen, and plays once a session for each list.
+ * A row somebody can see is never left in the old order: a list on screen plays at
+ * once. Only one wholly off screen waits in it, and plays as its first row comes in.
+ * Once a session for each list.
  *
  * A tab opens up to four lists at once, in the frame that answers a press. So they
  * are measured together, before any is touched, and that frame only puts the rows
@@ -62,17 +64,38 @@ function played(list: string): void {
 	}
 }
 
+/**
+ * No lane twice. A row with no word of a week ago stands in today's place, which can be where another one says
+ * she was: that one comes up into her place, as a new row does.
+ */
+function eachLaneOnce(was: WasAt[]): WasAt[] {
+	const taken = new Set(was.filter((lane, index) => lane === index))
+	return was.map((lane, index) => {
+		if (lane === null || lane === index) return lane
+		if (taken.has(lane)) return null
+		taken.add(lane)
+		return lane
+	})
+}
+
 function readRows(list: HTMLElement, was: WasAt[]): Row[] {
-	const found = was.flatMap((from, index) => {
+	const found = eachLaneOnce(was).flatMap((from, index) => {
 		const item = list.children[index] as HTMLElement | undefined
 		const place = item?.querySelector<HTMLElement>("[data-place]")
 		return item && place?.parentElement ? [{ from, item, place, row: place.parentElement }] : []
 	})
-	const boxes = found.map(({ row }) => row.getBoundingClientRect())
+	// By the list's own items, which never move. A row can be the last list's, still on its way home from there.
+	const boxes = found.map(({ item }) => item.getBoundingClientRect())
 	return found.map(({ item, row, place, from: lane }, at) => {
 		const from = lane === null ? null : (boxes[lane] ?? boxes[at]).top - boxes[at].top
 		return { item, row, place, arrow: row.querySelector<HTMLElement>("[data-movement]"), from, isSeen: crosses(boxes[at], from) }
 	})
+}
+
+/** How much of a list is on screen, in rows: under one is a sliver nobody reads. */
+function rowsInView(list: HTMLElement): number {
+	const box = list.getBoundingClientRect()
+	return box.width === 0 ? 0 : Math.max(0, Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0)) / list.children[0].getBoundingClientRect().height
 }
 
 /** Whether a row is on screen where it ends up or where it starts. */
@@ -121,22 +144,26 @@ export function overtake(list: HTMLElement, name: string, was: WasAt[]): () => v
 		// Once: by the time the last animation is done these rows may be in the next list, starting over.
 		if (landed) return
 		landed = true
-		seen.disconnect()
+		seen?.disconnect()
 		callOff()
 		list.removeEventListener("click", land, true)
 		for (const animation of animations) animation.cancel()
 		animations.length = 0
 		letGo()
 		for (const { item, row } of rows) {
-			delete row.dataset.overtake
+			row.dataset.overtake = "home"
 			item.style.zIndex = ""
 			row.querySelector(":scope > .overtake-plate")?.remove()
 		}
+		// Not in the same frame: the row's own hover transition would take it home slowly. The next list may have it by then.
+		afterAnswer(() => {
+			for (const { row } of rows) if (row.dataset.overtake === "home") delete row.dataset.overtake
+		})
 	}
 
 	const run = () => {
 		letGo()
-		const boxes = rows.map(({ row }) => row.getBoundingClientRect())
+		const boxes = rows.map(({ item }) => item.getBoundingClientRect())
 		const seenNow = rows.map(({ from }, index) => crosses(boxes[index], from))
 		const inset = rows[0].row.children[1]?.getBoundingClientRect().left - boxes[0].left - 6
 		const play = (element: Element | null, keyframes: Keyframe[], timing: KeyframeAnimationOptions) => {
@@ -178,22 +205,30 @@ export function overtake(list: HTMLElement, name: string, was: WasAt[]): () => v
 			play(place, home(-from), timing)
 			if (climbs(from)) play(shade, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], timing)
 		})
+		// With nothing to see it was not this list's turn.
+		if (animations.length > 0) played(name)
 		void Promise.allSettled(animations.map(({ finished }) => finished)).then(land)
 	}
 
 	let callOff = () => {}
-	const seen = new IntersectionObserver(([entry]) => {
-		if (!entry.isIntersecting) return
-		seen.disconnect()
-		played(name)
-		run()
-	}, { rootMargin: "0px 0px -30% 0px" })
+	let seen: IntersectionObserver | null = null
 	together(() => {
-		if (!landed) rows = readRows(list, was)
+		if (landed) return () => {}
+		rows = readRows(list, was)
+		const inView = rows.length > 0 ? rowsInView(list) : 0
 		return () => {
-			for (const one of rows) if (one.isSeen) hold(one)
-			if (rows.length > 0) callOff = afterAnswer(() => {
-				for (const one of rows) if (!one.isSeen) hold(one)
+			if (rows.length === 0) return
+			if (inView >= 1) {
+				for (const one of rows) if (one.isSeen) hold(one)
+				callOff = afterAnswer(run)
+			} else if (inView === 0) callOff = afterAnswer(() => {
+				for (const one of rows) hold(one)
+				const height = Math.round(rows[0].item.getBoundingClientRect().height)
+				seen = new IntersectionObserver(([entry]) => {
+					if (!entry.isIntersecting) return
+					seen?.disconnect()
+					run()
+				}, { rootMargin: `-${height}px 0px` })
 				seen.observe(list)
 			})
 		}
