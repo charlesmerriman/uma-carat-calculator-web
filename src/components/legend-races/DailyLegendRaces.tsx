@@ -28,6 +28,7 @@ import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
 import { MarkedUmas } from "./MarkedUmas"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf, outfitCharacter } from "../../utils/characterNicknames"
+import { AD_PLACES_CLASS } from "../../services/adPlaces"
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
 const FALLBACK_TITLE = "Daily Legend Races"
@@ -205,7 +206,7 @@ export const DailyLegendRaces = () => {
 
 	return (
 		// No scroll anchoring: marking an uma does its own (LegendRaceReleaseCard's markInPlace).
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
+		<div className={AD_PLACES_CLASS.legendRaces} data-ad-places="legend-races">
 			<header>
 				{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 				    Inside the header rather than ahead of it, because the page root is a

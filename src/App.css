@@ -81,6 +81,28 @@
 	}
 }
 
+/* ===== AD PLACES =====
+   Raptive finds these two boxes by their exact class text (services/adPlaces.ts),
+   so that text still says the widths the pages had before 2026-12-30. The real
+   widths are here. Outside every @layer on purpose: that is what lets them beat
+   the utilities on the same element. */
+[data-ad-places] {
+	max-width: var(--container-page-wide);
+}
+
+/* The home page's gutters move outside the cap, as on the other pages. */
+@media (min-width: 82rem) {
+	[data-ad-places="home"] {
+		width: calc(100% - 2rem);
+		padding-inline: 0;
+	}
+}
+
+/* Marking an uma keeps her in place by itself (markInPlace). */
+[data-ad-places="legend-races"] {
+	overflow-anchor: none;
+}
+
 /* THE CARD. Every raised box on a page wears this one class: the planner's
    panels, the Timeline's cards, the home, info and account cards, the PvP
    panels. Its edge and shadow are the two surface tokens in index.css

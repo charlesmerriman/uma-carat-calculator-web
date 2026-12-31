@@ -129,3 +129,26 @@ The deploy build sends `X-Build-Key` from the static site's build-time secret
 against the live API needs the same variable in the shell, or `PRERENDER_CONTENT=snapshot`;
 without either it would lock your own address out of the site for ten minutes once the
 limit is enforced.
+
+## Pages from an older release
+
+The host's edge can keep a page for up to a day (`s-maxage=86400`), and a build's scripts and
+stylesheets are named by their content, so an older copy of a page asks for files the new release
+doesn't have. The host answers those with 200 and the empty shell, never a 404, and the browser
+refuses them: the visitor gets the words with no styles and no code (reported by a visitor on
+2026-12-30). Two things guard against it:
+
+- **The build carries the last releases' files** (`scripts/carry-assets.mjs`, the last step of
+  `scripts/prerender.mjs`). It asks the live site what it serves and copies what this build
+  doesn't have into `dist/assets`, for 7 days after each file was replaced, 600 files at most.
+  The names come from `/asset-history.json`, which every build publishes; a live site without one
+  is crawled from its home page. Each release carried adds about 5 MB to a `dist` of about 260 MB.
+  It never fails the build: read its lines at the end of the build log.
+  `PRERENDER_CONTENT=snapshot` skips it.
+- **A page whose own stylesheet or entry script is gone reloads itself once** (the inline script in
+  `index.html`, tested by `stalePageScript.test.ts`), with a throwaway `_fresh` query the edge has no
+  copy for, and takes the query off the address before Analytics, the ads or the app read it.
+
+A lazy chunk that fails in an open tab never reloads the page: something half typed could be lost
+(see "The update notice" in [ui-conventions.md](ui-conventions.md)). Carrying the files covers those
+tabs for the 7 days.
