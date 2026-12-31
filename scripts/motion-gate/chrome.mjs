@@ -33,6 +33,17 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
 		"--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
 	], { stdio: ["ignore", "ignore", "pipe"], detached: true })
+	// It runs apart from this script, so it has to be told when the script is stopped halfway.
+	const stop = () => {
+		try {
+			process.kill(-chrome.pid)
+		} catch {
+			// Gone already.
+		}
+	}
+	const cutOff = () => { stop(); process.exit(130) }
+	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, cutOff)
+	process.once("exit", stop)
 	const port = await new Promise((resolve, reject) => {
 		let log = ""
 		chrome.stderr.on("data", (chunk) => {
@@ -139,7 +150,9 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		async close() {
 			socket.close()
 			const gone = new Promise((resolve) => { chrome.on("exit", resolve) })
-			process.kill(-chrome.pid)
+			for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(signal, cutOff)
+			process.off("exit", stop)
+			stop()
 			await gone
 			await wait(300)
 			rmSync(profile, { recursive: true, force: true })

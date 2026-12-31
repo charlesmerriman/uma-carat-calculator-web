@@ -38,39 +38,9 @@ export function beforeSettle(list: HTMLElement, held: string | null): () => void
 	}
 }
 
-/** What each figure said last, for the one frame before it rolls. */
-const said = new WeakMap<HTMLElement, string>()
-
-/** The old number over the new one, as a roll's first frame would be (roll.css). */
-function hold(figure: HTMLElement, number: string): HTMLElement {
-	const held = document.createElement("span")
-	held.className = "roll"
-	held.setAttribute("aria-hidden", "true")
-	held.textContent = number
-	figure.append(held)
-	return held
-}
-
-/**
- * After every draw: roll the count if a search changed it, else take it in.
- *
- * The digits start turning a frame after the list: each one is a layer of its
- * own in the pinned bar, and making those in the frame that answers the key
- * press held it up by half a frame. Until then the old number stays.
- */
+/** After every draw: roll the count if a search changed it, else take it in. */
 export function count(figures: HTMLElement[]): void {
-	const changed = figures.flatMap((figure) => {
-		const [was, now] = [said.get(figure), figure.firstChild?.nodeValue ?? ""]
-		said.set(figure, now)
-		return was === undefined || was === now ? [] : [{ figure, was }]
-	})
 	const isSearch = performance.now() - settledAt < COUNT_FOLLOWS_MS
 	if (!isSearch || !canPlay()) return roller.learn(figures)
-	if (changed.length === 0) return
-	// One still rolling has its overlay over the new number already.
-	const held = changed.flatMap(({ figure, was }) => (figure.querySelector(":scope > .roll") ? [] : [hold(figure, was)]))
-	onceAnswered(() => {
-		for (const one of held) one.remove()
-		roller.play([{ figures, delay: 0 }], { duration: SETTLE_MS })
-	})
+	roller.play([{ figures, delay: 0, duration: SETTLE_MS }])
 }
