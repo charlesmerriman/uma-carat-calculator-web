@@ -1225,6 +1225,8 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
 - Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
+- A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
+  `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
 
 ---
 
