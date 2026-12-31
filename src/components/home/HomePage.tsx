@@ -31,6 +31,7 @@ import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { useAccount } from "../../services/AuthContext"
 import { PATREON_URL } from "../../constants/links"
+import { AD_PLACES_CLASS } from "../../services/adPlaces"
 
 const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@HenryHandsomeDerby"
 // The embed plays Henry's latest long-form video, which the API reads from his
@@ -176,8 +177,10 @@ export const HomePage = () => {
 				    80rem from 2026-10-18 to 2026-12-30, because on a wider page the prose
 				    under "What this is" left the rest of its row empty. That prose is two
 				    columns on a wide page now, and the video below keeps its 80rem size.
-				    From 82rem the gutters are outside the cap, as on the other pages. */}
-				<div className="mx-auto w-full max-w-page-wide px-4 py-5 sm:px-6 lg:px-8 lg:py-5 min-[82rem]:w-[calc(100%-2rem)] min-[82rem]:px-0">
+				    From 82rem the gutters are outside the cap, as on the other pages.
+				    That width is set in App.css ("AD PLACES"), not here: Raptive finds
+				    this box by its exact class text, 80rem and all. */}
+				<div className={AD_PLACES_CLASS.home} data-ad-places="home">
 					<HomeHero isLoggedIn={isLoggedIn} onPrefetch={prefetchCalculatorData} />
 
 					{/* From 82rem the video stops growing: any taller, and the tiles under
