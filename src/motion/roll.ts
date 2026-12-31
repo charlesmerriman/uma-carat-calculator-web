@@ -262,6 +262,11 @@ export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } 
 			makeReady(figures)
 		},
 
+		/** What was in a figure's place before it was drawn, for one that takes over from another: `play` rolls it from there. */
+		takeOver(figure: HTMLElement, was: string): void {
+			shown.set(figure, was)
+		},
+
 		forget(figures: Iterable<HTMLElement>): void {
 			for (const figure of figures) {
 				shown.delete(figure)
