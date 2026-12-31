@@ -9,7 +9,7 @@ import type { AnniversaryEvent, BannerStepUp, BannerUma, UserPlannedPurchase, Us
 
 /**
  * The Selectors page's ended campaigns: behind a button, counted in nothing, and
- * the card a claimed ticket takes can still be changed.
+ * its selector tickets can still be ticked and picked, since one can be unspent.
  */
 
 const product = (id: number, product_type: string, name: string, over: object = {}) => ({
@@ -166,7 +166,6 @@ describe("an ended campaign", () => {
 		open()
 		toPast()
 		expect(within(screen.getByText("Ended Pack").closest("li")!).getByText("2")).toBeInTheDocument()
-		expect(screen.queryByRole("checkbox", { name: /Claim/ })).toBeNull()
 		expect(screen.queryByRole("textbox")).toBeNull()
 		expect(screen.queryByText("Carats not counted")).toBeNull()
 		expect(screen.queryByText(/Running total/)).toBeNull()
@@ -187,12 +186,21 @@ describe("an ended campaign", () => {
 		expect(saved).toHaveBeenCalledWith(PURCHASES.map((row) => (row.product === 21 ? { ...row, target_uma: 2 } : row)))
 	})
 
-	it("shows the cards an unclaimed ticket could take, with none to pick", () => {
+	it("takes a ticket nobody ticked in time, and its card, and no total moves", () => {
+		const { container } = open()
+		const before = tiles(container)
+		toPast()
+		fireEvent.click(screen.getByRole("checkbox", { name: "Claim Passed Ticket" }))
+		fireEvent.click(screen.getByRole("button", { name: "Choose an uma for Passed Ticket" }))
+		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Gold Ship/ }))
+		expect(saved.mock.lastCall?.[0]).toContainEqual(expect.objectContaining({ product: 22, quantity: 1, target_uma: 1 }))
+		expect(tiles(container)).toEqual(before)
+	})
+
+	it("lets go of a ticket that has been spent", () => {
 		open()
 		toPast()
-		fireEvent.click(screen.getByRole("button", { name: "See the cards for Passed Ticket" }))
-		const dialog = within(screen.getByRole("dialog", { name: "Passed Ticket" }))
-		expect(dialog.getByText("Gold Ship")).toBeInTheDocument()
-		expect(dialog.queryByRole("button", { name: /Gold Ship/ })).toBeNull()
+		fireEvent.click(screen.getByRole("checkbox", { name: "Claim Claimed Ticket" }))
+		expect(saved).toHaveBeenCalledWith(PURCHASES.filter((row) => row.product !== 21))
 	})
 })

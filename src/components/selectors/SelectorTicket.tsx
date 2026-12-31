@@ -1,5 +1,5 @@
 import { useId, useState } from "react"
-import { Check, ImagePlus, Images, Pencil, X } from "lucide-react"
+import { ImagePlus, Pencil, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -16,6 +16,7 @@ interface SelectorTicketProps {
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	isUndated: boolean
+	/** The campaign's own "Ended" says its carats are out, so no ticket repeats it. */
 	hasEnded: boolean
 	onQuantityChange: (line: PlannedProduct, quantity: number) => void
 	onTargetChange: (line: PlannedProduct, target: { uma: number | null; support: number | null }) => void
@@ -30,10 +31,9 @@ interface SelectorTicketProps {
  * ticks the ticket; ticked, a dashed frame and a plus; picked, the card with a
  * pencil. A touch reader couldn't otherwise tell a picture from a button.
  *
- * At an ended campaign the ticks are settled but a claimed ticket's card can
- * still be changed: the ticket outlives its campaign, and the planner counts it
- * whatever the date (useBannerResources banks it up front). One nobody claimed
- * only shows which cards it could take.
+ * An ended campaign's is the same in every way: the ticket outlives its campaign
+ * and the planner counts it whatever the date (useBannerResources banks it up
+ * front), so one still unspent has to be there to tick.
  */
 export const SelectorTicket = ({
 	line,
@@ -63,7 +63,6 @@ export const SelectorTicket = ({
 	const isClaimed = line.quantity > 0
 	const pickedId = (isUma ? purchase?.target_uma : purchase?.target_support) ?? null
 	const picked = isClaimed ? options.find((option) => option.value === pickedId) ?? null : null
-	const viewOnly = hasEnded && !isClaimed
 	const canOpen = !isUndated && options.length > 0
 	// The pick's page link is all this uses the catalogue for, so it is asked
 	// for only once there is a pick (or the picker is open): a 106 KB download
@@ -76,39 +75,30 @@ export const SelectorTicket = ({
 		? `${product.name}: ${picked.label}. Choose a different card.`
 		: options.length === 0
 			? `${product.name}: no eligible cards`
-			: viewOnly
-				? `See the cards for ${product.name}`
-				: `Choose ${noun} for ${product.name}`
+			: `Choose ${noun} for ${product.name}`
 	const caption =
 		picked?.label ??
-		(options.length === 0 ? "No eligible cards" : viewOnly ? "See cards" : isClaimed ? `Choose ${noun}` : "")
+		(options.length === 0 ? "No eligible cards" : isClaimed ? `Choose ${noun}` : "")
 	// "$21 SSR": the heading above already says they are selectors.
 	const name = <span title={product.name}>{product.name.replace(/ Selector$/, "")}</span>
 
 	return (
 		<li className="sel-ticket" data-pool={isUma ? "uma" : "support"}>
-			{hasEnded ? (
-				<span className="sel-ticket__name">
-					{isClaimed && <Check role="img" aria-label="Planned" className="h-4 w-4 shrink-0 text-brand" />}
-					{name}
-				</span>
-			) : (
-				<label className="sel-ticket__name" data-locked={isUndated || undefined}>
-					<input
-						id={checkboxId}
-						type="checkbox"
-						checked={isClaimed}
-						disabled={isUndated}
-						aria-label={`Claim ${product.name}`}
-						className="h-4 w-4 shrink-0 accent-[var(--color-brand)]"
-						onChange={(event) => onQuantityChange(line, event.target.checked ? 1 : 0)}
-					/>
-					{name}
-				</label>
-			)}
+			<label className="sel-ticket__name" data-locked={isUndated || undefined}>
+				<input
+					id={checkboxId}
+					type="checkbox"
+					checked={isClaimed}
+					disabled={isUndated}
+					aria-label={`Claim ${product.name}`}
+					className="h-4 w-4 shrink-0 accent-[var(--color-brand)]"
+					onChange={(event) => onQuantityChange(line, event.target.checked ? 1 : 0)}
+				/>
+				{name}
+			</label>
 
 			<div className="relative">
-				{isClaimed || viewOnly ? (
+				{isClaimed ? (
 					<button
 						type="button"
 						disabled={!canOpen}
@@ -117,7 +107,7 @@ export const SelectorTicket = ({
 						aria-label={label}
 						title={label}
 						className="sel-ticket__art"
-						data-state={picked ? "picked" : viewOnly ? "view" : "empty"}
+						data-state={picked ? "picked" : "empty"}
 						onClick={() => setIsOpen(true)}
 					>
 						{picked?.portrait ? (
@@ -126,8 +116,6 @@ export const SelectorTicket = ({
 							<FramedCard card={picked.frame} className="h-full" />
 						) : picked ? (
 							<img src={picked.image} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
-						) : viewOnly ? (
-							<Images aria-hidden="true" className="h-7 w-7" />
 						) : (
 							<ImagePlus aria-hidden="true" className="h-7 w-7" />
 						)}
@@ -176,15 +164,11 @@ export const SelectorTicket = ({
 					isUma={isUma}
 					options={options}
 					selectedId={pickedId}
-					title={viewOnly ? product.name : `Choose ${isUma ? "an Uma" : "a Support Card"}`}
-					onChoose={
-						viewOnly
-							? null
-							: (option) => {
-									onTargetChange(line, { uma: isUma ? option.value : null, support: isUma ? null : option.value })
-									setIsOpen(false)
-								}
-					}
+					title={`Choose ${isUma ? "an Uma" : "a Support Card"}`}
+					onChoose={(option) => {
+						onTargetChange(line, { uma: isUma ? option.value : null, support: isUma ? null : option.value })
+						setIsOpen(false)
+					}}
 					onClose={() => setIsOpen(false)}
 				/>
 			)}

@@ -18,8 +18,7 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 	isUma: boolean
 	options: EligibleCard[]
 	selectedId: number | null
-	/** Null when the cards are only there to be seen. */
-	onChoose: ((option: EligibleCard) => void) | null
+	onChoose: (option: EligibleCard) => void
 	onClose: () => void
 }) {
 	const { search, setSearch, filters, matching, count } = useSelectorFilters(isUma ? "uma" : "support", options)
@@ -96,9 +95,18 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 							{matching.map((entry) => {
 								const { option } = entry
 								const isSelected = option.value === selectedId
-								const tile = "group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center"
-								const card = (
-									<>
+								return (
+									<button
+										key={option.value}
+										type="button"
+										aria-pressed={isSelected}
+										className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+											isSelected
+												? "border-brand bg-brand/10"
+												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
+										}`}
+										onClick={() => onChoose(option)}
+									>
 										{option.portrait ? (
 											<FramedUma src={option.portrait} layers={option.portrait_layers} small={option.portrait_layers_small} oshi={oshiIds.has(option.value)} className="w-28" />
 										) : option.frame ? (
@@ -116,25 +124,6 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 											{option.label}
 										</span>
 										<PickerFact fact={filters.fact(entry)} />
-									</>
-								)
-								// Nothing to press, so no button and no hover.
-								if (!onChoose) {
-									return <div key={option.value} className={`${tile} border-gray-600 bg-gray-700/50`}>{card}</div>
-								}
-								return (
-									<button
-										key={option.value}
-										type="button"
-										aria-pressed={isSelected}
-										className={`${tile} transition ${
-											isSelected
-												? "border-brand bg-brand/10"
-												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
-										}`}
-										onClick={() => onChoose(option)}
-									>
-										{card}
 									</button>
 								)
 							})}
