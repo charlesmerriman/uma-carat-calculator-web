@@ -47,7 +47,7 @@
  * not the inherited uniques, which any uma can take. Like the pills it doesn't
  * hide a skill from the search, only from the rows that come first.
  */
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react"
 import { FramedUma } from "../FramedUma"
 import type { RaceCourse } from "../../types"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
@@ -174,12 +174,25 @@ function AccelRows({ course, rows, shown, list, style, searching, unreleased, ow
 }) {
 	const oshiIds = useOshiIds()
 	const pins = useCoursePins()
+	// Every picture the list has drawn, held while the column is open. A browser may
+	// drop one from memory once no row shows it, and a row that comes back (a search
+	// cleared, Speed and back) then drew an empty frame for an instant.
+	const seenPictures = useRef(new Map<string, HTMLImageElement>())
+	const keepPicture = (event: SyntheticEvent<HTMLElement>) => {
+		if (!(event.target instanceof HTMLImageElement)) return
+		const { src } = event.target
+		if (seenPictures.current.has(src)) return
+		// A copy, never the row's own element: that would keep the row's markup alive too.
+		const copy = new Image()
+		copy.src = src
+		seenPictures.current.set(src, copy)
+	}
 	if (rows.length === 0) {
 		const nothing = !searching ? LISTS[list].none : unreleased ? "Not out on Global yet." : "No skill matches that."
 		return <p className="text-xs text-gray-400">{nothing}</p>
 	}
 	return (
-		<ul className="flex flex-col gap-1" aria-label={searching ? "Matching skills" : LISTS[list].rows}>
+		<ul className="flex flex-col gap-1" onLoadCapture={keepPicture} aria-label={searching ? "Matching skills" : LISTS[list].rows}>
 			{rows.slice(0, shown).map(({ skillId, entry }) => {
 				const skill = skillsById.get(skillId)
 				const name = skill?.name ?? `Skill ${skillId}`
