@@ -26,7 +26,7 @@ import { firstEventGivingCard } from "../../utils/storyEvents"
 import { firstMeetingFor } from "../../utils/cardRelease"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import {
-	Crumbs, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, PageSkeleton, RarityTag, Section, SubHeading,
+	Crumbs, DetailLoading, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, RarityTag, Section, SubHeading,
 	TranslationCredit, TypeTag, WhereTag, type JumpItem, Page,
 } from "./pieces"
 import { BannerLinks, CardList, OutfitList, ReleaseFacts } from "./facts"
@@ -54,8 +54,12 @@ const CardPageBody = () => {
 
 	if (gameId === null || page.data === null) return <NotFound />
 	if (page.isError) return <EmptyNote>This page didn't load. Reload to try again.</EmptyNote>
-	if (!page.data) return <PageSkeleton label="Loading" />
-	return <CardDetail card={page.data} />
+	return (
+		<>
+			<DetailLoading kind="card" ready={page.data !== undefined}>Loading the card…</DetailLoading>
+			{page.data && <CardDetail card={page.data} />}
+		</>
+	)
 }
 
 export function CardDetail({ card }: { card: CardPageData }) {

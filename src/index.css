@@ -145,9 +145,13 @@ html:has([data-screen-tabs]) {
 /* ===== LOADING =====
    A page's loader (components/OguriLoading.tsx, "page"): she is in the middle of
    the screen under the navbar, both ways (owner, 2026-12-31), wherever her box
-   starts, a page with columns or scrolled halfway included. So she is fixed. Where
-   what stays above is taller than half the screen (PvP's event card) she spins over
-   it, takes no press, and is under the pinned navbar and every window.
+   starts, a page with columns or scrolled halfway included. So she is fixed. She
+   takes no press, and is under the pinned navbar and every window.
+
+   Under PvP's tabs the middle of the screen is the event's card, so there she is in
+   the middle of the empty part below (owner, 2026-12-31): in the page and not fixed, so
+   she can never be over the card. --her-down is measured (OguriLoading.tsx); the
+   sticky line is the middle of what the pinned tabs leave, for a page scrolled down.
 
    The box is as tall as the screen under the navbar, so the footer is out of sight
    while she is up and doesn't jump when the page lands.
@@ -173,6 +177,17 @@ html:has([data-screen-tabs]) {
 	height: 5rem;
 	margin: auto;
 	pointer-events: none;
+}
+[data-oguri-below] .oguri-page__her {
+	position: sticky;
+	z-index: auto;
+	inset: auto;
+	top: calc((var(--pvp-below-tabs, 0px) + var(--pvp-viewport-h, 100dvh) - 5rem) / 2);
+	margin: var(--her-down, 1.5rem) auto 0;
+}
+/* Her margin stays inside the box. */
+[data-oguri-below] .oguri-page {
+	display: flow-root;
 }
 
 @theme {

@@ -28,7 +28,7 @@ import { SKILL_TYPE_WORDS, UMATL_URL, skillKind } from "../../utils/skillSearch"
 import { hasCondition, slotLabel } from "../../utils/skillWords"
 import { EncyclopediaFrame } from "../encyclopedia/EncyclopediaTabs"
 import {
-	Crumbs, EmptyNote, Fact, Hero, JpTag, NotFound, PageSkeleton, Section, SectionNote, SubHeading, Switch, Tag, WhereTag, Page,
+	Crumbs, DetailLoading, EmptyNote, Fact, Hero, JpTag, NotFound, Section, SectionNote, SubHeading, Switch, Tag, WhereTag, Page,
 } from "../encyclopedia/pieces"
 import { SkillList, UnlockConditions } from "../encyclopedia/skillRows"
 import { FramedCard } from "../FramedCard"
@@ -370,8 +370,12 @@ const SkillPageBody = () => {
 
 	if (gameId === null || page.data === null) return <NotFound />
 	if (page.isError) return <EmptyNote>The skill didn't load. Reload to try again.</EmptyNote>
-	if (!page.data) return <PageSkeleton label="Loading the skill" />
-	return <SkillPageDetail skill={page.data} />
+	return (
+		<>
+			<DetailLoading kind="skill" ready={page.data !== undefined}>Loading the skill…</DetailLoading>
+			{page.data && <SkillPageDetail skill={page.data} />}
+		</>
+	)
 }
 
 export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
