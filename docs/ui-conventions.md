@@ -1145,6 +1145,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `reach` caps how far away a piece may set off from.
      When React renders the change late (`useDeferredValue`), wrap the list in `BeforeChange.tsx`: it looks at
      the page the moment before React changes it.
+     When many pieces can move, pass `start: onceAnswered` (`timeline/onceAnswered.ts`): they wait in
+     place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
@@ -1155,7 +1157,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|stage`, `library.mjs` `--how filter|sort|cards|skills`.
+   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
