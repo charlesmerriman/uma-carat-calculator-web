@@ -163,7 +163,7 @@ const UmaListBody = () => {
 			<Toolbar
 				scope="umas"
 				search={<SearchBox label="Search umas" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
-				count={catalogue.status === "ready" && <Count>{countLine(umas.length, "uma", "umas")}</Count>}
+				count={drawn.state === "ready" && <Count>{countLine(drawn.umas.length, "uma", "umas")}</Count>}
 				tokens={tokens}
 				sharedOn={Number(where !== "all") + Number(ownedFilter !== "all")}
 				quick={

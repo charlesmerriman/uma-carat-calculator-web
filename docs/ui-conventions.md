@@ -3531,7 +3531,7 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   `CardTile`, `UmaTile` and `SkillRow` are memo'd, and what every tile reads besides its own row (the
   sort, the filters, the dates) reaches it as one `look` object, new only when one of those is, so
   don't hand a tile an object or a function made in render. The grid follows the controls through
-  `useDeferredValue` with its headings and its empty note, and the address is written after the grid
+  `useDeferredValue` with its count, its headings and its empty note, never a new number over old tiles, and the address is written after the grid
   (`hooks/useListAddress.ts`): a navigation in the middle made React start the grid again. Headings and tiles are one
   run of keyed siblings, never a run per group, so a filter or a sort moves a tile and doesn't make it
   again (`__tests__/libraryRedraws.test.tsx`). Back on the list with the same filters it draws as many rows as it had, in its first render (`skillRowsDrawn`, `skillListIfLoaded`), so the restored scroll lands on them. A unique or evolved skill's row ends with its owner's
