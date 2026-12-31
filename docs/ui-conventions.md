@@ -1187,10 +1187,13 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
   from what is showing. When the scale changes too, the gridlines and their numbers go with it.
 - **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
   the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
-- **The run** (`runner.ts`): once a session, when the chart is seen, which opens without its line for her. Her whole way is worked out first
-  (`runPath.ts`) and handed over as `transform`s. The line isn't redrawn: a window over a copy of it
-  opens to the right while the copy slides back as far. A press, a pointer moved by hand or an edit
-  ends it; a page scrolled under a still pointer doesn't.
+- **The run** (`runner.ts`): once a session, when the chart is seen, which opens without its line for her.
+  Her whole way is worked out first (`runPath.ts`) and handed over as `transform`s. The line isn't
+  redrawn: a window over a copy of it opens to the right while the copy slides back as far. A press, a
+  pointer moved by hand or an edit ends it; a page scrolled under a still pointer doesn't.
+- **What a frame may cost**: a figure is written twenty times a second at most, into the same text node, in
+  a box that is laid out alone (`contain: layout size`). Without that each count laid the whole page out.
+  Dots move by `cy`, since a `transform` on each makes each a layer.
 - **The uma** is the account's first favorite, or the first uma on the plan. She stands where the readout
   is, and at the end of the line without one, where her count takes the place of the end figure.
 
