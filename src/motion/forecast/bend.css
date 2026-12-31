@@ -8,8 +8,9 @@
 }
 /* The scale too, when it changes with the line. */
 [data-bending="scale"] .recharts-cartesian-grid,
-[data-bending="scale"] .recharts-yAxis,
-[data-bending="scale"] .recharts-reference-line {
+[data-bending="scale"] .recharts-yAxis-tick-labels,
+[data-bending="scale"] .forecast-height,
+[data-bending="scale"] .recharts-label {
 	opacity: 0;
 }
 .forecast-bend circle {

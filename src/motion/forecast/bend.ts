@@ -236,7 +236,7 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 		create("stop", {}, "stop-color: var(--color-pull-over)"),
 	]
 	ink.append(...stops)
-	const wash = create("path", { fill: `url(#${id})`, "fill-opacity": 0.1 })
+	const wash = create("path", { fill: `url(#${id})`, "fill-opacity": 0.06 })
 	const line = create("path", { fill: "none", stroke: `url(#${id})`, "stroke-width": 2 })
 	root.append(ink, wash, line)
 	const paidWash = create("path", { fill: "var(--color-gray-400)", "fill-opacity": 0.16 })

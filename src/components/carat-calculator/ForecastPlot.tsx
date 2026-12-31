@@ -564,9 +564,10 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								width={Y_AXIS_WIDTH}
 							/>
 							{events && <ForecastEventMarks events={events} />}
-							<ReferenceLine y={0} stroke="var(--color-gray-500)" />
+							<ReferenceLine className="forecast-height" y={0} stroke="var(--color-gray-500)" />
 							{showCaratPity && (
 								<ReferenceLine
+									className="forecast-height"
 									y={pityCarats}
 									stroke="var(--color-gray-400)"
 									label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
