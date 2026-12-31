@@ -247,8 +247,8 @@ describe("the note box's tools", () => {
 
 	it("has a help window whose examples are drawn as a note draws them", async () => {
 		open()
-		await userEvent.click(screen.getByRole("button", { name: "Formatting help" }))
-		const help = screen.getByRole("dialog", { name: "Formatting help" })
+		await userEvent.click(screen.getByRole("button", { name: "Formatting Help" }))
+		const help = screen.getByRole("dialog", { name: "Formatting Help" })
 		expect(within(help).getByText("[[Concentration]]")).toBeInTheDocument()
 		expect(within(help).getByRole("group", { name: "Concentration" })).toBeInTheDocument()
 		expect(within(help).getByRole("img", { name: "Oguri Cap (Christmas)" })).toBeInTheDocument()

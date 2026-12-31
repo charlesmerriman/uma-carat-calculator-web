@@ -46,7 +46,7 @@ import { PlansFullText } from "./PlansFullText"
 const NO_CAMPAIGNS: ReadonlyMap<number, PostedCampaign> = new Map()
 
 const targetLabel = (target: Exclude<PlannedBannerTarget, { type: "Empty" }>): string =>
-	target.type === "StepUp" ? paidName(target.banner) : target.type === "Uma" ? "Uma banner" : "Support banner"
+	target.type === "StepUp" ? paidName(target.banner) : target.type === "Uma" ? "Uma Banner" : "Support Banner"
 
 /**
  * Art, name, then the two figures at the right edge, lined up with PlanRows'

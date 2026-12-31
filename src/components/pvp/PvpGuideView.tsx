@@ -135,8 +135,8 @@ function SkillCategories({ rows }: { rows: PvpSkillRecommendation[] }) {
 /** A position's "Recommended skills": its own picks only (the general ones sit in the side column). */
 function RecommendedSkills({ rows }: { rows: PvpSkillRecommendation[] }) {
 	return (
-		<section aria-label="Recommended skills">
-			<h4 className={CHAPTER} data-chapter="Skills">Recommended skills</h4>
+		<section aria-label="Recommended Skills">
+			<h4 className={CHAPTER} data-chapter="Skills">Recommended Skills</h4>
 			<SkillCategories rows={rows} />
 		</section>
 	)
@@ -394,7 +394,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 			    deck carries its own tally and button. */}
 			<div className="pvp-tray">
 				<div className="pvp-tray__head">
-					<h4 className={CHAPTER} data-chapter="Decks">Example decks</h4>
+					<h4 className={CHAPTER} data-chapter="Decks">Example Decks</h4>
 					{ladder.length > 1 && (
 						<div role="group" aria-label="Deck budget" className="switch-tray pvp-budget">
 							{[...ladder.map((deck) => deck.label), ALL_DECKS].map((label, index) => {
@@ -521,7 +521,7 @@ function StylePane({ guide, style, budget, onBudget, event, onUseDeck }: {
 		<div className="@container flex flex-col gap-4">
 			{umas.length > 0 && (
 				<div>
-					<h4 className={CHAPTER} data-chapter="Umas">Recommended umas</h4>
+					<h4 className={CHAPTER} data-chapter="Umas">Recommended Umas</h4>
 					<UmaTiers
 						groups={umasByStars(umas)}
 						renderTile={(row) => (
@@ -775,7 +775,7 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 		<section className={SECTION} aria-labelledby="pvp-general-skills">
 			<details open={!narrow || generalOpen} onToggle={(toggle) => narrow && setGeneralOpen(toggle.currentTarget.open)} className="group/general">
 				<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-					<h3 id="pvp-general-skills" className={CHAPTER}>General skills</h3>
+					<h3 id="pvp-general-skills" className={CHAPTER}>General Skills</h3>
 					<span className="ml-auto text-xs text-gray-400 xl:hidden">
 						{generalSkills.length} {generalSkills.length === 1 ? "skill" : "skills"} · <span className="group-open/general:hidden">Show</span>
 						<span className="hidden group-open/general:inline">Hide</span>

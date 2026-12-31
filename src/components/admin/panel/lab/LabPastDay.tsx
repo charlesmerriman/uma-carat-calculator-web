@@ -125,7 +125,7 @@ export const MovedSince = ({ then, now }: { then: LabDates; now: LabDates | unde
 	return (
 		<section className={`${ADMIN_CARD} lab-card`} aria-label="Moved since">
 			<div className="lab-card__head">
-				Moved since
+				Moved Since
 				<span className={adminCount(moves.length > 0 ? "warn" : undefined)}>{moves.length}</span>
 			</div>
 			{moves.length === 0 && <p className="admin-help px-3.5 py-3">Every date is where it was</p>}

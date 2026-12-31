@@ -69,14 +69,14 @@ type ListKind = "accel" | "speed"
 const LISTS: Record<ListKind, { label: string; title: string; rows: string; none: string; loading: string }> = {
 	accel: {
 		label: "Accels",
-		title: "Skills on this course",
+		title: "Skills on This Course",
 		rows: "Accels on this course",
 		none: "No accel lands at the late-race start here for this style.",
 		loading: "Loading the accels…",
 	},
 	speed: {
 		label: "Speed",
-		title: "Skills on this course",
+		title: "Skills on This Course",
 		rows: "Speed skills on this course",
 		none: "No speed skill pays off here for this style.",
 		loading: "Loading the speed skills…",

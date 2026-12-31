@@ -94,7 +94,7 @@ describe("ComparePage", () => {
 		await open("/app/compare")
 		expect(screen.queryByRole("table")).toBeNull()
 		press("Add a card")
-		const dialog = within(screen.getByRole("dialog", { name: "Add a card" }))
+		const dialog = within(screen.getByRole("dialog", { name: "Add a Card" }))
 		expect(dialog.queryByRole("button", { name: "Placeholder" })).toBeNull()
 		expect(dialog.getByText("3 cards")).toBeInTheDocument()
 		fireEvent.click(dialog.getByRole("button", { name: "JP only" }))

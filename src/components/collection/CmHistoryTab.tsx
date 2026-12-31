@@ -54,13 +54,13 @@ export function CmHistoryTab() {
 	const records = useMemo(() => veteranRecords(history.data ?? []), [history.data])
 
 	if (history.isError || catalogue.status === "error") {
-		return <Notice>Your CM history didn't load. Reload the page to try again.</Notice>
+		return <Notice>Your CM History didn't load. Reload the page to try again.</Notice>
 	}
 	if (history.isPending || catalogue.status !== "ready") {
 		return (
 			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
 				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your CM history…
+				Loading your CM History…
 			</div>
 		)
 	}
@@ -80,7 +80,7 @@ export function CmHistoryTab() {
 		<div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
 			<section aria-labelledby="history-events" className="flex min-w-0 flex-col gap-3">
 				<h2 id="history-events" className="section-heading">
-					By event
+					By Event
 				</h2>
 				<ol className="flex flex-col gap-3">
 					{rows.map((row) => (
@@ -90,7 +90,7 @@ export function CmHistoryTab() {
 			</section>
 			<section aria-labelledby="history-veterans" className="card-panel flex min-w-0 flex-col gap-3.5 p-4">
 				<h2 id="history-veterans" className="section-heading">
-					By veteran, every event
+					By Veteran, Every Event
 				</h2>
 				{records.length === 0 ? (
 					<p className="text-[13px] text-gray-400">

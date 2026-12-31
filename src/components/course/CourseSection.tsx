@@ -606,7 +606,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			// it had just lit (owner, 2026-11-28).
 			data-popup-top-bar=""
 			role="region"
-			aria-label="Course map, stuck to the top"
+			aria-label="Course Map, stuck to the top"
 			className={`fixed z-30 rounded-b-xl border-x border-b border-gray-700/70 bg-gray-900 pb-3 pt-2 shadow-lg ${narrow ? "px-3" : "px-4"}`}
 			style={{ top: stuck.top, left: stuck.left, width: stuck.width }}
 		>
@@ -614,7 +614,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{/* Not on a phone: its row holds the course's name, a switch and
 				    Unstick, and the region's own name says what the bar is. Nor on a
 				    tablet, where the lap buttons want its room. */}
-				{!narrow && <h3 className="hidden shrink-0 lg:block text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>}
+				{!narrow && <h3 className="hidden shrink-0 lg:block text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course Map</h3>}
 				<span className="min-w-0 truncate text-xs text-gray-300">{courseName(course)}</span>
 				{/* The track's arcs carry icons only, so in Track and Both their
 				    names sit here, in the row the bar already has (owner,
@@ -760,7 +760,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 		<div id={COURSE_MAP_ID} ref={blockRef} className="border-t border-gray-700/70 p-3 sm:p-4">
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
 				{/* The header's other panel labels (PANEL_LABEL), less their margin. */}
-				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
+				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course Map</h3>
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
 				{/* Before the buttons where the row has room for everything, and no taller,
 				    so they stay where they are as it comes and goes; on a narrower screen

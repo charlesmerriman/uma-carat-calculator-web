@@ -68,7 +68,7 @@ export default function CourseFold({ course, event, guide, place }: {
 	return (
 		<div {...adminTarget} id={COURSE_MAP_ID} className="border-t border-gray-700/70 p-3 sm:p-4">
 			<div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course map</h3>
+				<h3 className="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Course Map</h3>
 				<span className="text-sm text-gray-300">{courseName(course)}</span>
 			</div>
 			<div className="flex flex-wrap items-center justify-between gap-3">

@@ -273,7 +273,7 @@ describe("the CM history tab", () => {
 		expect(screen.getByRole("link", { name: "Open in CM Runs" })).toHaveAttribute("href", "/app/pvp?event=cm-21&view=runs")
 		expect(screen.getByRole("link", { name: /Main Oguri/ })).toHaveAttribute("href", "/app/collection?veteran=1")
 		expect(screen.getByText("2 of 4 races in 1 event")).toBeInTheDocument()
-		expect(screen.getByRole("tab", { name: /CM history/ })).toHaveTextContent("1")
+		expect(screen.getByRole("tab", { name: /CM History/ })).toHaveTextContent("1")
 	})
 
 	it("points to CM Runs when nothing is logged", async () => {
@@ -286,7 +286,7 @@ describe("adding by hand", () => {
 	it("picks the uma, fills her aptitudes, takes stats and skills, and saves", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Add a veteran/ }))
-		const form = within(screen.getByRole("region", { name: "Add a veteran" }))
+		const form = within(screen.getByRole("region", { name: "Add a Veteran" }))
 		fireEvent.click(form.getByRole("button", { name: "Pick the uma" }))
 		fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Oguri Cap/ }))
 		// Her own letters, ready to change.
@@ -312,7 +312,7 @@ describe("adding by hand", () => {
 			},
 		})
 		// The form closes and she is on the list, her card open.
-		await waitFor(() => expect(screen.queryByRole("region", { name: "Add a veteran" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Add a Veteran" })).not.toBeInTheDocument())
 		expect(screen.getByRole("heading", { name: "Oguri Cap" })).toBeInTheDocument()
 	})
 
@@ -379,7 +379,7 @@ describe("importing from the game", () => {
 	it("previews the file, saves the ticked veterans, and shows them", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const file = new File([JSON.stringify(FILE)], "trained_chara_data.json", { type: "application/json" })
 		fireEvent.change(panel.getByLabelText(/Choose the file/), { target: { files: [file] } })
 
@@ -399,14 +399,14 @@ describe("importing from the game", () => {
 		expect(sent.body.items[0].game_data).toMatchObject({ viewer_id: 311943848596, memo: "Ace" })
 		expect(JSON.stringify(sent.body)).not.toContain("206074645533")
 
-		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the Game" })).not.toBeInTheDocument())
 		expect(screen.getByText("From the game")).toBeInTheDocument()
 	})
 
 	it("says so when the file is not a veteran list", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const file = new File([JSON.stringify([{ support_card_id: 30001 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the file/), { target: { files: [file] } })
 		expect(await panel.findByRole("alert")).toHaveTextContent("isn't one of the files this reads")
@@ -434,7 +434,7 @@ describe("importing pulls from umadump's gacha history", () => {
 	async function pick(...files: File[]) {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files } })
 		return panel
 	}
@@ -458,7 +458,7 @@ describe("importing pulls from umadump's gacha history", () => {
 				{ gacha: 30102, use_file: false, draws: [[at + 20, 1, 0, 150, [100401]]] },
 			] },
 		})
-		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the Game" })).not.toBeInTheDocument())
 	})
 
 	it("keeps a typed record unless its banner is switched to the file", async () => {
@@ -509,7 +509,7 @@ describe("importing pulls from umadump's gacha history", () => {
 		fireEvent.click(panel.getByRole("button", { name: "Save" }))
 		fireEvent.click(within(await screen.findByRole("dialog", { name: "Overwrite everything with this account?" })).getByRole("button", { name: "Overwrite" }))
 		fireEvent.click(within(await screen.findByRole("dialog", { name: "Are you sure?" })).getByRole("button", { name: "Yes, overwrite" }))
-		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Import from the Game" })).not.toBeInTheDocument())
 		expect(calls("POST").map((call) => call.path)).toEqual(["/trained-umas/import", "/trained-umas/import", "/roster/import"])
 	})
 })
@@ -630,7 +630,7 @@ describe("the Umas and Support cards tabs", () => {
 	it("imports all three files at once: veterans, umas and cards", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const file = (name: string, rows: unknown[]) => new File([JSON.stringify(rows)], name)
 		fireEvent.change(panel.getByLabelText(/Choose the files/), {
 			target: {
@@ -662,11 +662,11 @@ describe("importing another game account's files", () => {
 		cards: (viewer_id = 7) => file("support_card_data.json", [{ viewer_id, support_card_id: 30028, limit_break_count: 4, stock: 1 }]),
 	}
 	const posts = () => calls("POST").map((call) => `${call.path}${call.body.replace_account ? " overwriting" : ""}`)
-	const closed = () => waitFor(() => expect(screen.queryByRole("region", { name: "Import from the game" })).not.toBeInTheDocument())
+	const closed = () => waitFor(() => expect(screen.queryByRole("region", { name: "Import from the Game" })).not.toBeInTheDocument())
 	async function pick(...picked: File[]) {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: picked } })
 		return { panel, save: await panel.findByRole("button", { name: "Save" }) }
 	}
@@ -863,7 +863,7 @@ describe("saving grid taps together", () => {
 		// The import is made ready first, so nothing is awaited between the tap
 		// and Save: the tap is certainly still unsent when Save is pressed.
 		fireEvent.click(screen.getByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 4, stock: 1 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
 		expect(await panel.findByText("1 support card you own, 1 at MLB.")).toBeInTheDocument()
@@ -928,7 +928,7 @@ describe("her card", () => {
 		fireEvent.click(card.getByRole("tab", { name: /Sparks/ }))
 		expect(card.getByText("Oka Sho")).toBeInTheDocument()
 		// Hers and her parents': Speed 3 + 2, then the 1-star Stamina (blue) before Long (pink).
-		const passes = within(card.getByText("As a parent she passes on").closest("section")!)
+		const passes = within(card.getByText("As a Parent She Passes On").closest("section")!)
 		expect(passes.getAllByText(/★$/).map((total) => total.parentElement?.textContent)).toEqual(["5★Speed", "1★Stamina", "1★Long"])
 		expect(passes.getByText("0 unique sparks and 1 white spark across the three of them")).toBeInTheDocument()
 		expect(card.getByText("Parent · SS")).toBeInTheDocument()
@@ -1066,7 +1066,7 @@ describe("an import replaces only the lists it carries", () => {
 	it("sends only the cards when only the cards file is dropped", async () => {
 		show()
 		fireEvent.click(await screen.findByRole("button", { name: /Import from the game/ }))
-		const panel = within(await screen.findByRole("region", { name: "Import from the game" }))
+		const panel = within(await screen.findByRole("region", { name: "Import from the Game" }))
 		const file = new File([JSON.stringify([{ viewer_id: 7, support_card_id: 30028, limit_break_count: 2, stock: 0 }])], "support_card_data.json")
 		fireEvent.change(panel.getByLabelText(/Choose the files/), { target: { files: [file] } })
 		expect(await panel.findByText(/Saving replaces your support cards list with/)).toBeInTheDocument()

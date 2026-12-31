@@ -79,7 +79,7 @@ const AdminCodeDialog = () => {
 		return (
 			<AdminDialog
 				key="setup"
-				title="Set up your authenticator first"
+				title="Set Up Your Authenticator First"
 				onClose={cancelAdminCode}
 				actions={
 					<>
@@ -101,7 +101,7 @@ const AdminCodeDialog = () => {
 	return (
 		<AdminDialog
 			key="code"
-			title="Authenticator code"
+			title="Authenticator Code"
 			onClose={cancelAdminCode}
 			actions={
 				<>

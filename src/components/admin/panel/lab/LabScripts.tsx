@@ -430,7 +430,7 @@ const Scripts = ({ snapshot, handle }: { snapshot: LabSnapshot; handle: string |
 			{run && (cells.length > 0 || refused.length > 0) && (
 				<section className={`${ADMIN_CARD} lab-card`} aria-label="Changes this run makes">
 					<div className="lab-card__head">
-						Changes this run makes
+						Changes This Run Makes
 						<span className={adminCount()}>{cells.length}</span>
 						<span className="lab-spacer" />
 						{run.sent

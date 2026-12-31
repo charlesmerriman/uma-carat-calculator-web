@@ -43,7 +43,7 @@ function draw(extra: Partial<React.ComponentProps<typeof LineupPicture>> = {}) {
 describe("the lineup's share picture", () => {
 	it("draws five races of three, one Ace each, under the player's class", () => {
 		const { container } = draw()
-		expect(screen.getByRole("heading", { name: "My Team Trials lineup" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "My Team Trials Lineup" })).toBeInTheDocument()
 		// The class is the game's own label.
 		expect(screen.getByAltText("Class 6")).toHaveAttribute("src", "/team-trials/class/class-6.webp")
 		const columns = container.querySelectorAll(".g-col")
@@ -70,11 +70,11 @@ describe("the lineup's share picture", () => {
 
 	it("names the player only when asked, and says when it is the Goal", () => {
 		const { unmount } = draw({ ownerName: "Trainer" })
-		expect(screen.getByRole("heading", { name: "Trainer's Team Trials lineup" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Trainer's Team Trials Lineup" })).toBeInTheDocument()
 		unmount()
 
 		draw({ goal: true })
-		expect(screen.getByRole("heading", { name: "My Team Trials goal" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "My Team Trials Goal" })).toBeInTheDocument()
 	})
 
 	it("stands an Ace on the stage in her layered art, or in her portrait when she has none", () => {
@@ -207,22 +207,22 @@ describe("the share panel's choice of lineup", () => {
 	it("starts on the lineup on the board and posts the other when picked, with its own Team Rank", () => {
 		open()
 		const which = within(screen.getByRole("group", { name: "Which lineup" }))
-		expect(which.getByRole("radio", { name: "Current lineup" })).toBeChecked()
-		expect(heading("My Team Trials lineup")).toBeInTheDocument()
+		expect(which.getByRole("radio", { name: "Current Lineup" })).toBeChecked()
+		expect(heading("My Team Trials Lineup")).toBeInTheDocument()
 		expect(screen.getByText("284,204")).toBeInTheDocument()
 
-		fireEvent.click(which.getByRole("radio", { name: "Goal lineup" }))
-		expect(which.getByRole("radio", { name: "Goal lineup" })).toBeChecked()
-		expect(heading("My Team Trials goal")).toBeInTheDocument()
-		expect(heading("My Team Trials lineup")).not.toBeInTheDocument()
+		fireEvent.click(which.getByRole("radio", { name: "Goal Lineup" }))
+		expect(which.getByRole("radio", { name: "Goal Lineup" })).toBeChecked()
+		expect(heading("My Team Trials Goal")).toBeInTheDocument()
+		expect(heading("My Team Trials Lineup")).not.toBeInTheDocument()
 		expect(screen.getByText("123,456")).toBeInTheDocument()
 		expect(screen.queryByText("284,204")).not.toBeInTheDocument()
 	})
 
 	it("starts on the Goal from the Goal board", () => {
 		open({ onBoard: "goal" })
-		expect(screen.getByRole("radio", { name: "Goal lineup" })).toBeChecked()
-		expect(heading("My Team Trials goal")).toBeInTheDocument()
+		expect(screen.getByRole("radio", { name: "Goal Lineup" })).toBeChecked()
+		expect(heading("My Team Trials Goal")).toBeInTheDocument()
 	})
 
 	it("waits for the stored matches before drawing, then draws them in", () => {
@@ -231,11 +231,11 @@ describe("the share panel's choice of lineup", () => {
 		)
 		const { rerender } = render(view("loading"))
 		fireEvent.click(screen.getByRole("button", { name: "Share picture" }))
-		expect(heading("My Team Trials lineup")).not.toBeInTheDocument()
+		expect(heading("My Team Trials Lineup")).not.toBeInTheDocument()
 		expect(screen.getByRole("status")).toHaveTextContent("Making the picture")
 
 		rerender(view(runnerStats(matchesFor(2))))
-		expect(heading("My Team Trials lineup")).toBeInTheDocument()
+		expect(heading("My Team Trials Lineup")).toBeInTheDocument()
 		expect(screen.getByText("2 match average")).toBeInTheDocument()
 
 		// Fewer matches chosen on the page while the panel is open: the picture follows.
@@ -245,7 +245,7 @@ describe("the share panel's choice of lineup", () => {
 
 	it("posts the lineup and the class when the matches can't be read", () => {
 		open({ hasGoal: false, stats: null })
-		expect(heading("My Team Trials lineup")).toBeInTheDocument()
+		expect(heading("My Team Trials Lineup")).toBeInTheDocument()
 		expect(screen.getByAltText("Class 6")).toBeInTheDocument()
 		expect(screen.queryByText(/match average/)).not.toBeInTheDocument()
 	})
@@ -254,6 +254,6 @@ describe("the share panel's choice of lineup", () => {
 		open({ hasGoal: false })
 		expect(screen.queryByRole("group", { name: "Which lineup" })).not.toBeInTheDocument()
 		expect(screen.getByRole("checkbox", { name: "Show Team Rank" })).toBeChecked()
-		expect(heading("My Team Trials lineup")).toBeInTheDocument()
+		expect(heading("My Team Trials Lineup")).toBeInTheDocument()
 	})
 })

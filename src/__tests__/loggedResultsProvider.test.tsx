@@ -132,7 +132,7 @@ const OtherPeoplesPlans = () =>
 const others = () => ({
 	// The row ends in its two figures, Pulls then Your max.
 	max: Number(screen.getByText('January banner').closest('li')!.lastElementChild!.lastElementChild!.textContent),
-	income: within(screen.getByRole('region', { name: "Someone's income" })).getByText('Carats').parentElement!.textContent,
+	income: within(screen.getByRole('region', { name: "Someone's Income" })).getByText('Carats').parentElement!.textContent,
 })
 
 const OWN_ROW = { id: 9, plan: 1, number_of_pulls: 10, reserved_copies: 0, banner_uma: banner, banner_support: null, banner_step_up: null }

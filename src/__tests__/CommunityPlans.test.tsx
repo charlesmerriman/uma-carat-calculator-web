@@ -278,7 +278,7 @@ describe("a link to one comment (the bell's rows)", () => {
 describe("the header", () => {
 	it("links your posts and your saved ones", async () => {
 		renderPage()
-		expect(await screen.findByRole("link", { name: "Your posts" })).toHaveAttribute("href", "/app/posts")
+		expect(await screen.findByRole("link", { name: "Your Posts" })).toHaveAttribute("href", "/app/posts")
 		expect(screen.getByRole("link", { name: "Saved" })).toHaveAttribute("href", "/app/posts?tab=saved")
 	})
 })
@@ -288,7 +288,7 @@ describe("open to everyone", () => {
 		renderPage({ earlyAccess: false })
 		expect(await waitFor(() => rowOf("Plan P1"))).toBeInTheDocument()
 		expect(planFeedFetch).toHaveBeenCalled()
-		expect(screen.queryByText(/Patreon supporters/)).toBeNull()
+		expect(screen.queryByText(/Patreon Supporters/)).toBeNull()
 	})
 })
 
@@ -446,7 +446,7 @@ describe("a row is a link to the plan's page", () => {
 		expect(galleryView).not.toHaveBeenCalled()
 
 		fireEvent.click(link)
-		expect(await within(await planPage()).findByText("About this plan")).toBeInTheDocument()
+		expect(await within(await planPage()).findByText("About This Plan")).toBeInTheDocument()
 		expect(screen.getByRole("heading", { level: 1, name: "Plan P1" })).toBeInTheDocument()
 		expect(screen.getByTestId("address")).toHaveTextContent(/^\/app\/plans\/P1$/)
 		expect(screen.queryByRole("list", { name: "Plans" })).toBeNull()
@@ -578,7 +578,7 @@ describe("a plan's own page", () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { is_mine: true, can_edit: true, visibility: "public" })))
 		renderPage({ url: "/app/plans/P1" })
 		fireEvent.click(await within(await planPage()).findByRole("button", { name: "Edit" }))
-		expect(await screen.findByRole("dialog", { name: "Edit your post" })).toBeInTheDocument()
+		expect(await screen.findByRole("dialog", { name: "Edit Your Post" })).toBeInTheDocument()
 	})
 
 	it.each([
@@ -812,7 +812,7 @@ describe("the posted income", () => {
 	it("runs the engine on the author's posted fields, never the viewer's", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { income: INCOME })))
 		renderPage({ url: "/app/plans/P1" })
-		const block = await screen.findByRole("region", { name: "NightRacer's income" })
+		const block = await screen.findByRole("region", { name: "NightRacer's Income" })
 		// The stand-in engine pays club_rank x 1000: the author's 3, not the viewer's 9.
 		expect(within(block).getByText("3,000")).toBeInTheDocument()
 		expect(within(block).queryByText("9,000")).toBeNull()
@@ -835,7 +835,7 @@ describe("the posted resources", () => {
 	it("show each thing above zero by name, and no total", async () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, { resources: HELD })))
 		renderPage({ url: "/app/plans/P1" })
-		const block = await screen.findByRole("region", { name: "Resources when this was posted" })
+		const block = await screen.findByRole("region", { name: "Resources When This Was Posted" })
 		expect(within(block).getAllByRole("listitem").map((tile) => tile.textContent)).toEqual([
 			"12,400Carats", "1,500Paid Carats", "7Support Tickets", "2SSR Crystals", "30SR Shards",
 		])
@@ -850,7 +850,7 @@ describe("the posted resources", () => {
 		vi.mocked(galleryPostFetch).mockImplementation((id) => json(full(id, extra)))
 		renderPage({ url: "/app/plans/P1" })
 		await screen.findByRole("region", { name: "Banners" })
-		expect(screen.queryByText("Resources when this was posted")).toBeNull()
+		expect(screen.queryByText("Resources When This Was Posted")).toBeNull()
 	})
 
 	it("are a tag on the row only when the post has them", async () => {

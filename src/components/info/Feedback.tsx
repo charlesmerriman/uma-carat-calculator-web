@@ -33,7 +33,7 @@ export const Feedback: React.FC = () => {
 					</p>
 
 					<div className="card-panel mt-8 p-6">
-						<h2 className="card-heading">What helps most</h2>
+						<h2 className="card-heading">What Helps Most</h2>
 						<ul className="mt-3 list-disc space-y-1 pl-6 leading-relaxed text-gray-400">
 							<li>Which screen or banner it was on.</li>
 							<li>What you expected to see, and what you saw instead.</li>

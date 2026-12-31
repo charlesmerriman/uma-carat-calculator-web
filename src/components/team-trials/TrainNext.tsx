@@ -96,10 +96,10 @@ function Gap({ gap, failing, book, umas, races, filter, global, onShowAll }: {
 	const subject = gap.slot ? slotSubject(gap.slot, book) : null
 	const state = stateOf(gap, book)
 	return (
-		<section className="g-col g-gap" aria-label={`${gap.race.label}, slot ${gap.index + 1}`}>
+		<section className="g-col g-gap" aria-label={`${gap.race.label}, Slot ${gap.index + 1}`}>
 			<header className="g-col__tab">
 				<h2>
-					{gap.race.label}, slot {gap.index + 1}
+					{gap.race.label}, Slot {gap.index + 1}
 				</h2>
 				{!gap.stats && <b>+{formatPoints(gap.gain)}</b>}
 			</header>
@@ -128,7 +128,7 @@ function Gap({ gap, failing, book, umas, races, filter, global, onShowAll }: {
 				</div>
 				{failing.length > 0 && (
 					<div>
-						<h3 className="g-sub g-gap__sub">Fired in under half</h3>
+						<h3 className="g-sub g-gap__sub">Fired in Under Half</h3>
 						<ul className="g-lines g-lines--offer">
 							{failing.map(({ skill, fired, of }) => (
 								<li key={skill.id} data-fire="low">
@@ -214,7 +214,7 @@ function FromLineup({ places, fires, onRetrySkills, book, average, averaged, uma
 	return (
 		<>
 			<div className="g-listhead g-gap__head">
-				<h2 className="g-band">Weakest slots</h2>
+				<h2 className="g-band">Weakest Slots</h2>
 				{average !== null && places?.some((place) => !place.stats) && (
 					<div className="g-gap__level">
 						<small>Top {averaged} average</small>
@@ -290,7 +290,7 @@ export function TrainNext({ places, fires, onRetrySkills, book, average, average
 	if (!review) return lineup
 	return (
 		<>
-			<div className="g-seg" role="group" aria-label="Train next">
+			<div className="g-seg" role="group" aria-label="Train Next">
 				<button type="button" aria-pressed={view === "match"} onClick={() => setView("match")}>
 					From your last match
 				</button>

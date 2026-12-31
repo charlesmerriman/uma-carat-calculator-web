@@ -68,7 +68,7 @@ function UmaFilterDialog({ uma, choices, index, onFilter, onClose }: UmaFilterPr
 	return (
 		<GalleryFilterDialog
 			label="Filter by uma"
-			title="Show teams with"
+			title="Show Teams With"
 			search={{ value: search, placeholder: "Search umas…", label: "Search umas", onChange: setSearch }}
 			onClose={onClose}
 		>

@@ -21,8 +21,8 @@ import { UmadumpButton } from "../umadump/UmadumpButton"
 
 /** `short` is what shows under `lg`; the full label stays the button's name. */
 const LINEUPS: Array<{ key: TrialsLineupKind; label: string; short: string }> = [
-	{ key: "current", label: "Current lineup", short: "Current" },
-	{ key: "goal", label: "Goal lineup", short: "Goal" },
+	{ key: "current", label: "Current Lineup", short: "Current" },
+	{ key: "goal", label: "Goal Lineup", short: "Goal" },
 ]
 
 /**

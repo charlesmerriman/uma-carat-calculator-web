@@ -299,7 +299,7 @@ export function LegendRaceEventMini({ event }: { event: LegendRaceEvent }) {
 	return (
 		<span {...adminTarget} className="tl-mini-event">
 			<Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-legend-race" />
-			<span className="min-w-0">{event.name || "Legend Race event"}</span>
+			<span className="min-w-0">{event.name || "Legend Race Event"}</span>
 			<LegendRaceMinis event={event} />
 			<MarkFlag count={event.races.filter((race) => marked.has(race.uma_id)).length} size="xs" />
 			{event.on_timeline === false && <HiddenPill />}

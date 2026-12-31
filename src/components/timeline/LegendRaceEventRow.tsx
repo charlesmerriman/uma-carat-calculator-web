@@ -47,12 +47,12 @@ export function LegendRaceEventRow({ event, focusRef, isFocused = false }: { eve
 	const admin = useAdminTimelineEvents()
 	const oshiIds = useOshiIds()
 	const { marked } = useLegendRaceMarks()
-	const name = event.name || "Legend Race event"
+	const name = event.name || "Legend Race Event"
 	return (
 		<section
 			{...adminTarget}
 			ref={focusRef}
-			aria-label={`Legend Race event: ${name}`}
+			aria-label={`Legend Race Event: ${name}`}
 			// The highlight sits INSIDE the edge (a negative offset): the section
 			// is flush against the strip's border and its neighbours, so a ring
 			// outside it would lie over them.

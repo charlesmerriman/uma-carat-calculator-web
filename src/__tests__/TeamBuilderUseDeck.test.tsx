@@ -168,7 +168,7 @@ describe("Use this deck in My team", () => {
 		const value = renderBuilder(teamsValue([team("t1")]))
 		fireEvent.click(banner().getByRole("button", { name: "Spot 3 · empty, pick an uma" }))
 		const dialog = within(screen.getByRole("dialog"))
-		expect(dialog.getByText("An uma for the Pace Standard deck, spot 3")).toBeInTheDocument()
+		expect(dialog.getByText("An Uma for the Pace Standard Deck, Spot 3")).toBeInTheDocument()
 		fireEvent.click(dialog.getByRole("button", { name: /Taiki Shuttle/ }))
 		expect(value.editTeam).toHaveBeenCalledWith("t1", {
 			members: [

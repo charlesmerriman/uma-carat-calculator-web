@@ -24,7 +24,7 @@ export const AdminViewButton = () => {
 			type="button"
 			data-admin-chrome=""
 			aria-pressed={view}
-			title={view ? "Turn off Admin view (Alt-click uses a record as normal)" : "Turn on Admin view"}
+			title={view ? "Turn off Admin View (Alt-click uses a record as normal)" : "Turn on Admin View"}
 			// Turning the view off closes the editor: unsaved edits ask first.
 			onClick={() => (view ? confirmLeaveEditor() && setAdminView(false) : setAdminView(true))}
 			// On is painted by a rule keyed off aria-pressed (index.css, "ADMIN VIEW
@@ -32,7 +32,7 @@ export const AdminViewButton = () => {
 			className={`${NAV_BUTTON} px-2.5`}
 		>
 			<MousePointerClick className="h-4 w-4" aria-hidden="true" />
-			<span className="hidden whitespace-nowrap desktop-nav:inline">Admin view</span>
+			<span className="hidden whitespace-nowrap desktop-nav:inline">Admin View</span>
 		</button>
 	)
 }

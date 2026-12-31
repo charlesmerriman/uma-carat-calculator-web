@@ -120,7 +120,7 @@ export function BannerWindowCard({
 	const hasStrip = pictured.length > 0 || storyEvents.length > 0 || rateUpBanners.length > 0 || legendRaceEvents.length > 0
 
 	// How each side of a staggered release differs from the window in the
-	// header, e.g. "Support banner starts 2026/10/27". A side that matches the
+	// header, e.g. "Support Banner starts 2026/10/27". A side that matches the
 	// header says nothing.
 	//
 	// These live in the HEADER, and nowhere inside a section, on purpose. A line

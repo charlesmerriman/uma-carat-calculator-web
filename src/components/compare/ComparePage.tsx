@@ -151,7 +151,7 @@ function UniqueEffects({ compared }: { compared: readonly KnownCard[] }) {
 	const failed = pages.some((page) => page.isError)
 	if (uniques.length === 0 && !failed) return null
 	return (
-		<Section title="Unique effects">
+		<Section title="Unique Effects">
 			{uniques.length > 0 && (
 				<ul className="cmp-uniques">
 					{uniques.map(({ gameId, card, level, text }) => (

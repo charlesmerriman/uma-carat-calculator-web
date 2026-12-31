@@ -309,7 +309,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 				<EmptyBox>
 					<p>Nobody has posted a team for {event.name} yet.</p>
 					<button type="button" onClick={onOpenMyTeam} className="btn mt-3">
-						Build yours on My team
+						Build yours on My Team
 					</button>
 				</EmptyBox>
 			</div>
@@ -640,7 +640,7 @@ function YourPostBar({ eventRef, eventName, postHref, onOpenMyTeam, glide = {} }
 	if (posted) return null
 	return (
 		<Bar glide={glide}>
-			<span className="min-w-0 flex-1">Got a team for {eventName}? Post it from My team.</span>
+			<span className="min-w-0 flex-1">Got a team for {eventName}? Post it from My Team.</span>
 			<SavedLink />
 			<button type="button" onClick={onOpenMyTeam} className="btn">
 				<Send aria-hidden="true" />

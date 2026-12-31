@@ -247,7 +247,7 @@ describe("RankingsPage", () => {
 	it("opens on first place as the hero, on her colours, with what is counted and no description", async () => {
 		renderPage(true)
 		await screen.findByRole("region", { name: "Overall" })
-		const hero = screen.getByRole("region", { name: "What the guides recommend" })
+		const hero = screen.getByRole("region", { name: "What the Guides Recommend" })
 		expect(within(hero).getByRole("heading", { level: 2, name: "Kitasan Black" })).toBeInTheDocument()
 		expect(hero).toHaveTextContent("#1 overall")
 		expect(hero).toHaveTextContent("In 2 decks, 100% of those counted")
@@ -317,7 +317,7 @@ describe("RankingsPage", () => {
 		const first = within(umas).getAllByRole("listitem")[0]
 		expect(first).toHaveTextContent("Maruzensky▲up 1")
 		expect(first).toHaveTextContent("3 stars60%")
-		expect(screen.getByRole("region", { name: "What the guides recommend" })).toHaveTextContent("3 stars, 60% of those counted")
+		expect(screen.getByRole("region", { name: "What the Guides Recommend" })).toHaveTextContent("3 stars, 60% of those counted")
 		fireEvent.click(within(first).getByRole("button", { expanded: false }))
 		expect(within(first).getByRole("link", { name: "CM 21 3★" })).toBeInTheDocument()
 		expect(within(first).getByText(/^Front/)).toHaveTextContent("Front 3★")
@@ -383,13 +383,13 @@ describe("RankingsPage", () => {
 
 	it("opens Pull plans to a reader who isn't a guide editor (the Raptive gate is gone)", () => {
 		renderPage(true, { url: "/app/rankings?view=pull-plans" })
-		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+		expect(screen.getByRole("tab", { name: "Pull Plans", selected: true })).toBeInTheDocument()
 	})
 
 	it("opens the bare address on Pull plans, the first tab, with Guides last", () => {
 		renderPage(true, { editor: true, url: "/app/rankings" })
-		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Team Trials", "Players", "Guides"])
-		expect(screen.getByRole("tab", { name: "Pull plans", selected: true })).toBeInTheDocument()
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull Plans", "PvP", "Team Trials", "Players", "Guides"])
+		expect(screen.getByRole("tab", { name: "Pull Plans", selected: true })).toBeInTheDocument()
 	})
 
 	it("draws a limited answer as the server cut it: the band from `band`, the link in place of Show all", async () => {
@@ -436,13 +436,13 @@ describe("RankingsPage", () => {
 		// The banner's faces, in the site's frame: two of the three, or they'd run over its name.
 		expect([...row.querySelectorAll(".uma-frame img")].map((img) => img.getAttribute("src"))).toEqual(["maruzensky.png", "gold-city.png"])
 		// The hero is the banner most planners plan, its share in its own line.
-		const hero = screen.getByRole("region", { name: "What players plan to pull on" })
+		const hero = screen.getByRole("region", { name: "What Players Plan to Pull On" })
 		expect(hero).not.toHaveTextContent("16,000")
 		expect(within(hero).getByRole("heading", { level: 2, name: "Gentildonna" })).toBeInTheDocument()
 		expect(hero).toHaveTextContent("36% of planners have it in their plan")
 		expect(within(hero).getByText("Banners ahead")).toBeInTheDocument()
 		expect(hero).not.toHaveTextContent(/staff left out|middle planner/)
-		expect(screen.getByRole("region", { name: "When the pulls fall due" })).toBeInTheDocument()
+		expect(screen.getByRole("region", { name: "When the Pulls Fall Due" })).toBeInTheDocument()
 	})
 
 	it("opens a planned banner to its pull spread and what its planners also plan", async () => {
@@ -465,33 +465,33 @@ describe("RankingsPage", () => {
 
 	it("shows what players build, what wins and where your team sits on the PvP tab", async () => {
 		renderPage(true, { url: "/app/rankings?view=pvp&event=cm-21" })
-		const umas = await screen.findByRole("region", { name: "Umas players build" })
+		const umas = await screen.findByRole("region", { name: "Umas Players Build" })
 		expect(within(umas).queryByText("3 teams")).not.toBeInTheDocument()
 		// Maruzensky wasn't in the week's start: new.
 		expect(within(umas).getByText("new")).toBeInTheDocument()
 		expect(within(umas).getByText("75%")).toBeInTheDocument()
-		const cards = screen.getByRole("region", { name: "Cards in their decks" })
+		const cards = screen.getByRole("region", { name: "Cards in Their Decks" })
 		expect(within(cards).getByText("50%")).toBeInTheDocument()
 		expect(within(cards).getByText("33% borrowed")).toBeInTheDocument()
 		// Unranked (the server's flag), so no place.
-		const wins = screen.getByRole("region", { name: "What wins" })
+		const wins = screen.getByRole("region", { name: "What Wins" })
 		expect(within(wins).getByText("40%")).toBeInTheDocument()
 		expect(within(wins).queryByLabelText("Place 1")).not.toBeInTheDocument()
 		expect(within(wins).getByText(/avg place 3\.1, top 3 in 58%/)).toBeInTheDocument()
 		// What beats players: a share of the named losses, never a count.
-		const beats = screen.getByRole("region", { name: "What beats players" })
+		const beats = screen.getByRole("region", { name: "What Beats Players" })
 		expect(within(beats).getByText("14%")).toBeInTheDocument()
 		// The hero: the uma built most, and beside her the uma players lose to most.
-		const hero = screen.getByRole("region", { name: "Libra Cup: what players build, and what wins" })
+		const hero = screen.getByRole("region", { name: "Libra Cup: What Players Build, and What Wins" })
 		expect(within(hero).getByRole("heading", { level: 2, name: "Maruzensky" })).toBeInTheDocument()
 		expect(hero).toHaveTextContent("On 75% of the teams saved for this event")
 		expect(within(hero).getByText("Beats players most").parentElement).toHaveTextContent("14%Maruzensky")
 		expect(hero).not.toHaveTextContent(/Every team of three/)
-		expect(within(screen.getByRole("region", { name: "Your team" })).getByText("#1")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Trios players build most" })).getByText("50% of teams")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Your Team" })).getByText("#1")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Trios Players Build Most" })).getByText("50% of teams")).toBeInTheDocument()
 		// The opened row reads the gallery and CM Runs beside the build count.
 		fireEvent.click(within(umas).getByRole("button", { expanded: false }))
-		expect((await within(umas).findByText("Posted to the gallery")).parentElement).toHaveTextContent("In 50% of the 2 posted teams")
+		expect((await within(umas).findByText("Posted to the Gallery")).parentElement).toHaveTextContent("In 50% of the 2 posted teams")
 		expect(within(umas).getByText("In CM Runs").parentElement).toHaveTextContent("Pace wins 40%")
 	})
 
@@ -499,73 +499,73 @@ describe("RankingsPage", () => {
 		// The planner is open to everyone, so its tab is too (pvpSwitchParts' one switch).
 		fetchMock.mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ ...TEAM_TRIALS, limited: true }), { status: 200 })))
 		renderPage(false, { url: "/app/rankings?view=team-trials" })
-		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull plans", "PvP", "Team Trials", "Players", "Guides"])
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent?.replace(/\d+|CM.*$/g, "").trim())).toEqual(["Pull Plans", "PvP", "Team Trials", "Players", "Guides"])
 		expect(await screen.findByRole("tabpanel", { name: "Team Trials" })).toBeInTheDocument()
 		// The limited answer draws like any other; where a list reaches its cut, the kit
 		// swaps Show all for the supporter link (rankingsKit.test.tsx).
-		expect(await screen.findByRole("region", { name: "Who players run in Team Trials" })).toHaveTextContent("In 63% of saved lineups")
-		expect(within(screen.getByRole("region", { name: "Most run" })).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
+		expect(await screen.findByRole("region", { name: "Who Players Run in Team Trials" })).toHaveTextContent("In 63% of saved lineups")
+		expect(within(screen.getByRole("region", { name: "Most Run" })).queryByRole("button", { name: /Show all/ })).not.toBeInTheDocument()
 	})
 
 	it("shows who players run in Team Trials, as shares", async () => {
 		renderPage(true, { url: "/app/rankings?view=team-trials" })
-		const hero = await screen.findByRole("region", { name: "Who players run in Team Trials" })
+		const hero = await screen.findByRole("region", { name: "Who Players Run in Team Trials" })
 		expect(within(hero).getByRole("heading", { level: 2, name: "Maruzensky" })).toBeInTheDocument()
 		expect(hero).toHaveTextContent("In 63% of saved lineups")
 		// Where she runs most, and how often she is that race's Ace.
 		expect(hero).toHaveTextContent("Runs her in Mile")
 		expect(hero).toHaveTextContent("Their Mile Ace")
-		expect(within(screen.getByRole("region", { name: "Most run" })).getByText("63%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Most Run" })).getByText("63%")).toBeInTheDocument()
 
-		const strategies = screen.getByRole("region", { name: "Strategies in each race" })
+		const strategies = screen.getByRole("region", { name: "Strategies in Each Race" })
 		for (const share of ["Front 44%", "Pace 31%", "Late 19%", "End 6%"]) expect(within(strategies).getAllByText(share)).toHaveLength(4)
 		// Dirt is four lineups short of the floor: its count to go, and no shares.
 		expect(within(strategies).getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "The Ace of each race" })).getByText("38%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "The Ace of Each Race" })).getByText("38%")).toBeInTheDocument()
 
 		// One race: its own lists, and how many full teams spread three strategies.
 		fireEvent.click(screen.getByRole("tab", { name: "Mile" }))
-		const mile = screen.getByRole("region", { name: "Who players run in Mile" })
+		const mile = screen.getByRole("region", { name: "Who Players Run in Mile" })
 		expect(mile).toHaveTextContent("In 58% of lineups with a Mile runner")
 		expect(mile).toHaveTextContent("As the Ace")
-		expect(within(screen.getByRole("region", { name: "Most run in Mile" })).getByText("Maruzensky")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Most Run in Mile" })).getByText("Maruzensky")).toBeInTheDocument()
 		expect(screen.getByText("52% of full Mile teams run three different strategies.")).toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "Mile Aces" })).getByText("38%")).toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole("tab", { name: "Dirt" }))
 		expect(screen.getByText("Opens at 30 lineups with a Dirt runner. 4 to go.")).toBeInTheDocument()
-		expect(screen.queryByRole("region", { name: "Most run in Dirt" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Most Run in Dirt" })).not.toBeInTheDocument()
 	})
 
 	it("shows Team Trials across every player, with no floor", async () => {
 		renderPage(true, { url: "/app/rankings?view=team-trials" })
 		// Every race's best average, on its race.
-		const best = await screen.findByRole("region", { name: "Best average score" })
+		const best = await screen.findByRole("region", { name: "Best Average Score" })
 		expect(best).toHaveTextContent("Maruzensky")
 		expect(best).toHaveTextContent("Mile")
 		expect(best).toHaveTextContent("8,412")
-		const skills = screen.getByRole("region", { name: "How often skills fire" })
+		const skills = screen.getByRole("region", { name: "How Often Skills Fire" })
 		expect(skills).toHaveTextContent("Groundwork")
 		expect(skills).toHaveTextContent("Carried by 35%")
 		expect(within(skills).getByText("55%")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Support cards" })).getByText("66%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Support Cards" })).getByText("66%")).toBeInTheDocument()
 		expect(within(screen.getByRole("region", { name: "Parents" })).getByText("30%")).toBeInTheDocument()
 
 		// One race: her average with how much to trust it, and her row opens on her deck and parents.
 		fireEvent.click(screen.getByRole("tab", { name: "Mile" }))
-		const mile = screen.getByRole("region", { name: "Best average score" })
+		const mile = screen.getByRole("region", { name: "Best Average Score" })
 		expect(within(mile).getByRole("img", { name: "Trust 2 of 3" })).toBeInTheDocument()
 		fireEvent.click(within(mile).getByRole("button", { name: /Maruzensky/ }))
 		expect(within(mile).getByText("Deck")).toBeInTheDocument()
 		expect(within(mile).getByText("80%")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "How often skills fire" })).getByText("62%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "How Often Skills Fire" })).getByText("62%")).toBeInTheDocument()
 
 		// Dirt's lineup lists wait for their thirty; its average doesn't, unplaced under ten runs.
 		fireEvent.click(screen.getByRole("tab", { name: "Dirt" }))
-		const dirt = screen.getByRole("region", { name: "Best average score" })
+		const dirt = screen.getByRole("region", { name: "Best Average Score" })
 		expect(dirt).toHaveTextContent("6,100")
 		expect(within(dirt).queryByLabelText("Place 1")).not.toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "How often skills fire" })).getByText("No matches yet.")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "How Often Skills Fire" })).getByText("No matches yet.")).toBeInTheDocument()
 	})
 
 	it("counts down to the floor while too few Team Trials lineups are saved", async () => {
@@ -574,31 +574,31 @@ describe("RankingsPage", () => {
 		)
 		renderPage(true, { url: "/app/rankings?view=team-trials" })
 		expect(await screen.findByText("Opens at 30 saved lineups. 12 to go.")).toBeInTheDocument()
-		expect(screen.queryByRole("region", { name: "Most run" })).not.toBeInTheDocument()
+		expect(screen.queryByRole("region", { name: "Most Run" })).not.toBeInTheDocument()
 	})
 
 	it("shows the players' ranks, favourites, income options and selectors", async () => {
 		renderPage(true, { url: "/app/rankings?view=players" })
-		const favourites = await screen.findByRole("region", { name: "Favorite umas" })
+		const favourites = await screen.findByRole("region", { name: "Favorite Umas" })
 		expect(within(favourites).getByText("12")).toBeInTheDocument()
-		const hero = screen.getByRole("region", { name: "Who plays here" })
+		const hero = screen.getByRole("region", { name: "Who Plays Here" })
 		expect(hero).not.toHaveTextContent("200")
 		expect(within(hero).getByRole("heading", { level: 2, name: "Maruzensky" })).toBeInTheDocument()
 		expect(hero).toHaveTextContent("Picked as a favorite by 12 players")
 		// No privacy aside nobody asked for (the owner, 2026-11-25).
 		expect(hero).not.toHaveTextContent(/staff left out|never a name/)
 		expect(within(screen.getByRole("region", { name: "Ranks" })).getByRole("img", { name: "Team Trials: Class 6 38%" })).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Income options" })).getByText("42%")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Income Options" })).getByText("42%")).toBeInTheDocument()
 		// The one on sale leads, with when it ends; the past one waits behind "Show earlier".
-		const selectors = within(screen.getByRole("region", { name: "Selector on sale" }))
+		const selectors = within(screen.getByRole("region", { name: "Selector on Sale" }))
 		expect(selectors.getByText("2nd Anniversary · ends 2026/11/3")).toBeInTheDocument()
 		expect(selectors.getByText("$10 Uma Selector")).toBeInTheDocument()
 		expect(selectors.getByText("80% of picks")).toBeInTheDocument()
 		expect(selectors.getByText(/6% of players plan to buy it/)).toBeInTheDocument()
 		fireEvent.click(selectors.getByRole("button", { name: "Past campaigns (1)" }))
 		expect(selectors.getByText("45% of picks")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Income options" })).getByText("starts off")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Typical budget by class" })).getByText("24,000")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Income Options" })).getByText("starts off")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Typical Budget by Class" })).getByText("24,000")).toBeInTheDocument()
 	})
 
 	it("puts the next campaign's selectors in front when none is on sale, never a past one", async () => {
@@ -616,7 +616,7 @@ describe("RankingsPage", () => {
 			Promise.resolve(new Response(JSON.stringify(/\/players$/.test(url) ? players : PAYLOAD), { status: 200 }))
 		)
 		renderPage(true, { url: "/app/rankings?view=players" })
-		const selectors = within(await screen.findByRole("region", { name: "Next campaign selectors" }))
+		const selectors = within(await screen.findByRole("region", { name: "Next Campaign Selectors" }))
 		// Both of the next campaign's selectors, side by side; the later and past ones wait.
 		expect(selectors.getByText("$21 Uma Selector")).toBeInTheDocument()
 		expect(selectors.getByText("$21 SSR Selector")).toBeInTheDocument()

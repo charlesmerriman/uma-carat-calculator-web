@@ -202,7 +202,7 @@ function UmaSources({ rows }: { rows: SkillSourceUma[] }) {
 	const oshiIds = useOshiIds()
 	if (rows.length === 0) return null
 	return (
-		<Section title="Umas with this skill" count={rows.length}>
+		<Section title="Umas with This Skill" count={rows.length}>
 			<ul className="enc-tiles">
 				{rows.map((row) => {
 					const body = (
@@ -232,7 +232,8 @@ function CardSources({ rows }: { rows: SkillSourceCard[] }) {
 	const shown = rows.filter((row) => keepCard(row, hide))
 	return (
 		<Section
-			title="Cards that teach it"
+			className="enc-section--snug"
+			title="Cards That Teach It"
 			count={shown.length}
 			aside={<Switch label="Card rarity" options={HIDE_OPTIONS} value={hide} onChange={setHide} />}
 		>
@@ -302,19 +303,19 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 	const kind = skillKind(skill)
 	const { weaker, equal, stronger } = splitFamily(skill, versions)
 	return (
-		<Section title="The family" count={total > 0 ? total + 1 : undefined}>
+		<Section title="The Family" count={total > 0 ? total + 1 : undefined}>
 			{total > 0 && (
 				<div className="enc-family">
 					{(weaker.length > 0 || evolution.from) && (
 						<div className="enc-family__col">
 							<FamilyGroup quiet title="Weaker" skills={weaker} />
 							{/* After the whites: the gold it evolves from is the strongest of these. */}
-							<FamilyGroup title="Evolves from" skills={evolution.from ? [evolution.from] : []} />
+							<FamilyGroup title="Evolves From" skills={evolution.from ? [evolution.from] : []} />
 						</div>
 					)}
 					<div className="enc-family__col enc-family__col--here">
 						<div className="enc-group">
-							<SubHeading>This skill</SubHeading>
+							<SubHeading>This Skill</SubHeading>
 							<div className="enc-skill enc-skill--here" data-kind={kind}>
 								{skill.image
 									? <img src={skill.image} alt="" className="enc-skill__icon" />
@@ -326,20 +327,20 @@ function Family({ skill, versions }: { skill: SkillDetailData; versions: SkillDe
 							</div>
 						</div>
 						{/* Equals that aren't evolutions: one group in the game, Carnival Bonus. */}
-						<FamilyGroup title={skill.is_evolved ? "Other evolutions" : "Other versions"} skills={equal} />
+						<FamilyGroup title={skill.is_evolved ? "Other Evolutions" : "Other Versions"} skills={equal} />
 					</div>
 					{(stronger.length > 0 || evolution.into.length > 0) && (
 						<div className="enc-family__col">
 							<FamilyGroup quiet title="Stronger" skills={stronger} />
 							{/* An evolution names its uma (the team's list): the row's own second line does, from `owners`. */}
-							<FamilyGroup title="Evolves into" skills={evolution.into} />
+							<FamilyGroup title="Evolves Into" skills={evolution.into} />
 						</div>
 					)}
 				</div>
 			)}
 			{evolution.conditions.length > 0 && (
 				<div className="enc-group">
-					<SubHeading>To unlock it</SubHeading>
+					<SubHeading>To Unlock It</SubHeading>
 					<UnlockConditions conditions={evolution.conditions} />
 				</div>
 			)}
@@ -424,7 +425,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 
 			{skill.readable.slots.length > 0 && (
 				<Section
-					title="How it works"
+					title="How It Works"
 					admin={gameFiles}
 					// Only offered when the API sent the code (an older API doesn't).
 					aside={skill.raw_conditions && <Switch label="Condition view" options={HOW_VIEWS} value={howView} onChange={setHowView} />}

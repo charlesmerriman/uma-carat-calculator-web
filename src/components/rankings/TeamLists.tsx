@@ -127,7 +127,7 @@ export function TrioList({ trios, catalogue }: {
 	const shown = trios.filter((trio) => trio.umas.every((id) => catalogue.umasById.has(id))).slice(0, 5)
 	if (shown.length === 0) return null
 	return (
-		<Panel title="Trios players build most" hint="Exact three-uma teams, any styles.">
+		<Panel title="Trios Players Build Most" hint="Exact three-uma teams, any styles.">
 			<ol className="flex flex-col gap-2.5">
 				{shown.map((trio, index) => {
 					const umas = trio.umas.map((id) => catalogue.umasById.get(id)!)

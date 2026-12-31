@@ -166,7 +166,7 @@ export function releaseKey(date: ReleaseDates | undefined): GroupKey {
 	const jpOnly = date?.global == null
 	const time = date?.global ?? date?.jp ?? null
 	const quarter = time === null ? null : formatQuarterName(new Date(time).toISOString())
-	if (quarter === null) return { key: "undated", label: "No date", index: null, tail: true }
+	if (quarter === null) return { key: "undated", label: "No Date", index: null, tail: true }
 	return {
 		key: `${jpOnly ? "jp" : "global"}-${quarter.label.replace(" ", "-")}`,
 		label: `${jpOnly ? "JP " : ""}${quarter.label}`,
@@ -208,7 +208,7 @@ export function cardIdKey(card: { rarity?: number | null; game_id?: number | nul
 
 /** An aptitude: the grade letter, in the game's colour for it. An outfit not imported yet has none. */
 export function gradeKey(grade: number | null | undefined): GroupKey {
-	if (grade == null) return { key: "ungraded", label: "No grades yet", index: null, tail: true }
+	if (grade == null) return { key: "ungraded", label: "No Grades Yet", index: null, tail: true }
 	const letter = gradeLetter(grade)
 	return { key: `grade-${grade}`, label: letter, index: letter, tone: letter }
 }
@@ -228,7 +228,7 @@ export function skillIdKey(gameId: number): GroupKey {
 
 /** A skill's cost: the SP, "200 SP". A unique has none and sits last. */
 export function costKey(cost: number | null | undefined): GroupKey {
-	if (cost == null) return { key: "no-cost", label: "No SP cost", note: "uniques", index: null, tail: true }
+	if (cost == null) return { key: "no-cost", label: "No SP Cost", note: "uniques", index: null, tail: true }
 	return { key: `sp-${cost}`, label: `${cost} SP`, index: String(cost), value: cost }
 }
 
@@ -265,7 +265,7 @@ export function rowsBefore<T>(groups: ListGroup<T>[], key: string): number {
  * sortByEffect puts them.
  */
 export function effectKey(value: number | null, read: boolean, format: string): GroupKey {
-	if (!read) return { key: "unread", label: "Not owned", index: null, tail: true }
-	if (value === null) return { key: "without", label: "Doesn't give it", index: null, tail: true }
+	if (!read) return { key: "unread", label: "Not Owned", index: null, tail: true }
+	if (value === null) return { key: "without", label: "Doesn't Give It", index: null, tail: true }
 	return { key: `value-${value}`, label: effectValue(value, format), index: String(value), value }
 }

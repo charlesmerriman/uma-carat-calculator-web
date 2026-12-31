@@ -284,7 +284,7 @@ describe('PlanSwitcher', () => {
 		})
 		const openOldLink = async (): Promise<void> => {
 			await openOptions()
-			await userEvent.click(screen.getByRole('menuitem', { name: /Old share link/ }))
+			await userEvent.click(screen.getByRole('menuitem', { name: /Old Share Link/ }))
 		}
 
 		it('is offered only while the plan still has a link on', async () => {
@@ -418,7 +418,7 @@ describe('PlanSwitcher', () => {
 			withAccess(true)
 			await openOptions()
 			await userEvent.click(screen.getByRole('menuitem', { name: 'Share or post this plan' }))
-			expect(screen.getByRole('dialog', { name: 'Share or post this plan' })).toBeInTheDocument()
+			expect(screen.getByRole('dialog', { name: 'Share or Post This Plan' })).toBeInTheDocument()
 		})
 	})
 })

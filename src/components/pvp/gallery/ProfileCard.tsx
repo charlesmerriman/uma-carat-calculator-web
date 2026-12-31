@@ -113,7 +113,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			)}
 			{teams.length > 0 ? (
 				<section className="flex flex-col gap-2">
-					<h3 className="card-heading">Gallery teams</h3>
+					<h3 className="card-heading">Gallery Teams</h3>
 					<ul className="flex flex-col gap-1.5">
 						{teams.map((post) => (
 							<li key={post.public_id}>
@@ -137,7 +137,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			) : null}
 			{guides.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className="card-heading">Community guides</h3>
+					<h3 className="card-heading">Community Guides</h3>
 					<ul className="flex flex-col gap-1.5">
 						{guides.map((post) => (
 							<li key={post.public_id}>
@@ -179,7 +179,7 @@ function CardBody({ card, onClose }: { card: ProfileCardData; onClose: () => voi
 			)}
 			{card.plans.length > 0 && (
 				<section className="flex flex-col gap-2">
-					<h3 className="card-heading">Shared plans</h3>
+					<h3 className="card-heading">Shared Plans</h3>
 					<ul className="flex flex-col gap-1.5">
 						{card.plans.map((plan) => (
 							<li key={plan.public_id}>

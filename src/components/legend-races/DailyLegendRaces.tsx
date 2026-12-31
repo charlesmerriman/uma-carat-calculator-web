@@ -218,7 +218,7 @@ export const DailyLegendRaces = () => {
 			{oshiReleases.length > 0 && (
 				<section aria-labelledby="legend-races-oshis" className="card-panel px-4 py-3">
 					<h2 id="legend-races-oshis" className="section-heading">
-						Your favorites
+						Your Favorites
 					</h2>
 					<ul className="mt-1 space-y-0.5 text-sm text-gray-300">
 						{oshiReleases.map(({ oshi, release }) => {
@@ -263,7 +263,7 @@ export const DailyLegendRaces = () => {
 
 			<section aria-labelledby="legend-races-upcoming" className="flex flex-col gap-3">
 				<h2 id="legend-races-upcoming" className="section-heading">
-					Coming to the daily races
+					Coming to the Daily Races
 				</h2>
 				{shownUpcoming.length > 0 ? (
 					shownUpcoming.map((release, index) => renderCard(release, false, index < OPEN_UPCOMING))
@@ -282,7 +282,7 @@ export const DailyLegendRaces = () => {
 				<section aria-labelledby="legend-races-tentative" className="flex flex-col gap-3">
 					<div>
 						<h2 id="legend-races-tentative" className="section-heading">
-							No date yet
+							No Date Yet
 						</h2>
 						<p className="text-sm text-gray-400">
 							These batches are tentative. The date isn't known yet, and who is in them could
@@ -311,7 +311,7 @@ export const DailyLegendRaces = () => {
 							/>
 							{/* The count follows the search, so it matches the cards
 							    listed under it and not the total behind the filter. */}
-							Already in the daily races ({shownAvailable.length})
+							Already in the Daily Races ({shownAvailable.length})
 						</button>
 					</h2>
 					{availableOpen &&

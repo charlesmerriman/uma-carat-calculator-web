@@ -49,29 +49,29 @@ const YOUTUBE_FALLBACK_VIDEO_ID = "vQJ0FLK0CKg"
  */
 const COVERAGE = [
 	{
-		title: "Recurring income",
+		title: "Recurring Income",
 		body: "Daily login, Team Trials on Mondays, club rank on the 1st, Champions Meeting and League of Heroes on the event's end date.",
 	},
 	{
-		title: "Events & campaigns",
+		title: "Events & Campaigns",
 		body: "Game events, login campaigns, seasonal rewards, and anniversary campaigns with their carat packs and selector tickets.",
 	},
 	{
-		title: "What you buy",
+		title: "What You Buy",
 		body: "Daily Carat Pack, Training Pass and Monthly Shop Tickets as toggles, with paid carats tracked separately so the daily discount is priced right.",
 	},
 	{
-		title: "How you spend",
-		body: "Pity at 200 pulls, free pulls, uma and support tickets, selector tickets, and paid-only step-up banners with their own odds.",
+		title: "How You Spend",
+		body: "Pity at 200 pulls, free pulls, uma and support tickets, selector tickets, and paid-only Step-Up banners with their own odds.",
 	},
 ]
 
 const steps = [
-	{ icon: Carrot, title: "Enter your resources", body: "Add your current carats and tickets." },
-	{ icon: Trophy, title: "Set your ranks", body: "Match the forecast to your income." },
-	{ icon: CalendarPlus, title: "Add upcoming banners", body: "Choose the banners you want to plan for." },
-	{ icon: Ticket, title: "Set your pull goals", body: "Decide how far you want to pull." },
-	{ icon: TrendingUp, title: "Read the forecast", body: "See what will be available by each end date." },
+	{ icon: Carrot, title: "Enter Your Resources", body: "Add your current carats and tickets." },
+	{ icon: Trophy, title: "Set Your Ranks", body: "Match the forecast to your income." },
+	{ icon: CalendarPlus, title: "Add Upcoming Banners", body: "Choose the banners you want to plan for." },
+	{ icon: Ticket, title: "Set Your Pull Goals", body: "Decide how far you want to pull." },
+	{ icon: TrendingUp, title: "Read the Forecast", body: "See what will be available by each end date." },
 ]
 
 // `caption` is the tile's default subtitle. Changelog overrides it below with the live
@@ -240,7 +240,7 @@ export const HomePage = () => {
 						<section className={`${HOME_CARD} flex h-full flex-col p-4`}>
 							<div className="flex items-baseline justify-between gap-3">
 								<div>
-									<h2 className="section-heading">How it works</h2>
+									<h2 className="section-heading">How It Works</h2>
 									<p className="mt-0.5 text-sm text-gray-400">From your stash to a clear pull plan.</p>
 								</div>
 								<span className="tag">5 steps</span>
@@ -279,7 +279,7 @@ export const HomePage = () => {
 						    canvas the most visible thing about it. As the intro to the grid
 						    below it reads the way every other section here does: heading,
 						    short left-aligned lead, then content that fills the width. */}
-						<h2 className="section-heading">What this is</h2>
+						<h2 className="section-heading">What This Is</h2>
 						<div className="mt-3 grid max-w-3xl gap-3 leading-relaxed text-pretty text-gray-400 min-[82rem]:max-w-none min-[82rem]:grid-cols-2 min-[82rem]:gap-8">
 							<p>
 								Uma Musume Pretty Derby is a gacha game. You spend a currency called{" "}
@@ -297,7 +297,7 @@ export const HomePage = () => {
 							</p>
 						</div>
 
-						<h3 className="card-heading mt-8">What the forecast accounts for</h3>
+						<h3 className="card-heading mt-8">What the Forecast Accounts For</h3>
 						<p className="mt-1 max-w-3xl text-sm text-pretty text-gray-400">
 							Income is added on the day the game pays it rather than averaged across the
 							month, so the projection lines up with real banner end dates.
@@ -317,7 +317,7 @@ export const HomePage = () => {
 					{teaserItems.length > 0 && (
 					<section className={sectionClass}>
 						<div className="flex flex-wrap items-baseline justify-between gap-3">
-							<h2 className="section-heading">Common questions</h2>
+							<h2 className="section-heading">Common Questions</h2>
 							<Link to="/faq" className="text-sm font-semibold text-brand transition hover:text-brand/75">
 								See all questions →
 							</Link>

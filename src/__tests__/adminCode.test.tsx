@@ -101,8 +101,8 @@ function renderAdmin(extra?: React.ReactNode, path = "/app") {
 	return client
 }
 
-const dialog = () => screen.findByRole("dialog", { name: "Authenticator code" })
-const noDialog = () => expect(screen.queryByRole("dialog", { name: "Authenticator code" })).toBeNull()
+const dialog = () => screen.findByRole("dialog", { name: "Authenticator Code" })
+const noDialog = () => expect(screen.queryByRole("dialog", { name: "Authenticator Code" })).toBeNull()
 
 async function type(code: string) {
 	const box = within(await dialog())
@@ -144,7 +144,7 @@ afterEach(() => {
 describe("switching Admin mode on", () => {
 	const flip = () => {
 		if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
-		fireEvent.click(screen.getByRole("checkbox", { name: "Admin mode" }))
+		fireEvent.click(screen.getByRole("checkbox", { name: "Admin Mode" }))
 	}
 	const isOn = () => localStorage.getItem(ADMIN_MODE_KEY) === "true"
 
@@ -194,7 +194,7 @@ describe("switching Admin mode on", () => {
 		auth.account = account("setup")
 		renderAdmin(<SiteMenu />)
 		flip()
-		const box = within(await screen.findByRole("dialog", { name: "Set up your authenticator first" }))
+		const box = within(await screen.findByRole("dialog", { name: "Set Up Your Authenticator First" }))
 		expect(box.getByRole("link", { name: "Open the Django admin" })).toHaveAttribute("href", expect.stringContaining("/admin/"))
 		fireEvent.click(box.getByRole("button", { name: "Enter a code" }))
 		await type(RIGHT)

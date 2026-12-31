@@ -14,9 +14,9 @@ export function TeamCompsEditor() {
 	const { document, update } = useGuideEditor()
 	const rows = document.team_comps
 	return (
-		<section id="editor-guide-team_comps" aria-label="Team comps" className="flex flex-col gap-2">
+		<section id="editor-guide-team_comps" aria-label="Team Comps" className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
-				<h4 className="section-heading">Team comps</h4>
+				<h4 className="section-heading">Team Comps</h4>
 				<span className={SUBTLE}>A recommended team shape and why. Styles and Debuffer get a chip.</span>
 			</div>
 			{rows.map((_, i) => (

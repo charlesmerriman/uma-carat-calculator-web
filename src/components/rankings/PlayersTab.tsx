@@ -89,7 +89,7 @@ function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; 
 	return (
 		<div className="flex flex-col gap-[1.125rem]">
 			<RankHero
-				title="Who plays here"
+				title="Who Plays Here"
 				top={
 					first
 						? {
@@ -121,13 +121,13 @@ function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; 
 						<section aria-label="Ranks" className={`${PANEL} gap-5`}>
 							{payload.ranks.map((rank) => (
 								<div key={rank.label} className="flex flex-col gap-2">
-									<PanelHead title={rank.label === "Team Trials" ? "Team Trials class" : rank.label} hint={`Of the ${formatShare(rank.share)} of players who set it.`} />
+									<PanelHead title={rank.label === "Team Trials" ? "Team Trials Class" : rank.label} hint={`Of the ${formatShare(rank.share)} of players who set it.`} />
 									<DistBar label={rank.label} rows={highestFirst(rank.rows)} />
 								</div>
 							))}
 						</section>
 					)}
-					<Panel title="Income options" hint="Players with each option on in the calculator.">
+					<Panel title="Income Options" hint="Players with each option on in the calculator.">
 						<OptionRows
 							rows={[...payload.income].sort((a, b) => b.share - a.share).map((row) => ({
 								key: row.key,
@@ -140,7 +140,7 @@ function PlayersBody({ payload, catalogue }: { payload: PlayersRankingsPayload; 
 					</Panel>
 				</div>
 				<div className="flex min-w-0 flex-col gap-3.5">
-					<Panel title="Favorite umas" hint="How many players picked her as a favorite. The first favorite is the account picture.">
+					<Panel title="Favorite Umas" hint="How many players picked her as a favorite. The first favorite is the account picture.">
 						{favourites.length === 0 ? (
 							<EmptyBox>Nobody has picked a favorite yet.</EmptyBox>
 						) : (
@@ -173,7 +173,7 @@ type Selector = PlayersRankingsPayload["selectors"][number]
  */
 function Budget({ rows }: { rows: NonNullable<PlayersRankingsPayload["budget"]> }) {
 	return (
-		<Panel title="Typical budget by class" hint="The middle player's carats held and pulls planned.">
+		<Panel title="Typical Budget by Class" hint="The middle player's carats held and pulls planned.">
 			<ul className="flex flex-col gap-1">
 				{rows.map((row) => (
 					<li key={row.name} className="flex items-baseline justify-between gap-2.5 py-0.5">
@@ -220,7 +220,7 @@ function Selectors({ selectors, catalogue }: { selectors: Selector[]; catalogue:
 	const others = shown === "later" ? later : shown === "past" ? past : []
 	return (
 		<Panel
-			title={onSale.length > 0 ? (onSale.length === 1 ? "Selector on sale" : "Selectors on sale") : "Next campaign selectors"}
+			title={onSale.length > 0 ? (onSale.length === 1 ? "Selector on Sale" : "Selectors on Sale") : "Next Campaign Selectors"}
 			hint={front.length > 0 ? `${campaigns.join(", ")}${ends ? ` · ends ${formatDate(ends)}` : ""}` : undefined}
 		>
 			{front.length === 0 && past.length === 0 ? (

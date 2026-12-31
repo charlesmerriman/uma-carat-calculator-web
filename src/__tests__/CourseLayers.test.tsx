@@ -205,7 +205,7 @@ describe("the course map's layers", () => {
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		// The Skills button is in the bar and, for a phone, under the headline: one column either way.
 		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
-		expect(screen.getAllByRole("complementary", { name: "Skills on this course" })).toHaveLength(1)
+		expect(screen.getAllByRole("complementary", { name: "Skills on This Course" })).toHaveLength(1)
 		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
 		const rows = list.getAllByRole("button")
 		expect(rows).toHaveLength(3)
@@ -344,7 +344,7 @@ describe("the course map's layers", () => {
 		expect(lists.getByRole("button", { name: "Accels" })).toHaveAttribute("aria-pressed", "true")
 		fireEvent.click(lists.getByRole("button", { name: "Speed" }))
 		// One title for both lists; the switch says which is showing.
-		expect(screen.getByRole("complementary", { name: "Skills on this course" })).toBeInTheDocument()
+		expect(screen.getByRole("complementary", { name: "Skills on This Course" })).toBeInTheDocument()
 		const list = within(await screen.findByRole("list", { name: "Speed skills on this course" }))
 		const rows = list.getAllByRole("button")
 		expect(rows.map((row) => row.textContent?.split(/unique|inherited|Fires|At a|Not tied/)[0])).toEqual([
@@ -421,16 +421,16 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 
 	it("docks the slim strip once the map's strip reaches the line, and Unstick turns it off", async () => {
 		onPage(80)
-		expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull()
+		expect(screen.queryByRole("region", { name: "Course Map, stuck to the top" })).toBeNull()
 		fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[0])
-		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 		// Docked on the line, the block's width; the slim strip has no height or section rows.
 		expect(bar).toHaveStyle({ top: "120px", width: "1000px" })
 		expect(within(bar).queryByText("Height")).toBeNull()
 		expect(within(bar).queryByText("Section")).toBeNull()
 		expect(within(bar).getByText("Phase")).toBeInTheDocument()
 		fireEvent.click(within(bar).getByRole("button", { name: "Unstick" }))
-		await waitFor(() => expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull())
+		await waitFor(() => expect(screen.queryByRole("region", { name: "Course Map, stuck to the top" })).toBeNull())
 	})
 
 	it("shows the track, the strip or both by the bar's own switch, leaving the map in place as it was", async () => {
@@ -438,7 +438,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 		vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("null", { status: 404 }))
 		act(() => setStickyMap(true))
 		onPage(80)
-		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 		// In its own Layers menu, as on the map's row.
 		expect(within(bar).queryByRole("group", { name: "Stuck map view" })).toBeNull()
 		fireEvent.click(within(bar).getByRole("button", { name: "Layers" }))
@@ -482,7 +482,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			setStuckView("both")
 		})
 		onPage(80, width)
-		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 		// The row both drawings sit in is the bar's last child, under its header row.
 		expect(bar.lastElementChild!.children).toHaveLength(2)
 		expect(bar.lastElementChild!.classList.contains("flex-col")).toBe(under)
@@ -496,7 +496,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			setStuckView("track")
 		})
 		onPage(80)
-		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 		act(() => toggleCoursePin({ skillId: 88, name: "Final Push" }))
 		const names = await within(bar).findByRole("list", { name: "Lit skills" })
 		expect(within(names).getByText("Final Push")).toBeInTheDocument()
@@ -523,7 +523,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			</div>,
 			{ wrapper: TestQueryProvider }
 		)
-		const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+		const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 		// On the line, from the viewport's top.
 		expect(bar).toHaveStyle({ top: "120px" })
 	})
@@ -554,7 +554,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			onPhone(40)
 			// One button per layout: the desktop row's (hidden on a phone) and the phone's.
 			fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[1])
-			const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+			const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 			expect(bar).toHaveStyle({ top: "56px", width: "358px" })
 			// The track until the reader picks the strip, and the way out.
 			await waitFor(() => expect(bar.querySelector('polygon[data-course="direction"]')).not.toBeNull())
@@ -564,7 +564,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			// No Both: a phone has no room beside the track.
 			expect(within(views).queryByRole("button", { name: "Both" })).toBeNull()
 			fireEvent.click(within(bar).getByRole("button", { name: "Unstick" }))
-			await waitFor(() => expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull())
+			await waitFor(() => expect(screen.queryByRole("region", { name: "Course Map, stuck to the top" })).toBeNull())
 		})
 
 		// The team, 2026-12-15: "on mobile, we dont get an option to see strip view on pinned".
@@ -573,7 +573,7 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ shape: null })))
 			onPhone(40)
 			fireEvent.click(screen.getAllByRole("button", { name: "Stick to top" })[1])
-			const bar = await screen.findByRole("region", { name: "Course map, stuck to the top" })
+			const bar = await screen.findByRole("region", { name: "Course Map, stuck to the top" })
 			await waitFor(() => expect(bar.querySelector('polygon[data-course="direction"]')).not.toBeNull())
 
 			fireEvent.click(within(within(bar).getByRole("group", { name: "Stuck map view" })).getByRole("button", { name: "Strip" }))
@@ -593,13 +593,13 @@ describe("Stick to top (owner, 2026-11-20)", () => {
 			onPhone(400)
 			// The phone's track has drawn, so its anchor is the one measured.
 			await waitFor(() => expect(document.querySelector("[data-phone-anchor]")).not.toBeNull())
-			expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull()
+			expect(screen.queryByRole("region", { name: "Course Map, stuck to the top" })).toBeNull()
 		})
 	})
 
 	it("stays in place while the strip is still below the line", () => {
 		act(() => setStickyMap(true))
 		onPage(400)
-		expect(screen.queryByRole("region", { name: "Course map, stuck to the top" })).toBeNull()
+		expect(screen.queryByRole("region", { name: "Course Map, stuck to the top" })).toBeNull()
 	})
 })

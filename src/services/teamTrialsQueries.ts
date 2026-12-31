@@ -193,7 +193,7 @@ export function useTeamTrialsWeeks(enabled: boolean) {
 		enabled,
 		queryFn: async (): Promise<TrialsWeeksPayload> => {
 			const response = await teamTrialsWeeksFetch()
-			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your weekly log didn't load."))
+			if (!response.ok) throw new HttpError(response.status, await refusalText(response, "Your Weekly Log didn't load."))
 			return (await response.json()) as TrialsWeeksPayload
 		},
 	})

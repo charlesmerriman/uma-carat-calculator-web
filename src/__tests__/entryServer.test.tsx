@@ -102,7 +102,7 @@ describe("entry-server render()", () => {
 		// The card itself sits behind the data gate like the tabs, so a render
 		// here is the frame. The id is per plan, so no build can list it.
 		const { html, meta } = render("/app/AbCd1234", CONTENT)
-		expect(meta.title).toBe(`Shared plan | ${SITE_NAME}`)
+		expect(meta.title).toBe(`Shared Plan | ${SITE_NAME}`)
 		expect(meta.noindex).toBe(true)
 		expect(html).toContain("Loading your plan")
 		expect(PRERENDER_ROUTES).not.toContain("/app/AbCd1234")
@@ -110,7 +110,7 @@ describe("entry-server render()", () => {
 
 	it("renders a Library plan's page in the app frame, noindex, never prerendered", () => {
 		const { html, meta } = render("/app/plans/AbCd1234", CONTENT)
-		expect(meta.title).toBe(`Pull plan | ${SITE_NAME}`)
+		expect(meta.title).toBe(`Pull Plan | ${SITE_NAME}`)
 		expect(meta.noindex).toBe(true)
 		expect(html).toContain("Loading your plan")
 	})

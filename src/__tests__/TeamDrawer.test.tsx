@@ -208,8 +208,8 @@ describe("TeamDrawer", () => {
 		const value = teamsValue([team("a")])
 		const onClose = renderDrawer(value)
 		expect(value.ensureLoaded).toHaveBeenCalled()
-		expect(screen.getByRole("heading", { name: "Your PvP team" })).toHaveFocus()
-		fireEvent.keyDown(screen.getByRole("heading", { name: "Your PvP team" }), { key: "Escape" })
+		expect(screen.getByRole("heading", { name: "Your PvP Team" })).toHaveFocus()
+		fireEvent.keyDown(screen.getByRole("heading", { name: "Your PvP Team" }), { key: "Escape" })
 		expect(onClose).toHaveBeenCalled()
 	})
 

@@ -58,7 +58,7 @@ const TeamChecks = ({ tables, readAt, asOf }: { tables: readonly LabTable[]; rea
 	return (
 		<section className={`${ADMIN_CARD} lab-card`} aria-label="Team checks">
 			<div className="lab-card__head">
-				Team checks
+				Team Checks
 				<span className={adminCount()}>{checks.length}</span>
 			</div>
 			{checks.map((script, index) => {

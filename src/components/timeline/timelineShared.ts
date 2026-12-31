@@ -566,7 +566,7 @@ export function buildWindowSections(
 
 /**
  * How each side of a staggered release differs from the window its card states,
- * e.g. "Support banner starts 2026/10/27". A side that matches says nothing.
+ * e.g. "Support Banner starts 2026/10/27". A side that matches says nothing.
  */
 export function staggerNotes(
 	sections: BannerWindowSection[],
@@ -575,8 +575,8 @@ export function staggerNotes(
 	return sections.flatMap((section) => {
 		if (!section.isStaggered) return []
 		const sides = [
-			{ label: "Umamusume banner", side: "uma" as const, row: section.umaWindow },
-			{ label: "Support banner", side: "support" as const, row: section.supportWindow },
+			{ label: "Umamusume Banner", side: "uma" as const, row: section.umaWindow },
+			{ label: "Support Banner", side: "support" as const, row: section.supportWindow },
 		]
 		return sides.flatMap(({ label, side, row }) => {
 			const opensLater = row.start_date !== window.start_date

@@ -204,7 +204,7 @@ export function CopyFromDialog({ guides, currentId, runAction, onClose }: {
 	}
 
 	return (
-		<GalleryModal title="Copy from another guide" onClose={onClose}>
+		<GalleryModal title="Copy from Another Guide" onClose={onClose}>
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				<p>Rows are added to what this guide already has; nothing is overwritten. A row that is already here (the same uma for a style, say) is skipped. Overview text fills only blank fields.</p>
 				<label className="flex flex-col gap-1">
@@ -320,7 +320,7 @@ export function TrackGreensDialog({ runAction, onClose }: { runAction: GuideEdit
 	)
 
 	return (
-		<GalleryModal title="Fill track green skills" onClose={onClose}>
+		<GalleryModal title="Fill Track Green Skills" onClose={onClose}>
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				<p>Adds the green skills this event's track calls for (racecourse, direction, ground, season, weather, distance) to the general skills. Skills the guide already has, in any version, are left alone.</p>
 				{!preview && !problem && (
@@ -426,7 +426,7 @@ export function RevisionsDialog({ guideId, onRestore, onClose }: {
 	}
 
 	return (
-		<GalleryModal title="Revision history" onClose={onClose}>
+		<GalleryModal title="Revision History" onClose={onClose}>
 			<div className="flex flex-col gap-3 text-sm text-gray-300">
 				<p>Every save, newest first. Restore puts that version back as a new save; nothing is lost.</p>
 				{rows === null && !problem && (

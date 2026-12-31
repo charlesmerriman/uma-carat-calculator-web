@@ -97,7 +97,7 @@ const AdminPanel = () => {
 				kind="buttons"
 				title="Admin"
 				icon={Wrench}
-				label="Admin panel"
+				label="Admin Panel"
 				column="max-w-[76rem]"
 				tabs={pages.map((page) => ({ id: page, ...PAGE_TABS[page] }))}
 				// A page a tab does not name (the parts page) lights none.

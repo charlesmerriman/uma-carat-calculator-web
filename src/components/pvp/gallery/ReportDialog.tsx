@@ -47,7 +47,7 @@ export function ReportDialog({ target, what, onClose }: {
 	}
 
 	return (
-		<GalleryModal title={`Report this ${what}`} onClose={onClose}>
+		<GalleryModal title={`Report This ${what[0].toUpperCase()}${what.slice(1)}`} onClose={onClose}>
 			<form
 				className="flex flex-col gap-4"
 				onSubmit={(submit) => {

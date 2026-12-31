@@ -46,7 +46,7 @@ export function ShareRunsButton({ event, runs, umasById, oshiIds, veterans }: {
 			// The umadump button's look, which it stands beside.
 			buttonClassName="btn btn-sm"
 			blurb="A picture of your results, to post anywhere."
-			shareTitle={`My ${isLoh ? "League of Heroes" : "Champions Meeting"} results`}
+			shareTitle={`My ${isLoh ? "League of Heroes" : "Champions Meeting"} Results`}
 			filename={(stamp) => runsPictureFilename(event, stamp, showName ? name : null)}
 			// The veterans by their words: a label edited elsewhere is a different picture.
 			optionsKey={`${showName && !!name}|${shortVersion}|${shownVeterans?.map((veteran) => `${veteran.id} ${veteranText(veteran)}`).join() ?? ""}|${runsKey(runs)}`}

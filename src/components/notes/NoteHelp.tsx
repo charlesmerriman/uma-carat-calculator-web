@@ -11,7 +11,7 @@ import { NoteMentions, PlayerNote } from "./PlayerNote"
 
 export function NoteHelp({ className }: { className: string }) {
 	return (
-		<HelpWindow className={className} label="Formatting help" iconOnly side="left">
+		<HelpWindow className={className} label="Formatting Help" iconOnly side="left">
 			<NoteHelpBody />
 		</HelpWindow>
 	)

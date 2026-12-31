@@ -100,7 +100,7 @@ export function GuideTab() {
 				<TeamCompsEditor />
 			</div>
 			<div className={SECTION}>
-				<SkillSection style="everyone" title="General skills (every position)" hint="Shown once, under the overview. A position's own picks go on its tab." />
+				<SkillSection style="everyone" title="General Skills (Every Position)" hint="Shown once, under the overview. A position's own picks go on its tab." />
 			</div>
 
 			{!community && <section className={SECTION} aria-label="Notes for editors">

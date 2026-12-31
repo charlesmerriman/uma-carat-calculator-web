@@ -71,7 +71,7 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 	const skills = guide && !same ? skillDifferences(guide, team.members, other.members, index) : null
 
 	return (
-		<GalleryModal title="Compare teams" wide onClose={onClose}>
+		<GalleryModal title="Compare Teams" wide onClose={onClose}>
 			{/* Pinned, so a scrolled phone still says whose column is whose. The
 			    negative margins take the heads out to the dialog's own edges. */}
 			<div className={`${SIDES} sticky -top-4 z-10 -mx-4 -mt-4 items-center border-b border-gray-700 bg-gray-800 px-4 py-2.5`}>
@@ -110,8 +110,8 @@ export function CompareTeams({ team, others, startOn, event, guide, index, veter
 						))}
 					</ul>
 					{skills && (skills.left.length > 0 || skills.right.length > 0) && (
-						<section aria-label="Recommended skills" className="border-t border-gray-700 pt-4">
-							<h3 className="card-heading mb-3">Recommended skills</h3>
+						<section aria-label="Recommended Skills" className="border-t border-gray-700 pt-4">
+							<h3 className="card-heading mb-3">Recommended Skills</h3>
 							<div className={SIDES}>
 								<SkillList skills={skills.left} label={team.label} />
 								<SkillList skills={skills.right} label={other.label} />

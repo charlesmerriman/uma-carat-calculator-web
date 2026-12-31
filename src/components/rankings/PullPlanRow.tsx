@@ -38,7 +38,7 @@ import { StatusPill, type Status } from "./kit/StatusPill"
 const KINDS: Record<PlannedBannerRank["type"], { label: string; className: string }> = {
 	uma: { label: "Uma", className: "banner-type-tile--uma" },
 	support: { label: "Support", className: "banner-type-tile--support" },
-	step_up: { label: "Step-up", className: "banner-type-tile--step-up" },
+	step_up: { label: "Step-Up", className: "banner-type-tile--step-up" },
 }
 
 /** Running and ended as the server says; an upcoming banner on JP-schedule dates is "Predicted". */
@@ -125,12 +125,12 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 				<div className="px-2 pb-4 pt-2 @min-[47.5rem]:pl-[7.55rem]">
 					<Detail>
 						{row.spread && (
-							<DetailBlock heading={`The ${row.unit} people plan`}>
+							<DetailBlock heading={`The ${row.unit[0].toUpperCase()}${row.unit.slice(1)} People Plan`}>
 								<Spread spread={row.spread} unit={row.unit} />
 							</DetailBlock>
 						)}
 						{row.also && row.also.length > 0 && (
-							<DetailBlock heading="Its planners also plan">
+							<DetailBlock heading="Its Planners Also Plan">
 								<span className="flex flex-wrap gap-1">
 									{row.also.map((other) => {
 										const timeline = timelineOf(other.type, other.id)

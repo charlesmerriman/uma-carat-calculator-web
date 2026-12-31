@@ -70,9 +70,9 @@ describe("CardPage", () => {
 		// Rarity and type are two tags in the hero now, not one line of text.
 		expect(screen.getByText("SSR")).toBeInTheDocument()
 		expect(screen.getByText("Guts")).toBeInTheDocument()
-		expect(screen.getByRole("heading", { name: "Skill hints" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Skill Hints" })).toBeInTheDocument()
 		expect(screen.getByRole("link", { name: /Corner Adept/ })).toBeInTheDocument()
-		expect(screen.getByRole("heading", { name: "Skills from events" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "Skills from Events" })).toBeInTheDocument()
 		expect(screen.getByRole("link", { name: /Special Week.*Special Dreamer/ })).toHaveAttribute("href", "/app/umas/100101")
 	})
 
@@ -111,7 +111,7 @@ describe("CardPage", () => {
 	it("leaves out a section with nothing in it", async () => {
 		renderAt("/app/cards/30001")
 		await screen.findByRole("heading", { level: 1, name: "Special Week" })
-		expect(screen.queryByRole("heading", { name: /other cards/ })).not.toBeInTheDocument()
+		expect(screen.queryByRole("heading", { name: /Other Cards/ })).not.toBeInTheDocument()
 		expect(screen.queryByRole("heading", { name: "Banners" })).not.toBeInTheDocument()
 	})
 })

@@ -176,7 +176,7 @@ describe("the editor's header", () => {
 		expect(screen.queryByRole("link", { name: "Open in the Django admin" })).toBeNull()
 		fireEvent.click(screen.getByRole("button", { name: "More" }))
 		expect(screen.getByRole("link", { name: "Open in the Django admin" })).toHaveAttribute("target", "_blank")
-		expect(screen.getByRole("link", { name: "Open in the Admin panel" })).toHaveAttribute("href", `/app/admin/content/bannertimeline/${BANNER.id}`)
+		expect(screen.getByRole("link", { name: "Open in the Admin Panel" })).toHaveAttribute("href", `/app/admin/content/bannertimeline/${BANNER.id}`)
 		expect(screen.getByRole("button", { name: `Delete ${BANNER.label}` })).toBeInTheDocument()
 	})
 })

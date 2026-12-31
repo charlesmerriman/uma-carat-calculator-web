@@ -206,7 +206,7 @@ describe("Day by day", () => {
 		await open()
 		fireEvent.click(tick("Day by day"))
 		pick("2027-01-20T23:59:59.999Z")
-		const group = screen.getByText("After Banner ends").closest("tbody")
+		const group = screen.getByText("After Banner Ends").closest("tbody")
 		expect(group).toHaveTextContent("Late gift300")
 		pick("2027-01-19T23:59:59.999Z")
 		expect(screen.queryByText(/^After/)).toBeNull()

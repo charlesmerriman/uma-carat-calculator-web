@@ -21,7 +21,8 @@ export function bannerSelectWords(type: BannerRowType, paidPool?: PaidPool): { p
 	const what = [type === "StepUp" ? "paid" : "", pool].filter(Boolean).join(" ")
 	return {
 		placeholder: `Select a ${what} banner…`,
-		sheetTitle: `${what[0].toUpperCase()}${what.slice(1)} banners`,
+		// A heading, so each word takes a capital: "Paid Uma Banners".
+		sheetTitle: `${what} banners`.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()),
 	}
 }
 

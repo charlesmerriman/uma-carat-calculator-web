@@ -304,7 +304,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 		const skippedLine = skippedText(batch.skipped)
 		return (
 			<GameWindow
-				title="Read a match file"
+				title="Read a Match File"
 				wide
 				onClose={onClose}
 				foot={
@@ -365,7 +365,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 
 	if (!file) {
 		return (
-			<GameWindow title="Read a match file" onClose={onClose} foot={<GameButton onClick={onClose}>Cancel</GameButton>}>
+			<GameWindow title="Read a Match File" onClose={onClose} foot={<GameButton onClick={onClose}>Cancel</GameButton>}>
 				<div className="g-dialog__body g-mf">
 					{input}
 					<p className="g-names">
@@ -391,7 +391,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	const ticked = { lineup: ticks.lineup, log: logTicked, review: ticks.review }
 	const weekText = log && week === log.this_week ? "this week" : `the week of ${formatDate(week)}`
 	const logNote = alreadyLogged
-		? "This match is already in your weekly log."
+		? "This match is already in your Weekly Log."
 		: row && match.total <= row.best_score
 			? `The best for ${weekText} stays ${formatPoints(row.best_score)}.`
 			: `It becomes the best for ${weekText}: ${formatPoints(match.total)}.`
@@ -408,7 +408,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 
 	return (
 		<GameWindow
-			title="Read a match file"
+			title="Read a Match File"
 			wide
 			onClose={onClose}
 			foot={
@@ -506,13 +506,13 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 				</div>
 				{tick(
 					"lineup",
-					"Set my current lineup to this team",
+					"Set my Current Lineup to this team",
 					plans > 0
 						? `${plans} of these runners ${plural(plans, "is", "are")} not in your Collection. ${plural(plans, "She is", "They are")} placed as ${plural(plans, "a plan", "plans")} and ${plural(plans, "counts", "count")} once you import your veterans again.`
 						: ""
 				)}
-				{tick("log", "Add the match to the weekly log", logNote)}
-				{tick("review", "Use it for Train next", "Which skills fired, and who scored least.")}
+				{tick("log", "Add the match to the Weekly Log", logNote)}
+				{tick("review", "Use it for Train Next", "Which skills fired, and who scored least.")}
 			</div>
 		</GameWindow>
 	)

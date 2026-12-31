@@ -143,11 +143,11 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 		const raced = [...runs, ...(payload.lookup?.runs ?? [])].filter((entry) => entry.uma === row.uma)
 		return (
 			<Detail>
-				<DetailBlock heading="By strategy">
+				<DetailBlock heading="By Strategy">
 					<StyleLegend entries={styles.map(([style, share]) => [style, formatShare(share)])} />
 				</DetailBlock>
 				{posted && (
-					<DetailBlock heading="Posted to the gallery">
+					<DetailBlock heading="Posted to the Gallery">
 						<span className="text-[13px] text-gray-300">
 							{inGallery > 0 ? (
 								<>
@@ -181,7 +181,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 		<RankingsLimited value={isLimited(payload)}>
 		<div className="flex flex-col gap-[1.125rem]">
 			<RankHero
-				title={`${title}: what players build, and what wins`}
+				title={`${title}: What Players Build, and What Wins`}
 				top={
 					topUma
 						? {
@@ -214,7 +214,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 			) : (
 				<div className={GRID}>
 					<UmaBuildList
-						label="Umas players build"
+						label="Umas Players Build"
 						hint="Share of teams with her."
 						counts={built}
 						catalogue={catalogue}
@@ -222,7 +222,7 @@ function PvpBody({ event, payload, catalogue }: { event: RaceEvent; payload: Pvp
 						moves={umaMoves}
 					/>
 					<CardBuildList
-						label="Cards in their decks"
+						label="Cards in Their Decks"
 						hint="Share of member decks with the card, the borrowed one included."
 						counts={built}
 						catalogue={catalogue}
@@ -294,7 +294,7 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 	}
 	return (
 		<RankedList
-			label="What wins"
+			label="What Wins"
 			title
 			hint="Win rate from CM Runs, with how much to trust it. Under 100 races sinks to the bottom. Average place and top 3 count the races with places, once there are 20."
 			items={ranked}
@@ -328,7 +328,7 @@ function WhatBeatsPlayers({ rows, catalogue }: { rows: BeatenByRow[]; catalogue:
 	const known = rows.filter((row) => catalogue.umasById.has(row.uma))
 	return (
 		<RankedList
-			label="What beats players"
+			label="What Beats Players"
 			title
 			hint="Share of the losses players named that each uma won. A loss counts here once the player says who won it."
 			items={known}

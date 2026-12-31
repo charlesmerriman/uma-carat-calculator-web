@@ -78,7 +78,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 			{post.strategy && (
 				<section aria-labelledby={aboutId} className={SECTION}>
 					<h2 id={aboutId} className="section-heading">
-						About this plan
+						About This Plan
 					</h2>
 					<p className="mt-1.5 whitespace-pre-line break-words text-base leading-relaxed text-gray-200">{post.strategy}</p>
 				</section>

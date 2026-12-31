@@ -74,7 +74,7 @@ const column = (name: string) => screen.getByRole("heading", { name }).closest("
 describe("TeamPicture", () => {
 	it("prints the race, the team's shape and each uma with her deck", () => {
 		const { container } = renderPicture()
-		expect(screen.getByRole("heading", { name: "My Capricorn Cup team" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "My Capricorn Cup Team" })).toBeInTheDocument()
 		expect(screen.getByText("Champions Meeting 21")).toBeInTheDocument()
 		expect(screen.getByText("Chukyo")).toBeInTheDocument()
 		expect(screen.getByText("1,200m")).toBeInTheDocument()
@@ -126,7 +126,7 @@ describe("TeamPicture", () => {
 
 	it("names the owner and the team, and prints the notes with their red", () => {
 		renderPicture({ ownerName: "CarrotRun", teamName: "Rain plan", notes: [{ text: "Never run her at ==F==.", color: "pink" }] })
-		expect(screen.getByRole("heading", { name: "CarrotRun's Capricorn Cup team" })).toBeInTheDocument()
+		expect(screen.getByRole("heading", { name: "CarrotRun's Capricorn Cup Team" })).toBeInTheDocument()
 		expect(screen.getByText(/^Rain plan · /)).toBeInTheDocument()
 		expect(screen.getByText("F", { selector: "span.text-highlight" })).toBeInTheDocument()
 	})

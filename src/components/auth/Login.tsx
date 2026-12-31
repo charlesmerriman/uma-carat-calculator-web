@@ -126,7 +126,7 @@ export const Login: React.FC = () => {
 						We never see your password, and we don't store your email address or
 						name. We keep only an anonymous ID from your provider.{" "}
 						<Link to="/privacy-policy" className="text-gray-400 underline hover:text-gray-300">
-							Privacy policy
+							Privacy Policy
 						</Link>
 					</p>
 				</div>

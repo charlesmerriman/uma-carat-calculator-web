@@ -83,12 +83,12 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/app/umas`, `/app/cards`, `/app/skills` | The Encyclopedia's three lists |
 | `/app/umas/<game id>`, `/app/cards/<game id>`, `/app/skills/<game id>` | An Encyclopedia page. Prerendered from the API's index, not from `src/prerenderRoutes.ts` |
 | `/app/compare` | Support cards side by side, the Encyclopedia's fourth tab |
-| `/app/admin/*` | The Admin panel (staff only, `noindex`, not prerendered) |
+| `/app/admin/*` | The Admin Panel (staff only, `noindex`, not prerendered) |
 | `/app/pvp` | PvP guides (the site's and players' own), the team planner, CM and LoH Runs, and the gallery |
 | `/app/rankings` | Rankings: pull plans, PvP builds, players and guide picks; everyone sees each list's top, supporters the rest (prerendered) |
 | `/app/<public_id>` | A shared plan's landing page (not prerendered) |
 | `/app/collection` | Your veterans (each one's card: stats, aptitudes, skills, sparks, lineage, deck, career), umas and support cards, CM history and pull history (account only, `noindex`, not prerendered) |
-| `/app/posts` | Your posts: the teams, plans and guides you posted, saved and upvoted (`?tab=saved`, `?tab=upvoted`; account only, `noindex`, not prerendered) |
+| `/app/posts` | Your Posts: the teams, plans and guides you posted, saved and upvoted (`?tab=saved`, `?tab=upvoted`; account only, `noindex`, not prerendered) |
 | `/app/team-trials` | The Team Trials planner, the PvP place's second page: fifteen runners by race, from your veterans or umas you plan to train, with the Team Rank they add up to (open to everyone and prerendered; a guest's lineup is kept on their device) |
 | `/faq` | Every income source, explained |
 | `/changelog` | Patch notes |
@@ -96,7 +96,7 @@ knip treats an export used only inside its own file as fine (`ignoreExportsUsedI
 | `/about` | Who makes the site and where its numbers come from |
 | `/privacy-policy`, `/terms` | Legal |
 | `/login` | Sign in with Google, Discord or Patreon (`noindex`) |
-| `/account` | Display name, favorite umas, a link to Your posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, a link to Delete Account (`noindex`) |
+| `/account` | Display name, favorite umas, a link to Your Posts, a Collection summary, sign-in methods, supporter status, notification switches, sign out, a link to Delete Account (`noindex`) |
 | `/account/delete` | Delete Account: type the word, then the button (`noindex`, not prerendered) |
 | `/auth/callback` | OAuth return (`noindex`) |
 

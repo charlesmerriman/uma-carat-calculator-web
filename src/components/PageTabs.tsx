@@ -7,7 +7,7 @@
  * Left and Right move along the row (round the ends), Home and End jump, and
  * moving opens. The next Tab press goes on into the page.
  *
- *   <PageTabs idBase="posts" label="Your posts" tabs={TABS} open={tab} onOpen={setTab} />
+ *   <PageTabs idBase="posts" label="Your Posts" tabs={TABS} open={tab} onOpen={setTab} />
  *   <PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>
  *
  * The two share `idBase`, which is how a screen reader ties the panel to its

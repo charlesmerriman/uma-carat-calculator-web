@@ -183,10 +183,10 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 			{!guest && (
 				<div className={classes.tabs} role="tablist">
 					<button type="button" role="tab" aria-selected={tab === "mine"} onClick={() => choose("mine")}>
-						My veterans<small>{veterans.length}</small>
+						My Veterans<small>{veterans.length}</small>
 					</button>
 					<button type="button" role="tab" aria-selected={tab === "plan"} onClick={() => choose("plan")}>
-						Any uma
+						Any Uma
 					</button>
 				</div>
 			)}

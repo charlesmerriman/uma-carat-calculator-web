@@ -310,7 +310,7 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 	return (
 		<div className="flex flex-col gap-4">
 			<section>
-				<h3 className="card-heading mb-2">Her sparks</h3>
+				<h3 className="card-heading mb-2">Her Sparks</h3>
 				<div className="flex flex-wrap gap-1.5">
 					{game.sparks.map((spark) => (
 						<SparkChip key={spark.id} spark={spark} />
@@ -324,7 +324,7 @@ function Sparks({ game, byGameId, oshiIds }: { game: VeteranGame; byGameId: Game
 			</section>
 
 			<section className={`rounded-xl p-3 ${INSET}`}>
-				<h3 className="card-heading mb-0.5">As a parent she passes on</h3>
+				<h3 className="card-heading mb-0.5">As a Parent She Passes On</h3>
 				<p className="mb-2.5 text-xs text-gray-400">Her sparks plus her two parents&apos;, the way the game counts a legacy.</p>
 				<div className="flex flex-wrap gap-1.5">
 					{legacy.totals.map((total) => (
@@ -416,7 +416,7 @@ function Training({ veteran, game, byGameId }: { veteran: TrainedUma; game: Vete
 		<div className="flex flex-col gap-4">
 			{game.deck.length > 0 && (
 				<section>
-					<h3 className="card-heading mb-2">Training deck</h3>
+					<h3 className="card-heading mb-2">Training Deck</h3>
 					<TrainingDeck deck={game.deck} byGameId={byGameId} className="sm:grid-cols-6" />
 				</section>
 			)}

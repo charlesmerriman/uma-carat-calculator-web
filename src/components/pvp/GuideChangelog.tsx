@@ -56,7 +56,7 @@ export function GuideChangelog({ guide }: { guide: PvpGuide }) {
 				>
 					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
 					<span>
-						What changed{" "}
+						What Changed{" "}
 						{/* Open, the same date heads the list right under it. */}
 						{!open && <span className="font-normal text-gray-400">· {dates[0].date}</span>}
 					</span>

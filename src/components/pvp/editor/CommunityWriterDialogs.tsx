@@ -57,7 +57,7 @@ export function PostGuideDialog({ displayName, title, posted, onPost, onClose }:
 	const { sending, problem, run } = useSend(onPost, onClose)
 	const problemId = useId()
 	return (
-		<GalleryModal title={posted ? "Update your post" : "Post your guide"} onClose={onClose}>
+		<GalleryModal title={posted ? "Update Your Post" : "Post Your Guide"} onClose={onClose}>
 			{!displayName ? (
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					<p>A post shows your display name, and you haven't set one yet.</p>
@@ -131,7 +131,7 @@ export function StartOverDialog({ hasSiteGuide, guides, onStart, onClose }: {
 		</label>
 	)
 	return (
-		<GalleryModal title="Start over" onClose={onClose}>
+		<GalleryModal title="Start Over" onClose={onClose}>
 			<form
 				className="flex flex-col gap-4 text-sm text-gray-300"
 				onSubmit={(submit) => {

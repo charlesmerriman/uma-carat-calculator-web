@@ -127,7 +127,7 @@ import type { GameIdIndex } from "../../utils/veteranGameData"
 /** The (i) on the title bar: the score table, from any tab. */
 function InfoButton({ onClick }: { onClick: () => void }) {
 	return (
-		<button type="button" className="g-i" aria-label="What scores in a race" title="What scores in a race" onClick={onClick}>
+		<button type="button" className="g-i" aria-label="What Scores in a Race" title="What Scores in a Race" onClick={onClick}>
 			i
 		</button>
 	)
@@ -492,16 +492,16 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 
 	const tabs: Array<TrialsTab<TabKey>> = [
 		{
-			key: "lineup", icon: Users, label: onGoal ? "Goal lineup" : "Lineup", narrow: onGoal ? "Goal" : undefined,
+			key: "lineup", icon: Users, label: onGoal ? "Goal Lineup" : "Lineup", narrow: onGoal ? "Goal" : undefined,
 			figure: String(placedCount(races, perRace)), note: `of ${perRace * TRIALS_RACES.length} placed`,
 		},
-		{ key: "check", icon: ClipboardCheck, label: "Score check", narrow: "Check", figure: String(found.length), note: "to look at" },
+		{ key: "check", icon: ClipboardCheck, label: "Score Check", narrow: "Check", figure: String(found.length), note: "to look at" },
 		guest
-			? { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: "Sign in", note: "to use it" }
-			: { key: "train", icon: Dumbbell, label: "Train next", narrow: "Train", figure: trainNext ? String(trainNext.length) : "–", note: trainNext?.length === 1 ? "slot" : "slots" },
+			? { key: "train", icon: Dumbbell, label: "Train Next", narrow: "Train", figure: "Sign in", note: "to use it" }
+			: { key: "train", icon: Dumbbell, label: "Train Next", narrow: "Train", figure: trainNext ? String(trainNext.length) : "–", note: trainNext?.length === 1 ? "slot" : "slots" },
 		guest
-			? { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: "Sign in", note: "to keep one" }
-			: { key: "log", icon: CalendarDays, label: "Weekly log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
+			? { key: "log", icon: CalendarDays, label: "Weekly Log", narrow: "Log", figure: "Sign in", note: "to keep one" }
+			: { key: "log", icon: CalendarDays, label: "Weekly Log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
 	const gain = goal.then - goal.now
@@ -544,7 +544,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 							races={races}
 							current={current}
 							other={otherRaces}
-							otherName={onGoal ? "current lineup" : "goal lineup"}
+							otherName={onGoal ? "Current Lineup" : "Goal Lineup"}
 							plans={plans}
 							refusals={refusals}
 							plansKeepNotes={plansKeepNotes}
@@ -830,7 +830,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 			)}
 			{confirmingReset && (
 				<GameWindow
-					title="Start over from current"
+					title="Start Over from Current"
 					onClose={() => setConfirmingReset(false)}
 					foot={
 						<>
@@ -849,7 +849,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 					}
 				>
 					<div className="g-dialog__body">
-						<p className="g-confirm">Your goal lineup becomes a copy of your current lineup. Its targets and plans are replaced.</p>
+						<p className="g-confirm">Your Goal Lineup becomes a copy of your Current Lineup. Its targets and plans are replaced.</p>
 					</div>
 				</GameWindow>
 			)}

@@ -95,7 +95,7 @@ export function RunnerStatsLines({ stats, fires }: {
 			</div>
 			{stats && fires && fires.length > 0 && (
 				<div className="g-lane__fired">
-					<h3 className="g-sub">Skills fired</h3>
+					<h3 className="g-sub">Skills Fired</h3>
 					<ul className="g-lines g-lines--offer">
 						{fires.map((row, index) =>
 							!hiddenIds.has(row.skill.id) ? (

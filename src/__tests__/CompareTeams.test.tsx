@@ -83,7 +83,7 @@ function renderBuilder(teams: PvpTeam[]) {
 const select = (name: string) => fireEvent.click(within(screen.getByRole("group", { name: "Your teams for this event" })).getByRole("button", { name }))
 const open = () => {
 	fireEvent.click(screen.getByRole("button", { name: "Compare teams" }))
-	return within(screen.getByRole("dialog", { name: "Compare teams" }))
+	return within(screen.getByRole("dialog", { name: "Compare Teams" }))
 }
 
 beforeEach(() => {
@@ -103,7 +103,7 @@ describe("Compare teams", () => {
 	it("lists the swapped card and the skills it changed, the selected team on the left", () => {
 		renderBuilder([team("t1", [oguri([304, 308])], 2), team("t2", [oguri([304, 302])], 1, "Tachyon")])
 		const dialog = open()
-		expect(dialog.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Team 1", "Tachyon", "Recommended skills"])
+		expect(dialog.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Team 1", "Tachyon", "Recommended Skills"])
 		// One team to compare with: no menu.
 		expect(dialog.queryByRole("combobox")).toBeNull()
 		expect(dialog.queryByText("Kitasan Black")).toBeNull()
@@ -168,6 +168,6 @@ describe("Compare teams", () => {
 		// The spot the first team hasn't filled, beside the second's uma and her card.
 		expect(dialog.getByText("–")).toBeInTheDocument()
 		expect(dialog.getByText("Maruzensky")).toBeInTheDocument()
-		expect(dialog.queryByText("Recommended skills")).toBeNull()
+		expect(dialog.queryByText("Recommended Skills")).toBeNull()
 	})
 })

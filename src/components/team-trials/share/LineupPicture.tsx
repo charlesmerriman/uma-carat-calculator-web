@@ -86,7 +86,7 @@ export function LineupPicture({ rules, book, races, perRace, goal, className, fi
 	ownerPictureLayers?: PortraitLayers | null
 	now: Date
 }) {
-	const what = goal ? "Team Trials goal" : "Team Trials lineup"
+	const what = goal ? "Team Trials Goal" : "Team Trials Lineup"
 	// The game's class ("Class 5.5" is the game's Class 5), drawn as the game's label.
 	const classNo = classNumber(className)
 	const classArt = classLabelSrc(classNo)

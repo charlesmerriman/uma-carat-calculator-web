@@ -378,7 +378,7 @@ describe("the feed", () => {
 		vi.mocked(galleryFeedFetch).mockImplementation(() => feed([], { umas: [] }))
 		const { onOpenMyTeam } = renderGallery()
 		expect(await screen.findByText("Nobody has posted a team for Libra Cup yet.")).toBeInTheDocument()
-		fireEvent.click(screen.getByRole("button", { name: "Build yours on My team" }))
+		fireEvent.click(screen.getByRole("button", { name: "Build yours on My Team" }))
 		expect(onOpenMyTeam).toHaveBeenCalled()
 	})
 
@@ -612,7 +612,7 @@ describe("copying one deck", () => {
 	async function openDeck(teams: PvpTeam[]) {
 		const rendered = renderGallery(OPEN, teamsValue({ teams }))
 		fireEvent.click(await screen.findByRole("button", { name: "Copy Maruzensky's deck" }))
-		return { ...rendered, dialog: await screen.findByRole("dialog", { name: "Copy Maruzensky's deck" }) }
+		return { ...rendered, dialog: await screen.findByRole("dialog", { name: "Copy Maruzensky's Deck" }) }
 	}
 
 	beforeEach(() => {
@@ -742,12 +742,12 @@ describe("the post panel", () => {
 	it("copies the team into My team, minus what is not out by the event", async () => {
 		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: TEAM }))
 		const { teams } = renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
-		fireEvent.click(await screen.findByRole("button", { name: "Copy to My team" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Copy to My Team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
 		expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, {
 			members: [{ position: 0, uma: 41, style: "front", cards: [{ slot: 1, support_card: 302 }], parents: [] }],
 		})
-		expect(toast.success).toHaveBeenCalledWith("Copied to My team.", expect.anything())
+		expect(toast.success).toHaveBeenCalledWith("Copied to My Team.", expect.anything())
 	})
 
 	it("marks a debuffer with the guides' D in the feed and the post, her empty slots drawn, and a copy keeps her mark", async () => {
@@ -765,7 +765,7 @@ describe("the post panel", () => {
 		expect(within(open).getAllByRole("img", { name: "Debuffer" })).toHaveLength(1)
 		const [article] = await screen.findAllByRole("article")
 		expect(within(article).getAllByRole("img", { name: "Debuffer" })).toHaveLength(1)
-		fireEvent.click(await screen.findByRole("button", { name: "Copy to My team" }))
+		fireEvent.click(await screen.findByRole("button", { name: "Copy to My Team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
 		const [, content] = vi.mocked(teams.createTeam).mock.calls[0]
 		expect(content?.members?.[1]).toEqual({ ...debuffer, parents: [] })
@@ -798,11 +798,11 @@ describe("the post panel", () => {
 	it("keeps the post open when Escape closes a report over it", async () => {
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
 		fireEvent.click(await screen.findByRole("button", { name: "Report" }))
-		const report = await screen.findByRole("dialog", { name: "Report this team" })
+		const report = await screen.findByRole("dialog", { name: "Report This Team" })
 		fireEvent.keyDown(within(report).getAllByRole("radio")[0], { key: "Escape" })
 		// The browser's answer to Escape on a modal dialog, which jsdom does not send.
 		fireEvent(report, new Event("cancel", { cancelable: true }))
-		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Report this team" })).not.toBeInTheDocument())
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Report This Team" })).not.toBeInTheDocument())
 		expect(screen.getByRole("region", { name: "Poster free's team" })).toBeInTheDocument()
 		expect(screen.getByTestId("address").textContent).toContain("post=aaaaaaa1")
 	})
@@ -811,7 +811,7 @@ describe("the post panel", () => {
 		vi.mocked(galleryReport).mockImplementation(() => json({ error: "You already reported this." }, 409))
 		renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
 		fireEvent.click(await screen.findByRole("button", { name: "Report" }))
-		const report = await screen.findByRole("dialog", { name: "Report this team" })
+		const report = await screen.findByRole("dialog", { name: "Report This Team" })
 		fireEvent.click(within(report).getAllByRole("radio")[0])
 		fireEvent.click(within(report).getByRole("button", { name: "Send report" }))
 		expect(await within(report).findByRole("alert")).toHaveTextContent("You already reported this.")
@@ -1135,7 +1135,7 @@ describe("a Finals win", () => {
 		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: withWin(minePost()).team }))
 		const { teams } = renderGallery(OPEN)
 		const open = await panel()
-		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My team" }))
+		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My Team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalledWith({ kind: "cm", id: 19 }, { members: WINNERS.map((member) => ({ ...member, parents: [] })) }))
 
 		// Her deck alone, onto an empty spot: it takes her with it.
@@ -1549,7 +1549,7 @@ describe("parents on a post", () => {
 		vi.mocked(galleryCopy).mockImplementation(() => json({ kind: "cm", event: 19, members: SHOWN }))
 		const { teams } = renderGallery("/app/pvp?event=cm-19&view=gallery&post=aaaaaaa1")
 		const open = await panel()
-		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My team" }))
+		fireEvent.click(await within(open).findByRole("button", { name: "Copy to My Team" }))
 		await waitFor(() => expect(teams.createTeam).toHaveBeenCalled())
 		const copied = () => vi.mocked(teams.createTeam).mock.lastCall![1]?.members?.[0].parents
 		expect(copied()).toEqual([

@@ -55,7 +55,7 @@ export function RaceRewards({ rewards }: { rewards: RaceRewardsData }) {
 		<section data-kind="rewards" className="tl-panel card-panel p-3">
 			<div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 				<div className="tl-panel-title card-heading leading-5">
-					<span>Your rewards</span>
+					<span>Your Rewards</span>
 				</div>
 				<p className="text-sm text-gray-300" title={totalTitle(rewards)}>
 					<span className={`font-semibold ${counted ? "text-gray-50" : "text-gray-400"}`}>

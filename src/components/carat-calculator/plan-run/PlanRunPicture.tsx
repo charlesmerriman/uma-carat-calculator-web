@@ -32,7 +32,7 @@ export function PlanRunPicture({ run, odds, extremes, planName, now }: {
 		<div className="share-picture relative w-[960px] overflow-hidden text-gray-100">
 			<div className="share-picture-track" />
 			<header className="relative flex items-start justify-between gap-8 px-10 pt-9">
-				<PictureHeadline>Simulated pull plan</PictureHeadline>
+				<PictureHeadline>Simulated Pull Plan</PictureHeadline>
 				<PictureMark />
 			</header>
 			<div className="relative mt-10 flex items-center gap-9 px-10">

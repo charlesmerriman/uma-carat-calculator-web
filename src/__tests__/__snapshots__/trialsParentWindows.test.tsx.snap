@@ -232,9 +232,9 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </button>
 </header>
 <div class="g-seg g-seg--tabs" role="tablist">
-<button type="button" role="tab" aria-selected="false">My veterans<small>2</small>
+<button type="button" role="tab" aria-selected="false">My Veterans<small>2</small>
 </button>
-<button type="button" role="tab" aria-selected="true">Any uma</button>
+<button type="button" role="tab" aria-selected="true">Any Uma</button>
 </div>
 <div class="g-pick__bar g-pick__bar--parent">
 <label class="g-search">
@@ -327,9 +327,9 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </button>
 </header>
 <div class="g-seg g-seg--tabs" role="tablist">
-<button type="button" role="tab" aria-selected="true">My veterans<small>2</small>
+<button type="button" role="tab" aria-selected="true">My Veterans<small>2</small>
 </button>
-<button type="button" role="tab" aria-selected="false">Any uma</button>
+<button type="button" role="tab" aria-selected="false">Any Uma</button>
 </div>
 <div class="pick-head g-filters">
 <div class="pick-find">
@@ -495,9 +495,9 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 exports[`Team Trials' parents, as they were > draws the spark window 1`] = `
 "<div class="tt-game">
 <div class="g-shade">
-<div role="dialog" aria-modal="true" aria-label="Smart Falcon's sparks" class="g-dialog">
+<div role="dialog" aria-modal="true" aria-label="Smart Falcon's Sparks" class="g-dialog">
 <header class="g-dialog__head">
-<h2>Smart Falcon's sparks</h2>
+<h2>Smart Falcon's Sparks</h2>
 <button type="button" class="g-x" aria-label="Close">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x" aria-hidden="true">
 <path d="M18 6 6 18">
@@ -541,7 +541,7 @@ exports[`Team Trials' parents, as they were > draws the spark window 1`] = `
 <button type="button" aria-pressed="false" aria-label="3 stars">★★★</button>
 </div>
 </div>
-<h3 class="g-sub">Skills and races</h3>
+<h3 class="g-sub">Skills and Races</h3>
 <ul class="g-sparks__whites">
 <li>
 <span>Straightaway Adept</span>

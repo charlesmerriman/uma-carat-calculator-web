@@ -154,7 +154,7 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 					owned={ownedForPicker(roster, "support")}
 					place={picker.slot === PVP_BORROW_SLOT ? "borrow" : "card"}
 					pageLinks
-					title={`${picker.slot === PVP_BORROW_SLOT ? "Borrowed card" : `Card ${picker.slot}`} for ${umaName(picker.position)}`}
+					title={`${picker.slot === PVP_BORROW_SLOT ? "Borrowed Card" : `Card ${picker.slot}`} for ${umaName(picker.position)}`}
 					skillsById={index.skillsById}
 					event={event}
 					style={pickerStyle}

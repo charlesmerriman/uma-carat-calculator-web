@@ -47,7 +47,7 @@ export function CourseDetails({ event }: { event: RaceEvent }) {
 	if (announcedCoursePairs(event).length === 0) return null
 	return (
 		<section data-kind="course" className="tl-panel card-panel p-3">
-			<div className="tl-panel-title card-heading mb-3 leading-5">Course details</div>
+			<div className="tl-panel-title card-heading mb-3 leading-5">Course Details</div>
 			<CoursePairs event={event} boxed />
 		</section>
 	)

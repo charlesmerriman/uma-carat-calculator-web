@@ -92,7 +92,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 	if (offer === "unknown") {
 		return (
 			<div className="g-lane__base">
-				<h3 className="g-sub">Base score</h3>
+				<h3 className="g-sub">Base Score</h3>
 				<p className="g-names">No skills</p>
 			</div>
 		)
@@ -104,7 +104,7 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 	return (
 		<>
 			<div className="g-lane__base">
-				<h3 className="g-sub">Base score</h3>
+				<h3 className="g-sub">Base Score</h3>
 				<ul className="g-lines g-lines--offer">
 					{offer.unique && <Line name={offer.unique.name} note={`Unique, level ${offer.unique.level}`} points={formatPoints(offer.unique.points)} />}
 					{gold.count > 0 && (
@@ -144,13 +144,13 @@ export function SlotOfferLines({ rules, offer, ace, support, teamRank }: {
 				</p>
 				{offer.day.length > 0 && (
 					<>
-						<h3 className="g-sub">Needs the right day</h3>
+						<h3 className="g-sub">Needs the Right Day</h3>
 						<p className="g-names">{offer.day.join(" · ")}</p>
 					</>
 				)}
 				{offer.locked.length > 0 && (
 					<>
-						<h3 className="g-sub">Can&apos;t fire here</h3>
+						<h3 className="g-sub">Can&apos;t Fire Here</h3>
 						<ul className="g-lines g-lines--offer g-lines--dead">
 							{offer.locked.map((skill) => (
 								<Line key={skill.name} name={skill.name} note={skill.why} points={formatPoints(skill.points)} />

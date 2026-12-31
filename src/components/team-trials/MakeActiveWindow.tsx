@@ -33,7 +33,7 @@ import { tileLines } from "../../utils/veteranLook"
 import { AptitudeRow, Chip, GameWindow } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
 
-/** The button's label and the window's: the player's words, a planned runner made an active runner. */
+/** The button's label: the player's words, a planned runner made an active runner. The window's title has capitals. */
 export const MAKE_ACTIVE = "Make active"
 
 /** Where the Current lineup runs this very veteran, if anywhere. */
@@ -62,7 +62,7 @@ export function MakeActiveWindow({ book, race, slot, uma, current, onPick, onClo
 	const empty = was != null && book.veteransById.get(was)?.uma === uma.id ? "No other veteran of her yet" : "None in your Collection"
 	return (
 		<GameWindow
-			title={`${uma.name} · ${MAKE_ACTIVE}`}
+			title={`${uma.name} · Make Active`}
 			onClose={onClose}
 			foot={
 				// A link styled as the game's small button: the same markup as GameButton.

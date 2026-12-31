@@ -65,7 +65,7 @@ export function MatchWindow({ thisWeek, weeks, runners, classNames, className, s
 
 	return (
 		<GameWindow
-			title="Add a match"
+			title="Add a Match"
 			onClose={onClose}
 			foot={
 				<>

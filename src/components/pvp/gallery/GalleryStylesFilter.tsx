@@ -70,7 +70,7 @@ function StylesFilterDialog({ styles, choices, onFilter, onClose }: StylesFilter
 	// The rows it opened with stay while the mix narrows what is left.
 	const [atOpen] = useState(() => MEMBER_STYLES.filter(offered))
 	return (
-		<GalleryFilterDialog label="Filter by styles" title="Show teams with" small onClose={onClose}>
+		<GalleryFilterDialog label="Filter by styles" title="Show Teams With" small onClose={onClose}>
 			<ul className="flex flex-col gap-2">
 				{MEMBER_STYLES.filter((style) => atOpen.includes(style) || offered(style)).map((style) => {
 					const wanted = styleCount(styles, style)

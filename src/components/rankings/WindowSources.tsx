@@ -241,7 +241,7 @@ const TYPE_OPTIONS = [
 	{ id: "all", label: "All" },
 	{ id: "uma", label: "Uma" },
 	{ id: "support", label: "Support" },
-	{ id: "step_up", label: "Step-up" },
+	{ id: "step_up", label: "Step-Up" },
 ]
 const SORT_OPTIONS = [
 	{ id: "planners", label: "By planners" },
@@ -276,7 +276,7 @@ function PullPlansSource({ children }: { children: Render }) {
 	}, [state, filters, sort])
 	const base = {
 		context: `${SORT_OPTIONS.find((option) => option.id === sort)?.label} · ${TYPE_OPTIONS.find((option) => option.id === type)?.label}`,
-		tabName: "Pull plans",
+		tabName: "Pull Plans",
 		settings: [
 			{ label: "Type", options: TYPE_OPTIONS, value: type, onChange: (value: string) => chooseRankings("pull-plans", { type: value }) },
 			{ label: "Order", options: SORT_OPTIONS, value: sort, onChange: (value: string) => chooseRankings("pull-plans", { sort: value }) },
@@ -391,7 +391,7 @@ function PlayersSource({ children }: { children: Render }) {
 		})
 		return { ...withMovement(favouriteRows, prefixed("uma", previous?.favourites)), limited: isLimited(state.payload) }
 	}, [state, catalogue, oshiIds, hrefs])
-	const base = { context: "Favorite umas", tabName: "Players", settings: [] }
+	const base = { context: "Favorite Umas", tabName: "Players", settings: [] }
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
 	return children(pending(state, base) ?? (rows ? { ...base, status: "ready", ...rows } : { ...base, status: "loading", rows: [] }))
 }
@@ -420,7 +420,7 @@ function TeamTrialsSource({ children }: { children: Render }) {
 		})
 		return { ...withMovement(umaRows, prefixed("uma", previous?.umas)), limited: isLimited(state.payload) }
 	}, [state, catalogue, oshiIds, hrefs])
-	const base = { context: "Most run", tabName: "Team Trials", settings: [] }
+	const base = { context: "Most Run", tabName: "Team Trials", settings: [] }
 	if (catalogue.status === "error") return children({ ...base, status: "error", rows: [] })
 	return children(pending(state, base) ?? (rows ? { ...base, status: "ready", ...rows } : { ...base, status: "loading", rows: [] }))
 }

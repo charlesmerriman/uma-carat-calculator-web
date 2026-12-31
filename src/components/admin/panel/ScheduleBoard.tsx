@@ -227,8 +227,8 @@ export const ScheduleBoard = () => {
 						{today >= 0 && today <= 1 && (
 							<div aria-label="Today" className="pointer-events-none absolute top-6 bottom-0 z-10 w-0.5" style={{ left: `${today * 100}%`, background: "var(--admin-bad)" }} />
 						)}
-						<h3 className="admin-heading admin-sched-heading pb-1">Banner windows</h3>
-						<div aria-label="Banner windows">
+						<h3 className="admin-heading admin-sched-heading pb-1">Banner Windows</h3>
+						<div aria-label="Banner Windows">
 							{layout.banners.map((lane, index) => (
 								<Lane key={index} bars={lane} picked={picked} moves={moves} onPick={pick} range={range} />
 							))}

@@ -183,7 +183,7 @@ describe('RaceEventCard taking-part switch', () => {
 describe('RaceEventCard rewards panel', () => {
   it('lists what the event pays at the chosen finish, and shows it left out once skipped', () => {
     render(<Harness event={meeting(3, '2099-01-17T00:00:00Z')} stats={{ champions_meeting_rank: 1 }} />)
-    expect(screen.getByText('Your rewards')).toBeInTheDocument()
+    expect(screen.getByText('Your Rewards')).toBeInTheDocument()
     expect(screen.getByText('carats as Champion')).toBeInTheDocument()
     expect(screen.getByText('3,300')).toBeInTheDocument()
     const days = within(screen.getByRole('list', { name: 'Carats by payout day' })).getAllByRole('listitem')
@@ -199,12 +199,12 @@ describe('RaceEventCard rewards panel', () => {
   it('is not drawn with no finish picked', () => {
     render(<Harness event={meeting(3, '2099-01-17T00:00:00Z')} />)
     expect(screen.getByRole('checkbox')).toBeInTheDocument()
-    expect(screen.queryByText('Your rewards')).toBeNull()
+    expect(screen.queryByText('Your Rewards')).toBeNull()
   })
 
   it('is not drawn once the payout is behind the projection', () => {
     render(<Harness event={meeting(2, '2001-01-17T00:00:00Z')} stats={{ champions_meeting_rank: 1 }} />)
-    expect(screen.queryByText('Your rewards')).toBeNull()
+    expect(screen.queryByText('Your Rewards')).toBeNull()
   })
 })
 
@@ -236,7 +236,7 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
 
   const boxes = () => within(screen.getByRole('list', { name: 'Carats by payout day' })).getAllByRole('listitem')
   const amounts = () => boxes().map((box) => box.textContent?.match(/([+−][\d,]+|–)$/)?.[0])
-  const heading = () => screen.getByText('Your rewards').parentElement!.nextElementSibling!.textContent
+  const heading = () => screen.getByText('Your Rewards').parentElement!.nextElementSibling!.textContent
   const faded = () => boxes().map((box) => box.className.includes('opacity-50'))
   // On Day 3's payout day: the first two are behind the projection.
   const DURING = '2099-01-13T12:00:00Z'
@@ -293,7 +293,7 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
     runs = [...day(1, [5, 4]), final({}), ...DAYS.map((run) => ({ ...run, event: 22 })), ...DAYS.map((run) => ({ ...run, kind: 'loh' as const }))]
     render(<Harness signedIn event={CM} stats={{ champions_meeting_rank: 1 }} />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
-    expect(screen.queryByText('Your rewards')).toBeNull()
+    expect(screen.queryByText('Your Rewards')).toBeNull()
   })
 
   it('says a Finals was missed as soon as the player does, with the payout still ahead', async () => {
@@ -361,7 +361,7 @@ describe('RaceEventCard rewards panel with CM Runs logged', () => {
         careerPeriods: null, constants: DEFAULT_CONSTANTS,
       })
       const upTo = (end: number) => projection.incomeBreakdownTo(new Date(end)).parts.find((part) => part.key === 'champions_meeting')!.freeCarats
-      const shown = screen.queryByText('Your rewards') ? amounts() : null
+      const shown = screen.queryByText('Your Rewards') ? amounts() : null
       // No panel only where nothing was logged: an event that is over, or no finish to price it.
       if (!shown) expect(runs.length === 0 && (clock === AFTER || champions_meeting_rank === null), label).toBe(true)
       else PAYOUTS.forEach((at, index) => {

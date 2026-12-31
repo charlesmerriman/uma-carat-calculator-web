@@ -77,7 +77,7 @@ describe("LibraryTable", () => {
 		routeFetch()
 		renderAt("/app/admin/content/bannertimeline", <LibraryTable section="content" />)
 		fireEvent.click(await screen.findByRole("button", { name: "Open all sources" }))
-		const dialog = screen.getByRole("dialog", { name: "Sources on this page" })
+		const dialog = screen.getByRole("dialog", { name: "Sources on This Page" })
 		const withLinks = LIST_WINDOWS.rows.filter((row) => row.sources.length > 0)
 		expect(withLinks.length).toBeGreaterThan(0)
 		for (const row of withLinks) expect(within(dialog).getByRole("heading", { name: row.label })).toBeInTheDocument()
@@ -192,6 +192,6 @@ describe("TodayPage", () => {
 		// The adds are one New menu.
 		fireEvent.click(await screen.findByRole("button", { name: "New" }))
 		expect(await screen.findByRole("link", { name: /Banner timeline/i })).toHaveAttribute("href", "/app/admin/content/bannertimeline/new")
-		expect(await screen.findByText("Latest changes")).toBeInTheDocument()
+		expect(await screen.findByText("Latest Changes")).toBeInTheDocument()
 	})
 })

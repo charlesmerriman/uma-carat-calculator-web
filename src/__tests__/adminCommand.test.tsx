@@ -160,13 +160,13 @@ describe("the command bar", () => {
 		}
 		renderIn(<><Owner /><CommandBar /></>)
 		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
-		expect(within(screen.getByRole("group", { name: "On this page" })).getByRole("option", { name: /^Confirm global dates/ })).toBeInTheDocument()
+		expect(within(screen.getByRole("group", { name: "On This Page" })).getByRole("option", { name: /^Confirm global dates/ })).toBeInTheDocument()
 		// The trail's rows that are this account's, one a record: the fixture's two club rank rows are someone else's.
-		const lately = await screen.findByRole("group", { name: "You changed lately" })
+		const lately = await screen.findByRole("group", { name: "You Changed Lately" })
 		const mine = CHANGES_BATCH.results.filter((change) => change.is_you)
 		expect(within(lately).getAllByRole("option").map((row) => row.textContent)).toEqual(mine.map((change) => `${change.label}Uma`))
-		const pages = within(screen.getByRole("group", { name: "Go to" })).getAllByRole("option")
-		expect(pages.map((row) => row.textContent)).toEqual(["TodayAdmin panel", "ScheduleAdmin panel", "LibraryAdmin panel", "HistoryAdmin panel"])
+		const pages = within(screen.getByRole("group", { name: "Go To" })).getAllByRole("option")
+		expect(pages.map((row) => row.textContent)).toEqual(["TodayAdmin Panel", "ScheduleAdmin Panel", "LibraryAdmin Panel", "HistoryAdmin Panel"])
 		// The tool is first, so Enter runs it.
 		fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" })
 		expect(ran).toHaveBeenCalledTimes(1)
@@ -189,7 +189,7 @@ describe("the command bar", () => {
 		}
 		renderIn(<><Owner /><CommandBar /></>)
 		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
-		const rows = within(screen.getByRole("group", { name: "On this page" })).getAllByRole("option")
+		const rows = within(screen.getByRole("group", { name: "On This Page" })).getAllByRole("option")
 		expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^Confirm global dates/), "JP datesOn", "JP marksOff"])
 	})
 
@@ -200,7 +200,7 @@ describe("the command bar", () => {
 		act(() => setAdminMode(true))
 		renderIn(<CommandBar />)
 		fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })
-		const lately = await screen.findByRole("group", { name: "You changed lately" })
+		const lately = await screen.findByRole("group", { name: "You Changed Lately" })
 		// The one row left is the lit one, so its text ends with the Enter key cap.
 		expect(within(lately).getAllByRole("option").map((row) => row.textContent)).toEqual([`${older.label}UmaEnter`])
 	})

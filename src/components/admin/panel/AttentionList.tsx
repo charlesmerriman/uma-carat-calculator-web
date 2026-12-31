@@ -53,7 +53,7 @@ export const AttentionList = () => {
 	const grouped = open.some((check) => check.urgency !== undefined)
 	const groups: Array<{ title: string | null; checks: AttentionCheck[] }> = grouped
 		? [
-			{ title: "Before the next banner", checks: open.filter((check) => check.urgency === "soon") },
+			{ title: "Before the Next Banner", checks: open.filter((check) => check.urgency === "soon") },
 			{ title: "Backlog", checks: open.filter((check) => check.urgency !== "soon") },
 		].filter((group) => group.checks.length > 0)
 		: [{ title: null, checks: open }]
@@ -118,7 +118,7 @@ export const AttentionList = () => {
 	return (
 		<section className={`${ADMIN_CARD} flex flex-col`} aria-labelledby="needs-attention">
 			<div className="flex items-center gap-2 px-3 py-2.5">
-				<h2 id="needs-attention" className="font-display mr-auto text-lg font-semibold">Needs attention</h2>
+				<h2 id="needs-attention" className="font-display mr-auto text-lg font-semibold">Needs Attention</h2>
 				<button type="button" className={`${ADMIN_QUIET} ${ADMIN_SMALL}`} aria-pressed={showDismissed} onClick={() => setShowDismissed(!showDismissed)}>
 					{showDismissed ? "Hide dismissed" : "Show dismissed"}
 				</button>
@@ -132,7 +132,7 @@ export const AttentionList = () => {
 			))}
 			{showDismissed && (
 				<div className="flex flex-col gap-1 border-t border-(--admin-line) px-3 py-2.5">
-					<h3 className="admin-heading">Marked fine</h3>
+					<h3 className="admin-heading">Marked Fine</h3>
 					{dismissed.isPending ? (
 						<OguriSpinner />
 					) : (dismissed.data?.dismissed ?? []).length === 0 ? (

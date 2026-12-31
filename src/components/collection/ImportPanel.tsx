@@ -313,8 +313,8 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 	const failure = overwrite !== "half" ? reason : reason === UNSAVED ? HALF : `${HALF} ${reason}`
 
 	return (
-		<section className="card-panel flex flex-col gap-3 p-4" aria-label="Import from the game">
-			<h3 className="section-heading">Import from the game</h3>
+		<section className="card-panel flex flex-col gap-3 p-4" aria-label="Import from the Game">
+			<h3 className="section-heading">Import from the Game</h3>
 			<p className="text-xs text-gray-400">
 				Pick the files that{" "}
 				<a href={UMADUMP_URL} target="_blank" rel="noreferrer" className="text-brand hover:text-brand/75">
@@ -445,7 +445,7 @@ export function ImportPanel({ index, fromFolder = false, onDone }: {
 				<section className="flex flex-col gap-1 text-sm text-gray-300" aria-label="Team Trials match in the files">
 					<p>A Team Trials match, played {matchPlayedText(read.match.playedAt)}.</p>
 					<p className="text-xs text-gray-400">
-						Saving sets your Team Trials current lineup to this team. The Team Trials page can undo it. The match itself is not kept
+						Saving sets your Team Trials Current Lineup to this team. The Team Trials page can undo it. The match itself is not kept
 						on your account.
 					</p>
 				</section>

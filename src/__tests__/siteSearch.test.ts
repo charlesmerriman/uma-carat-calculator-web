@@ -57,7 +57,7 @@ describe("the site search", () => {
 		const found = search("kitasan").filter((entry) => entry.title === "Kitasan Black")
 		expect(found).toHaveLength(1)
 		expect(found[0].href).toBe("/app/timeline?focus=banner-20")
-		expect(found[0].detail).toBe("Uma banner · ends 2026/11/20")
+		expect(found[0].detail).toBe("Uma Banner · ends 2026/11/20")
 	})
 
 	it("opens the latest banner when all of them have ended", () => {
@@ -123,7 +123,7 @@ describe("the site search with early access (the Encyclopedia)", () => {
 	const find = (id: string) => early.find((entry) => entry.id === id)
 
 	it("opens an uma's page, keeping her banner in the detail line", () => {
-		expect(find("uma-41")).toMatchObject({ href: "/app/umas/106801", detail: "Uma banner · ends 2026/11/20" })
+		expect(find("uma-41")).toMatchObject({ href: "/app/umas/106801", detail: "Uma Banner · ends 2026/11/20" })
 	})
 
 	it("lists an uma with no banner, and says she is JP only", () => {
@@ -133,7 +133,7 @@ describe("the site search with early access (the Encyclopedia)", () => {
 
 	it("opens a card's page, with its title and type, never a placeholder", () => {
 		expect(find("card-301")?.href).toBe("/app/cards/30045")
-		expect(find("card-301")?.detail).toMatch(/^\[Breakfast\] · SSR · Stamina · Support banner · ends/)
+		expect(find("card-301")?.detail).toMatch(/^\[Breakfast\] · SSR · Stamina · Support Banner · ends/)
 		expect(find("card-302")).toBeUndefined()
 	})
 

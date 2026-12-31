@@ -419,15 +419,15 @@ function ReadyBuilder({ event, teamsState, index }: {
 		<CardDragProvider cardsById={index.cardsById} umasById={index.umasById} onDrop={dropCardOnSlot} onDropUma={dropUmaOnSpot}>
 			<div className={`mx-auto grid w-full max-w-4xl items-start gap-4 ${gridLayout(picksDocked, skillsDocked)}`}>
 				{picksDocked && (
-					<DockedPanel side="left" title="Guide picks" onCollapse={() => dockPicks(false)}>
+					<DockedPanel side="left" title="Guide Picks" onCollapse={() => dockPicks(false)}>
 						{picksBody(true)}
 					</DockedPanel>
 				)}
-				<SideDrawer side="left" title="Guide picks" open={picksDrawer} onClose={closePicks}>
+				<SideDrawer side="left" title="Guide Picks" open={picksDrawer} onClose={closePicks}>
 					{/* No dragging here: the drawer covers the slots a card would land on. */}
 					{picksBody(false)}
 				</SideDrawer>
-				<SideDrawer side="right" title="Recommended skills" open={skillsDrawer} onClose={closeSkills}>
+				<SideDrawer side="right" title="Recommended Skills" open={skillsDrawer} onClose={closeSkills}>
 					{skillsBody}
 				</SideDrawer>
 
@@ -459,12 +459,12 @@ function ReadyBuilder({ event, teamsState, index }: {
 								{/* Below xl: opens the drawer. From xl: only while the column is collapsed. */}
 								<button type="button" aria-expanded={picksDrawer} onClick={() => setPicksDrawer(true)} className="btn xl:hidden">
 									<PanelLeftOpen />
-									Guide picks
+									Guide Picks
 								</button>
 								{!picksDocked && (
 									<button type="button" onClick={() => dockPicks(true)} className="btn hidden xl:inline-flex">
 										<PanelLeftOpen />
-										Guide picks
+										Guide Picks
 									</button>
 								)}
 							</>
@@ -590,14 +590,14 @@ function ReadyBuilder({ event, teamsState, index }: {
 				</div>
 
 				{skillsDocked && (
-					<DockedPanel side="right" title="Recommended skills" onCollapse={() => dockSkills(false)}>
+					<DockedPanel side="right" title="Recommended Skills" onCollapse={() => dockSkills(false)}>
 						{skillsBody}
 					</DockedPanel>
 				)}
 
 				{deck && deckUmaSpot !== null && (
 					<PvpCardPicker
-						title={`An uma for the ${deckName}, spot ${deckUmaSpot + 1}`}
+						title={`An Uma for the ${deckName.replace(/deck$/, "Deck")}, Spot ${deckUmaSpot + 1}`}
 						skillsById={index.skillsById}
 						event={event}
 						style={deckStyle ?? null}
@@ -714,7 +714,7 @@ function SkillSearchPicker({ target, onTab, index, event, member, releaseFor, me
 						onClick={() => onTab(tab)}
 						className="min-w-0 flex-1 truncate"
 					>
-						{tab === "uma" ? "Umas" : `Support cards${umaName ? ` for ${umaName}` : ""}`}
+						{tab === "uma" ? "Umas" : `Support Cards${umaName ? ` for ${umaName}` : ""}`}
 					</button>
 				))}
 			</div>
@@ -738,7 +738,7 @@ function SkillSearchPicker({ target, onTab, index, event, member, releaseFor, me
 		</div>
 	)
 	const shared = {
-		title: `Find "${target.query}" for spot ${target.position + 1}`,
+		title: `Find "${target.query}" for Spot ${target.position + 1}`,
 		skillsById: index.skillsById,
 		event,
 		style,

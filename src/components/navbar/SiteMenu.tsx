@@ -243,7 +243,7 @@ export const SiteMenu = () => {
 							{/* What they posted, saved and upvoted in the galleries. */}
 							<Link role="menuitem" to="/app/posts" onClick={close} className={MENU_ITEM}>
 								<Files className="h-4 w-4" />
-								Your posts
+								Your Posts
 							</Link>
 							{/* The umadump folder watch, where it can work (Chrome and Edge). */}
 							<UmadumpMenuRow className={MENU_ITEM} trigger={() => triggerRef.current} onPick={close} />
@@ -271,13 +271,13 @@ export const SiteMenu = () => {
 							<div className="my-1 border-t border-gray-700" />
 							<div className={`${MENU_ITEM} cursor-default hover:bg-transparent`}>
 								<Wrench className="h-4 w-4" aria-hidden="true" />
-								<span className="flex-1">Admin mode</span>
-								<ToggleSwitch checked={adminMode} onChange={(on) => void switchAdminMode(on)} ariaLabel="Admin mode" />
+								<span className="flex-1">Admin Mode</span>
+								<ToggleSwitch checked={adminMode} onChange={(on) => void switchAdminMode(on)} ariaLabel="Admin Mode" />
 							</div>
 							{adminMode && (
 								<Link role="menuitem" to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>
 									<LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-									Admin panel
+									Admin Panel
 								</Link>
 							)}
 						</>

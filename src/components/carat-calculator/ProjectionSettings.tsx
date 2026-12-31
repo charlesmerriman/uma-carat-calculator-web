@@ -260,7 +260,7 @@ export const ProjectionSettings = () => {
 				className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2.5 text-left transition-colors hover:bg-gray-700/40 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand @income-wide:px-5"
 			>
 				<SlidersHorizontal className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-				<span className="font-display shrink-0 text-sm font-semibold text-gray-100">Projection settings</span>
+				<span className="font-display shrink-0 text-sm font-semibold text-gray-100">Projection Settings</span>
 				{/* What the numbers above assume, named, where there is room for
 				    it. Below @3xl the pill beside it carries the count alone. */}
 				<span className="hidden min-w-0 flex-1 truncate text-xs text-gray-400 @3xl:block">

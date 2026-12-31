@@ -90,7 +90,7 @@ export function SkillSection({ style, title, hint }: { style: PvpStyle; title: s
 
 			{picking && (
 				<PvpSkillPicker
-					title={`Add a skill to ${style === "everyone" ? "every position" : STYLE_LABELS[style]}`}
+					title={`Add a Skill to ${style === "everyone" ? "Every Position" : STYLE_LABELS[style]}`}
 					skills={index.catalogue.skills}
 					category={picking}
 					tier={null}

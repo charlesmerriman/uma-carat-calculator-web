@@ -85,7 +85,7 @@ describe("RankingsDock", () => {
 		act(() => pinRankings("guides"))
 		renderDock()
 		// Pull plans was guide editors only until 2026-12-02.
-		expect(screen.getByRole("button", { name: "Pull plans" })).toBeInTheDocument()
+		expect(screen.getByRole("button", { name: "Pull Plans" })).toBeInTheDocument()
 		fireEvent.click(screen.getByRole("button", { name: "PvP" }))
 		expect(screen.getByRole("complementary", { name: "Rankings: PvP" })).toBeInTheDocument()
 		expect(screen.getByRole("button", { name: "PvP", pressed: true })).toBeInTheDocument()
@@ -177,7 +177,7 @@ describe("RankingsDock", () => {
 	it("opens a Pull plans pin for any reader, editor or not", () => {
 		act(() => pinRankings("pull-plans"))
 		renderDock({ editor: false })
-		expect(screen.getByRole("complementary", { name: "Rankings: Pull plans" })).toBeInTheDocument()
+		expect(screen.getByRole("complementary", { name: "Rankings: Pull Plans" })).toBeInTheDocument()
 	})
 })
 
