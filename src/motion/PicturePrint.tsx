@@ -80,15 +80,22 @@ export function PicturePrint({ blob, busy, ref }: {
 		},
 	}), [])
 
-	// From the panel's first frame and not a moment later, or it would still be on its way
-	// when the hard work starts.
+	// The panel's first frame is the empty slot: a paper already moving in it is one more
+	// layer to draw, and the panel shows later. Asked for in the layout effect, so that it
+	// is out before the hard work starts.
 	useLayoutEffect(() => {
 		if (!canPlay()) return
-		feed.current = paperRef.current?.animate(
-			[{ transform: "translateY(-100%)" }, { transform: "translateY(-55%)" }],
-			{ duration: FEED_MS, easing: EASE_OUT, fill: "both" }
-		) ?? null
-		return () => feed.current?.cancel()
+		const callOff = afterAnswer(() => {
+			if (!slotRef.current || "printed" in slotRef.current.dataset) return
+			feed.current = paperRef.current?.animate(
+				[{ transform: "translateY(-100%)" }, { transform: "translateY(-55%)" }],
+				{ duration: FEED_MS, easing: EASE_OUT, fill: "both" }
+			) ?? null
+		})
+		return () => {
+			callOff()
+			feed.current?.cancel()
+		}
 	}, [])
 
 	useEffect(() => {
