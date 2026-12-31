@@ -39,7 +39,8 @@ type FeaturePanelProps = {
 	layout?: PanelLayout
 	status: BannerCardStatus
 	actionIcon: LucideIcon
-	onAdd: () => void
+	/** `button` is the one that was pressed. */
+	onAdd: (button: HTMLElement) => void
 	/**
 	 * The banner is editorially Recommended: the panel gets the SSR treatment
 	 * (.ssr-panel in App.css) and a "Recommended" chip in its title line. Every
@@ -240,7 +241,7 @@ export function FeaturePanel({
 					    same banner, so one full-width button drives the add for all of them. */}
 					<button
 						type="button"
-						onClick={onAdd}
+						onClick={(event) => onAdd(event.currentTarget)}
 						disabled={status !== "available"}
 						data-status={status}
 						className={`tl-stage flex shrink-0 items-center justify-center gap-2 rounded-md border px-2 py-2 text-xs font-medium leading-tight transition ${getBannerStatusClasses(status)} ${

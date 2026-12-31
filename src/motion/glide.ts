@@ -23,6 +23,8 @@ export interface GlideOptions {
 	maxDelay?: number
 	/** Past this many the rest are in place at once. */
 	most?: number
+	/** No piece comes from further away than this, in pixels: one from far down a long list would only streak past. */
+	reach?: number
 	/** What a piece that wasn't there before does. Still, when left out. */
 	arrive?: Keyframe[]
 }
@@ -35,7 +37,7 @@ export function beforeGlide(pieces: Pieces): (after: Pieces, options?: GlideOpti
 	const from = new Map<string, DOMRect>()
 	for (const [key, element] of pieces) from.set(key, element.getBoundingClientRect())
 
-	return (after, { duration = 380, step = 0, maxDelay = 250, most = 24, arrive } = {}) => {
+	return (after, { duration = 380, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive } = {}) => {
 		if (!canPlay()) return
 		const now = [...after]
 		for (const [, element] of now) running.get(element)?.cancel()
@@ -48,7 +50,7 @@ export function beforeGlide(pieces: Pieces): (after: Pieces, options?: GlideOpti
 			if (started >= most || !(inWindow(is) || (was && inWindow(was)))) return
 			let keyframes = arrive
 			if (was) {
-				const [x, y] = [was.left - is.left, was.top - is.top]
+				const [x, y] = [was.left - is.left, was.top - is.top].map((far) => Math.max(-reach, Math.min(reach, far)))
 				if (x === 0 && y === 0) return
 				keyframes = [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
 			}

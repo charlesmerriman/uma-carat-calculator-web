@@ -19,6 +19,9 @@ import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
 import { useSiteSearch } from "../../hooks/useSiteSearch"
 import { useNavbarHeight } from "../../hooks/useNavbarHeight"
 import { useNavbarReveal } from "../../hooks/useNavbarReveal"
+import { useFullOnly } from "../../motion/play"
+
+const loadStagedCount = () => import("../../motion/StagedCount")
 
 interface NavbarProps {
 	/** The bar sits above a page that scrolls on its own (the /app shell), so on desktop it keeps the scrollbar's room too. */
@@ -64,6 +67,8 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 		admin: adminMode && isSiteAdmin(account),
 	})
 	const phonePlaces = places.filter((place) => !place.desktopOnly)
+	// With Animations on Full, the Calculator's icon counts what is staged.
+	const StagedCount = useFullOnly(loadStagedCount)?.StagedCount ?? null
 
 	// Search + team drawer, grouped so the desktop nav's branches render the
 	// same controls. TeamDrawerButton renders nothing outside app mode. The
@@ -274,7 +279,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 						const isOpen = place.isOpen(location.pathname)
 						return (
 							<Link key={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={mobileNavClass(isOpen)} {...prefetchOnIntent}>
-								<place.icon className="h-4 w-4 shrink-0" />
+								{StagedCount && place.id === "calculator" ? <StagedCount icon={place.icon} /> : <place.icon className="h-4 w-4 shrink-0" />}
 								<span className="max-w-full truncate">{place.label}</span>
 							</Link>
 						)
@@ -311,7 +316,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 							const isOpen = place.isOpen(location.pathname)
 							return (
 								<Link key={place.id} to={place.to} aria-current={isOpen ? "page" : undefined} className={desktopNavClass(isOpen)} {...prefetchOnIntent}>
-									<place.icon className="h-4 w-4" />
+									{StagedCount && place.id === "calculator" ? <StagedCount icon={place.icon} /> : <place.icon className="h-4 w-4" />}
 									{place.label}
 								</Link>
 							)

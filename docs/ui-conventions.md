@@ -1142,7 +1142,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
+     `reach` caps how far away a piece may set off from.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
+     `delay` spaces several out, `path` bends the way.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
@@ -1150,7 +1152,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 4. Move only what is on screen, with a cap on how many things move at once.
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
-   `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy.
+   `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
+   `timeline.mjs` takes `--how search|stage`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
