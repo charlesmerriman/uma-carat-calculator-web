@@ -2300,7 +2300,9 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   that can't fire here last with "Can't fire on this course" and no bar. While words are typed the
   switch and the pills only decide which rows come first, and a style-gated row names its style. A
   skill announced for Global and not out yet (the catalogue's `availability`) is found only if the
-  open list has it. It has eight
+  open list has it. **"Uniques & Evolved"** beside the switch, ticked by default and remembered on
+  the device (`useUmaSkillsShown`), hides the skills only one uma can have (`onlyOneUmas`, by rarity);
+  a unique's inherited copy stays, since any uma can take it (owner, 2026-12-30). It has eight
   rows then "Show all" (a search draws a hundred at a time), and style pills with the guide tab's style first (`useStyleTab`, a store
   snapshot of the address), which keep a skill only when its style condition and its placing suit
   the style (`shownForStyle`); a unique, or its inherited white (the same name), shows the uma's

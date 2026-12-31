@@ -341,6 +341,37 @@ export function useAccelsOpen(): boolean {
 	return useSyncExternalStore(subscribe, () => (accelsOpen ??= readAccelsOpen()), () => false)
 }
 
+/**
+ * Whether the Skills list shows the skills only one uma can have (her unique,
+ * her evolved ones; utils/courseLayers `onlyOneUmas`). Shown until the reader
+ * hides them, and remembered on the device: someone who has picked their umas
+ * hunts for skills across many events.
+ */
+const UMA_SKILLS_KEY = "uma-course-map-uma-skills"
+let umaSkillsShown: boolean | null = null
+
+function readUmaSkillsShown(): boolean {
+	try {
+		return localStorage.getItem(UMA_SKILLS_KEY) !== "hidden"
+	} catch {
+		return true
+	}
+}
+
+export function useUmaSkillsShown(): boolean {
+	return useSyncExternalStore(subscribe, () => (umaSkillsShown ??= readUmaSkillsShown()), () => true)
+}
+
+export function setUmaSkillsShown(shown: boolean) {
+	umaSkillsShown = shown
+	try {
+		localStorage.setItem(UMA_SKILLS_KEY, shown ? "shown" : "hidden")
+	} catch {
+		// Storage blocked: the choice lasts this page's life.
+	}
+	notify()
+}
+
 export function setAccelsOpen(open: boolean) {
 	accelsOpen = open
 	try {

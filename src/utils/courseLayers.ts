@@ -405,6 +405,17 @@ export interface AccelRow {
 	useful: number
 }
 
+/**
+ * Whether only one uma can ever have a skill: a unique (the game's rarities 3
+ * to 5) or an evolved skill (6). By rarity, never by the umas' own links: a
+ * unique announced for Global has no owner in the catalogue yet. A unique's
+ * INHERITED copy is an ordinary white (rarity 1), which any uma can take from a
+ * parent, so it is not one of these.
+ */
+export function onlyOneUmas(skill: { rarity: number }): boolean {
+	return skill.rarity >= 3
+}
+
 /** Highest score first, ties by `rank` (uniques first), then fewer needs, then id. */
 function byScore(rank: (skillId: number) => number) {
 	return (a: AccelRow, b: AccelRow) =>

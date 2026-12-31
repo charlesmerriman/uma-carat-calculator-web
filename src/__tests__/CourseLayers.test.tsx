@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { MemoryRouter } from "react-router-dom"
 import CourseLayersMenu from "../components/course/CourseLayersMenu"
 import CourseSection from "../components/course/CourseSection"
-import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, setPhoneStuckView, useVeteranPicks } from "../services/courseMapStore"
+import { clearCoursePins, setAccelsOpen, setCourseFocus, toggleCoursePin, unpinCourseSkill, setCourseLayers, setStickyMap, setStuckView, setPhoneStuckView, useVeteranPicks, setUmaSkillsShown } from "../services/courseMapStore"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { SkillZoneMap } from "../utils/courseLayers"
 import { CHUKYO_1200 } from "./courseFixtures"
@@ -361,6 +361,35 @@ describe("the course map's layers", () => {
 		// The search works on this list too.
 		fireEvent.change(screen.getByRole("searchbox", { name: "Search skills" }), { target: { value: "stan" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(1))
+	})
+
+	it("hides the skills only one uma can have, remembers it, and still finds them by name", async () => {
+		mockAccelFetch()
+		const open = async () => {
+			const view = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+			fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+			return { view, list: within(await screen.findByRole("list", { name: "Accels on this course" })) }
+		}
+		const box = () => screen.getByRole("checkbox", { name: "Uniques & Evolved" })
+		try {
+			const first = await open()
+			expect(box()).toBeChecked()
+			fireEvent.click(box())
+			// Her own unique goes; its inherited copy, which any uma can take, stays.
+			expect(first.list.getAllByRole("button")).toHaveLength(2)
+			expect(first.list.getAllByRole("button")[0]).toHaveTextContent("inherited from Seiun Sky")
+			expect(screen.getByText("2 here")).toBeInTheDocument()
+			// The search finds every skill whatever the list shows: listed ones first.
+			fireEvent.change(screen.getByRole("searchbox", { name: "Search skills" }), { target: { value: "seiun" } })
+			await waitFor(() => expect(first.list.getAllByRole("button")[1]).toHaveTextContent("unique of Seiun Sky"))
+			first.view.unmount()
+			act(() => setAccelsOpen(false))
+			await open()
+			expect(box()).not.toBeChecked()
+			expect(localStorage.getItem("uma-course-map-uma-skills")).toBe("hidden")
+		} finally {
+			act(() => setUmaSkillsShown(true))
+		}
 	})
 
 	it("ticks each veteran and each of her skills that can fire here", () => {
