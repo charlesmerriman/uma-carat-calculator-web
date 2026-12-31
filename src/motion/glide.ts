@@ -23,7 +23,11 @@ export interface GlideOptions {
 	maxDelay?: number
 	/** Past this many the rest are in place at once. */
 	most?: number
-	/** No piece comes from further away than this, in pixels: one from far down a long list would only streak past. */
+	/**
+	 * A piece that wasn't in the window comes straight up or down, from no
+	 * further than this, in pixels. From where it was it would only streak past,
+	 * and its new place would stand empty until it is there.
+	 */
 	reach?: number
 	/** What a piece that wasn't there before does. Still, when left out. */
 	arrive?: Keyframe[]
@@ -66,7 +70,10 @@ export function beforeGlide(pieces: Pieces): (after: Pieces, options?: GlideOpti
 			let keyframes = arrive
 			let letGo = () => {}
 			if (was) {
-				const [x, y] = [was.left - is.left, was.top - is.top].map((far) => Math.max(-reach, Math.min(reach, far)))
+				// One that was in the window sets off from where it was seen, if it isn't off to somewhere far below.
+				const isSeen = reach === Infinity || inWindow(was)
+				const far = isSeen ? Math.max(reach, window.innerHeight) : reach
+				const [x, y] = [isSeen ? was.left - is.left : 0, Math.max(-far, Math.min(far, was.top - is.top))]
 				if (x === 0 && y === 0) return
 				keyframes = [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
 				if (start) letGo = holdAt(element, x, y)
