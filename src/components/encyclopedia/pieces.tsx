@@ -286,6 +286,11 @@ export function SectionNote({ children }: { children: ReactNode }) {
 	return <p className="enc-section__note">{children}</p>
 }
 
+/** A number that rolls when it changes, on Full. Why the null: motion/roll.ts. */
+export function Figure({ children }: { children: string }) {
+	return <span data-figure="" className="inline-block">{children}{null}</span>
+}
+
 /** A segmented switch for a section's heading: the star level, "Hide R". */
 export function Switch<T extends string | number>({ label, options, value, onChange, oneStop = false }: {
 	label: string

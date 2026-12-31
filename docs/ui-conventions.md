@@ -1160,7 +1160,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up.
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
@@ -1175,6 +1175,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
+- A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
+  the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
 
 ---
 
