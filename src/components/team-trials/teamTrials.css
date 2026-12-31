@@ -1396,10 +1396,6 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__acts { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.35rem; min-width: 0; padding: 0.3rem 0.8rem 0.55rem; }
 .g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
-.g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
-.g-loading svg { animation: g-spin 0.9s linear infinite; }
-@keyframes g-spin { to { transform: rotate(360deg); } }
-
 /* ---------- A runner's deck and lineage ----------
    Drawn by the Collection's own pieces (VeteranCard.tsx `TrainingDeck`, `ParentCard`),
    which colour themselves with the theme's tokens for a dark card. Inside the game's
@@ -1514,7 +1510,7 @@ label.g-btn, label.g-link { cursor: pointer; }
 /* The height of what is still loading: a line of sparks, the white count and two grandparents, or
    (typed sparks) the first two alone. The card keeps its size when they land. */
 .g-parent__wait { min-height: 7rem; margin: 0; }
-.g-parent__wait[data-typed] { min-height: 2.9rem; }
+.g-parent__wait--typed { min-height: 2.9rem; }
 /* An empty place: the top of that card and no more, so an empty plan stays short. */
 .g-parent-add { display: flex; align-items: center; align-self: start; gap: 0.625rem; min-width: 0; padding: 0.625rem; border-radius: 0.75rem; border: 1px solid var(--color-edge); background: color-mix(in srgb, var(--color-gray-900) 40%, transparent); font-size: 0.875rem; font-weight: 600; color: var(--ink); text-align: left; }
 .g-parent-add__tile { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 8px; border: 2px dashed var(--tt-control, #b9b2cc); color: var(--tt-muted, #a59dbd); }

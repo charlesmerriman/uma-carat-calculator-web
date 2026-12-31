@@ -14,7 +14,9 @@
 
 import type { MouseEvent, ReactNode } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
-import { ArrowLeft, Loader2 } from "lucide-react"
+import { ArrowLeft } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { usePlanChoices, usePlanPost } from "../../services/galleryQueries"
 import { HttpError } from "../../services/queryClient"
 import type { PlanPost } from "../../types/gallery"
@@ -53,6 +55,7 @@ function PlanPostView({ publicId }: { publicId: string }) {
 
 	// Taken down since it was read counts as gone; any other failed refresh keeps the plan on screen.
 	const gone = post.error instanceof HttpError && post.error.status === 404
+	const oguri = useOguriLeaves("library/plan", post.data !== undefined && !gone)
 	let page: ReactNode
 	if (gone) {
 		page = <Note>This plan isn't up any more.</Note>
@@ -69,10 +72,7 @@ function PlanPostView({ publicId }: { publicId: string }) {
 		)
 	} else {
 		page = (
-			<p className="card-panel flex items-center justify-center gap-2 p-8 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				Loading the plan…
-			</p>
+			<OguriLoading in="page" ref={oguri}>Loading the plan…</OguriLoading>
 		)
 	}
 

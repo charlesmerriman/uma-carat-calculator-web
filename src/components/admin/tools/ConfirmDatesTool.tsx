@@ -13,12 +13,12 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Save } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { refreshCatalogueIfMounted } from "../../../services/catalogueRefresh"
 import { SiteAdminError, siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import { runBatch, useResourceList } from "../../../services/siteAdminQueries"
 import type { AdminRecord, WireValue } from "../../../types/siteAdmin"
 import { formatDate } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_INPUT, ADMIN_PRIMARY } from "../form/adminStyles"
 
 /** Predicted windows (the list's own "global dates" filter), by JP start, oldest first. */
@@ -36,7 +36,7 @@ export const ConfirmDatesTool = () => {
 	const [state, setState] = useState<"idle" | "saving">("idle")
 	const [message, setMessage] = useState("")
 
-	if (list.isPending) return <OguriSpinner />
+	if (list.isPending) return <OguriLoading in="panel">Loading the banners</OguriLoading>
 	if (list.isError) return <p role="alert" className="text-(--admin-bad)">{list.error.message}</p>
 	const jpColumn = list.data.columns.findIndex((column) => column.name === "jp_start_date")
 	const rows = list.data.rows.slice(0, SHOWN)

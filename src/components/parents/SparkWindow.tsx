@@ -15,7 +15,8 @@
  */
 
 import { useState } from "react"
-import { Loader2, X } from "lucide-react"
+import { X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { findWhites, sparkFamily, sparkOf, typedSparks, withSpark, TYPED_SPARKS_MAX, type SparkBook, type SparkFamily } from "../../utils/typedSparks"
 import type { ParentSkin } from "./parentSkin"
@@ -60,10 +61,7 @@ export function SparkWindow({ skin, book, failed, uma, sparks, onChange, onClose
 					{failed ? (
 						<p className={classes.note}>Didn&apos;t load</p>
 					) : (
-						<p className={classes.loading} role="status">
-							<Loader2 aria-hidden="true" />
-							Loading…
-						</p>
+						<OguriLoading in="panel">Loading…</OguriLoading>
 					)}
 				</div>
 			)}

@@ -2,7 +2,9 @@ import type React from "react"
 import type { Ref } from "react"
 
 /**
- * The site's one loading indicator: a derpy Oguri Cap head, spinning.
+ * The site's one loading indicator: a derpy Oguri Cap head, spinning. This is
+ * the picture alone; a loading page, panel or line wants OguriLoading.tsx,
+ * which places it and says the words.
  *
  * Every "something is in flight" state used to draw its own CSS ring
  * (`animate-spin rounded-full border-4 border-t-brand`) inline — five copies

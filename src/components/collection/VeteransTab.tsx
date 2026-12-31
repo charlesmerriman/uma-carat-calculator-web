@@ -22,7 +22,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { EmptyBox } from "../EmptyBox"
 import { VeteranForm } from "./VeteranForm"
 import { VeteranList } from "./VeteranList"
@@ -119,15 +120,14 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 
 	const choose = useCallback((id: number | null) => setParams(id === null ? {} : { veteran: String(id) }), [setParams])
 
+	const oguri = useOguriLeaves("collection/veterans", list.data !== undefined && byGameId !== null)
+
 	if (list.isError || catalogue.status === "error") {
 		return <Notice>Your veterans didn&apos;t load. Reload the page to try again.</Notice>
 	}
 	if (list.isPending || !index || !byGameId) {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your veterans…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading your veterans…</OguriLoading>
 		)
 	}
 

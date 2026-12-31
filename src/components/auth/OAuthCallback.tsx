@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react"
 import type React from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { Footer } from "../footer/Footer"
 import { Wordmark } from "../Wordmark"
-import { OguriSpinner } from "../OguriSpinner"
 import { completeSocialLogin, peekPendingLoginProvider } from "../../services/socialAuth"
 import { completeAccountLink, peekPendingLinkProvider } from "../../services/accountLinking"
 import { useAccount } from "../../services/AuthContext"
@@ -144,6 +144,17 @@ export const OAuthCallback: React.FC = () => {
 			})
 	}, [code, state, paramError, navigate, linkProvider, refresh])
 
+	if (!showError) {
+		return (
+			<div className="flex min-h-screen flex-col bg-gray-900 p-4">
+				<OguriLoading in="page" said className="oguri-page--no-bar">
+					{isLinking ? "Connecting your account…" : "Signing you in…"}
+				</OguriLoading>
+				<Footer />
+			</div>
+		)
+	}
+
 	return (
 		<div className="flex min-h-screen flex-col bg-gray-900 p-4">
 			<div className="card-panel m-auto w-full max-w-sm overflow-hidden">
@@ -152,47 +163,36 @@ export const OAuthCallback: React.FC = () => {
 				</div>
 
 				<div className="px-8 py-7">
-					{showError ? (
-						<>
-							<h2 className="section-heading mb-4">
-								{isLinking ? "Couldn't connect" : "Sign in failed"}
-							</h2>
-							<div role="alert" className="mb-5 rounded-lg border border-highlight/40 bg-highlight/10 px-3 py-2.5">
-								<p className="text-sm text-highlight">{error}</p>
-							</div>
-							{isLinking ? (
-								<Link
-									to="/account"
-									className="btn btn-main w-full"
-								>
-									Back to your account
-								</Link>
-							) : (
-								<>
-									<Link
-										to="/login"
-										className="btn btn-main w-full"
-									>
-										Back to sign in
-									</Link>
-									{/* Guests can keep planning without an account, so offer
-									    the exit that doesn't require resolving the error. */}
-									<Link
-										to="/app"
-										className="mt-4 block text-center text-xs text-gray-500 underline transition hover:text-gray-400"
-									>
-										Continue without an account
-									</Link>
-								</>
-							)}
-						</>
+					<h2 className="section-heading mb-4">
+						{isLinking ? "Couldn't connect" : "Sign in failed"}
+					</h2>
+					<div role="alert" className="mb-5 rounded-lg border border-highlight/40 bg-highlight/10 px-3 py-2.5">
+						<p className="text-sm text-highlight">{error}</p>
+					</div>
+					{isLinking ? (
+						<Link
+							to="/account"
+							className="btn btn-main w-full"
+						>
+							Back to your account
+						</Link>
 					) : (
-						<div className="flex flex-col items-center gap-4 py-6" role="status" aria-live="polite">
-							<OguriSpinner />
-							<p className="text-sm text-gray-400">
-								{isLinking ? "Connecting your account…" : "Signing you in…"}
-							</p>
-						</div>
+						<>
+							<Link
+								to="/login"
+								className="btn btn-main w-full"
+							>
+								Back to sign in
+							</Link>
+							{/* Guests can keep planning without an account, so offer
+							    the exit that doesn't require resolving the error. */}
+							<Link
+								to="/app"
+								className="mt-4 block text-center text-xs text-gray-500 underline transition hover:text-gray-400"
+							>
+								Continue without an account
+							</Link>
+						</>
 					)}
 				</div>
 			</div>

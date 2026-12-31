@@ -102,7 +102,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { ArrowLeft, ArrowLeftRight, ArrowUpToLine, Copy, Crown, Loader2, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
+import { ArrowLeft, ArrowLeftRight, ArrowUpToLine, Copy, Crown, Pin, PinOff, Plus, Trash2, UserCheck } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { toast } from "sonner"
 import { failureText } from "../../services/galleryQueries"
@@ -811,10 +812,7 @@ function Figures({ stats, fires }: { stats: RunnerStats | null | undefined; fire
 	if (stats === undefined) {
 		return (
 			<div className="g-lane__runs">
-				<p className="g-names g-loading" role="status">
-					<Loader2 aria-hidden="true" />
-					Loading…
-				</p>
+				<OguriLoading in="row" className="g-names flex-1">Loading…</OguriLoading>
 			</div>
 		)
 	}
@@ -898,10 +896,7 @@ function DeckAndParents({ veteran, byGameId, oshiIds, onPlan }: {
 	// none: the API takes `game_data: null`) has nothing to draw and says so, never spins.
 	else if (!detail.data) {
 		deck = (
-			<p className="g-names g-loading" role="status">
-				<Loader2 aria-hidden="true" />
-				Loading…
-			</p>
+			<OguriLoading in="row" className="g-names">Loading…</OguriLoading>
 		)
 	} else if (game) {
 		// A record with no game object has nothing to draw (deck and parents stay null).
@@ -969,10 +964,7 @@ function RanBefore({ race, matches, past, book, pinned, onPutIn }: {
 		<section className="g-past" aria-label="Ran It Before">
 			<h3 className="g-sub">Ran It Before</h3>
 			{matches.status === "loading" ? (
-				<p className="g-names g-loading" role="status">
-					<Loader2 aria-hidden="true" />
-					Loading…
-				</p>
+				<OguriLoading in="row" className="g-names">Loading…</OguriLoading>
 			) : matches.status === "error" ? (
 				<p className="g-names">Didn&apos;t load</p>
 			) : past.length === 0 ? (

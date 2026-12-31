@@ -1,10 +1,10 @@
-import { Suspense, useEffect, type ReactNode, type Ref } from "react"
+import { Suspense, useEffect, type ReactNode, type RefCallback } from "react"
 import { Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
+import { OguriLoading } from "../components/OguriLoading"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { Navbar } from "../components/navbar/Navbar.tsx"
 import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
-import { OguriSpinner } from "../components/OguriSpinner"
 import { loadForecastPlot } from "../components/carat-calculator/loadForecastPlot"
 import { fetchPlannerMotion } from "../components/carat-calculator/plannerMotion"
 import { CalculatorTabs } from "../components/carat-calculator/CalculatorTabs"
@@ -36,14 +36,9 @@ import { UmadumpPanelSlot } from "../components/umadump/UmadumpPanelSlot"
 import { useOguriLeaves } from "../hooks/useOguriLeaves"
 import { AnimatePresence } from "framer-motion"
 
-/* The page area while the initial fetch is still out. Sized to roughly fill the
-   space the calculator will occupy, so the footer doesn't ride up under the
-   navbar and then jump down when the data lands. */
-const PageLoading = ({ oguri }: { oguri?: Ref<HTMLImageElement> }) => (
-	<div className="flex min-h-[60vh] items-center justify-center" role="status" aria-live="polite">
-		<OguriSpinner ref={oguri} />
-		<span className="sr-only">Loading your plan…</span>
-	</div>
+/* The page area while the initial fetch is still out. */
+const PageLoading = ({ oguri }: { oguri?: RefCallback<HTMLImageElement> }) => (
+	<OguriLoading in="page" ref={oguri}>Loading your plan…</OguriLoading>
 )
 
 /* The page area when the initial fetch failed or ran past its deadline
@@ -115,8 +110,9 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	}, [onCalculator])
 	usePagesAhead(pathname, !isLoading)
 
-	// The planner and the Timeline alone. A shared plan has a loader of its own after this one.
-	const oguri = useOguriLeaves(!isLoading && !fetchError && ["/app", "/app/timeline"].includes(pathname.replace(/\/+$/, "")))
+	// A page with a wait of its own puts up its own loader, and she stays for that (useOguriLeaves).
+	// The Encyclopedia's lists wait behind their outlines instead, so she doesn't leave for those.
+	const oguri = useOguriLeaves(`app/${pathname.split("/")[2] ?? ""}`, !isLoading && !fetchError && !showEncyclopediaTabs)
 
 	return (
 		// The player's PvP teams, shared by the PvP page and (R2b) the team
@@ -209,10 +205,10 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 							    show its spinner each time. */}
 							{ungated || (!isLoading && !fetchError) ? (
 								<PageErrorBoundary>
-									<Suspense fallback={<PageLoading oguri={oguri.next} />}>{children ?? <Outlet />}</Suspense>
+									<Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
 								</PageErrorBoundary>
 							) : isLoading ? (
-								<PageLoading oguri={oguri.loader} />
+								<PageLoading oguri={oguri} />
 							) : (
 								<PageError onRetry={retryLoad} />
 							)}

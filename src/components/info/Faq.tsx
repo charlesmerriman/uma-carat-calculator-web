@@ -3,6 +3,7 @@ import { useEffect } from "react"
 import { useLocation } from "react-router-dom"
 import { Link2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
@@ -10,7 +11,7 @@ import { useBackToTop } from "../../hooks/useBackToTop"
 import { FloatingBackToTop } from "../BackToTop"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { MarkdownContent } from "./MarkdownContent"
-import { ContentLoading } from "./ContentLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { faqQuestionLinkPath } from "../../utils/appRoutes"
 import { scrollBehavior } from "../../services/motionStore"
 
@@ -70,6 +71,7 @@ export const Faq: React.FC = () => {
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
 	const categories = useSiteContent().faq()
+	const oguri = useOguriLeaves("faq", categories !== null)
 	const { hash } = useLocation()
 
 	// The browser scrolls to a #fragment on a full page load, but not on a
@@ -106,7 +108,7 @@ export const Faq: React.FC = () => {
 					</p>
 
 					{categories === null ? (
-						<ContentLoading what="the questions" />
+						<OguriLoading in="page" ref={oguri}>Loading the questions…</OguriLoading>
 					) : (
 						<div className="lg:mt-10 lg:grid lg:grid-cols-[13rem_minmax(0,48rem)] lg:gap-10">
 							{/* Jump list. Plain in-page anchors rather than router links — these

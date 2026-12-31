@@ -25,6 +25,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
 import { Folder, Loader2, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useOpenReaders } from "../../services/umadumpWatch/openReaders"
 import { closeUmadumpPanel } from "../../services/umadumpWatch/panelStore"
 import type { ReaderKey } from "../../services/umadumpWatch/reader"
@@ -102,9 +103,7 @@ export function UmadumpPanel() {
 			</header>
 
 			{!watch.known ? (
-				<p className="flex justify-center p-4 text-gray-400" role="status" aria-label="Loading">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				</p>
+				<OguriLoading in="panel">Loading</OguriLoading>
 			) : (
 				<div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
 					{!off && (

@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from "react"
 import { Globe, Heart, Loader2, Lock, type LucideIcon } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryModal } from "../gallery/GalleryModal"
 import { Checklist } from "./Checklist"
 import { FIELD_ERROR, SUBTLE } from "./editorStyles"
@@ -324,10 +325,7 @@ export function TrackGreensDialog({ runAction, onClose }: { runAction: GuideEdit
 			<div className="flex flex-col gap-4 text-sm text-gray-300">
 				<p>Adds the green skills this event's track calls for (racecourse, direction, ground, season, weather, distance) to the general skills. Skills the guide already has, in any version, are left alone.</p>
 				{!preview && !problem && (
-					<p className="flex items-center gap-2 text-gray-400">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-						Reading the track…
-					</p>
+					<OguriLoading in="row">Reading the track…</OguriLoading>
 				)}
 				{added ? (
 					<div>
@@ -430,10 +428,7 @@ export function RevisionsDialog({ guideId, onRestore, onClose }: {
 			<div className="flex flex-col gap-3 text-sm text-gray-300">
 				<p>Every save, newest first. Restore puts that version back as a new save; nothing is lost.</p>
 				{rows === null && !problem && (
-					<p className="flex items-center gap-2 text-gray-400">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-						Loading…
-					</p>
+					<OguriLoading in="panel">Loading…</OguriLoading>
 				)}
 				{rows && rows.length === 0 && <p className={SUBTLE}>No saves yet.</p>}
 				{rows && rows.length > 0 && (

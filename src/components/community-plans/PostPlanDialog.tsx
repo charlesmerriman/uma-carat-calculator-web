@@ -79,6 +79,7 @@ import { Link, useNavigate } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
+import { OguriLoading } from "../OguriLoading"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { editPlanPost, failureText, rememberPublished, usePlanFeed, usePlanPost, useTakeDownPost } from "../../services/galleryQueries"
@@ -152,10 +153,7 @@ export function PostPlanDialog({ plan, edit, onClose }: PostPlanDialogProps) {
 					</div>
 				</div>
 			) : loading ? (
-				<div className="flex items-center justify-center gap-2 p-6 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading…
-				</div>
+				<OguriLoading in="panel">Loading…</OguriLoading>
 			) : feed.isError || !feed.data ? (
 				<p className="text-sm text-gray-300" role="alert">
 					{failureText(feed.error, "The Pull Plan Library didn't load. Try again in a moment.")}

@@ -31,7 +31,8 @@
  */
 
 import { useContext, useMemo, useState, type ReactNode } from "react"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
 import { AuthContext } from "../../services/AuthContext"
 import { isLimited } from "../../types/rankingsTabs"
@@ -91,14 +92,12 @@ export function PullPlans() {
 	// sends the first twenty under these filters (kit/limited.ts).
 	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
 	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? PATH : `${PATH}?${pullPlanQuery(filters)}`)
+	const oguri = useOguriLeaves("rankings/plans", state.status === "ready")
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Pull Plans aren't open yet.</p>
 	if (state.status === "error") return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	if (state.status === "loading") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Counting the plans...
-			</div>
+			<OguriLoading in="page" ref={oguri}>Counting the plans...</OguriLoading>
 		)
 	}
 	return (

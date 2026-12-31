@@ -1157,6 +1157,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
+   - Ask the page nothing while React is changing it (a layout effect's cleanup): a box, a computed style and even
+     `window.innerHeight` (so `inWindow` too) lay out the half-changed page, and then it is laid out again. Taking a
+     focused link away does the same, for a whole list. `tileFlight.ts` reads and lets go of the focus in `navigate`.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
    `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
    The planner's joins `fetchPlannerMotion` (`carat-calculator/plannerMotion.ts`), which fetches it while the loader is up:
@@ -1169,7 +1172,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
-   `plans.mjs` (another plan opened, with a made-up account).
+   `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1183,8 +1186,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 - The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
   open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
   over the row and under the names, and a tab carries `data-nav-place`.
-- The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
-  `useOguriLeaves`). She is a copy over a page that already works.
+- The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
+  `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
+  or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
   (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
@@ -1270,17 +1274,35 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
 
 ---
 
-### Loading indicator (`components/OguriSpinner.tsx`)
+### Loading indicator (`components/OguriLoading.tsx`)
 
-Every in-flight state spins the same image: a derpy Oguri Cap head, served from `public/`
-by root-absolute path like the game-resource icons. Two sizes — `sm` (32px) inside a 36px
-control such as the navbar's pending-save button and the Timeline's "loading more" row,
-`lg` (80px) for page-level loaders — spinning on the `animate-spin-slow` token declared in
-`index.css` (one turn per 2s on Tailwind's stock `spin` keyframes; the 1s default was a
-blur). She stands still with Animations on None. On Full she hops off the planner and the Timeline ("Animation" above). Don't hand-roll a CSS ring (`animate-spin rounded-full
-border-t-brand`) or reach for lucide's `Loader2` for a new loading state; render
-`<OguriSpinner />` inside your own `role="status"` wrapper with visible or `sr-only` text,
-because the image is `aria-hidden` and the caller owns the accessible name.
+Whatever is still on its way is Oguri's spinning head, through one component:
+
+```tsx
+if (!data) return <OguriLoading in="page" ref={oguri}>Loading the rankings</OguriLoading>
+```
+
+| `in` | For | What it draws |
+|---|---|---|
+| `page` | a page, or a whole tab under a header that is already there | 80px, in the middle of the visible screen under the bars, however far down the page the loader itself starts. The words are for a screen reader (`said` shows them under her) |
+| `panel` | a window, a panel, a part of a page | 80px in the middle of it, at least 10rem tall. Give a `className` with the height of what replaces her, so nothing jumps |
+| `row` | one line | 32px with its words beside her |
+
+It is the `role="status"` and holds the words, so never wrap it in another. Don't hand-roll a ring or use
+lucide's `Loader2` for a new loading state.
+
+- **The middle of the screen** is `.oguri-page__her` in `index.css`: `position: fixed` between the bars and the bottom
+  edge. The `.oguri-page` around her keeps the rest of the screen's height, so the footer stays off the screen and
+  nothing moves when the page lands. `oguri-page--no-bar` is for a page without the navbar (the sign-in's way back).
+- **A page that waits twice** (the app's data, then its own) shows two loaders one after the other. The second goes on
+  with the first one's turn, so they look like one, and she stays until the last of them is done.
+- **She hops off on Full** when a page's loader is handed `useOguriLeaves(place, ready)`: "Animation" above. Its `place`
+  is any name of its own, `rankings/guides`. She stands still on None.
+- **Still plain**: icons inside a button or a field that is busy ("Load more", "Save"), and lists that hold their
+  shape with grey boxes (the Encyclopedia's `.enc-skeleton`, the gallery's feed).
+
+`OguriSpinner.tsx` is the picture alone, for a place that already has its own `role="status"`: the navbar's
+pending-save button, the Timeline's "loading more" row. She turns once in 2 s (`animate-spin-slow`).
 
 ## The profile menu and the account page
 
@@ -4441,7 +4463,7 @@ Three sources feed one context, in this order:
    dropped before it reaches state (`sameContent`), so nothing re-renders for nothing.
 
 Pages read `useSiteContent().page(slug)` / `.faq()`, and `null` is the loading state:
-`ContentLoading` shows until the fetch lands. A page must still call `useDocumentMeta`
+`<OguriLoading in="page">` shows until the fetch lands. A page must still call `useDocumentMeta`
 first and unconditionally, with a fallback title for that state; the fallback is never
 what a prerendered load sees, because the row is always present there. `MarkdownContent`
 is the one renderer for all of it, and it turns a site-relative href into a router

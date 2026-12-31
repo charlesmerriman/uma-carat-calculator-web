@@ -15,8 +15,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../OguriLoading"
+import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { useCalculatorData } from "../../../services/CalculatorContext"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
 import { useSkillList } from "../../../hooks/useSkillList"
@@ -91,14 +92,13 @@ function GuideEditor({ event, onViewAsVisitor, autosaveMs }: {
 		return () => window.removeEventListener("keydown", onKey)
 	}, [editor])
 
+	const oguri = useOguriLeaves("pvp/editor", editor.state.status !== "error" && editor.state.status !== "loading" && index !== null)
+
 	if (editor.state.status === "error") return <Notice>{editor.state.message}</Notice>
 	if (catalogue.status === "error") return <Notice>The uma and card list didn't load. Reload the page to try again.</Notice>
 	if (editor.state.status === "loading" || index === null) {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading the editor…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading the editor…</OguriLoading>
 		)
 	}
 	if (editor.state.status === "none" || !editor.document) {

@@ -39,6 +39,7 @@ import { Link } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryModal } from "./GalleryModal"
 import { pvpTeamPublish, refusal } from "../../../services/galleryFetchCalls"
 import { rememberPublished, useGalleryPost, useMyTeamPost } from "../../../services/galleryQueries"
@@ -98,10 +99,7 @@ export function PublishDialog({ ownPost = null, ...props }: PublishProps & {
 					</div>
 				</div>
 			) : loading ? (
-				<div className="flex items-center justify-center gap-2 p-6 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading your post…
-				</div>
+				<OguriLoading in="panel">Loading your post…</OguriLoading>
 			) : (
 				<PublishForm {...props} initial={existing.data} standing={standing.post ?? existing.data ?? null} />
 			)}

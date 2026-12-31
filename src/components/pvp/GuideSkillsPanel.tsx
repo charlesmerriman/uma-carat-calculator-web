@@ -20,7 +20,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react"
-import { Check, ChevronDown, Loader2, Map as MapIcon, Search } from "lucide-react"
+import { Check, ChevronDown, Map as MapIcon, Search } from "lucide-react"
 import {
 	SKILL_CATEGORY_LABELS,
 	SKILL_CATEGORY_ORDER,
@@ -30,6 +30,7 @@ import {
 	skillPositions,
 	type GuideSkillPick,
 } from "../../utils/pvpGuide"
+import { OguriLoading } from "../OguriLoading"
 import type { RaceCourse } from "../../types"
 import type { PvpSkillCategory, PvpStyle } from "../../types/pvpGuide"
 import type { PvpGuideState } from "../../hooks/usePvpGuide"
@@ -81,10 +82,8 @@ export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch,
 
 	if (guideState.status === "loading" || guideState.status === "idle") {
 		return (
-			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading the guide…
-			</p>
+			// All of the drawer's height, so she is in its middle; the docked panel has none to give.
+			<OguriLoading in="panel" className="h-full min-h-40">Loading the guide…</OguriLoading>
 		)
 	}
 	if (guideState.status === "error") return <p className="text-sm text-gray-400">The guide didn't load.</p>

@@ -38,8 +38,9 @@
  */
 
 import { useMemo } from "react"
-import { Loader2 } from "lucide-react"
 import "./teamTrials.css"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { usePvpAccess } from "../../hooks/usePvpAccess"
 import { useAccount } from "../../services/AuthContext"
 import { usePlanLetters } from "../../hooks/usePlanLetters"
@@ -129,6 +130,8 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 
 	const veteransFailed = !guest && veteransQuery.isError
 	const failed = rules.isError || catalogue.status === "error" || veteransFailed || saved.status === "error"
+	const waiting = !rules.data || !book || !byGameId || !veterans || saved.status === "loading"
+	const oguri = useOguriLeaves("team-trials", !failed && !waiting)
 	if (failed) {
 		return (
 			<>
@@ -156,10 +159,7 @@ function TrialsLoader({ mode }: { mode: TrialsSaveMode }) {
 		return (
 			<>
 				<TrialsBar />
-				<div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-					Loading your lineup…
-				</div>
+				<OguriLoading in="page" ref={oguri}>Loading your lineup…</OguriLoading>
 			</>
 		)
 	}

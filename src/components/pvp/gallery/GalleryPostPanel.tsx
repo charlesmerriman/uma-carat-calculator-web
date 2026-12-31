@@ -18,6 +18,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, MessageSquare, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryComments } from "./GalleryComments"
 import { GalleryTeam, GalleryVote, PosterLine, SaveButton, YouChip } from "./GalleryBits"
 import { ShowResultButton, WinLine } from "./GalleryWin"
@@ -124,10 +125,7 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 			    scroller below whose overflow has to change with the pane's width. */}
 			<div className="@container flex min-h-0 flex-1 flex-col">
 				{post.isPending ? (
-					<p className="flex items-center gap-2 p-4 text-sm text-gray-400" role="status">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-						Loading the team…
-					</p>
+					<OguriLoading in="panel">Loading the team…</OguriLoading>
 				) : missing ? (
 					<p className="p-4 text-sm text-gray-300">This team isn't available any more.</p>
 				) : post.isError ? (

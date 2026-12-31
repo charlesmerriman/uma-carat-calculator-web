@@ -1,20 +1,20 @@
-import { useCallback, useLayoutEffect, useRef, type RefCallback, type RefObject } from "react"
+import { useCallback, useLayoutEffect, useRef, type RefCallback } from "react"
 import { useFullOnly } from "../motion/play"
 import type { LastSeen } from "../motion/oguriLeaves"
 
 const loadOguriLeaves = () => import("../motion/oguriLeaves")
 
 /**
- * With Animations on Full, the loader hops off once a session when the page it
- * stood in for is ready (motion/oguriLeaves.ts). `loader` goes on the loader's
- * OguriSpinner, and `next` on the one that takes its place while the page's code is
- * still on its way: she doesn't leave over that. `ready` is the page's data being
- * there: not an error, and not a page with a loader of its own.
+ * With Animations on Full, a page's loader hops off when what it stood in for is
+ * ready: once a session for each `place`, and only if she was up long enough to be
+ * seen (motion/oguriLeaves.ts). What it gives back goes on the page's OguriLoading.
+ * `ready` is the content being there: not an error. Call it in the component that
+ * draws the loader, so leaving the page takes both away and she doesn't hop.
+ * Never for a loader inside a window or a panel.
  */
-export function useOguriLeaves(ready: boolean): { loader: RefCallback<HTMLImageElement>; next: RefObject<HTMLImageElement | null> } {
+export function useOguriLeaves(place: string, ready: boolean): RefCallback<HTMLImageElement> {
 	const oguri = useFullOnly(loadOguriLeaves)
 	const seen = useRef<LastSeen | null>(null)
-	const next = useRef<HTMLImageElement>(null)
 	// React lets go of a ref while the element is still on the page, which is the last chance to look.
 	const loader = useCallback<RefCallback<HTMLImageElement>>((spinner) => () => {
 		seen.current = (spinner && oguri?.lookAt(spinner)) ?? null
@@ -24,7 +24,10 @@ export function useOguriLeaves(ready: boolean): { loader: RefCallback<HTMLImageE
 	useLayoutEffect(() => {
 		const last = seen.current
 		seen.current = null
-		if (ready && last && !next.current && oguri?.mayLeave()) oguri.oguriLeaves(last)
+		if (!ready || !last || !oguri) return
+		// The page's code, or its own data, is still on its way, and another of her is up for that.
+		if (document.querySelector("[data-oguri-page]")) return
+		if (oguri.mayLeave(place)) oguri.oguriLeaves(last)
 	})
-	return { loader, next }
+	return loader
 }

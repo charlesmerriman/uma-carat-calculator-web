@@ -9,6 +9,7 @@
 
 import { useRef, useState } from "react"
 import { FolderOpen, ImageOff, Upload } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { uploadImage, useImageFolder } from "../../../services/siteAdminQueries"
 import type { WireValue } from "../../../types/siteAdmin"
 import { ADMIN_BUTTON } from "./adminStyles"
@@ -92,7 +93,7 @@ export const PicturePicker = ({ folder, pickable, value, currentUrl, onChange, p
 			{browsing && (
 				<div className="max-h-72 overflow-y-auto rounded-md border border-(--admin-line) bg-(--admin-well) p-2">
 					{library.isPending ? (
-						<span className="text-xs text-(--admin-ink-3)">Loading</span>
+						<OguriLoading in="panel">Loading</OguriLoading>
 					) : (
 						<ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-2">
 							{(library.data?.images ?? []).map((image) => (

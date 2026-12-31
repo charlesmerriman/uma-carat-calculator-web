@@ -134,6 +134,40 @@ describe("a tile and its page", () => {
 		expect(copies()).toEqual([])
 	})
 
+	it("lets go of the pressed link and measures nothing once React is changing the page", async () => {
+		await open("/app/umas")
+		const link = screen.getByText("Her tile")
+		link.focus()
+		// A finger's or a mouse's focus, which the test DOM can't tell from a keyboard's.
+		vi.spyOn(link, "matches").mockReturnValue(false)
+		const asked: string[] = []
+		const height = window.innerHeight
+		// So that it is put back afterwards.
+		vi.stubGlobal("innerHeight", height)
+		Object.defineProperty(window, "innerHeight", { configurable: true, get: () => (asked.push(link.isConnected && document.activeElement === link ? "before" : "during"), height) })
+		fireEvent.click(link)
+		expect(copies()).toEqual(["uma-frame enc-tile__art"])
+		expect(asked).toEqual(["before"])
+	})
+
+	it("leaves a keyboard's focus where it shows", async () => {
+		await open("/app/umas")
+		const link = screen.getByText("Her tile")
+		link.focus()
+		vi.spyOn(link, "matches").mockImplementation((css) => css === ":focus-visible")
+		const blur = vi.spyOn(link, "blur")
+		fireEvent.click(link)
+		expect(blur).not.toHaveBeenCalled()
+	})
+
+	it("stays out of it when the tile isn't in the window", async () => {
+		vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(10, 5000, 100, 100))
+		await open("/app/umas")
+		fireEvent.click(screen.getByText("Her tile"))
+		await settled()
+		expect(copies()).toEqual([])
+	})
+
 	it("lands at once for the next press", async () => {
 		await open("/app/umas")
 		fireEvent.click(screen.getByText("Her tile"))

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Lock, Search, X } from "lucide-react"
-import { OguriSpinner } from "../OguriSpinner"
+import { OguriLoading } from "../OguriLoading"
 import { umasFetch } from "../../services/umasFetchCalls"
 import type { OshiOption } from "../../types/account"
 import { FramedUma } from "../FramedUma"
@@ -155,10 +155,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 	let body: React.ReactNode
 	if (catalogue.state === "loading" || catalogue.state === "idle") {
 		body = (
-			<div className="flex min-h-[16rem] items-center justify-center" role="status" aria-live="polite">
-				<OguriSpinner />
-				<span className="sr-only">Loading umas…</span>
-			</div>
+			<OguriLoading in="panel" className="min-h-[16rem]">Loading umas…</OguriLoading>
 		)
 	} else if (catalogue.state === "error") {
 		body = (

@@ -44,7 +44,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
-import { ExternalLink, Loader2, PinOff, Search, X } from "lucide-react"
+import { ExternalLink, PinOff, Search, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRankingsSeen } from "../../services/rankingsPinStore"
 import { movedCount } from "../../utils/rankingsWindow"
 import { EmptyBox } from "../EmptyBox"
@@ -233,10 +234,7 @@ function WindowBody({ entry, list, onNavigate }: { entry: SectionEntry; list: Wi
 			)}
 			<div className="min-h-0 overflow-y-auto">
 				{list.status === "loading" ? (
-					<p className="flex items-center gap-2 px-1 py-2 text-xs text-gray-400" role="status">
-						<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-						Counting...
-					</p>
+					<OguriLoading in="panel">Counting...</OguriLoading>
 				) : list.status !== "ready" ? (
 					<p className="px-1 py-2 text-xs text-gray-400">
 						{list.status === "refused" ? "This list isn't open to you yet." : "The rankings didn't load. Reload the page to try again."}

@@ -13,7 +13,9 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { Check, Columns3, Copy, LayoutGrid, Loader2, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Trash2 } from "lucide-react"
+import { Check, Columns3, Copy, LayoutGrid, PanelLeftOpen, PanelRightOpen, Pencil, Plus, Send, Trash2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { usePvpGuide } from "../../hooks/usePvpGuide"
@@ -150,6 +152,8 @@ export function TeamBuilder({ event }: { event: RaceEvent }) {
 		ensureLoaded()
 	}, [ensureLoaded])
 
+	const oguri = useOguriLeaves("pvp/team", status === "ready" && catalogue.status === "ready")
+
 	if (status === "error") {
 		return <Notice>Your teams didn't load. Reload the page to try again.</Notice>
 	}
@@ -158,10 +162,7 @@ export function TeamBuilder({ event }: { event: RaceEvent }) {
 	}
 	if (status !== "ready" || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your teams…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading your teams…</OguriLoading>
 		)
 	}
 	// Keyed by event, so switching events starts on that event's first team.

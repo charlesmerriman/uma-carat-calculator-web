@@ -142,6 +142,39 @@ html:has([data-screen-tabs]) {
 	animation: screen-bar-in 0.16s ease-out;
 }
 
+/* ===== LOADING =====
+   A page's loader (components/OguriLoading.tsx, "page"): she is in the middle of
+   the screen under the navbar, both ways (owner, 2026-12-31), wherever her box
+   starts, a page with columns or scrolled halfway included. So she is fixed. Where
+   what stays above is taller than half the screen (PvP's event card) she spins over
+   it, takes no press, and is under the pinned navbar and every window.
+
+   The box is as tall as the screen under the navbar, so the footer is out of sight
+   while she is up and doesn't jump when the page lands.
+
+   --bars is the navbar: on a phone both of its rows, the wordmark's 3.5rem and the
+   places (hooks/useNavbarHeight.ts). */
+.oguri-page {
+	--bars: calc(var(--navbar-h, 4.125rem) + 3.5rem);
+	min-height: calc(100dvh - var(--bars));
+	@variant desktop-nav {
+		--bars: var(--navbar-h, 4.125rem);
+	}
+}
+/* A page with no navbar (coming back from a sign-in). */
+.oguri-page--no-bar {
+	--bars: 0px;
+}
+.oguri-page__her {
+	position: fixed;
+	z-index: 25;
+	inset: var(--bars) 0 0;
+	width: 5rem;
+	height: 5rem;
+	margin: auto;
+	pointer-events: none;
+}
+
 @theme {
 	/* The loading spinner's turn rate (components/OguriSpinner.tsx). Tailwind's
 	   stock animate-spin is one turn per second, which made the Oguri head a

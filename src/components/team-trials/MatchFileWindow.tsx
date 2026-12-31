@@ -32,6 +32,7 @@
 import { useEffect, useId, useMemo, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Check, FileUp, FolderOpen, FolderSync } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { failureText } from "../../services/galleryQueries"
 import { knownAccountId } from "../../services/gameAccount"
 import { canWatchFolder, folderPermission, listReplayFiles, teamStadiumFolderOf, type DirectoryHandle } from "../../services/replayFolder"
@@ -294,9 +295,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 		</p>
 	)
 	const readingLine = reading && (
-		<p className="g-names" role="status">
-			Reading the files…
-		</p>
+		<OguriLoading in="row" className="g-names">Reading the files…</OguriLoading>
 	)
 
 	if (batch) {

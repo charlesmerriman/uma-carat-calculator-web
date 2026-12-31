@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { createPortal } from "react-dom"
-import { Copy, Download, ImageDown, Loader2, Share2 } from "lucide-react"
+import { Copy, Download, ImageDown, Share2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../OguriLoading"
 import { copyImage, downloadImage, newDrawCache, renderNodeToPng, shareImageFile, shareSupport } from "../../utils/shareImage"
 import type { DrawCache, DrawnPicture, ShareSupport } from "../../utils/shareImage"
 import { fileStamp } from "../../utils/shareFileName"
@@ -306,10 +307,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 						</p>
 					)}
 					{!ready && !failed && (
-						<p className="mt-2 flex items-center gap-1.5 text-xs text-gray-400" role="status">
-							<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-							Making the picture…
-						</p>
+						<OguriLoading in="row" className="mt-2 text-xs text-gray-400">Making the picture…</OguriLoading>
 					)}
 				</div>,
 				dialog ?? document.body

@@ -42,8 +42,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronDown, ChevronLeft, ChevronUp, Ellipsis, ExternalLink, LayoutDashboard, PanelLeft, PanelRight, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { refreshPageBehind, useRecord, useSiteAdminSchema } from "../../services/siteAdminQueries"
-import { OguriSpinner } from "../OguriSpinner"
 import { adminKey } from "./adminKeys"
 import { closeAdminEditor, registerEditorGuard, useAdminSelection, type AdminSelection, type ScreenBox } from "./adminSelection"
 import { adminNeighbour, stepAdminTarget } from "./adminTargets"
@@ -220,7 +220,7 @@ const RecordEditor = ({ selection, side, onSwap }: ScreenProps & { selection: Ex
 				<SideAndClose side={side} onSwap={onSwap} closeLabel="Close the editor" />
 			</div>
 			{record.isPending ? (
-				<div className="admin-editor__body"><OguriSpinner /></div>
+				<div className="admin-editor__body"><OguriLoading in="panel" className="min-h-40 grow">Loading the record</OguriLoading></div>
 			) : record.data === undefined ? (
 				// Only with nothing to show. A re-read in the background can fail too
 				// (isError with data still held), and swapping the form for the message

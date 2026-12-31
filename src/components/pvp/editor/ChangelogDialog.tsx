@@ -19,6 +19,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryModal } from "../gallery/GalleryModal"
 import { InsideHoverContext } from "../hoverPopup"
 import { InlineNote } from "../PvpTiles"
@@ -387,10 +388,7 @@ export function ChangelogDialog({ guideId, serverGuide, saveNow, refreshReader, 
 			<InsideHoverContext.Provider value={true}>
 				<div className="flex flex-col gap-4 text-sm text-gray-300">
 					{entries === null && !problem && (
-						<p className="flex items-center gap-2 text-gray-400" role="status">
-							<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-							Loading…
-						</p>
+						<OguriLoading in="panel">Loading…</OguriLoading>
 					)}
 					{problem && (
 						<p className={FIELD_ERROR} role="alert">

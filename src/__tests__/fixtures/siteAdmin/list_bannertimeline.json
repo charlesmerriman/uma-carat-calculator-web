@@ -44,10 +44,16 @@
    "order_index": 7
   },
   {
-   "name": "source_links",
-   "label": "Sources",
+   "name": "jp_source",
+   "label": "JP",
    "sortable": false,
    "order_index": 8
+  },
+  {
+   "name": "global_source",
+   "label": "Global",
+   "sortable": false,
+   "order_index": 9
   }
  ],
  "rows": [
@@ -62,7 +68,8 @@
     "2026-11-14T21:59:59Z",
     "Confirmed",
     "—",
-    "2"
+    "JP",
+    "–"
    ],
    "sources": [
     {
@@ -86,7 +93,8 @@
     "2026-11-14T21:59:59Z",
     "Confirmed",
     "—",
-    "—"
+    "–",
+    "–"
    ],
    "sources": []
   },
@@ -101,7 +109,8 @@
     "2026-11-06T21:59:59Z",
     "Confirmed",
     "—",
-    "—"
+    "–",
+    "–"
    ],
    "sources": []
   },
@@ -116,7 +125,8 @@
     "2026-11-06T21:59:59Z",
     "Confirmed",
     "—",
-    "—"
+    "–",
+    "–"
    ],
    "sources": []
   }
