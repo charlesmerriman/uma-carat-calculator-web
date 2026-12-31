@@ -194,7 +194,9 @@ export function createRoller() {
 	}
 
 	/** Every frame until the last group is off: build the ones whose turn it is. */
-	const build = (now: number) => {
+	const build = () => {
+		// Not the time the frame is called with: that can be another clock than the one `at` was read from (the test DOM's is).
+		const now = performance.now()
 		const started: Array<[HTMLElement, Roll]> = []
 		for (const [figure, turn] of waiting) {
 			if (started.length >= BUILT_A_FRAME) break
