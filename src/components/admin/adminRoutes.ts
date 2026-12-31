@@ -4,7 +4,7 @@
  * admin code itself loads lazily (AdminMount.tsx).
  */
 
-import { API_URL } from "../../config/apiSource"
+import { API_SERVER_URL } from "../../config/apiSource"
 import type { Account, AdminPage, AdminSection } from "../../types/account"
 
 /** The Admin panel's place in the navbar. */
@@ -57,7 +57,7 @@ export const ADMIN_SCHEDULE_PATH = `${ADMIN_PANEL_PATH}/content/schedule`
  * With a resource, its list page; with an id too, that record's page.
  */
 export function djangoAdminUrl(resource?: string, id?: string | number): string {
-	const base = `${API_URL.replace(/\/api\/?$/, "").replace(/\/+$/, "")}/admin/`
+	const base = `${API_SERVER_URL}/admin/`
 	if (!resource) return base
 	const list = `${base}calculatorapi/${resource}/`
 	return id === undefined ? list : `${list}${id}/change/`

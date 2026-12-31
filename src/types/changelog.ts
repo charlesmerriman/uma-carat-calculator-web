@@ -17,6 +17,14 @@ export interface ChangelogChange {
 	order: number
 }
 
+/** A picture in an entry's notes, as its file is. */
+export interface ChangelogPicture {
+	/** Its address on the API's server, "/static/...". */
+	src: string
+	width: number
+	height: number
+}
+
 export interface ChangelogEntry {
 	id: number
 	/** What names it in a link, /changelog#v3.5: its version, else its key, else its id. */
@@ -28,6 +36,8 @@ export interface ChangelogEntry {
 	date: string
 	/** The words, in the few marks of Markdown ChangelogNotes draws. "" on an older entry. */
 	notes: string
+	/** The pictures the notes name, by file name. Missing when there are none; one the notes name that isn't here is not drawn. */
+	pictures?: Record<string, ChangelogPicture>
 	/** Draw these only when there are no `notes` (the API flattens those in here for older pages). */
 	changes: ChangelogChange[]
 }
