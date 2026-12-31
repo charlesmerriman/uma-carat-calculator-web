@@ -923,6 +923,29 @@ scenarios and anniversaries occurring between the first and last planned banner.
 This is deliberately not `AnniversaryEventStrip`, whose `rounded-t-xl border-b-0` geometry
 exists to weld onto the top of a timeline card and which is left-aligned.
 
+### Marked umas between planner rows
+
+The umas a player marked on Legend Races stand between the calculator's rows as thin lines, each on the day she has
+her Star Pieces (`utils/legendLines.ts`, `hooks/useLegendLines.ts`, `carat-calculator/LegendLine.tsx`).
+
+- **The days are the Legend Races page's own** (`useStarPieces` on the clock, `useNow`), never the projection's instant:
+  "Balances as of" would give one uma two days. Ready already, no count typed or no date for her race: no line.
+- **A step after `buildPlannerRows`, for the calculator's list alone** (`SheetRow`). The share picture and a posted or
+  shared plan draw `PlannerRow`s, which can't hold a line. Banner rows go through by identity with their index, so no
+  figure moves.
+- A line stands before the first row that starts after her day, or below the last one. A plan with no banner has none.
+- **Each line is a keyed row of its own, not one row for a group.** Deleting the banner between two groups makes them
+  one: a row per group drew its umas twice for a moment and made them jump. So a line keeps its element wherever it goes.
+  The key names the plan too: opening another plan, her line leaves with that plan's banners.
+  Its Framer Motion `layout` is `"position"`: the last of a group gains an edge on a phone, and plain `layout` would
+  draw it stretched.
+- **More than three in one place fold** to the first and "Show N more umas", the bands' rule; one opened stays open
+  until a reload (`useRememberedOpens`).
+- On the table a line takes `.banner-grid`'s own columns. On a phone it is one line across, and the lines of a group touch.
+- **The switch is the "Marked umas" tick over the rows**, there only for somebody with a line to show. It starts on and is
+  remembered on the device (`services/legendLinesStore.ts`, `uma-planner-legend-lines`). It isn't in Projection Settings:
+  those are account columns that change the numbers, and this changes none.
+
 ### Uma frames (`components/FramedUma.tsx`)
 
 **Every uma the site draws is its borderless art inside the site's own frame. This is a
@@ -4296,7 +4319,8 @@ present a converted figure nobody computed.
 
 Until a reload, on purpose: a reload is the quick way back to the defaults (the team, 2026-10-30).
 `hooks/useRememberedOpen.ts` keeps panels open or closed: the Income panel, a row's odds and note
-panels (per banner, in both layouts), a planner band's "Show N more", the projection settings, a
+panels (per banner, in both layouts), a planner band's "Show N more", the marked umas' "Show N more umas"
+(`useRememberedOpens`, for folds that come and go in one list), the projection settings, a
 campaign card, and a few PvP guide panels. The team pickers keep their filters the same way. The
 Encyclopedia's list filters are the exception: `hooks/useRememberedFilter.ts` keeps them in
 `sessionStorage`, so they last as long as the tab, reloads included, with a copy in the address

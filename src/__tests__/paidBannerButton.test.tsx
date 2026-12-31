@@ -295,7 +295,7 @@ describe('the add buttons', () => {
       clubRankData: [], teamTrialsRankData: [], championsMeetingRankData: [], leagueOfHeroesRankData: [],
       umaBannerData: [], supportBannerData: [], stepUpBannerData: CATALOGUE, userStepUpSelectionData: [],
       userPlannedBannerData: [], stagedBanners, setStagedBanners, setUserPlannedBannerData: vi.fn(),
-      anniversaryEventData: [], scenarioData: [], userPlannedPurchaseData: [], incomeLedger: [], careerPeriods: [],
+      anniversaryEventData: [], scenarioData: [], dailyLegendRaceData: [], userPlannedPurchaseData: [], incomeLedger: [], careerPeriods: [],
       calculationConstants: DEFAULT_CONSTANTS, plans: [], activePlanId: null,
     } as unknown as CalculatorContextType
     return <CalculatorContext.Provider value={value}><CaratCalculator /></CalculatorContext.Provider>

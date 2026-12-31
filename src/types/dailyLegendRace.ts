@@ -9,7 +9,8 @@ import type { PortraitLayers } from "./portraitLayers"
  * was her original limited Legend Race event.
  *
  * Nothing here touches the projection: pieces buy nothing the calculator
- * counts. The page and the pill on a Timeline banner card read it, nothing else.
+ * counts. The page, the pill on a Timeline banner card and the marked umas' lines in
+ * the calculator (utils/legendLines.ts) read it, nothing else.
  */
 
 /** One uma tile. Mirrors DailyLegendRaceUmaSerializer. */

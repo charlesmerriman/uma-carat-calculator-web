@@ -13,6 +13,7 @@ import { StagedBannerRow } from "./StagedBannerRow"
 import { BannerTypeIcon } from "./BannerTypeBadge"
 import { ReservedColumnIcons, RESERVED_COLUMN_TITLE } from "./ReservedColumnIcons"
 import { PlannerSectionBand } from "./PlannerSectionBand"
+import { LegendLine, LegendLinesSwitch, LegendMore } from "./LegendLine"
 import { buildPlannerRows, SCENARIO_BANDS_ONLY } from "../../utils/plannerSections"
 import { hasPlansBar } from "../../utils/plansBar"
 import { balanceDate } from "../../utils/projectionAnchor"
@@ -21,6 +22,7 @@ import { SharePlanButton } from "./share/SharePlanButton"
 import { SimulatePlanButton } from "./plan-run/SimulatePlanButton"
 import { CaratForecastChart } from "./CaratForecastChart"
 import { useForecastPosition } from "../../hooks/useForecastPosition"
+import { useLegendLines } from "../../hooks/useLegendLines"
 import { EMPTY_BANNER_RESOURCES } from "../../hooks/bannerResources"
 import { useBannerProjection } from "../../hooks/useBannerResources"
 import { useOwnedCopies } from "../../hooks/useOwnedCopies"
@@ -159,6 +161,10 @@ export const CaratCalculator: React.FC = () => {
 			),
 		[userPlannedBannerData, scenarioData, anniversaryEventData]
 	)
+	// What the list draws: those rows, and the marked umas' lines between them. Only the
+	// list takes these. Whatever is shared or posted reads `plannerRows`.
+	const legendLines = useLegendLines(plannerRows)
+	const sheetRows = legendLines.rows
 	// The last banner row on screen (bands skipped), whose bulk-adjust pads open
 	// above their fields. Its original index, the same key the rows carry.
 	const lastRowIndex = plannerRows.reduce(
@@ -187,8 +193,8 @@ export const CaratCalculator: React.FC = () => {
 	const stagedIds = stagedBanners.map((banner) => banner.tempId).join()
 	const stagedPlaces = `${stagedIds}|${stagedGone}`
 	const plannedPlaces = useMemo(
-		() => [plannerRows, stagedIds, forecastPosition.position, plannedGone],
-		[plannerRows, stagedIds, forecastPosition.position, plannedGone]
+		() => [sheetRows, stagedIds, forecastPosition.position, plannedGone],
+		[sheetRows, stagedIds, forecastPosition.position, plannedGone]
 	)
 
 	// On Full the rows glide and an added banner flies to its place (motion/planner/),
@@ -590,6 +596,7 @@ export const CaratCalculator: React.FC = () => {
 										</div>
 									)}
 									{forecastPosition.position === "top" && renderForecast("mb-3")}
+									{legendLines.hasLines && <LegendLinesSwitch isShown={legendLines.isShown} />}
 									{/* Own @container, as in the staging area above. */}
 									<div className="@container">
 										{/* What useSheetLayouts reads: the first mark is there with the cards, the
@@ -626,7 +633,33 @@ export const CaratCalculator: React.FC = () => {
 										)}
 										<div data-plan-rows="" className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
 											<AnimatePresence key={rowsOf} initial={false} onExitComplete={() => setPlannedGone((count) => count + 1)}>
-												{plannerRows.map((plannerRow) => {
+												{sheetRows.map((plannerRow) => {
+													if (plannerRow.kind === "legend" || plannerRow.kind === "legend-more") {
+														return (
+															<motion.div
+																// By plan too: she has a line in every plan, and on Some it slid
+																// over the old plan's rows instead of leaving with them.
+																key={`${activePlanId}-${plannerRow.key}`}
+																data-plan-key={plannerRow.key}
+																// Its place alone: a line that becomes the last of its
+																// group gains an edge, and would be drawn stretched.
+																layout={rowsMove ? false : "position"}
+																layoutDependency={plannedPlaces}
+																initial={{ opacity: 0, y: -6 }}
+																animate={{ opacity: 1, y: 0 }}
+																exit={{ opacity: 0, y: -6 }}
+																transition={{ duration: 0.18 }}
+																// Lines that stand together touch, on a phone too, where cards have a gap.
+																className={plannerRow.kind === "legend" && !plannerRow.isLast ? "mb-0" : undefined}
+															>
+																{plannerRow.kind === "legend" ? (
+																	<LegendLine line={plannerRow.ready} isLast={plannerRow.isLast} layouts={layouts} />
+																) : (
+																	<LegendMore hidden={plannerRow.hidden} isOpen={plannerRow.isOpen} onToggle={() => legendLines.toggleGroup(plannerRow.group)} />
+																)}
+															</motion.div>
+														)
+													}
 													if (plannerRow.kind === "band") {
 														return (
 															<motion.div
