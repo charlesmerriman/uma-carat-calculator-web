@@ -33,7 +33,7 @@ afterEach(() => {
  * The accels column's two fetches: the course's skill zones (three accels
  * listed, one too early to list; on the Speed list 89 and three speed skills,
  * one worth nothing here) and the catalogue, where 89 is Seiun Sky's unique
- * and 90 its inherited white.
+ * and 90 its inherited white, and 94 her evolved skill.
  */
 function mockAccelFetch() {
 	vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -73,11 +73,11 @@ function mockAccelFetch() {
 		}
 		const skill = (id: number, name: string, rarity = 1, availability = "global") => ({ id, name, description: "", image: null, rarity, tier: 1, group_id: id, cost: 100, availability })
 		return new Response(JSON.stringify({
-			umas: [{ id: 1, name: "Seiun Sky", portrait: null, skills: [{ skill: 89, source: "unique", level: 1 }] }],
+			umas: [{ id: 1, name: "Seiun Sky", portrait: null, skills: [{ skill: 89, source: "unique", level: 1 }, { skill: 94, source: "evolved" }] }],
 			support_cards: [],
 			// 90 is the unique's inherited white: the same name.
 			skills: [skill(88, "Final Push"), skill(89, "Angling and Scheming", 5), skill(90, "Angling and Scheming"), skill(91, "Red Shift"),
-				skill(92, "Homestretch Haste"), skill(93, "Uma Stan"), skill(94, "Sublimated Thunder"), skill(95, "Late Charger"),
+				skill(92, "Homestretch Haste"), skill(93, "Uma Stan"), skill(94, "Sublimated Thunder", 6), skill(95, "Late Charger"),
 				skill(96, "Downhill Speedster"), skill(97, "Firm Conditions"), skill(98, "Coming Soon", 1, "announced")],
 		}))
 	})
@@ -200,6 +200,26 @@ describe("the course map's layers", () => {
 		expect(scrollBy).not.toHaveBeenCalled()
 	})
 
+	it("keeps a pressed skill row in place when the map above it grows, as it does on a phone", async () => {
+		mockAccelFetch()
+		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
+		const row = list.getAllByRole("button")[0]
+		// The row's top: 500 while nothing is lit, 535 with the lit rows above it.
+		vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => ({ top: screen.queryByRole("list", { name: "Layer legend" }) ? 535 : 500, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) }))
+		const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {})
+		fireEvent.click(row)
+		await waitFor(() => expect(scrollBy).toHaveBeenCalledWith(0, 35))
+		fireEvent.click(row)
+		await waitFor(() => expect(scrollBy).toHaveBeenLastCalledWith(0, -35))
+		// Lit from somewhere else, no row was pressed: the page is left alone.
+		scrollBy.mockClear()
+		act(() => setCourseFocus({ skillId: 88, name: "Final Push" }))
+		await screen.findByRole("list", { name: "Layer legend" })
+		expect(scrollBy).not.toHaveBeenCalled()
+	})
+
 	it("lists the accels useful at the spurt start, most useful first, and lights one on a tap", async () => {
 		mockAccelFetch()
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
@@ -211,7 +231,7 @@ describe("the course map's layers", () => {
 		expect(rows).toHaveLength(3)
 		expect(screen.getByText("3 here")).toBeInTheDocument()
 		expect(rows[0]).toHaveTextContent("Angling and Scheming")
-		expect(rows[0]).toHaveTextContent("unique of Seiun Sky")
+		expect(rows[0]).toHaveTextContent("unique Seiun Sky")
 		expect(rows[0]).toHaveTextContent("Fires as the late race starts")
 		// The skill's own effect in its card's words, and the carry in the game's
 		// terms; the rank's computed parts are not shown (the team, 2026-11-20).
@@ -220,7 +240,7 @@ describe("the course map's layers", () => {
 		expect(rows[0]).not.toHaveTextContent("Accel 0.85")
 		expect(rows[0]).toHaveTextContent("+0.35 m/s into the late race for 3.2 s")
 		expect(rows[1]).not.toHaveTextContent("into the late race")
-		expect(rows[1]).toHaveTextContent("inherited from Seiun Sky")
+		expect(rows[1]).toHaveTextContent("inherited Seiun Sky")
 		// "All" says whose style a style-gated accel is.
 		expect(rows[2]).toHaveTextContent("Final Push · Front")
 		expect(rows[2]).toHaveTextContent("At a random point 12m to 250m before the late race starts")
@@ -258,11 +278,13 @@ describe("the course map's layers", () => {
 		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
 		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
 		const search = screen.getByRole("searchbox", { name: "Search skills" })
-		// Her name finds her unique and its inherited white, in rank order.
+		// Her name finds her unique and its inherited white, in rank order, then
+		// her evolved skill, which this list doesn't rank.
 		fireEvent.change(search, { target: { value: "SEIUN" } })
-		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(2))
-		expect(screen.getByText("2 found")).toBeInTheDocument()
-		expect(list.getAllByRole("button")[1]).toHaveTextContent("inherited from Seiun Sky")
+		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(3))
+		expect(screen.getByText("3 found")).toBeInTheDocument()
+		expect(list.getAllByRole("button")[1]).toHaveTextContent("inherited Seiun Sky")
+		expect(list.getAllByRole("button")[2]).toHaveTextContent("Sublimated Thunderevolved Seiun Sky")
 		fireEvent.change(search, { target: { value: "push" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(1))
 		expect(list.getByRole("button")).toHaveTextContent("Final Push")
@@ -347,7 +369,7 @@ describe("the course map's layers", () => {
 		expect(screen.getByRole("complementary", { name: "Skills on This Course" })).toBeInTheDocument()
 		const list = within(await screen.findByRole("list", { name: "Speed skills on this course" }))
 		const rows = list.getAllByRole("button")
-		expect(rows.map((row) => row.textContent?.split(/unique|inherited|Fires|At a|Not tied/)[0])).toEqual([
+		expect(rows.map((row) => row.textContent?.split(/evolved|At the |unique|inherited|Fires|At a|Not tied/)[0])).toEqual([
 			"Sublimated Thunder", "Angling and Scheming", "Homestretch Haste", "Uma Stan",
 		])
 		expect(screen.getByText("4 here")).toBeInTheDocument()
@@ -377,11 +399,11 @@ describe("the course map's layers", () => {
 			fireEvent.click(box())
 			// Her own unique goes; its inherited copy, which any uma can take, stays.
 			expect(first.list.getAllByRole("button")).toHaveLength(2)
-			expect(first.list.getAllByRole("button")[0]).toHaveTextContent("inherited from Seiun Sky")
+			expect(first.list.getAllByRole("button")[0]).toHaveTextContent("inherited Seiun Sky")
 			expect(screen.getByText("2 here")).toBeInTheDocument()
 			// The search finds every skill whatever the list shows: listed ones first.
 			fireEvent.change(screen.getByRole("searchbox", { name: "Search skills" }), { target: { value: "seiun" } })
-			await waitFor(() => expect(first.list.getAllByRole("button")[1]).toHaveTextContent("unique of Seiun Sky"))
+			await waitFor(() => expect(first.list.getAllByRole("button")[1]).toHaveTextContent("unique Seiun Sky"))
 			first.view.unmount()
 			act(() => setAccelsOpen(false))
 			await open()
@@ -390,6 +412,19 @@ describe("the course map's layers", () => {
 		} finally {
 			act(() => setUmaSkillsShown(true))
 		}
+	})
+
+	it("says a skill is evolved and whose it is, on its row and on its card", async () => {
+		mockAccelFetch()
+		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+		await screen.findByRole("list", { name: "Accels on this course" })
+		fireEvent.click(screen.getByRole("button", { name: "Speed" }))
+		const list = within(await screen.findByRole("list", { name: "Speed skills on this course" }))
+		const row = list.getAllByRole("button").find((button) => button.textContent?.includes("Sublimated Thunder")) as HTMLElement
+		expect(row).toHaveTextContent("evolved Seiun Sky")
+		fireEvent.click(row)
+		expect(within(await screen.findByLabelText("Sublimated Thunder on this course")).getByText("Seiun Sky's evolution")).toBeInTheDocument()
 	})
 
 	it("ticks each veteran and each of her skills that can fire here", () => {

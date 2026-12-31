@@ -45,7 +45,8 @@ export interface CourseSkillSearch {
  * its list). `listed` is the open list for the picked style, whose matches come
  * first in their own order; the rest follow by nameRank, ties in the
  * catalogue's order (by name), and the ones that can't fire here come last.
- * `ownerNames` is the name and the nicknames of the uma whose unique a skill is.
+ * `ownerNames` is the name and the nicknames of the uma whose unique
+ * or evolved skill it is.
  */
 export function searchCourseSkills(query: string, { zones, listed, skills, ownerNames }: {
 	zones: SkillZoneMap

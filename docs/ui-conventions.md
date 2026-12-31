@@ -2305,8 +2305,8 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   speed skills that help on this course (`speedRows` on `speed_rank.useful`), each most useful
   first, the score never shown as a number. A skill that gives both acceleration and speed is in
   both lists as soon as one of them wants it, placed by each list's own score, so last where that
-  is 0 (`belongs`). Its search box finds every skill out on Global by skill or uma name, whatever
-  its kind (`utils/courseSkillSearch.ts`, from the zones and the catalogue already loaded): the
+  is 0 (`belongs`). Its search box finds every skill out on Global by skill name or by the uma whose
+  unique or evolved skill it is, whatever its kind (`utils/courseSkillSearch.ts`, from the zones and the catalogue already loaded): the
   open list's matches first in their order, then the rest by how well the name matches, the ones
   that can't fire here last with "Can't fire on this course" and no bar. While words are typed the
   switch and the pills only decide which rows come first, and a style-gated row names its style. A
@@ -2316,8 +2316,12 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   a unique's inherited copy stays, since any uma can take it (owner, 2026-12-30). It has eight
   rows then "Show all" (a search draws a hundred at a time), and style pills with the guide tab's style first (`useStyleTab`, a store
   snapshot of the address), which keep a skill only when its style condition and its placing suit
-  the style (`shownForStyle`); a unique, or its inherited white (the same name), shows the uma's
-  `FramedUma` and names her on a quieter line; a click pins one and shows its card. Beside the
+  the style (`shownForStyle`); a unique, its inherited white (the same name) and an evolved skill
+  show the uma's `FramedUma` and name her beside the skill's kind (`KindPill`); a gold says its kind
+  too, an ordinary white nothing. The row's spine and wash are the Encyclopedia rows' colours
+  (`.course-skill`, `encyclopedia.css`). **A row never changes size as it lights** (only its edge and
+  fill do), and the grade shares the name's line alone, so every zone bar is the same length and two
+  rows compare. A click pins one and shows its card. Beside the
   map the column is as tall as the map and no taller (a floor of `20rem`, about a row and a
   half), its rows scrolling under a header that stays put, so an open column never leaves the
   page blank beside a short strip, and Track or Both give it more room (owner, 2026-11-18). "Show
@@ -2352,7 +2356,9 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   after layout, and the browser's scroll anchoring did not step in, the page scrolling in an
   inner column). `CourseSection` measures the block's bottom the moment the store changes
   (`subscribeCourseMap`) and again after the render, and scrolls the block's scroller by the
-  move when the pointer was below the block. Measured, never assumed.
+  move when the pointer was below the block. Measured, never assumed. A pressed row of "Skills on
+  This Course" (inside the block, and under the map on a phone) is held the same way by its own
+  top (owner, 2026-12-31).
 - **Pointing at the map reads it** (the team, 2026-12-26; `useCourseCursor.ts`, `CourseCursor.tsx`):
   a mouse over the strip or the track marks its metre on both (a line through the strip's rows,
   a dot on the track), lights that phase on both (a ring on its band, a thin edge along its

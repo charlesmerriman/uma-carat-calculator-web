@@ -11,8 +11,15 @@
  * (owner, 2026-11-03: the names come from the PvP catalogue, 690 KB, which a
  * guide visit doesn't otherwise fetch), so closed it fetches nothing. Open,
  * it reads the course's skill zones (the map the layers share) and the
- * catalogue for names, and for whose unique a skill is, drawn with her avatar
- * (FramedUma). The pills open on the guide tab's style.
+ * catalogue for names, and for whose unique or evolution a skill is, drawn with
+ * her avatar (FramedUma). The pills open on the guide tab's style.
+ *
+ * What kind of skill a row is shows in the site's own pieces (owner, 2026-12-30:
+ * an evolved skill looked like any other, and didn't say whose it was): the
+ * spine and wash of the Encyclopedia's rows (`.course-skill`) and the KindPill,
+ * with the uma's name beside it. STILLNESS: nothing in a row's layout may depend
+ * on whether it is pinned. Every shake this map has had came from something lit
+ * changing a height (web #305, #519, #605).
  *
  * Its height (owner, 2026-11-18: an open column left most of the page blank
  * beside a short strip, "nobody asked yet"): beside the map it is as tall as
@@ -40,17 +47,19 @@
  * not the inherited uniques, which any uma can take. Like the pills it doesn't
  * hide a skill from the search, only from the rows that come first.
  */
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react"
 import { FramedUma } from "../FramedUma"
 import type { RaceCourse } from "../../types"
-import type { CatalogueUma } from "../../types/pvpTeam"
+import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useCourseZones } from "../../services/courseQueries"
 import { LIT_SLOT_COLOURS, setUmaSkillsShown, toggleCoursePin, useCoursePins, useStyleTab, useUmaSkillsShown, type StyleChoice } from "../../services/courseMapStore"
 import { accelRows, grade, onlyOneUmas, speedRows, verdictLines, type AccelRow } from "../../utils/courseLayers"
+import { KindPill } from "../pvp/SkillDetail"
 import { GradePill, ZoneBar } from "./CourseVerdictCard"
 import { searchCourseSkills } from "../../utils/courseSkillSearch"
+import { skillKind } from "../../utils/skillSearch"
 import { nicknamesOf } from "../../utils/characterNicknames"
 
 const STYLES: { value: StyleChoice; label: string }[] = [
@@ -68,6 +77,7 @@ const FIRST_ROWS = 8
 // match nine hundred skills, a third of a second of drawing on a computer. A
 // list is short enough to draw whole.
 const SEARCH_ROWS = 100
+const EVOLVED_SKILL_RARITY = 6
 
 type ListKind = "accel" | "speed"
 // What the column says for each list: its title (and landmark name), the
@@ -141,7 +151,12 @@ function partsOf(entry: AccelRow["entry"], list: ListKind): ListKind {
 	return !entry.effects?.includes(list) && entry.effects?.includes(other) ? other : list
 }
 
-function AccelRows({ course, rows, shown, list, style, searching, unreleased, owners, skillsById }: {
+/** A catalogue skill's kind as the rest of the site words it. The catalogue tells an evolved skill by its rarity. */
+function kindOf(skill: CatalogueSkill | undefined): string {
+	return skill ? skillKind({ game_id: skill.game_id ?? 0, rarity: skill.rarity, is_evolved: skill.rarity === EVOLVED_SKILL_RARITY }) : "white"
+}
+
+function AccelRows({ course, rows, shown, list, style, searching, unreleased, owners, evolvedUmas, skillsById }: {
 	course: RaceCourse
 	rows: AccelRow[]
 	/** How many of them to draw: the first eight, or more after "Show all". */
@@ -153,20 +168,41 @@ function AccelRows({ course, rows, shown, list, style, searching, unreleased, ow
 	/** The search matched a skill that isn't out on Global yet, and left it out. */
 	unreleased: boolean
 	owners: Map<number, Owner>
-	skillsById: Map<number, { name: string; image: string | null }>
+	/** Whose evolution an evolved skill is. */
+	evolvedUmas: Map<number, CatalogueUma>
+	skillsById: Map<number, CatalogueSkill>
 }) {
 	const oshiIds = useOshiIds()
 	const pins = useCoursePins()
+	// Every picture the list has drawn, held while the column is open. A browser may
+	// drop one from memory once no row shows it, and a row that comes back (a search
+	// cleared, Speed and back) then drew an empty frame for an instant.
+	const seenPictures = useRef(new Map<string, HTMLImageElement>())
+	const keepPicture = (event: SyntheticEvent<HTMLElement>) => {
+		if (!(event.target instanceof HTMLImageElement)) return
+		// The file it took: a face's own, or its small copy (utils/smallArt.ts).
+		const src = event.target.currentSrc
+		if (seenPictures.current.has(src)) return
+		// A copy, never the row's own element: that would keep the row's markup alive too.
+		const copy = new Image()
+		copy.src = src
+		seenPictures.current.set(src, copy)
+	}
 	if (rows.length === 0) {
 		const nothing = !searching ? LISTS[list].none : unreleased ? "Not out on Global yet." : "No skill matches that."
 		return <p className="text-xs text-gray-400">{nothing}</p>
 	}
 	return (
-		<ul className="flex flex-col gap-1" aria-label={searching ? "Matching skills" : LISTS[list].rows}>
+		<ul className="flex flex-col gap-1" onLoadCapture={keepPicture} aria-label={searching ? "Matching skills" : LISTS[list].rows}>
 			{rows.slice(0, shown).map(({ skillId, entry }) => {
 				const skill = skillsById.get(skillId)
 				const name = skill?.name ?? `Skill ${skillId}`
 				const owner = owners.get(skillId)
+				const evolvedUma = evolvedUmas.get(skillId)
+				// Whose skill it is, whichever of the three ways it is hers.
+				const uma = owner?.uma ?? evolvedUma
+				// An inherited copy is told by its owner too: a catalogue row may carry no game id.
+				const kind = owner?.inherited ? "inherited" : kindOf(skill)
 				const given = grade(entry)
 				const [first] = verdictLines(entry, course.distance)
 				// A click pins it on the map, like a click on a guide's chip; its
@@ -182,41 +218,50 @@ function AccelRows({ course, rows, shown, list, style, searching, unreleased, ow
 								skillId,
 								name,
 								image: skill?.image ?? null,
-								owner: owner ? { name: owner.uma.name, portrait: owner.uma.portrait, portrait_layers: owner.uma.portrait_layers, portrait_layers_small: owner.uma.portrait_layers_small, inherited: owner.inherited } : undefined,
+								owner: uma ? { name: uma.name, portrait: uma.portrait, portrait_layers: uma.portrait_layers, portrait_layers_small: uma.portrait_layers_small, inherited: owner?.inherited ?? false, evolved: evolvedUma !== undefined } : undefined,
 							})}
-							className={`flex w-full items-start gap-2 rounded-[9px] border px-2 py-1.5 text-left text-xs transition ${
+							data-kind={kind}
+							// Pinned, only colours change: a row that grew as it lit would move the ones under it.
+							className={`course-skill flex w-full items-start gap-2 rounded-[9px] border py-1.5 pl-2.5 pr-2 text-left text-xs transition ${
 								lit ? "bg-brand/10" : "border-transparent bg-gray-800/70 hover:border-gray-500"
 							}`}
 							style={pin ? { borderColor: LIT_SLOT_COLOURS[pin.slot] } : undefined}
 						>
-							{owner ? (
-								<FramedUma src={owner.uma.portrait} layers={owner.uma.portrait_layers} small={owner.uma.portrait_layers_small} oshi={oshiIds.has(owner.uma.id)} alt="" title={owner.uma.name} className="h-7 w-7 shrink-0" />
+							{/* A face and an icon take the same square, so every name starts on one edge. */}
+							{uma ? (
+								<FramedUma src={uma.portrait} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} alt="" title={uma.name} className="mt-0.5 h-8 w-8 shrink-0" />
 							) : skill?.image ? (
-								<img src={skill.image} alt="" className="mt-0.5 h-6 w-6 shrink-0" loading="lazy" decoding="async" />
+								<img src={skill.image} alt="" className="mt-0.5 h-8 w-8 shrink-0" loading="lazy" decoding="async" />
 							) : (
-								<span className="mt-0.5 h-6 w-6 shrink-0 rounded-full bg-gray-700" aria-hidden="true" />
+								<span className="mt-0.5 h-8 w-8 shrink-0 rounded-full bg-gray-700" aria-hidden="true" />
 							)}
 							<span className="min-w-0 flex-1">
-								<span className="block text-[12.5px] font-bold leading-tight text-gray-100">
-									{name}
-									{/* A search shows skills of every style whichever pill is lit, so it names them too. */}
-									{(style === "all" || searching) && entry.styles && (
-										<span className="font-normal text-gray-500"> · {entry.styles.map((key) => STYLE_NAMES[key] ?? key).join(", ")}</span>
-									)}
+								{/* The grade shares the name's line only, so everything under it has the row's
+								    full width and every bar is one length: two rows' zones can be compared. */}
+								<span className="flex items-start gap-2">
+									<span className="block min-w-0 flex-1 pt-0.5 text-[13px] font-bold leading-tight text-gray-100">
+										{name}
+										{/* A search shows skills of every style whichever pill is lit, so it names them too. */}
+										{(style === "all" || searching) && entry.styles && (
+											<span className="font-normal text-gray-400"> · {entry.styles.map((key) => STYLE_NAMES[key] ?? key).join(", ")}</span>
+										)}
+									</span>
+									{given && <GradePill grade={given} className="shrink-0" />}
 								</span>
-								{/* Whose unique it is, on its own quieter line. */}
-								{owner && (
-									<span className="block text-[10.5px] leading-tight text-gray-400">
-										{owner.inherited ? `inherited from ${owner.uma.name}` : `unique of ${owner.uma.name}`}
+								{/* What kind of skill it is, and whose. An ordinary white has nothing to say. */}
+								{kind !== "white" && (
+									<span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] font-semibold leading-tight text-gray-200">
+										{/* The space is for a screen reader: without it the two are read as one word. */}
+										<KindPill kind={kind} />{" "}
+										{uma && <span className="min-w-0">{uma.name}</span>}
 									</span>
 								)}
-								{first && <span className="mt-0.5 block text-[11px] leading-snug text-gray-300">{first}</span>}
+								{first && <span className="mt-1 block text-[11px] leading-snug text-gray-300">{first}</span>}
 								<RankParts entry={entry} list={partsOf(entry, list)} />
 								{/* No bar in a search for a skill with no zone, like the verdict card. The Speed list keeps
 								    its bar on a skill that can fire anywhere. */}
 								{(entry.kind === "place" || (entry.kind === "anywhere" && !searching)) && <ZoneBar entry={entry} distance={course.distance} className="mt-1.5" />}
 							</span>
-							{given && <GradePill grade={given} className="mt-px shrink-0" />}
 						</button>
 					</li>
 				)
@@ -273,6 +318,15 @@ export default function CourseAccelList({
 		}
 		return found
 	}, [ready])
+	// Whose evolution an evolved skill is (each has one uma). Apart from `owners`, which
+	// also breaks ties in the ranking. The search by an uma's name reads both.
+	const evolvedUmas = useMemo(() => {
+		const found = new Map<number, CatalogueUma>()
+		for (const uma of ready?.catalogue.umas ?? []) {
+			for (const link of uma.skills ?? []) if (link.source === "evolved") found.set(link.skill, uma)
+		}
+		return found
+	}, [ready])
 	const rows = useMemo(
 		() => {
 			if (!zones.data) return []
@@ -296,11 +350,11 @@ export default function CourseAccelList({
 			listed: rows,
 			skills: ready.catalogue.skills,
 			ownerNames: (skillId) => {
-				const uma = owners.get(skillId)?.uma
+				const uma = owners.get(skillId)?.uma ?? evolvedUmas.get(skillId)
 				return uma ? [uma.name, ...nicknamesOf(uma.character_id, ready.catalogue.character_nicknames)] : []
 			},
 		})
-	}, [typed, rows, zones.data, ready, owners])
+	}, [typed, rows, zones.data, ready, owners, evolvedUmas])
 	const found = search?.rows ?? rows
 	const loaded = zones.data !== undefined && ready !== null
 
@@ -398,7 +452,7 @@ export default function CourseAccelList({
 					) : !loaded ? (
 						<p className="text-xs text-gray-400" role="status">{words.loading}</p>
 					) : (
-						<AccelRows course={course} rows={found} shown={shown} list={list} style={style} searching={search !== null} unreleased={search?.unreleased ?? false} owners={owners} skillsById={ready.skillsById} />
+						<AccelRows course={course} rows={found} shown={shown} list={list} style={style} searching={search !== null} unreleased={search?.unreleased ?? false} owners={owners} evolvedUmas={evolvedUmas} skillsById={ready.skillsById} />
 					)}
 					{/* The next of a wide search's rows, at the end of the ones drawn. */}
 					{all && loaded && found.length > shown && (

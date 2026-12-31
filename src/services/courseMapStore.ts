@@ -33,11 +33,12 @@ export interface CourseFocus {
 	/** The skill's picture, for the verdict card (whoever lights it has it). */
 	image?: string | null
 	/**
-	 * Whose unique it is, or whose unique it is inherited from: the Skills list
+	 * Whose unique it is, whose unique it is inherited from, or whose evolution
+	 * it is (`evolved`, only from the Skills list): the Skills list
 	 * knows her portrait; a guide's chip knows her row id (`id`, from the
 	 * skill's sources) and the verdict card looks the portrait up.
 	 */
-	owner?: { name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null; inherited: boolean; id?: number }
+	owner?: { name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null; inherited: boolean; evolved?: boolean; id?: number }
 }
 
 export interface CourseLayers {

@@ -1,7 +1,7 @@
 /**
  * A lit skill's verdict as a card beside the course map's headline
  * (notes/course-map-visual-plan.md, "The verdict card"): its icon, or her
- * portrait for a unique; a grade (courseLayers.grade); the verdict lines the
+ * portrait for a unique or an evolved skill; a grade (courseLayers.grade); the verdict lines the
  * engine already words (verdictLines); and the zone as one bar against the
  * race with the last-spurt line on it (ZoneBar, which the accels column and
  * the skill chips' cards reuse). A close button clears the focus.
@@ -113,12 +113,17 @@ export default function CourseVerdictCard({ course, focus, entry, onClear, colou
 					<span className="h-7 w-7 shrink-0 rounded-full bg-gray-700" aria-hidden="true" />
 				)}
 				<div className="min-w-0 flex-1 leading-tight">
-					<p className="truncate text-[13px] font-bold text-gray-100">{focus.name}</p>
+					{/* The grade is on the name's line only, so whose skill it is has the full width.
+					    Its margins keep that line the name's own height, and it sits a little high to
+					    clear the line below. */}
+					<div className="flex items-center gap-2">
+						<p className="min-w-0 flex-1 truncate text-[13px] font-bold text-gray-100">{focus.name}</p>
+						{given && <GradePill grade={given} className="relative -top-[3px] -my-1.5 shrink-0" />}
+					</div>
 					<p className="truncate text-[11px] text-gray-400">
-						{owner ? (owner.inherited ? `inherited from ${owner.name}` : `${owner.name}'s unique`) : "On this course"}
+						{owner ? (owner.inherited ? `inherited from ${owner.name}` : `${owner.name}'s ${owner.evolved ? "evolution" : "unique"}`) : "On this course"}
 					</p>
 				</div>
-				{given && <GradePill grade={given} />}
 				<button type="button" onClick={onClear} aria-label="Unlight this skill" className="-mr-1 rounded p-1 text-gray-400 transition hover:text-gray-100">
 					<X className="h-4 w-4" aria-hidden="true" />
 				</button>
