@@ -1220,6 +1220,8 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   redraw.
 - Passing a Team Rank step fills the bar and turns the emblem over to the new one; the numbers roll with every change to
   the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
+- Next and Previous on a PvP event bring its words in from the side the event lies on, and its schedule dots land one after
+  another (`motion/pvp/eventTurn.ts`, `useEventTurn`). The picture and the days left change at once.
 
 ---
 

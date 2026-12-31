@@ -118,6 +118,7 @@ import { SupportTile, UmaTile } from "./PvpTiles"
 import { SECTION } from "./guideStyles"
 import { TeamBuilder } from "./TeamBuilder"
 import { loadRunsView } from "./loadRunsView"
+import { useEventTurn } from "./useEventTurn"
 import { loadGalleryView } from "./gallery/loadGallery"
 import { loadGuideEditor } from "./editor/loadGuideEditor"
 import { loadCommunityGuides } from "./community/loadCommunityGuides"
@@ -407,6 +408,8 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 	const bandRef = useRef<HTMLDivElement>(null)
 	const tabsRef = useRef<HTMLDivElement>(null)
 	usePvpStickyOffsets(rootRef, bandRef, tabsRef, event !== null)
+	const headerRef = useRef<HTMLElement>(null)
+	const turn = useEventTurn(headerRef, event && formatPvpEvent(refForRaceEvent(event)))
 
 	/**
 	 * A link to what is on screen, for someone else: the event, always (a bare
@@ -454,6 +457,10 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 				hasPast={hasPast}
 				onTogglePast={() => setShowPastChoice(!showPast)}
 				onSelect={select}
+				onStep={(way) => {
+					turn(way)
+					select(choices[index + way])
+				}}
 				onAdd={addEvent}
 			/>
 
@@ -477,6 +484,7 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 				) : (
 					<>
 						<EventHeader
+							ref={headerRef}
 							event={event}
 							now={now}
 							keyDates={milestones(event, calculationConstants)}
@@ -746,7 +754,7 @@ function optionLabel(event: RaceEvent): string {
  * full words as its name. Anyone else gets no header and no tabs, and the
  * band as it was before them.
  */
-function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, onTogglePast, onSelect, onAdd }: {
+function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, onTogglePast, onSelect, onStep, onAdd }: {
 	ref: Ref<HTMLDivElement>
 	events: RaceEvent[]
 	/** For the picker's headings (utils/eventScenarios.ts). */
@@ -757,6 +765,8 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 	hasPast: boolean
 	onTogglePast: () => void
 	onSelect: (event: RaceEvent | undefined) => void
+	/** Previous (-1) or Next (1). */
+	onStep: (way: 1 | -1) => void
 	/** Admin view: add a CM after the last one. Absent for everyone else. */
 	onAdd?: () => void
 }) {
@@ -812,7 +822,7 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 						type="button"
 						className={`btn min-w-28 max-md:min-h-10 ${step}`}
 						disabled={index <= 0}
-						onClick={() => onSelect(events[index - 1])}
+						onClick={() => onStep(-1)}
 					>
 						<ChevronLeft aria-hidden="true" />
 						<span className={stepWord}>Previous</span>
@@ -845,7 +855,7 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
 						type="button"
 						className={`btn min-w-28 max-md:min-h-10 ${step}`}
 						disabled={index < 0 || index >= events.length - 1}
-						onClick={() => onSelect(events[index + 1])}
+						onClick={() => onStep(1)}
 					>
 						<span className={stepWord}>Next</span>
 						<ChevronRight aria-hidden="true" />
@@ -875,7 +885,8 @@ function ControlBand({ ref, events, scenarios, event, index, showPast, hasPast, 
  * pills, both read as congested): labels above values, no boxes, and the key
  * dates as a step line that shows how far the event has got.
  */
-function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
+function EventHeader({ ref, event, now, keyDates, onCopyLink, guide, mapPlace }: {
+	ref: Ref<HTMLElement>
 	event: RaceEvent
 	/** The tab on screen, for whether the course map starts open (CourseFold). */
 	mapPlace: "guide" | "tools"
@@ -906,7 +917,7 @@ function EventHeader({ event, now, keyDates, onCopyLink, guide, mapPlace }: {
 	const scenario = guide?.scenario ?? null
 
 	return (
-		<section {...adminTarget} className="card-panel pvp-event overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
+		<section ref={ref} {...adminTarget} className="card-panel pvp-event overflow-hidden rounded-xl" aria-labelledby="pvp-event-name">
 			<div className="pvp-hero" data-art={event.image ? "" : undefined}>
 				<div className="pvp-hero__body">
 				<div className="pvp-hero__id">
