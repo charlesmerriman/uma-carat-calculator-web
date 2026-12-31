@@ -12,6 +12,19 @@ export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
 /** A browser (or the test DOM) with no way to animate draws the finished page and nothing else. */
 export const canPlay = (): boolean => typeof Element.prototype.animate === "function" && !document.hidden
 
+/**
+ * Run something in the frame AFTER the one that answers a press, which is the
+ * one a player feels: a layer handed to the browser in it makes the answer late.
+ * The first frame asked for from a layout effect is still the answer's own.
+ * Returns how to call it off.
+ */
+export function afterAnswer(start: (now: number) => void): () => void {
+	let frame = requestAnimationFrame(() => {
+		frame = requestAnimationFrame(start)
+	})
+	return () => cancelAnimationFrame(frame)
+}
+
 /** Whether any of it is in the window. A box that isn't drawn at all has no width. */
 export const inWindow = (box: DOMRect): boolean =>
 	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth

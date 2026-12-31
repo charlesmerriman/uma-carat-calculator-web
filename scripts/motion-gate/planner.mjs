@@ -6,6 +6,8 @@ import { answerOf } from "./chrome.mjs"
 
 const ROWS = 30
 const PULLS = 100
+/** Enough for about seven rows, so a change lands on pity and tips rows further down over the budget. */
+const CARATS = 90_000
 /** On a banner's pulls field, wherever the row is drawn: the table or a card. */
 const FIELD = '[data-planner-index="0"] input[aria-label="Number of pulls"]'
 const DAY_MS = 86_400_000
@@ -21,7 +23,7 @@ export async function guestPlan(api) {
 		.slice(0, ROWS)
 	if (banners.length < ROWS) throw new Error(`Only ${banners.length} upcoming banners`)
 	return {
-		version: 1, savedAt: 0, stats: null, purchases: [], stepUpSelections: [], campaignNotes: [],
+		version: 1, savedAt: 0, stats: { current_carat: CARATS }, purchases: [], stepUpSelections: [], campaignNotes: [],
 		banners: banners.map(({ key, id }) => ({ number_of_pulls: PULLS, reserved_copies: 0, banner_uma: null, banner_support: null, banner_step_up: null, [key]: id })),
 	}
 }
@@ -43,6 +45,8 @@ export default {
 			field.focus({ preventScroll: true })
 		})()`)
 		await page.wait(1200)
+		// Focus selects the count, and a digit typed over all of it is another change every time.
+		await page.run("document.activeElement.setSelectionRange(9, 9)")
 	},
 	/** `turn` counts from 0: up, then down, so every press changes the figures. */
 	async act(page, turn, { how = "arrow" }) {
