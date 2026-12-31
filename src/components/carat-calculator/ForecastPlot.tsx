@@ -1051,33 +1051,29 @@ interface MovingForecastProps {
 
 /**
  * Where what plays on Full goes: a <g> over the chart, which the bend draws in by
- * itself. The chart is painted with only that, and the rest is made ready after.
+ * itself. The chart is painted without any of it, and the rest is made ready after.
  */
 const MovingForecast: React.FC<MovingForecastProps> = (props) => {
 	const { clearTheWay } = props.motion
+	const mark = useRef<SVGGElement>(null)
+	const [painted, setPainted] = useState(false)
 	// State, not a ref: a layer's children are on the page a moment after its first effects run.
 	const [host, setHost] = useState<SVGGElement | null>(null)
-	// Once the browser has nothing to do: Recharts draws its dots in a second pass, and with
-	// that this would be one long task.
-	const onHost = useCallback((group: SVGGElement | null) => {
-		if (!group) return
-		const cancel = whenIdle(() => startTransition(() => setHost(group)))
-		return () => {
-			cancel()
-			setHost(null)
-		}
-	}, [])
-	// In the chart itself, which is painted before that layer is there.
-	const onChart = useCallback((mark: SVGGElement | null) => {
-		if (mark) clearTheWay(mark.ownerSVGElement!)
+	// Once the browser has nothing to do. A layer has Recharts go over the chart again, and
+	// its own second pass, for the dots, would be one long task with the rest.
+	useLayoutEffect(() => {
+		clearTheWay(mark.current!.ownerSVGElement!)
+		return whenIdle(() => startTransition(() => setPainted(true)))
 	}, [clearTheWay])
 	return (
 		<>
-			<g ref={onChart} />
-			<ZIndexLayer zIndex={DefaultZIndexes.label}>
-				<g ref={onHost} className="pointer-events-none" aria-hidden="true" />
-				{host && <ForecastMotion {...props} host={host} />}
-			</ZIndexLayer>
+			<g ref={mark} />
+			{painted && (
+				<ZIndexLayer zIndex={DefaultZIndexes.label}>
+					<g ref={setHost} className="pointer-events-none" aria-hidden="true" />
+					{host && <ForecastMotion {...props} host={host} />}
+				</ZIndexLayer>
+			)}
 		</>
 	)
 }

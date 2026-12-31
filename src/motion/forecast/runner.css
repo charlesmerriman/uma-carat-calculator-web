@@ -55,11 +55,11 @@
 	opacity: 0;
 }
 
-/* Hers to lay down, so not there first. Never an animation: each is a layer, and the
-   chart's first frame would wait for them. */
+/* Hers to lay down, so not there first. Not `opacity: 0`: the browser still draws that,
+   and the chart's first frame came later for it. */
 [data-runner="readying"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end, .recharts-active-dot, .recharts-tooltip-cursor),
 [data-runner="readying"] ~ .forecast-runner {
-	opacity: 0;
+	visibility: hidden;
 }
 
 /* The line she lays: a window that opens to the right over a chart that stands still. */
