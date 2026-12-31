@@ -70,7 +70,7 @@ export function MentionList({ id, box, inFlow = false }: { id: string; box: Retu
 					className={`flex cursor-pointer items-center gap-2 px-3 py-1 ${position === box.highlighted ? "bg-gray-700 text-brand" : "text-gray-200 hover:bg-gray-800"}`}
 				>
 					{suggestion.uma ? (
-						<FramedUma src={suggestion.uma.portrait} layers={suggestion.uma.portrait_layers} alt="" className="w-6 shrink-0" />
+						<FramedUma src={suggestion.uma.portrait} layers={suggestion.uma.portrait_layers} small={suggestion.uma.portrait_layers_small} alt="" className="w-6 shrink-0" />
 					) : suggestion.skill.image ? (
 						<img src={suggestion.skill.image} alt="" className="h-4 w-4 shrink-0" loading="lazy" decoding="async" />
 					) : (

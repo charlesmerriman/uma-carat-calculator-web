@@ -90,7 +90,7 @@ export function BannerSheetOption({ banner, type, label, drawArt }: {
 					<FramedUma
 						key={uma.id}
 						src={uma.portrait ?? uma.image}
-						layers={uma.portrait_layers}
+						layers={uma.portrait_layers} small={uma.portrait_layers_small}
 						oshi={oshiIds.has(uma.id)}
 						className="w-11"
 					/>

@@ -41,6 +41,22 @@ describe("FramedUma", () => {
 		expect(container.firstElementChild).toHaveClass("uma-frame")
 		expect(container.querySelector("img")).toBeNull()
 	})
+
+	it("offers the small copies beside the full art, once it knows how wide she is drawn", () => {
+		const layers = { base: "b.webp", foreground: "f.webp" }
+		const small = { base: "b-small.webp", foreground: "f-small.webp" }
+		const sets = (container: HTMLElement) => [...container.querySelectorAll("img")].map((img) => [img.getAttribute("src"), img.getAttribute("srcset"), img.getAttribute("sizes")])
+		const { container, rerender } = render(<FramedUma src="p.png" layers={layers} small={small} className="w-14" />)
+		expect(sets(container)).toEqual([
+			["b.webp", "b-small.webp 192w, b.webp 193w", "56px"],
+			["f.webp", "f-small.webp 192w, f.webp 193w", "56px"],
+		])
+		// No width, or no copies yet: the full art alone.
+		rerender(<FramedUma src="p.png" layers={layers} small={small} className="w-full" />)
+		expect(sets(container)).toEqual([["b.webp", null, null], ["f.webp", null, null]])
+		rerender(<FramedUma src="p.png" layers={layers} small={null} className="w-14" />)
+		expect(sets(container)).toEqual([["b.webp", null, null], ["f.webp", null, null]])
+	})
 })
 
 describe("useOshiIds", () => {

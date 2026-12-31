@@ -6,6 +6,9 @@ import { cardFrameArt } from "../../utils/cardFrame"
 import { hoverCardProps } from "../../utils/hoverCards"
 import type { PortraitLayers } from "../../types/portraitLayers"
 
+/** How wide an uma's tile gets (--tl-uma-tile), for the browser (utils/smallArt). */
+const UMA_SIZES = "(min-width: 96rem) 216px, 160px"
+
 /**
  * One featured uma or support card on a banner card: the art over its name.
  *
@@ -36,6 +39,7 @@ export type FeaturedCard = {
 	card_type?: string | null
 	rarity?: number | null
 	portrait_layers?: PortraitLayers | null
+	portrait_layers_small?: PortraitLayers | null
 	recommendation: string
 	/**
 	 * The card's public one-liner, shown over its art on hover, focus or tap.
@@ -111,7 +115,7 @@ function FeaturedTileArt({
 		</div>
 	)
 	const art = framed ? (
-		<FramedUma src={item.portrait ?? item.image} layers={item.portrait_layers} alt={item.name} oshi={oshi} className="w-full" hover={linked ? undefined : hoverCardProps("uma", item.id)} />
+		<FramedUma src={item.portrait ?? item.image} layers={item.portrait_layers} small={item.portrait_layers_small} sizes={UMA_SIZES} alt={item.name} oshi={oshi} className="w-full" hover={linked ? undefined : hoverCardProps("uma", item.id)} />
 	) : (
 		// Only the uma panel is framed in FramedUma, so this art is a support
 		// card: the game's art in its own frame (FramedCard). A linked tile

@@ -44,10 +44,10 @@ const FILTERS_FROM = 6
 /** They are all one uma, so not by name. */
 const SORTS = VETERAN_SORTS.filter(({ value }) => value !== "name")
 
-type PickerUma = Pick<CatalogueUma, "name" | "portrait" | "portrait_layers" | "image">
+type PickerUma = Pick<CatalogueUma, "name" | "portrait" | "portrait_layers" | "portrait_layers_small" | "image">
 
 export function VeteranPicker({ uma, value, veterans, oshi, onChange, buttonClassName = BUTTON }: {
-	uma: Pick<CatalogueUma, "id" | "name" | "portrait" | "portrait_layers" | "image"> | undefined
+	uma: Pick<CatalogueUma, "id" | "name" | "portrait" | "portrait_layers" | "portrait_layers_small" | "image"> | undefined
 	/** The linked veteran's id, or null. */
 	value: number | null | undefined
 	veterans: TrainedUma[]
@@ -228,7 +228,7 @@ function Choices({ uma, options, value, oshi, onPick, sparksOf }: ChoiceList & {
 				return (
 					<li key={veteran.id}>
 						<button type="button" aria-pressed={veteran.id === value} onClick={() => onPick(veteran.id)} className={choice(veteran.id === value)}>
-							<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshi} alt="" className="w-12 shrink-0" />
+							<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshi} alt="" className="w-12 shrink-0" />
 							<span className="min-w-0 flex-1">
 								<span className="flex items-center gap-1.5 text-sm font-semibold text-gray-100">
 									{veteran.is_locked && <FavoriteMark icon={veteran.favorite_icon} className="h-5 w-5 shrink-0 object-contain" lockClassName="h-3.5 w-3.5 shrink-0" />}

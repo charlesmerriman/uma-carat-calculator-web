@@ -332,16 +332,18 @@ describe('DailyLegendRaces', () => {
     expect(link).toHaveAttribute('href', '/app/legend-races?release=13')
   })
 
-  it('draws the small copy of her art where she has one, and the full one until then', () => {
+  it('offers the small copy of her art where she has one, and only the full one until then', () => {
     const layers = (name: string) => ({ base: `/${name}-base.webp`, foreground: `/${name}-over.webp` })
     releases = [{ ...NEXT, umas: [
       { ...uma(20, 'Hishi Amazon'), portrait_layers: layers('full'), portrait_layers_small: layers('small') },
       { ...uma(21, 'Mejiro Dober'), portrait_layers: layers('full'), portrait_layers_small: null },
     ] }]
     renderPage()
-    const art = (name: string) => screen.getByTitle(name).querySelector('img')?.getAttribute('src')
-    expect(art('Hishi Amazon')).toBe('/small-base.webp')
-    expect(art('Mejiro Dober')).toBe('/full-base.webp')
+    const art = (name: string) => screen.getByTitle(name).querySelector('img')
+    expect(art('Hishi Amazon')).toHaveAttribute('srcset', '/small-base.webp 192w, /full-base.webp 193w')
+    expect(art('Hishi Amazon')).toHaveAttribute('src', '/full-base.webp')
+    expect(art('Mejiro Dober')).not.toHaveAttribute('srcset')
+    expect(art('Mejiro Dober')).toHaveAttribute('src', '/full-base.webp')
   })
 
   it("links each card to its banner's card on the Timeline", () => {

@@ -28,7 +28,7 @@ import type { PortraitLayers } from "../../types/portraitLayers"
 
 export interface UmaHoverCardProps {
 	/** The catalogue's entry: draws the header before the page arrives. */
-	uma: { id: number; name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; image: string | null }
+	uma: { id: number; name: string; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null; image: string | null }
 	/** Her page (GET /encyclopedia/umas/<game_id>); undefined while loading, null when there is none. */
 	page: UmaPageData | null | undefined
 	/** Her page's address, or null to draw no link (links off, or no page). */
@@ -57,7 +57,7 @@ export function UmaHoverCard({ uma, page, href, ring = [], ownedStars = null, li
 				name={name}
 				meta={meta}
 				style={colourStyle(page?.colours)}
-				art={<FramedUma src={page?.portrait ?? uma.portrait ?? uma.image} layers={page ? page.portrait_layers : uma.portrait_layers} oshi={oshiIds.has(uma.id)} className="w-full" />}
+				art={<FramedUma src={page?.portrait ?? uma.portrait ?? uma.image} layers={(page ?? uma).portrait_layers} small={(page ?? uma).portrait_layers_small} sizes={44} oshi={oshiIds.has(uma.id)} className="w-full" />}
 			/>
 			{top && <div className="skill-card__note">{top}</div>}
 			{page === undefined ? (

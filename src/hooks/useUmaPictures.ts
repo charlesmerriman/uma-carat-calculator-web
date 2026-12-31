@@ -19,6 +19,7 @@ export interface UmaPicture {
 	image: string | null
 	/** Her layered art, drawn inside the frame (FramedUma). */
 	portrait_layers?: PortraitLayers | null
+	portrait_layers_small?: PortraitLayers | null
 }
 
 export function useUmaPictures(enabled: boolean): Map<number, UmaPicture> {

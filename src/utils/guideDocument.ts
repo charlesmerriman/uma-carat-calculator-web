@@ -176,7 +176,7 @@ export function texts(document: GuideDocument): Array<[string, string]> {
 // ── Hydration: the document as the reader draws it ──────────────────────────
 
 function umaRef(uma: CatalogueUma): PvpUmaRef {
-	return { id: uma.id, name: uma.name, image: uma.image, portrait: uma.portrait, portrait_layers: uma.portrait_layers, apt: uma.apt }
+	return { id: uma.id, name: uma.name, image: uma.image, portrait: uma.portrait, portrait_layers: uma.portrait_layers, portrait_layers_small: uma.portrait_layers_small, apt: uma.apt }
 }
 
 function cardRef(card: CatalogueSupportCard): PvpSupportCardRef {
@@ -290,7 +290,7 @@ export function hydrateGuide(
 		event: document.event,
 		visibility: document.visibility,
 		updated_at: document.updated_at,
-		scenario: scenario ? { id: scenario.id, name: scenario.name, image: scenario.image } : null,
+		scenario: scenario ? { id: scenario.id, name: scenario.name, image: scenario.image, image_small: scenario.image_small } : null,
 		style_ranking: document.style_ranking,
 		short_description: document.short_description,
 		meta_analysis: document.meta_analysis,

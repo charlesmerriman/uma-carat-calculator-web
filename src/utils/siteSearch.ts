@@ -58,6 +58,7 @@ export interface SearchEntry {
 	umaId?: number
 	/** An uma's layered art, drawn in her frame (FramedUma `layers`). */
 	layers?: PortraitLayers | null
+	small?: PortraitLayers | null
 	/** Set on a skill: its row in the PvP catalogue. */
 	skillId?: number
 	/** Set on a skill: the game's id, which a query of just that number finds. */
@@ -158,6 +159,7 @@ function bannerEntries(sources: SearchSources, now: Date): SearchEntry[] {
 			keywords: "",
 			image: uma.portrait ?? uma.image,
 			layers: uma.portrait_layers,
+			small: uma.portrait_layers_small,
 			umaId: uma.id,
 			...onBanner("Uma Banner", pickBanner(banners, now)),
 		})
@@ -202,6 +204,7 @@ function encyclopediaEntries(
 			aliases,
 			image: uma.portrait ?? uma.image,
 			layers: uma.portrait_layers,
+			small: uma.portrait_layers_small,
 			umaId: uma.id,
 			detail: banners ? onBanner("Uma Banner", pickBanner(banners, now)).detail : `Uma${where(uma.on_global)}`,
 			href: umaHref(uma.game_id),

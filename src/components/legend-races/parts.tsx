@@ -13,14 +13,14 @@ import type { DailyLegendRaceUma } from "../../types"
 
 const FOCUS = "rounded outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
 
-/** Her face. Never drawn past 52px here, so the small copy of her art when she has one. */
+/** Her face. */
 export const Face = ({ uma, oshiIds, className, hover }: {
 	uma: DailyLegendRaceUma
 	oshiIds: ReadonlySet<number>
 	className: string
 	hover?: Record<string, string>
 }) => (
-	<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers_small ?? uma.portrait_layers} oshi={oshiIds.has(uma.id)} className={className} hover={hover} />
+	<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} className={className} hover={hover} />
 )
 
 /**

@@ -34,6 +34,8 @@ export interface PatreonSupporter {
 	 */
 	portrait: string | null
 	portrait_layers: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 }
 
 export interface SupportersResponse {

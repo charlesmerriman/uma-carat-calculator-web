@@ -354,7 +354,7 @@ describe('findStepFiveCards', () => {
       climbs: [1, 2],
       name: 'Kiseki',
       image: 'kiseki.png',
-      uma: { id: 101, portrait: null, portrait_layers: null },
+      uma: { id: 101, portrait: null, portrait_layers: null, portrait_layers_small: null },
     }])
   })
 

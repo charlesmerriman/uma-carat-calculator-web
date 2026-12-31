@@ -89,7 +89,7 @@ export function UmaMention({ name, named = false }: { name: string; named?: bool
 				<span className="whitespace-nowrap">
 					{/* In a box of its own: the frame's stylesheet makes it a block. */}
 					<span className="mr-1 inline-block w-[1.35em] align-middle">
-						<FramedUma src={uma.portrait} layers={uma.portrait_layers} alt="" oshi={oshiIds.has(uma.id)} />
+						<FramedUma src={uma.portrait} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={32} alt="" oshi={oshiIds.has(uma.id)} />
 					</span>
 					{first}
 				</span>
@@ -99,7 +99,7 @@ export function UmaMention({ name, named = false }: { name: string; named?: bool
 	}
 	return (
 		<span className="inline-block align-middle" role="img" aria-label={uma.name} {...hoverCardProps("uma", uma.id, { tap: true })}>
-			<FramedUma src={uma.portrait} layers={uma.portrait_layers} alt="" title={uma.name} oshi={oshiIds.has(uma.id)} className="w-[2.4em]" />
+			<FramedUma src={uma.portrait} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={48} alt="" title={uma.name} oshi={oshiIds.has(uma.id)} className="w-[2.4em]" />
 		</span>
 	)
 }
@@ -517,7 +517,7 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 			{tier ? (
 				<div className="pvp-utile">
 					{role && <span className="pvp-utile__role">{role}</span>}
-					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="pvp-utile__face" />
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={92} alt={uma.name} oshi={oshiIds.has(uma.id)} className="pvp-utile__face" />
 					<span className="pvp-utile__name" title={uma.name}><span>{base}</span></span>
 					<span className="pvp-utile__outfit">{outfit ?? "\u00a0"}</span>
 					{aptitudes && <AptitudeLine aptitudes={aptitudes} />}
@@ -547,7 +547,7 @@ export function UmaTile({ uma, stars, role, note, showStars = true, noteSlot = t
 				{/* Her layered art's ears (FramedUma) land in this strip, inside the tile. */}
 				{uma.portrait_layers && <div aria-hidden="true" className="-mb-0.5 aspect-[6/1] w-full shrink-0" />}
 				<div className="relative">
-					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="w-full" />
+					<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={120} alt={uma.name} oshi={oshiIds.has(uma.id)} className="w-full" />
 					{role && (
 						<span className="absolute left-0.5 top-0.5 max-w-[calc(100%-0.25rem)] truncate rounded border border-gray-600 bg-gray-800/95 px-1.5 py-0.5 text-[10px] font-semibold text-brand">
 							{role}
@@ -910,7 +910,7 @@ export function FaceTile({ uma, stars, role, note }: { uma: PvpUmaRef; stars: nu
 			detailClassName="w-48"
 			interactive={page !== null}
 		>
-			<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="w-full" />
+			<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={64} alt={uma.name} oshi={oshiIds.has(uma.id)} className="w-full" />
 		</WithDetail>
 	)
 }

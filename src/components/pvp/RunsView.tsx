@@ -1178,7 +1178,7 @@ function Pip({ race, run, shared }: { race: number; run: PvpRun; shared: Shared 
 		const label = `Race ${race}: ${umaName(shared.umasById, runner)} won`
 		return (
 			<FramedUma
-				src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+				src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 				oshi={runner ? shared.oshiIds.has(runner.uma) : false}
 				word={standInWord(uma)}
 				alt={label}
@@ -1220,7 +1220,7 @@ function Faces({ runners, shared, className }: { runners: PvpRunRunner[]; shared
 				return (
 					<FramedUma
 						key={runner.position}
-						src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+						src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 						oshi={shared.oshiIds.has(runner.uma)}
 						word={standInWord(uma)}
 						className={`${className} shadow-[0_0_0_2px_var(--card-fill)] ${index ? "-ml-2" : ""}`}
@@ -1366,7 +1366,7 @@ function LineupBlock({ title, eyebrow, run, choices, shared, onWrite }: {
 							className={`${INSET} flex min-w-0 flex-col items-center gap-1.5 p-1.5 pb-2 text-center sm:flex-row sm:gap-3 sm:pb-1.5 sm:text-left`}
 						>
 							<FramedUma
-								src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+								src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} sizes={96}
 								oshi={shared.oshiIds.has(runner.uma)}
 								hover={hoverCardProps("uma", runner.uma)}
 								alt={uma?.name ?? ""}
@@ -1630,7 +1630,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 					return (
 						<div key={runner.position} className="flex min-w-0 flex-col items-center gap-0.75 sm:flex-row sm:gap-2 sm:px-0.5">
 							<FramedUma
-								src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+								src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 								oshi={shared.oshiIds.has(runner.uma)}
 								hover={hoverCardProps("uma", runner.uma)}
 								word={standInWord(uma)}
@@ -1778,7 +1778,7 @@ function PlaceStrips({ label, entry, runners, shared, onPlace }: {
 				return (
 					<div key={runner.position} className="grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-1.5 sm:grid-cols-[2rem_minmax(0,1fr)] sm:gap-2">
 						<FramedUma
-							src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+							src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 							oshi={shared.oshiIds.has(runner.uma)}
 							hover={hoverCardProps("uma", runner.uma)}
 							word={standInWord(uma)}
@@ -1861,7 +1861,7 @@ function WonBy({ label, entry, open, onOpen, shared, onPick }: {
 								onClick={() => pick(id)}
 								className={`${chip} py-1 pl-1 pr-3 ${on ? "border-brand text-gray-50" : "border-edge bg-gray-900/60 text-gray-100 hover:border-brand"}`}
 							>
-								<FramedUma src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} oshi={shared.oshiIds.has(id)} alt="" className="w-6 shrink-0" />
+								<FramedUma src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={shared.oshiIds.has(id)} alt="" className="w-6 shrink-0" />
 								<span className="truncate">{uma.name}</span>
 							</button>
 						)
@@ -1876,7 +1876,7 @@ function WonBy({ label, entry, open, onOpen, shared, onPick }: {
 			) : beaten ? (
 				<div className="flex min-w-0 items-center gap-2 text-xs text-gray-400 sm:text-[13px]">
 					<span className="shrink-0">Won by</span>
-					<FramedUma src={beaten.portrait ?? beaten.image ?? null} layers={beaten.portrait_layers} oshi={shared.oshiIds.has(beaten.id)} alt="" className="w-5.5 shrink-0" />
+					<FramedUma src={beaten.portrait ?? beaten.image ?? null} layers={beaten.portrait_layers} small={beaten.portrait_layers_small} oshi={shared.oshiIds.has(beaten.id)} alt="" className="w-5.5 shrink-0" />
 					<span className="truncate font-semibold text-gray-100" title={beaten.title}>{beaten.name}</span>
 					<button
 						type="button"
@@ -2327,7 +2327,7 @@ function FinalsBody({ run, choices, shared, onWrite, onMissed }: {
 							>
 								{runner ? (
 									<FramedUma
-										src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+										src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 										oshi={shared.oshiIds.has(runner.uma)}
 										className="w-7.5 shrink-0 sm:w-8"
 									/>
@@ -2594,7 +2594,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 							return (
 								<li key={key} className="flex items-center gap-2.5 sm:gap-3">
 									<FramedUma
-										src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers}
+										src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
 										oshi={oshiIds.has(tally.uma)}
 										hover={hoverCardProps("uma", tally.uma)}
 										alt=""
@@ -2659,7 +2659,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 							const uma = umasById.get(id)
 							return (
 								<li key={id} className="flex items-center gap-2.5">
-									<FramedUma src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} oshi={oshiIds.has(id)} hover={hoverCardProps("uma", id)} alt="" className="w-8 shrink-0" />
+									<FramedUma src={uma?.portrait ?? uma?.image ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(id)} hover={hoverCardProps("uma", id)} alt="" className="w-8 shrink-0" />
 									<span className="min-w-0 flex-1 truncate text-[13px] text-gray-100" title={uma?.name}>{uma?.name ?? "Unknown uma"}</span>
 									<span className="shrink-0 text-xs text-gray-400">{`${losses} of ${beaten.named} named losses`}</span>
 								</li>

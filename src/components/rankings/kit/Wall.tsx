@@ -38,7 +38,7 @@ export function Wall({ entries, start = 20, label, colours }: {
 					const pair = uma.character_id != null ? colours?.[String(uma.character_id)] : undefined
 					const face = (
 						<>
-							<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} className="w-full max-w-[5.25rem]" alt="" />
+							<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={84} oshi={oshiIds.has(uma.id)} className="w-full max-w-[5.25rem]" alt="" />
 							<span className="rk-silk" aria-hidden="true" />
 							<span className={`w-full truncate text-[13px] font-bold text-gray-100 ${page ? "transition-colors group-hover:text-brand" : ""}`} title={uma.name}>
 								<span className="sr-only">{index + 1}. </span>

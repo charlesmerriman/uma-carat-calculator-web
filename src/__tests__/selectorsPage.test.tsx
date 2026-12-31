@@ -81,9 +81,9 @@ describe("a campaign's picture", () => {
 	const parts = [{ part_number: 2, banner_timeline: 1 }, { part_number: 1, banner_timeline: 2 }]
 
 	it("is its own, else its main part's, else the first part that has one", () => {
-		expect(artOf(campaign(1, "Fest", null, { image: "own.webp", banner_parts: parts }))).toBe("own.webp")
-		expect(artOf(campaign(1, "Fest", null, { main_start_date: "2098-01-05T22:00:00Z", banner_parts: parts }))).toBe("main.webp")
-		expect(artOf(campaign(1, "Fest", null, { banner_parts: parts }))).toBe("first.webp")
+		expect(artOf(campaign(1, "Fest", null, { image: "own.webp", banner_parts: parts }))).toEqual({ src: "own.webp", small: null })
+		expect(artOf(campaign(1, "Fest", null, { main_start_date: "2098-01-05T22:00:00Z", banner_parts: parts }))).toEqual({ src: "main.webp", small: null })
+		expect(artOf(campaign(1, "Fest", null, { banner_parts: parts }))).toEqual({ src: "first.webp", small: null })
 		expect(artOf(campaign(1, "Fest", null))).toBeNull()
 	})
 

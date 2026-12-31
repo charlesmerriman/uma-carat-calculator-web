@@ -42,8 +42,15 @@ interface StepUpTenProps {
 	umaBannerData: BannerUma[]
 	supportBannerData: BannerSupport[]
 	disabled: boolean
+	/** How wide each pick is drawn. */
+	sizes: string
 	onOpen: () => void
 }
+
+/** How wide a pick gets (.sel-ten__row): five to a line on a phone, ten from sm (utils/smallArt). */
+const PICK_SIZES = "(min-width: 40rem) 10vw, calc(20vw - 1.25rem)"
+/** And beside a second step-up, which shares the line from 72rem (.sel-tens). */
+const PICK_SIZES_OF_TWO = `(min-width: 72rem) 5vw, ${PICK_SIZES}`
 
 /**
  * One step-up with all ten of its cards in view. The whole box opens the picker.
@@ -58,6 +65,7 @@ const StepUpTen = ({
 	umaBannerData,
 	supportBannerData,
 	disabled,
+	sizes,
 	onOpen,
 }: StepUpTenProps) => {
 	const pool = poolFor(stepUp)
@@ -103,7 +111,7 @@ const StepUpTen = ({
 						<span key={index} data-pool={pool} className="relative min-w-0">
 							{climbs && card && <SsrGlow uma={pool === "uma"} />}
 							{card?.portrait ? (
-								<FramedUma src={card.portrait} layers={card.portrait_layers} oshi={oshiIds.has(card.value)} className="w-full" />
+								<FramedUma src={card.portrait} layers={card.portrait_layers} small={card.portrait_layers_small} sizes={sizes} oshi={oshiIds.has(card.value)} className="w-full" />
 							) : card?.frame ? (
 								<FramedCard card={card.frame} className="w-full" />
 							) : card ? (
@@ -163,6 +171,7 @@ export const StepUpSelectionStrip = ({
 				{stepUps.map((stepUp) => (
 					<li key={stepUp.id} className="min-w-0">
 						<StepUpTen
+							sizes={stepUps.length === 2 ? PICK_SIZES_OF_TWO : PICK_SIZES}
 							stepUp={stepUp}
 							stored={selectionsForStepUp(selections, stepUp.id)}
 							umaBannerData={umaBannerData}

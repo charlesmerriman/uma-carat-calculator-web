@@ -255,6 +255,8 @@ export interface TimelineMarker {
 	endDate: string | null
 	/** Often null: art routinely lands after the row does. */
 	image: string | null
+	/** Its small copy, for the compact view's thumbnail. */
+	imageSmall?: string | null
 	isPredicted: boolean
 }
 
@@ -656,6 +658,7 @@ export function buildTimelineMarkers(
 			// after release, so there is nothing here to fill in later.
 			endDate: null,
 			image: scenario.image,
+			imageSmall: scenario.image_small,
 			isPredicted: scenario.is_predicted,
 		})
 	}
@@ -683,6 +686,7 @@ export function buildTimelineMarkers(
 			// true span a player can still buy packs and pull the later parts in.
 			endDate: event.end_date,
 			image: event.image,
+			imageSmall: event.image_small,
 			isPredicted: event.is_predicted,
 		})
 	}

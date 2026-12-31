@@ -259,7 +259,7 @@ function UmaList({ label, hint, rows, moves, catalogue, empty, training }: {
 				return (
 					<RankRow
 						place={index + 1}
-						art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-14" />}
+						art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(row.uma)} className="w-14" />}
 						name={uma?.name ?? "Unknown uma"}
 						movement={moves?.get(row.uma) ?? null}
 						count={formatShare(row.share)}
@@ -288,7 +288,7 @@ function Aces({ payload, catalogue }: { payload: TeamTrialsRankingsPayload; cata
 						<li key={entry.race}>
 							<RankRow
 								place={null}
-								art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(entry.uma)} className="w-14" />}
+								art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(entry.uma)} className="w-14" />}
 								name={uma?.name ?? "Unknown uma"}
 								sub={trialsRace(entry.race).label}
 								count={formatShare(entry.share)}

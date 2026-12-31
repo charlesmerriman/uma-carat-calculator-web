@@ -70,7 +70,7 @@ export function CompactTeamGrid({
 											>
 												<FramedUma
 													src={uma?.portrait ?? uma?.image ?? null}
-													layers={uma?.portrait_layers}
+													layers={uma?.portrait_layers} small={uma?.portrait_layers_small} sizes="(min-width: 64rem) 128px, 33vw"
 													oshi={favorite}
 													className="w-full"
 												/>

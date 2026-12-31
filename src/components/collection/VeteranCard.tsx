@@ -88,7 +88,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 			</div>
 
 			<div className="flex items-start gap-4 px-4 pb-3 pt-4 sm:px-5">
-				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} oshi={oshiIds.has(veteran.uma)} alt="" className="w-20 shrink-0 sm:w-26" />
+				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(veteran.uma)} alt="" className="w-20 shrink-0 sm:w-26" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<h2
 						ref={nameRef}

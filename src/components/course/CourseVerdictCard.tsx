@@ -95,7 +95,7 @@ export default function CourseVerdictCard({ course, focus, entry, onClear, colou
 	const lookup = useEncyclopediaLookup({ load: false })
 	const known = focus.owner?.id != null ? lookup.uma(focus.owner.id)?.entry : undefined
 	const owner = focus.owner && known && !focus.owner.portrait
-		? { ...focus.owner, portrait: known.portrait ?? known.image ?? null, portrait_layers: known.portrait_layers }
+		? { ...focus.owner, portrait: known.portrait ?? known.image ?? null, portrait_layers: known.portrait_layers, portrait_layers_small: known.portrait_layers_small }
 		: focus.owner
 	return (
 		<div
@@ -106,7 +106,7 @@ export default function CourseVerdictCard({ course, focus, entry, onClear, colou
 			<div className="flex items-center gap-2.5">
 				{/* Her portrait once known; the skill's icon until then, never an empty frame. */}
 				{owner?.portrait ? (
-					<FramedUma src={owner.portrait} layers={owner.portrait_layers} alt="" title={owner.name} className="h-9 w-9 shrink-0" />
+					<FramedUma src={owner.portrait} layers={owner.portrait_layers} small={owner.portrait_layers_small} alt="" title={owner.name} className="h-9 w-9 shrink-0" />
 				) : focus.image ? (
 					<img src={focus.image} alt="" className="h-7 w-7 shrink-0" loading="lazy" decoding="async" />
 				) : (

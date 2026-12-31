@@ -13,6 +13,7 @@ import { useOshiIds } from "../../hooks/useOshiIds"
 import { useAdminTimelineEvents } from "../../services/adminTimelineEvents"
 import { cardFrameArt } from "../../utils/cardFrame"
 import { formatDate } from "../../utils/dateFormat"
+import { SMALL_PICTURE_WIDTH, smallCopy } from "../../utils/smallArt"
 import { cardHref, umaHref } from "../../utils/encyclopediaRoutes"
 import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { storyEventLabel, storyEventName, storyEventUmas } from "../../utils/storyEvents"
@@ -118,8 +119,10 @@ export function CompactLine({ art, when, onOpen, name, adminTarget, children }: 
  * wrapped line makes the box taller. `whole` is for a picture of another shape
  * (a scenario's cut-out), which is shown entire on the box's own fill.
  */
-export function CompactArt({ src, icon: Icon, whole = false }: {
+export function CompactArt({ src, small, icon: Icon, whole = false }: {
 	src: string | null | undefined
+	/** Its small copy (utils/smallArt), for the pictures that have one. */
+	small?: string | null
 	icon: LucideIcon
 	whole?: boolean
 }) {
@@ -133,6 +136,8 @@ export function CompactArt({ src, icon: Icon, whole = false }: {
 	// Decoration here: the names beside it say what it shows.
 	return (
 		<img
+			// 140px at the widest (--tl-mini-art-w), and a little over where a wrapped line makes the box taller.
+			{...smallCopy(small, src, SMALL_PICTURE_WIDTH, 160)}
 			src={src}
 			alt=""
 			loading="lazy"
@@ -183,6 +188,7 @@ export type MiniArt = {
 	image: string | null
 	portrait?: string | null
 	portrait_layers?: PortraitLayers | null
+	portrait_layers_small?: PortraitLayers | null
 	image_borderless?: string | null
 	card_type?: string | null
 	rarity?: number | null
@@ -209,7 +215,7 @@ export function MiniTile({ kind, item, href, small = false, tap = false }: {
 	const art = kind === "uma" ? (
 		<FramedUma
 			src={item.portrait ?? item.image}
-			layers={item.portrait_layers}
+			layers={item.portrait_layers} small={item.portrait_layers_small} sizes={54}
 			oshi={oshiIds.has(item.id)}
 			alt={alt}
 			className="w-full"
@@ -315,7 +321,7 @@ export function LegendRaceMinis({ event }: { event: LegendRaceEvent }) {
 			tap
 			kind="uma"
 			// `image` is the race's own picture, never her portrait.
-			item={{ id: race.uma_id, name: race.name, image: null, portrait: race.portrait, portrait_layers: race.portrait_layers }}
+			item={{ id: race.uma_id, name: race.name, image: null, portrait: race.portrait, portrait_layers: race.portrait_layers, portrait_layers_small: race.portrait_layers_small }}
 			href={race.game_id === null ? null : umaHref(race.game_id)}
 		/>
 	))

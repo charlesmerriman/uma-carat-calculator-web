@@ -83,6 +83,7 @@ interface PickerItem extends PickerEntry {
 	portrait: string | null
 	/** An uma's layered art (FramedUma `layers`); null for a support card. */
 	portrait_layers: PortraitLayers | null
+	portrait_layers_small?: PortraitLayers | null
 	/** A support card, drawn as the game draws it (FramedCard); null for an uma. */
 	card: FramedCardArt | null
 	skills: CatalogueSkillLink[]
@@ -213,6 +214,7 @@ function toItems(props: PvpCardPickerProps): PickerItem[] {
 			image: uma.image,
 			portrait: uma.portrait ?? uma.image,
 			portrait_layers: uma.portrait_layers ?? null,
+			portrait_layers_small: uma.portrait_layers_small,
 			card: null,
 			skills: uma.skills,
 			cardType: null,
@@ -418,7 +420,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					{isRecommended && <span className="sr-only">{RECOMMENDED_LABEL}</span>}
 					<span className="relative block w-full">
 						{item.portrait ? (
-							<FramedUma src={item.portrait} layers={item.portrait_layers} oshi={oshiIds.has(item.id)} className="w-full" />
+							<FramedUma src={item.portrait} layers={item.portrait_layers} small={item.portrait_layers_small} sizes={144} oshi={oshiIds.has(item.id)} className="w-full" />
 						) : item.card ? (
 							<FramedCard card={item.card} limitBreaks={limitBreak} className="w-full" />
 						) : item.image ? (

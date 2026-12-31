@@ -90,6 +90,8 @@ export interface Uma extends JpDated {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	admin_comments: string
 	recommendation: string
 	/**

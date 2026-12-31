@@ -94,7 +94,7 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 					)
 				) : target.type === "Uma" ? (
 					target.banner.umas.slice(0, 2).map((uma) => {
-						const art = <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-full" />
+						const art = <FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} sizes={48} alt={uma.name} oshi={oshiIds.has(uma.id)} className="h-full" />
 						// The link box is the art's full height (block h-full), or
 						// the art's own h-full would have nothing to measure against.
 						return linkArt ? (

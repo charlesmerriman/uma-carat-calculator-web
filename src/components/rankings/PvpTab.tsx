@@ -275,7 +275,7 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 				muted={place === null}
 				movement={place === null ? undefined : moves.get(`${entry.uma}-${entry.style}`)}
 				// At full strength under the floor too: the muted name and the missing place say it (nothing is dimmed).
-				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(entry.uma)} className="w-14" />}
+				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(entry.uma)} className="w-14" />}
 				name={uma?.name ?? "Unknown uma"}
 				sub={
 					<span>
@@ -339,7 +339,7 @@ function WhatBeatsPlayers({ rows, catalogue }: { rows: BeatenByRow[]; catalogue:
 				return (
 					<RankRow
 						place={index + 1}
-						art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={oshiIds.has(row.uma)} className="w-14" />}
+						art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshiIds.has(row.uma)} className="w-14" />}
 						name={uma?.name ?? "Unknown uma"}
 						count={formatShare(row.share)}
 						href={hrefs.uma(row.uma)}

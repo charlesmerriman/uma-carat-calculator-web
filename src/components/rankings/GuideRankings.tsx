@@ -333,7 +333,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 		return (
 			<RankRow
 				place={index + 1}
-				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="w-14" />}
+				art={<FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={uma ? oshiIds.has(uma.id) : false} className="w-14" />}
 				name={uma?.name ?? "Unknown uma"}
 				movement={moves.get(rank.uma)}
 				count={plural(rank.score, rank.unit)}
@@ -355,7 +355,7 @@ function GuideRankingsBody({ source, catalogue, events }: {
 					return {
 						key: rank.uma,
 						place: index + 2,
-						art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} oshi={uma ? oshiIds.has(uma.id) : false} className="w-[5.25rem]" />,
+						art: <FramedUma src={uma?.portrait ?? uma?.image} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={uma ? oshiIds.has(uma.id) : false} className="w-[5.25rem]" />,
 						name: uma?.name ?? "Unknown uma",
 						count: plural(rank.score, rank.unit),
 						share: formatShare(rank.share),
@@ -777,7 +777,7 @@ function SearchPanel({ query, cards, umas, cardsById, umasById, oshiIds, limited
 							</li>
 						) : (
 							<li key={`uma-${entry.uma.id}`} className="flex items-center gap-2.5" {...hoverCardProps("uma", entry.uma.id)}>
-								<FramedUma src={entry.uma.portrait ?? entry.uma.image} layers={entry.uma.portrait_layers} oshi={oshiIds.has(entry.uma.id)} className="w-10" />
+								<FramedUma src={entry.uma.portrait ?? entry.uma.image} layers={entry.uma.portrait_layers} small={entry.uma.portrait_layers_small} oshi={oshiIds.has(entry.uma.id)} className="w-10" />
 								<span className="flex min-w-0 flex-col gap-0.5">
 									<EncyclopediaName href={hrefs.uma(entry.uma.id)} name={entry.uma.name} className={RESULT_NAME} />
 									<span className="text-[11px] tabular-nums text-gray-400">

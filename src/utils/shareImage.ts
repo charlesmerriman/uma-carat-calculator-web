@@ -319,6 +319,8 @@ async function inlineImages(node: HTMLElement, ratio: number, cache: DrawCache):
 			const copy = copyAtDrawnSize(art, url, img, ratio, cache)
 			img.loading = "eager"
 			img.decoding = "sync"
+			// The small copy the page may draw (utils/smallArt.ts) would win over `src`.
+			img.removeAttribute("srcset")
 			img.src = copy.src
 			if (copy.busy && isPlainlyDrawn(img)) checkable.add(img)
 			return true

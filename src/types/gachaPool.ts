@@ -17,6 +17,8 @@ export interface PoolCard {
 	/** An uma's. */
 	portrait?: string | null
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	/** A support card's. */
 	image_borderless?: string | null
 	card_type?: string | null

@@ -127,7 +127,7 @@ export const StepUpSelectionPicker = ({
 		// The candidates below stay pick-only: there a click chooses.
 		const page = card ? (isUma ? hrefs.uma(card.value) : hrefs.card(card.value)) : null
 		const art = card?.portrait ? (
-			<FramedUma src={card.portrait} layers={card.portrait_layers} alt={card.label} oshi={oshiIds.has(card.value)} className="h-full" />
+			<FramedUma src={card.portrait} layers={card.portrait_layers} small={card.portrait_layers_small} sizes={64} alt={card.label} oshi={oshiIds.has(card.value)} className="h-full" />
 		) : card?.frame ? (
 			<FramedCard card={card.frame} alt={card.label} className="h-full" />
 		) : card ? (
@@ -239,7 +239,7 @@ export const StepUpSelectionPicker = ({
 				onClick={() => onChange(toggleCard(selections, stepUp, option.value))}
 			>
 				{option.portrait ? (
-					<FramedUma src={option.portrait} layers={option.portrait_layers} oshi={oshiIds.has(option.value)} className={`w-24 ${grayed}`} />
+					<FramedUma src={option.portrait} layers={option.portrait_layers} small={option.portrait_layers_small} oshi={oshiIds.has(option.value)} className={`w-24 ${grayed}`} />
 				) : option.frame ? (
 					<FramedCard card={option.frame} className={`${cardSizeClass} ${grayed}`} />
 				) : (

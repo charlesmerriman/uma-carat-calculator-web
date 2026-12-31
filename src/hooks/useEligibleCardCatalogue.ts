@@ -24,6 +24,8 @@ export interface EligibleCard {
 	portrait: string | null
 	/** The uma's layered art (FramedUma `layers`); null for a support card. */
 	portrait_layers: PortraitLayers | null
+	/** The small copies of those two, or null until there are any. */
+	portrait_layers_small: PortraitLayers | null
 	/** A support card in the game's frame (FramedCard); null for an uma. */
 	frame: FramedCardArt | null
 	/** First JP banner date — the ordering key, and what eligibility is judged on. */
@@ -116,7 +118,7 @@ export function buildEligibleCardCatalogue({
 	const addEligibleCards = <Card extends Uma | SupportCard>(
 		cards: Card[],
 		portraitOf: (card: Card) => string | null,
-		layersOf: (card: Card) => PortraitLayers | null = () => null,
+		layersOf: (card: Card) => Pick<Uma, "portrait_layers" | "portrait_layers_small"> = () => ({}),
 		frameOf: (card: Card) => FramedCardArt | null = () => null,
 		// An uma has her outfit's game id; a card carries its character.
 		characterOf: (card: Card) => number | null = () => null,
@@ -135,7 +137,8 @@ export function buildEligibleCardCatalogue({
 				character: characterOf(card),
 				image: card.image,
 				portrait: portraitOf(card),
-				portrait_layers: layersOf(card),
+				portrait_layers: layersOf(card).portrait_layers ?? null,
+				portrait_layers_small: layersOf(card).portrait_layers_small ?? null,
 				frame: frameOf(card),
 				firstJpDate: card.first_jp_date,
 			})
@@ -145,12 +148,12 @@ export function buildEligibleCardCatalogue({
 	if (pool === "uma") {
 		for (const banner of umaBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma.portrait_layers ?? null, undefined, (uma) => outfitCharacter(uma.game_id), umaPageId)
+			addEligibleCards(banner.umas, (uma) => uma.portrait ?? uma.image, (uma) => uma, undefined, (uma) => outfitCharacter(uma.game_id), umaPageId)
 		}
 	} else {
 		for (const banner of supportBannerData) {
 			if (!isGachaBanner(banner.name)) continue
-			addEligibleCards(banner.support_cards, () => null, () => null, cardFrameArt, (card) => card.character_id ?? null, (card) => card.game_id ?? null)
+			addEligibleCards(banner.support_cards, () => null, undefined, cardFrameArt, (card) => card.character_id ?? null, (card) => card.game_id ?? null)
 		}
 	}
 

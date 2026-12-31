@@ -37,6 +37,7 @@ export interface Oshi {
 	image: string
 	/** The same uma's layered art, or null: the favorites card frames her. */
 	layers?: PortraitLayers | null
+	layers_small?: PortraitLayers | null
 }
 
 /**
@@ -143,6 +144,7 @@ export interface Account {
 	avatar_url: string | null
 	/** The picture's layered art, or null; drawn only where it is framed. */
 	avatar_layers?: PortraitLayers | null
+	avatar_layers_small?: PortraitLayers | null
 	/** Every favorite they hold, first to last. Empty until they pick one. */
 	oshis: Oshi[]
 	/**
@@ -263,6 +265,8 @@ export interface OshiOption {
 	image: string
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** Small copies of the two, or null until there are any (utils/smallArt.ts). */
+	portrait_layers_small?: PortraitLayers | null
 	is_variant: boolean
 }
 

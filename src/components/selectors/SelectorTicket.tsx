@@ -121,7 +121,7 @@ export const SelectorTicket = ({
 						onClick={() => setIsOpen(true)}
 					>
 						{picked?.portrait ? (
-							<FramedUma src={picked.portrait} layers={picked.portrait_layers} oshi={oshiIds.has(picked.value)} className="h-full" />
+							<FramedUma src={picked.portrait} layers={picked.portrait_layers} small={picked.portrait_layers_small} sizes={128} oshi={oshiIds.has(picked.value)} className="h-full" />
 						) : picked?.frame ? (
 							<FramedCard card={picked.frame} className="h-full" />
 						) : picked ? (

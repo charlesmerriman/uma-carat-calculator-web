@@ -801,7 +801,7 @@ function TeamFaces({ members, umasById, oshiIds }: { members: PvpTeamMember[]; u
 		<span className="pvp-teamfaces" aria-hidden="true">
 			{umas.map((uma, at) => (
 				// The place in the key: a stand-in can be there twice.
-				<FramedUma key={`${at}-${uma.id}`} src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} word={standInWord(uma)} alt="" className="w-6" />
+				<FramedUma key={`${at}-${uma.id}`} src={uma.portrait ?? uma.image ?? null} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} word={standInWord(uma)} alt="" className="w-6" />
 			))}
 		</span>
 	)

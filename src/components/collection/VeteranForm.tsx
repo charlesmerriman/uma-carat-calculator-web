@@ -104,7 +104,7 @@ export function VeteranForm({ title, lead, initial, fromGame, index, oshiIds, sa
 							>
 								{uma ? (
 									<>
-										<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshiIds.has(uma.id)} alt="" className="w-8" />
+										<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshiIds.has(uma.id)} alt="" className="w-8" />
 										{uma.name}
 									</>
 								) : (

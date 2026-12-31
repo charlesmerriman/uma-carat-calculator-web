@@ -324,7 +324,7 @@ export interface SelectedCardArt {
 	 * borderless art, so the planner row draws it in FramedUma. Null for a
 	 * support card, which keeps its own art.
 	 */
-	uma: { id: number; portrait: string | null; portrait_layers?: PortraitLayers | null } | null
+	uma: { id: number; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null } | null
 	/** A support card pick in the game's frame (FramedCard); null for an uma. */
 	frame?: FramedCardArt | null
 }
@@ -406,7 +406,7 @@ export function findStepFiveCards(
 		if (!found) return []
 		const { id, name, image } = found.card
 		return found.pool === "uma"
-			? [{ id, climbs, name, image, uma: { id, portrait: found.card.portrait ?? null, portrait_layers: found.card.portrait_layers ?? null } }]
+			? [{ id, climbs, name, image, uma: { id, portrait: found.card.portrait ?? null, portrait_layers: found.card.portrait_layers ?? null, portrait_layers_small: found.card.portrait_layers_small ?? null } }]
 			: [{ id, climbs, name, image, uma: null, frame: cardFrameArt(found.card) }]
 	})
 }

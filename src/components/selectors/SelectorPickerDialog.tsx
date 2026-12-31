@@ -100,7 +100,7 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 								const card = (
 									<>
 										{option.portrait ? (
-											<FramedUma src={option.portrait} layers={option.portrait_layers} oshi={oshiIds.has(option.value)} className="w-28" />
+											<FramedUma src={option.portrait} layers={option.portrait_layers} small={option.portrait_layers_small} oshi={oshiIds.has(option.value)} className="w-28" />
 										) : option.frame ? (
 											<FramedCard card={option.frame} className={cardSizeClass} />
 										) : (

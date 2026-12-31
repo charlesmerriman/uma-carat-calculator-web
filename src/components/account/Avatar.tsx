@@ -62,6 +62,8 @@ interface AvatarProps {
 	src: string | null | undefined
 	/** The same uma's layered art; drawn only when framed (FramedUma). */
 	layers?: PortraitLayers | null
+	/** The small copies of `layers`, or null until there are any (FramedUma). */
+	small?: PortraitLayers | null
 	size?: AvatarSize
 	/** The picture is the viewer's own favorite: the rainbow frame. */
 	oshi?: boolean
@@ -70,7 +72,7 @@ interface AvatarProps {
 	className?: string
 }
 
-export const Avatar: React.FC<AvatarProps> = ({ src, layers, size = "sm", oshi = false, framed = true, className = "" }) => {
+export const Avatar: React.FC<AvatarProps> = ({ src, layers, small, size = "sm", oshi = false, framed = true, className = "" }) => {
 	const [failedSrc, setFailedSrc] = useState<string | null>(null)
 	const base = `shrink-0 ${SIZE_CLASSES[size]} ${className}`
 
@@ -78,7 +80,7 @@ export const Avatar: React.FC<AvatarProps> = ({ src, layers, size = "sm", oshi =
 		return (
 			<FramedUma
 				src={src}
-				layers={layers}
+				layers={layers} small={small}
 				oshi={oshi}
 				frame={framed}
 				onError={() => setFailedSrc(src)}

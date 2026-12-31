@@ -129,6 +129,9 @@ function RaceBar({ event, eventName, race, number, oshi, marked, admin }: {
 	)
 }
 
+/** The size below, for the browser (utils/smallArt). */
+const UMA_SIZES = "(min-width: 48rem) 80px, 64px"
+
 /**
  * The uma to beat, at the far end of her race's bar: FramedUma from her
  * `portrait`, as every uma is drawn. A click opens her card (the site's shared
@@ -144,7 +147,7 @@ function RaceUma({ race, oshi }: { race: LegendRace; oshi: boolean }) {
 	// portrait goes (the owner, 2026-12-14). A race with no art keeps her.
 	const size = `w-16 shrink-0 md:w-20 ${race.image ? "max-md:hidden" : ""}`
 	if (race.game_id == null) {
-		return <FramedUma src={race.portrait} layers={race.portrait_layers} oshi={oshi} alt={race.name} className={size} hover={card} />
+		return <FramedUma src={race.portrait} layers={race.portrait_layers} small={race.portrait_layers_small} sizes={UMA_SIZES} oshi={oshi} alt={race.name} className={size} hover={card} />
 	}
 	return (
 		<Link
@@ -154,7 +157,7 @@ function RaceUma({ race, oshi }: { race: LegendRace; oshi: boolean }) {
 			{...card}
 			className={`${size} rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand`}
 		>
-			<FramedUma src={race.portrait} layers={race.portrait_layers} oshi={oshi} className="w-full" />
+			<FramedUma src={race.portrait} layers={race.portrait_layers} small={race.portrait_layers_small} sizes={UMA_SIZES} oshi={oshi} className="w-full" />
 		</Link>
 	)
 }

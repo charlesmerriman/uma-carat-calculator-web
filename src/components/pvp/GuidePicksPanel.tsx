@@ -113,7 +113,7 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 							umaDrag: draggable ? { umaId: pick.ref.id, style: memberStyleFrom(pick.styles) } : undefined,
 							name: pick.ref.name,
 							image: pick.ref.image,
-							uma: { id: pick.ref.id, portrait: pick.ref.portrait ?? pick.ref.image, portrait_layers: pick.ref.portrait_layers },
+							uma: { id: pick.ref.id, portrait: pick.ref.portrait ?? pick.ref.image, portrait_layers: pick.ref.portrait_layers, portrait_layers_small: pick.ref.portrait_layers_small },
 							card: null,
 							detail: describe(pick.styles, pick.notes),
 							stars: pick.stars,
@@ -179,7 +179,7 @@ interface PickItem {
 	name: string
 	image: string | null
 	/** Set for an uma: drawn in the site's frame (FramedUma), the rainbow one for a favorite. */
-	uma: { id: number; portrait: string | null; portrait_layers?: PortraitLayers | null } | null
+	uma: { id: number; portrait: string | null; portrait_layers?: PortraitLayers | null; portrait_layers_small?: PortraitLayers | null } | null
 	/** Set for a support card: drawn as the game draws it (FramedCard). */
 	card: FramedCardArt | null
 	detail: string
@@ -254,7 +254,7 @@ function PickTile({ item, shape, open, onClick }: {
 						}
 					>
 						{item.uma ? (
-							<FramedUma src={item.uma.portrait} layers={item.uma.portrait_layers} alt={item.name} oshi={oshiIds.has(item.uma.id)} className="w-full" />
+							<FramedUma src={item.uma.portrait} layers={item.uma.portrait_layers} small={item.uma.portrait_layers_small} sizes="(min-width: 64rem) 96px, 25vw" alt={item.name} oshi={oshiIds.has(item.uma.id)} className="w-full" />
 						) : item.card ? (
 							<FramedCard card={item.card} alt={item.name} className="w-full" />
 						) : item.image ? (

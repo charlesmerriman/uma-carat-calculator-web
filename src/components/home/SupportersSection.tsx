@@ -245,7 +245,7 @@ export const SupportersSection = () => {
 										// and which uma they picked is decoration here.
 										<FramedUma
 											src={supporter.portrait}
-											layers={supporter.portrait_layers}
+											layers={supporter.portrait_layers} small={supporter.portrait_layers_small}
 											alt=""
 											className="h-11 w-11 shrink-0"
 										/>

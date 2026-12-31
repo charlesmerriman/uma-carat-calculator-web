@@ -218,7 +218,7 @@ function FreeUmaTile({ uma, eventName, oshi }: { uma: StoryEventUma; eventName: 
 			href={umaHref(uma.game_id)}
 			art={
 				// The frame's ears need room above: the tile's padding gives it.
-				<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} oshi={oshi} className="w-16 shrink-0" />
+				<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} oshi={oshi} className="w-16 shrink-0" />
 			}
 			name={uma.name}
 			title={uma.title}
