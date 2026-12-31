@@ -33,9 +33,16 @@ function pathOf(from: DOMRect, to: DOMRect): Keyframe[] {
 }
 
 let flights: Flight[] = []
+/** A take-off still to come, and how to call it off. */
+let callOff: (() => void) | null = null
 
-/** What is in the air lands at once. */
+/** What is in the air lands at once, and what was about to leave is counted without flying. */
 export function landFlights(): void {
+	if (callOff) {
+		callOff()
+		callOff = null
+		landCount()
+	}
 	for (const flight of flights) flight.stop()
 	flights = []
 }
@@ -59,7 +66,8 @@ export function flyToCalculator(button: HTMLElement): void {
 	holdCount()
 	// Once the button has said "staged" on screen: the press is answered first, and
 	// nothing has to leave the card, so nothing is seen to start late.
-	onceAnswered(() => {
+	callOff = onceAnswered(() => {
+		callOff = null
 		flights = takeOff(button)
 		void Promise.all(flights.map((flight) => flight.done)).then(landCount)
 	})

@@ -1,3 +1,4 @@
+import { isLeftThisSession, onceASession } from "../onceASession"
 import { canPlay } from "../play"
 import { between, type Corner } from "./bendLine"
 import { RUN_MS, caratsOn, reaches, runSteps, type RunStep } from "./runPath"
@@ -20,29 +21,10 @@ import "./runner.css"
  * It starts when the chart comes on screen, which on most plans is a scroll away.
  */
 
-/** Set once she has run in this tab. */
-const RAN_KEY = "uma-planner-forecast-ran"
-/** Where storage is blocked: once per page. */
-let ranHere = false
+/** Used up once she has run in this tab. */
+const RUN = "uma-planner-forecast-ran"
 
-function hasRun(): boolean {
-	try {
-		return sessionStorage.getItem(RAN_KEY) !== null
-	} catch {
-		return ranHere
-	}
-}
-
-function noteRun(): void {
-	ranHere = true
-	try {
-		sessionStorage.setItem(RAN_KEY, "1")
-	} catch {
-		// Storage blocked: `ranHere` holds for this page.
-	}
-}
-
-export const willRun = (): boolean => !hasRun() && canPlay()
+export const willRun = (): boolean => isLeftThisSession(RUN) && canPlay()
 
 /** With no uma to run, or a picture that is slow to come, the chart shows itself after this long. */
 const READY_WITHIN_MS = 1_000
@@ -223,7 +205,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		ready = null
 		running = true
 		due = false
-		noteRun()
+		onceASession(RUN)
 		run.timer = window.setTimeout(set, GATE_MS)
 	}
 	const watchers = [

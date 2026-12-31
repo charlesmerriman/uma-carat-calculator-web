@@ -1142,13 +1142,17 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
-     `reach` caps how far away a piece may set off from.
+     `reach` is how far off a piece that wasn't in the window sets off, straight up or down. Keep it small where
+     the list would stand empty meanwhile: a quarter of a tile for the grids.
      When React renders the change late (`useDeferredValue`), wrap the list in `BeforeChange.tsx`: it looks at
      the page the moment before React changes it.
      When many pieces can move, pass `start: onceAnswered` (`timeline/onceAnswered.ts`): they wait in
      place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
+   - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes
+     on the page once its `ready` says so. `fly` does this itself.
+   - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
    - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
@@ -1160,9 +1164,12 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`.
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
+   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|card`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
+7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
+   at a chosen moment shows none of the frames where something is missing.
 
 **What plays on Full so far**
 
@@ -1177,6 +1184,13 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
+- A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
+  `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
+  press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
+- An Encyclopedia tile's picture flies into its page's header, and home to its tile again
+  (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
+  that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
+  on screen, just opens.
 - The forecast bends after an edit, and an uma runs it once a session (below).
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
