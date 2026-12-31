@@ -14,7 +14,7 @@
  * and support banners have separate ids.
  */
 
-import { useMemo } from "react"
+import { useCallback, useMemo } from "react"
 import { toast } from "sonner"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { nextTempId, plannedBannerKey } from "../utils/bannerHelpers"
@@ -44,8 +44,8 @@ export function useStageBanner() {
 		return "available"
 	}
 
-	/** Stage `row`, then say so naming the banner. */
-	const stage = (row: StageableRow, bannerName: string): void => {
+	/** Stage `row`, then say so naming the banner. The same function until the plan changes: every Timeline card holds it. */
+	const stage = useCallback((row: StageableRow, bannerName: string): void => {
 		setStagedBanners((prev) => [
 			...prev,
 			// From `prev`, never from the render-scoped stagedBanners: staging two
@@ -54,7 +54,7 @@ export function useStageBanner() {
 			{ ...row, tempId: nextTempId(userPlannedBannerData, prev) },
 		])
 		toast.success(`${bannerName} staged! Head to the Calculator to confirm.`)
-	}
+	}, [userPlannedBannerData, setStagedBanners])
 
 	/** The number on a staged row (0 when it isn't staged). */
 	const stagedCount = (row: BannerTargetFields): number => {
@@ -83,6 +83,6 @@ export function useStageBanner() {
 		toast.success(`${Math.min(most, stagedCount(row) + 1)} ${bannerName} staged! Head to the Calculator to confirm.`)
 	}
 
-	return { status, stage, stagedCount, stageOneMore }
+	return { status, stage, stagedCount, stageOneMore, plannedKeys, stagedKeys }
 }
 

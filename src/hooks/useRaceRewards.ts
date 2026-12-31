@@ -1,6 +1,6 @@
 import { useContext } from "react"
 import { AuthContext } from "../services/AuthContext"
-import { useCalculatorDataSafe } from "../services/CalculatorContext"
+import { useTimelineCardData } from "./useTimelineCardData"
 import { usePvpRunHistory } from "../services/pvpRunQueries"
 import { parseApiDate } from "../utils/dateFormat"
 import { raceRewardSchedule, type RacePayoutDay, type RaceRank, type RaceRewardSchedule } from "../utils/incomeLedger"
@@ -55,7 +55,7 @@ export interface RaceRewards extends Omit<RaceRewardSchedule, "days"> {
  * the card itself never looks at which race type it is drawing.
  */
 export function useRaceRewards(event: RaceEvent): RaceRewards | null {
-	const calculator = useCalculatorDataSafe()
+	const calculator = useTimelineCardData()
 	useLoggedRuns(event, calculator !== null)
 	const kind = event.event_type
 	const stats = calculator?.userStatsData

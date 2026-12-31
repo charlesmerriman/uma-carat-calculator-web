@@ -166,7 +166,7 @@ describe("the Timeline's card", () => {
     if (row.kind !== 'banner_window') throw new Error('not a window')
     return render(
       <Calculator banners={banners}>
-        <BannerWindowCard group={row.group} today={new Date('2098-01-01')} plannedBannerKeys={new Set()} stagedBanners={[]} onAddBanner={() => {}} />
+        <BannerWindowCard group={row.group} today={new Date('2098-01-01')} marks="" onAddBanner={() => {}} />
       </Calculator>
     )
   }

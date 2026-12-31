@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { useCalculatorDataSafe } from "../services/CalculatorContext"
+import { useTimelineCardData } from "./useTimelineCardData"
 import {
 	isRaceSkipped,
 	racePayoutAhead,
@@ -24,7 +24,7 @@ export interface RaceParticipation {
  * design never looks at which of the two race types it is drawing.
  */
 export function useRaceParticipation(event: RaceEvent): RaceParticipation | null {
-	const calculator = useCalculatorDataSafe()
+	const calculator = useTimelineCardData()
 	const kind = event.event_type
 	const stats = calculator?.userStatsData
 	const setStats = calculator?.setUserStatsData

@@ -1,5 +1,6 @@
 import { bannerKey, type BannerKey } from "../../utils/bannerHelpers"
-import type { BannerSupport, BannerUma, UserPlannedBanner } from "../../types"
+import type { BannerSupport, BannerUma } from "../../types"
+import type { BannerWindowGroup } from "./timelineShared"
 
 /**
  * What a feature panel's one button can say: the banner can be staged, is
@@ -35,21 +36,45 @@ export function getBannerStatusShortLabel(status: BannerCardStatus): string {
 	return "Stage"
 }
 
+/**
+ * Which of a window's banners are staged or in the plan, as one line of text:
+ * "uma:12:planned support:4:staged", or "" for none.
+ *
+ * Text, and not the lists it comes from, because a card draws again when a prop
+ * is a different value (memo, TimelineRowView.tsx). The lists are new after
+ * every press of a Stage button; a card's own text changes only when one of its
+ * own banners does.
+ */
+export function stageMarks(
+	group: Pick<BannerWindowGroup, "banners">,
+	planned: ReadonlySet<BannerKey>,
+	staged: ReadonlySet<BannerKey>
+): string {
+	const keys = group.banners.flatMap((window) => [
+		...window.banner_umas.map((banner) => bannerKey("Uma", banner.id)),
+		...window.banner_supports.map((banner) => bannerKey("Support", banner.id)),
+	])
+	return keys
+		.flatMap((key) => (planned.has(key) ? `${key}:planned` : staged.has(key) ? `${key}:staged` : []))
+		.join(" ")
+}
+
 /** One side of a window (its uma banner or its support banner) against the plan and the clock. */
 export function windowSideStatus(
 	type: "Uma" | "Support",
 	banner: BannerUma | BannerSupport | undefined,
 	endDate: string,
 	today: Date,
-	plannedBannerKeys: Set<BannerKey>,
-	stagedBanners: UserPlannedBanner[]
+	marks: string
 ): BannerCardStatus {
 	if (!banner) return "expired"
+	const key = bannerKey(type, banner.id)
+	const marked = marks.split(" ")
 	return getBannerCardStatus(
 		true,
 		new Date(endDate) <= today,
-		plannedBannerKeys.has(bannerKey(type, banner.id)),
-		stagedBanners.some((row) => (type === "Uma" ? row.banner_uma : row.banner_support)?.id === banner.id)
+		marked.includes(`${key}:planned`),
+		marked.includes(`${key}:staged`)
 	)
 }
 

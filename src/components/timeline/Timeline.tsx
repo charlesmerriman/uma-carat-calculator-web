@@ -14,17 +14,11 @@ import { useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { OguriSpinner } from "../OguriSpinner"
 import { useCalculatorData } from "../../services/CalculatorContext"
-import { allRateUps, plannedBannerKey } from "../../utils/bannerHelpers"
+import { allRateUps } from "../../utils/bannerHelpers"
 import { useStageBanner } from "../../hooks/useStageBanner"
-import type { BannerKey } from "../../utils/bannerHelpers"
-import { motion } from "framer-motion"
-import { RaceEventCard } from "./RaceEventCard"
-import { BannerWindowCard } from "./BannerWindowCard"
-import { CompactBannerCard } from "./CompactBannerCard"
-import { CompactEventsCard, CompactMarkerCard, CompactRaceCard } from "./CompactEventCards"
-import { RowCollapseContext } from "./rowCollapseContext"
-import { EventMarkerCard, EventMarkerPairCard } from "./EventMarkerCard"
-import { TimelineMonthHeading } from "./TimelineCard"
+import { TimelineCardDataContext, type TimelineCardData } from "../../hooks/useTimelineCardData"
+import { TimelineRowView } from "./TimelineRowView"
+import { stageMarks } from "./bannerCardStatus"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
 import { EmptyBox } from "../EmptyBox"
@@ -47,7 +41,6 @@ import {
 	timelineRowStart,
 	timelineRowStartDate,
 } from "./timelineShared"
-import type { BannerWindowGroup, TimelineFocusProps } from "./timelineShared"
 import {
 	DEFAULT_FILTER,
 	eventRowsWithoutBanners,
@@ -67,7 +60,6 @@ import {
 	type TimelineFilter,
 } from "./timelineFilter"
 import { TimelineFilterMenu } from "./TimelineFilterMenu"
-import { EventStripCard } from "./EventStripCard"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
@@ -131,6 +123,7 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
  */
 /** Cards per entrance stagger: a full view's page. */
 const TIMELINE_STAGGER_BATCH = PAGE_SIZE
+const HOUR_MS = 60 * 60 * 1000
 const INFINITE_ROOT_MARGIN = "800px"
 
 /*
@@ -315,10 +308,8 @@ const LANDING_PEEK_PX = 48
 export const Timeline = () => {
 	const {
 		organizedTimelineData,
-		userPlannedBannerData,
 		umaBannerData,
 		supportBannerData,
-		stagedBanners,
 		scenarioData,
 		anniversaryEventData,
 		dailyLegendRaceData,
@@ -326,9 +317,31 @@ export const Timeline = () => {
 		optionalStoryEventData,
 		legendRaceEventData,
 		characterNicknames,
+		stepUpBannerData,
+		calculationConstants,
+		userStatsData,
+		setUserStatsData,
+		incomeLedger,
+		fullIncomeLedger,
+		championsMeetingRankData,
+		leagueOfHeroesRankData,
 	} = useCalculatorData()
 	useAdminTools("timeline", TIMELINE_TOOLS)
-	const { stage: stageBanner } = useStageBanner()
+	// `plannedKeys` and `stagedKeys` are keyed by type+id, never by bare id: uma
+	// and support banners have independent primary keys, so a bare id would make
+	// an uma banner block its same-date support counterpart (see plannedBannerKey).
+	const { stage: stageBanner, plannedKeys, stagedKeys } = useStageBanner()
+	// The cards' own part of the calculator (useTimelineCardData).
+	const cardData = useMemo<TimelineCardData>(
+		() => ({
+			stepUpBannerData, supportBannerData, calculationConstants, characterNicknames, userStatsData, setUserStatsData,
+			incomeLedger, fullIncomeLedger, championsMeetingRankData, leagueOfHeroesRankData,
+		}),
+		[
+			stepUpBannerData, supportBannerData, calculationConstants, characterNicknames, userStatsData, setUserStatsData,
+			incomeLedger, fullIncomeLedger, championsMeetingRankData, leagueOfHeroesRankData,
+		]
+	)
 	const [searchParams, setSearchParams] = useSearchParams()
 	/**
 	 * Which half of the calendar to show, as an OVERRIDE rather than the value.
@@ -481,16 +494,6 @@ export const Timeline = () => {
 	// lives in; failing that, the future.
 	const showPast = showPastOverride ?? focusIsPast ?? false
 
-	// Keys of banners already on the planner sheet — used for duplicate checks and button state.
-	// Keyed by type+id, never by bare id: uma and support banners have independent
-	// primary keys, so a bare id would make an uma banner block its same-date
-	// support counterpart (see plannedBannerKey).
-	const plannedBannerKeys = new Set(
-		userPlannedBannerData
-			.map(plannedBannerKey)
-			.filter((key): key is BannerKey => key !== null)
-	)
-
 	// Daily legend race batches by the banner they arrive with. Each shows as a
 	// note on that banner's card rather than as a card of its own.
 	const legendRacesForBanner = useMemo(
@@ -521,7 +524,7 @@ export const Timeline = () => {
 	// Banners nested inside BannerTimelineForViewing have banner_timeline omitted by the API serializer.
 	// We look up the full object from umaBannerData/supportBannerData (which always include it)
 	// so the staged banner in CaratCalculator is structurally complete.
-	const handleAddBanner = (banner: BannerUma | BannerSupport, type: "Uma" | "Support"): void => {
+	const handleAddBanner = useCallback((banner: BannerUma | BannerSupport, type: "Uma" | "Support"): void => {
 		const fullBanner = type === "Uma"
 			? umaBannerData.find((b) => b.id === banner.id)
 			: supportBannerData.find((b) => b.id === banner.id)
@@ -539,7 +542,7 @@ export const Timeline = () => {
 				: { number_of_pulls: 0, reserved_copies: 0, banner_support: fullBanner as BannerSupport, initialBannerType: "Support" },
 			fullBanner.name
 		)
-	}
+	}, [umaBannerData, supportBannerData, stageBanner])
 
 	// What the filter offers: only kinds the data can draw something for, so no
 	// box can only ever answer "No events found."
@@ -812,6 +815,11 @@ export const Timeline = () => {
 	// and "running now" among past events would contradict the button above it.
 	const running = compact && !showPast ? runningPlaces(visibleRows, today) : []
 
+	// Which payouts of a race are behind (its "Taking part" switch, "Your
+	// rewards") goes by the clock, not by `today`. Payouts land on the hour, so a
+	// race card draws again when the hour has changed since the list last drew.
+	const raceHour = Math.floor(new Date().getTime() / HOUR_MS)
+
 	const hasMoreToReveal =
 		viewMode === "infinite" &&
 		SUPPORTS_INTERSECTION_OBSERVER &&
@@ -1001,10 +1009,10 @@ export const Timeline = () => {
 	// focus would fall back to the top of the page. It moves to the one that took
 	// its place instead.
 	const toggledRowRef = useRef<string | null>(null)
-	const setRowOpen = (rowKey: string, open: boolean): void => {
+	const setRowOpen = useCallback((rowKey: string, open: boolean): void => {
 		toggledRowRef.current = rowKey
 		setRowChoices((choices) => ({ ...choices, [rowKey]: open }))
-	}
+	}, [])
 	useEffect(() => {
 		const rowKey = toggledRowRef.current
 		toggledRowRef.current = null
@@ -1238,141 +1246,65 @@ export const Timeline = () => {
 				{timelineRows.length === 0 && (
 					<EmptyBox className="mt-8 w-[calc(100%-1rem)] max-w-read">No events found.</EmptyBox>
 				)}
-				{visibleRows.map((row, rowIndex) => {
-					const rowKey = timelineRowKey(row)
-					// A heading before the first row of each month, and before the
-					// first row on screen (a page, or a filtered list, starts by
-					// saying where it is). A row with no date gets none.
-					//
-					// None inside the "Running now" block, which has its own heading and
-					// would be cut up by them. The row after it always opens its month,
-					// or it would read as part of the block.
-					const runningPlace = running[rowIndex] ?? null
-					const month = formatMonthName(timelineRowStartDate(row))
-					const opensMonth =
-						runningPlace === null &&
-						month !== "" &&
-						(rowIndex === 0 ||
-							(running[rowIndex - 1] ?? null) !== null ||
-							month !== formatMonthName(timelineRowStartDate(visibleRows[rowIndex - 1])))
+				<TimelineCardDataContext value={cardData}>
+					{visibleRows.map((row, rowIndex) => {
+						const rowKey = timelineRowKey(row)
+						// A heading before the first row of each month, and before the
+						// first row on screen (a page, or a filtered list, starts by
+						// saying where it is). A row with no date gets none.
+						//
+						// None inside the "Running now" block, which has its own heading and
+						// would be cut up by them. The row after it always opens its month,
+						// or it would read as part of the block.
+						const runningPlace = running[rowIndex] ?? null
+						const month = formatMonthName(timelineRowStartDate(row))
+						const opensMonth =
+							runningPlace === null &&
+							month !== "" &&
+							(rowIndex === 0 ||
+								(running[rowIndex - 1] ?? null) !== null ||
+								month !== formatMonthName(timelineRowStartDate(visibleRows[rowIndex - 1])))
 
-					// THE REF AND THE RING ARE NO LONGER THE SAME QUESTION.
-					//
-					// The ref goes to whichever row the list is anchored on, from either
-					// source. The ring means "this is the card you clicked through for"
-					// and so stays on the deep link alone: a reader who cleared the search
-					// box arrived nowhere, and lighting up a card they never chose would
-					// be the only thing that visibly happened — the row itself is being
-					// held exactly where it already was.
-					//
-					// Still spread rather than passed as props, so every card but at most
-					// one stays literally empty and neither can be claimed twice.
-					const focusProps: TimelineFocusProps = {
-						...(rowKey === anchoredRowKey ? { focusRef: focusCardRef } : {}),
-						...(focus && rowMatchesFocus(row, focus) ? { isFocused: true } : {}),
-					}
+						// THE REF AND THE RING ARE NO LONGER THE SAME QUESTION.
+						//
+						// The ref goes to whichever row the list is anchored on, from either
+						// source. The ring means "this is the card you clicked through for"
+						// and so stays on the deep link alone: a reader who cleared the search
+						// box arrived nowhere, and lighting up a card they never chose would
+						// be the only thing that visibly happened (the row itself is being
+						// held exactly where it already was).
+						const isFocused = focus !== null && rowMatchesFocus(row, focus)
+						const isOpen = isRowOpen(rowKey, isFocused)
+						const isBanner = row.kind === "banner_window"
 
-					const isLinked = focusProps.isFocused === true
-					const isOpen = isRowOpen(rowKey, isLinked)
-					const open = () => setRowOpen(rowKey, true)
-					const eventsOf = <T,>(byBanner: ReadonlyMap<number, T[]>, group: BannerWindowGroup): T[] =>
-						group.banners.flatMap((banner) => byBanner.get(banner.id) ?? [])
-
-					// The compact view's row for it, unless it is open (CompactCard).
-					const compactCard = isOpen ? null : row.kind === "race" ? (
-						<CompactRaceCard event={row.event} today={today} onOpen={open} {...focusProps} />
-					) : row.kind === "marker" ? (
-						<CompactMarkerCard markers={[row.marker]} onOpen={open} {...focusProps} />
-					) : row.kind === "marker_pair" ? (
-						<CompactMarkerCard markers={[row.anniversary, row.scenario]} onOpen={open} {...focusProps} />
-					) : row.kind === "events" ? (
-						<CompactEventsCard row={row} onOpen={open} {...focusProps} />
-					) : (
-						<CompactBannerCard
-							group={row.group}
-							today={today}
-							plannedBannerKeys={plannedBannerKeys}
-							stagedBanners={stagedBanners}
-							onAddBanner={handleAddBanner}
-							legendRaces={eventsOf(legendRacesForBanner, row.group)}
-							storyEvents={eventsOf(storyEventsForBanner, row.group)}
-							legendRaceEvents={eventsOf(legendRaceEventsForBanner, row.group)}
-							searchQuery={searchQuery}
-							onOpen={open}
-							{...focusProps}
-						/>
-					)
-
-					// Champions Meetings and League of Heroes events share one card — they
-					// carry the same data and are meant to look the same. Everything else
-					// is a banner window, which may hold more than one concurrent banner.
-					//
-					// A race event is a deep link target too since the PvP page's
-					// "View on Timeline" link (?focus=cm-12), so it takes both props.
-					const card = compactCard ?? (row.kind === "race" ? (
-						<RaceEventCard event={row.event} today={today} {...focusProps} />
-					) : row.kind === "marker" ? (
-						<EventMarkerCard marker={row.marker} {...focusProps} />
-					) : row.kind === "marker_pair" ? (
-						<EventMarkerPairCard
-							scenario={row.scenario}
-							anniversary={row.anniversary}
-							{...focusProps}
-						/>
-					) : row.kind === "events" ? (
-						<EventStripCard row={row} {...focusProps} />
-					) : (
-						<BannerWindowCard
-							group={row.group}
-							today={today}
-							plannedBannerKeys={plannedBannerKeys}
-							stagedBanners={stagedBanners}
-							onAddBanner={handleAddBanner}
-							legendRaces={eventsOf(legendRacesForBanner, row.group)}
-							storyEvents={eventsOf(storyEventsForBanner, row.group)}
-							legendRaceEvents={eventsOf(legendRaceEventsForBanner, row.group)}
-							focusedLegendEvent={focusedLegendEvent}
-							{...focusProps}
-						/>
-					))
-
-					// THE ENTRANCE. Each card rises in as it mounts, staggered within
-					// its batch of ten (the page and the reveal chunk are both ten), so
-					// a page or a freshly revealed chunk arrives top to bottom instead
-					// of all at once. Mount-only: a card already on screen never
-					// replays it when a filter or the search changes around it.
-					//
-					// The wrapper repeats the list's own column (flex-col,
-					// items-center, full width), so every card lays out exactly as it
-					// did as a direct child. The Animations setting
-					// stops it on None (services/motionStore.ts).
-					//
-					// The list is inside the /app loading gate, so the opacity-0
-					// first frame never reaches prerendered HTML.
-					return (
-						<motion.div
-							key={rowKey}
-							// How measureAnchorRow finds this row again.
-							data-row-key={rowKey}
-							// Its place in the "Running now" block (timeline.css draws it).
-							data-place={runningPlace ?? undefined}
-							className={`flex w-full flex-col items-center${runningPlace ? " tl-running" : ""}`}
-							initial={{ opacity: 0, y: 14 }}
-							animate={{ opacity: 1, y: 0 }}
-							transition={{
-								duration: 0.35,
-								ease: "easeOut",
-								delay: (rowIndex % TIMELINE_STAGGER_BATCH) * 0.04,
-							}}
-						>
-							{runningPlace === "first" && <TimelineMonthHeading label="Running Now" />}
-							{opensMonth && <TimelineMonthHeading label={month} />}
-							<RowCollapseContext value={compact ? () => setRowOpen(rowKey, false) : null}>
-								{card}
-							</RowCollapseContext>
-						</motion.div>
-					)
-				})}
+						// Every prop here is the same value until its own row changes: that is
+						// what lets the other rows be skipped (TimelineRowView).
+						return (
+							<TimelineRowView
+								key={rowKey}
+								row={row}
+								rowKey={rowKey}
+								today={today}
+								compact={compact}
+								isOpen={isOpen}
+								month={opensMonth ? month : null}
+								place={runningPlace}
+								stagger={rowIndex % TIMELINE_STAGGER_BATCH}
+								marks={isBanner ? stageMarks(row.group, plannedKeys, stagedKeys) : ""}
+								searchQuery={isBanner && !isOpen ? searchQuery : ""}
+								legendRacesForBanner={legendRacesForBanner}
+								storyEventsForBanner={storyEventsForBanner}
+								legendRaceEventsForBanner={legendRaceEventsForBanner}
+								focusedLegendEvent={isFocused ? focusedLegendEvent : null}
+								onAddBanner={handleAddBanner}
+								onRowOpen={setRowOpen}
+								hour={row.kind === "race" ? raceHour : null}
+								focusRef={rowKey === anchoredRowKey ? focusCardRef : undefined}
+								isFocused={isFocused}
+							/>
+						)
+					})}
+				</TimelineCardDataContext>
 
 				{viewMode === "infinite" && (
 					<>
