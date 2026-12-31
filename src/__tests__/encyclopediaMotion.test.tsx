@@ -28,6 +28,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
 	runs = []
+	pictures = true
 	navigation = new EventTarget()
 	vi.stubGlobal("navigation", navigation)
 	Element.prototype.animate = function () {
@@ -68,6 +69,8 @@ function List() {
 		</ul>
 	)
 }
+/** Not every uma has a picture yet: her frame is drawn empty. */
+let pictures = true
 function Page() {
 	useUmaArrival(1)
 	return (
@@ -75,7 +78,7 @@ function Page() {
 			<Link to="/app/umas" onClick={going("/app/umas")}>Umas</Link>
 			<header className="enc-hero">
 				<span className="enc-hero__field"><i /><i /></span>
-				<div className="enc-hero__artbox"><span data-testid="her" className="uma-frame"><img alt="Her" /><img alt="" /></span></div>
+				<div className="enc-hero__artbox"><span data-testid="her" className="uma-frame">{pictures && <><img alt="Her" /><img alt="" /></>}</span></div>
 				<div className="enc-hero__tags"><span className="enc-stars">★★★</span></div>
 			</header>
 		</article>
@@ -171,5 +174,16 @@ describe("an uma's own page", () => {
 		expect(rises()).toHaveLength(2)
 		await ended()
 		expect(rises()).toHaveLength(0)
+	})
+
+	it("leaves her frame and her stars alone when she has no picture", async () => {
+		pictures = false
+		await open("/app/rankings")
+		fireEvent.click(screen.getByText("Her rank"))
+		await settled()
+		fireEvent.click(screen.getByTestId("her"))
+		await settled()
+		expect(runs).toEqual([])
+		expect(copies()).toEqual([])
 	})
 })

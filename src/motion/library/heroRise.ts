@@ -68,8 +68,9 @@ function comeUp(layers: Layers, path: (down: string) => Keyframe[], share: numbe
 
 const hold = (piece: Element) => piece.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 0, fill: "forwards" })
 
+/** No frame when nobody is in it: not every uma has a picture, and then there is nothing to play. */
 const partsOf = (hero: HTMLElement) => ({
-	frame: hero.querySelector<HTMLElement>(":scope > .enc-hero__artbox > .uma-frame"),
+	frame: hero.querySelector(":scope > .enc-hero__artbox > .uma-frame > img")?.parentElement ?? null,
 	stars: hero.querySelector<HTMLElement>(".enc-hero__tags > .enc-stars"),
 	field: hero.querySelector<HTMLElement>(":scope > .enc-hero__field"),
 })
