@@ -720,7 +720,7 @@ function DayTabs({ tab, today, runs, final, shape, onChange }: DayTabsProps) {
 	}))
 	const label = "row-start-1 card-heading"
 	return (
-		<div role="tablist" aria-label="Day" className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:items-end sm:gap-6">
+		<div role="tablist" aria-label="Day" className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap sm:gap-6">
 			{rounds.map(({ round, days }) => (
 				<div key={round} className="contents sm:flex sm:flex-col sm:gap-2">
 					<span className={`${label} col-span-2`} aria-hidden="true">
@@ -737,7 +737,8 @@ function DayTabs({ tab, today, runs, final, shape, onChange }: DayTabsProps) {
 				<span className={label} aria-hidden="true">
 					Finals
 				</span>
-				<TabFrame active={tab === "final"} onPick={() => onChange("final")}>
+				{/* Fills its group, which is as tall as the rounds': the day tabs' figures make them the taller ones. */}
+				<TabFrame active={tab === "final"} onPick={() => onChange("final")} row="row-start-2 sm:flex-1">
 					<span className={`flex items-center gap-2 text-xs font-bold sm:text-[15px] ${tab === "final" ? "text-brand" : "text-gray-100"} max-sm:flex-col max-sm:gap-1.5`}>
 						<Crown className="h-4 w-4" aria-hidden="true" />
 						Finals

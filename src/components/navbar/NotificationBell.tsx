@@ -38,12 +38,18 @@ export const NotificationBell = () => {
 	const markRead = useMarkRead(handle)
 	const { mutate: markAllRead } = markRead
 
-	// Mark read once the list for this opening has arrived, so it still shows
-	// which items were new.
+	// Mark read once the list for THIS opening has arrived, so it still shows
+	// which items were new. The last opening's list is kept and drawn meanwhile:
+	// marking on that one read the new items before they were ever fetched.
 	const listUpdatedAt = list.dataUpdatedAt
+	const [updatedAtOpening, setUpdatedAtOpening] = useState(0)
 	useEffect(() => {
-		if (open && list.isSuccess && listUpdatedAt > 0) markAllRead()
-	}, [open, list.isSuccess, listUpdatedAt, markAllRead])
+		if (open && list.isSuccess && listUpdatedAt > updatedAtOpening) markAllRead()
+	}, [open, list.isSuccess, listUpdatedAt, updatedAtOpening, markAllRead])
+	const toggle = () => {
+		if (!open) setUpdatedAtOpening(listUpdatedAt)
+		setOpen(!open)
+	}
 
 	useEffect(() => {
 		if (!open) return
@@ -74,7 +80,7 @@ export const NotificationBell = () => {
 			<button
 				ref={triggerRef}
 				type="button"
-				onClick={() => setOpen((prev) => !prev)}
+				onClick={toggle}
 				aria-label={label}
 				aria-haspopup="dialog"
 				aria-expanded={open}

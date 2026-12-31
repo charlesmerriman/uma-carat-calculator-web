@@ -18,6 +18,7 @@ import { useNarrowScreen } from "../../hooks/useNarrowScreen"
 import { resetRememberedFilters, useHasRememberedFilters, useRememberedFilter } from "../../hooks/useRememberedFilter"
 import type { EncyclopediaList } from "../../utils/encyclopediaRoutes"
 import type { FilterToken } from "../../utils/listFilters"
+import { watchScroll } from "../../utils/watchScroll"
 import { FilterTokens, FiltersButton } from "../filters/filterParts"
 import { SharedFilters } from "./SharedFilters"
 
@@ -73,9 +74,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 	const [pinned, setPinned] = useState(false)
 	const [dropped, setDropped] = useState(false)
 	useEffect(() => {
-		let frame = 0
 		const measure = () => {
-			frame = 0
 			if (!barRef.current || !cardRef.current) return
 			const bar = barRef.current.getBoundingClientRect()
 			// Pinned: sitting right under the screen's bar, whichever scroller moves. Read off
@@ -93,18 +92,7 @@ export function Toolbar({ scope, search, count, quick, more, startOpen = true, s
 			setAway(next)
 			if (!next) setDropped(false)
 		}
-		const later = () => {
-			if (!frame) frame = requestAnimationFrame(measure)
-		}
-		// Capture: the desktop shell scrolls an inner box, and a scroll doesn't bubble.
-		window.addEventListener("scroll", later, { capture: true, passive: true })
-		window.addEventListener("resize", later)
-		measure()
-		return () => {
-			cancelAnimationFrame(frame)
-			window.removeEventListener("scroll", later, { capture: true })
-			window.removeEventListener("resize", later)
-		}
+		return watchScroll(measure)
 	}, [open])
 	const cardId = useId()
 	const dropId = useId()

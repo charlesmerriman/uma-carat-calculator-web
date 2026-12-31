@@ -21,6 +21,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { CompareCell, CompareRow } from "../../utils/compareCards"
+import { watchScroll } from "../../utils/watchScroll"
 import { EstimateMark } from "../filters/filterParts"
 
 export interface CompareColumn {
@@ -100,9 +101,7 @@ function usePastHeads() {
 	const headsRef = useRef<HTMLDivElement>(null)
 	const [past, setPast] = useState(false)
 	useEffect(() => {
-		let frame = 0
 		const measure = () => {
-			frame = 0
 			const [table, anchor, pin, heads] = [tableRef.current, anchorRef.current, pinRef.current, headsRef.current]
 			if (!table || !anchor || !pin || !heads) return
 			const box = heads.getBoundingClientRect()
@@ -111,18 +110,7 @@ function usePastHeads() {
 			const line = anchor.getBoundingClientRect().top
 			setPast(box.height > 0 && box.bottom <= line + 0.5 && table.getBoundingClientRect().bottom > line + pin.offsetHeight)
 		}
-		const later = () => {
-			if (!frame) frame = requestAnimationFrame(measure)
-		}
-		// Capture: the desktop shell scrolls an inner box, and a scroll doesn't bubble.
-		window.addEventListener("scroll", later, { capture: true, passive: true })
-		window.addEventListener("resize", later)
-		measure()
-		return () => {
-			cancelAnimationFrame(frame)
-			window.removeEventListener("scroll", later, { capture: true })
-			window.removeEventListener("resize", later)
-		}
+		return watchScroll(measure)
 	}, [])
 	return { tableRef, anchorRef, pinRef, headsRef, past }
 }

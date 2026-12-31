@@ -110,6 +110,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { NavLink, useLocation } from "react-router-dom"
 import type { LucideIcon } from "lucide-react"
+import { watchScroll } from "../utils/watchScroll"
 
 interface TabBase {
 	label: string
@@ -182,9 +183,7 @@ function useHeaderState(slot: HTMLElement | null | undefined) {
 	const [isBar, setIsBar] = useState(false)
 	const [past, setPast] = useState(false)
 	useEffect(() => {
-		let frame = 0
 		const measure = () => {
-			frame = 0
 			const anchor = anchorRef.current
 			const head = headRef.current
 			if (!anchor || !head) return
@@ -216,19 +215,8 @@ function useHeaderState(slot: HTMLElement | null | undefined) {
 			const barBottom = line + (rulerRef.current?.offsetHeight ?? 0)
 			setPast(box.bottom <= barBottom + 0.5)
 		}
-		const later = () => {
-			if (!frame) frame = requestAnimationFrame(measure)
-		}
-		// Capture: the desktop shell scrolls an inner box, and a scroll doesn't bubble.
-		window.addEventListener("scroll", later, { capture: true, passive: true })
 		// A resize can cross the stylesheet's breakpoint and swap the shape.
-		window.addEventListener("resize", later)
-		measure()
-		return () => {
-			cancelAnimationFrame(frame)
-			window.removeEventListener("scroll", later, { capture: true })
-			window.removeEventListener("resize", later)
-		}
+		return watchScroll(measure)
 		// The band's box comes and goes with the page (its data loads after the header).
 	}, [slot])
 	return { anchorRef, rulerRef, headRef, isBar, past }

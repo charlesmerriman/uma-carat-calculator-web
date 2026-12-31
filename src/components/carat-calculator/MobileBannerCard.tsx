@@ -284,7 +284,7 @@ export const MobileBannerCard = ({
 				</div>
 			</div>
 
-			<div className={staged ? "bg-black/15" : "bg-gray-900/35"}>
+			<div className="bg-gray-900/35">
 				{/* Tracks are narrow and there is no "Dates" caps label, both to buy
 				    width for the dates — the flexible track, and the one that used to
 				    lose: `Start:` and `End:` side by side want ~234px and a 390px

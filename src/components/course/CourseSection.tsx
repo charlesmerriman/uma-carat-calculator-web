@@ -63,6 +63,7 @@ import {
 import type { CourseMarker } from "../../utils/courseGeometry"
 import { schematicShape } from "../../utils/courseSchematic"
 import { heldSkillMeetsPick } from "../../utils/pvpGuide"
+import { watchScroll } from "../../utils/watchScroll"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { shellScrollerOf, STICKY_CHANGE } from "../../hooks/usePvpStickyOffsets"
 import { NAVBAR_REVEAL_EVENT } from "../../hooks/useNavbarReveal"
@@ -483,9 +484,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const stuck = sticky ? docked : null
 	useEffect(() => {
 		if (!sticky) return
-		let frame = 0
 		const measure = () => {
-			frame = 0
 			const block = blockRef.current
 			const root = block?.closest<HTMLElement>("[style*='--pvp-stick-line']")
 			if (!block || !root) return
@@ -505,22 +504,9 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				return was && was.top === line && was.left === box.left && was.width === box.width ? was : { top: line, left: box.left, width: box.width }
 			})
 		}
-		const schedule = () => {
-			if (!frame) frame = requestAnimationFrame(measure)
-		}
-		schedule()
-		// Scroll events don't bubble: caught on the document in the capture phase.
-		document.addEventListener("scroll", schedule, true)
-		window.addEventListener("resize", schedule)
 		// A phone's wordmark row coming back moves the line (usePvpStickyOffsets
 		// re-measures on it first: its listener is on the page, set up after this one's).
-		window.addEventListener(NAVBAR_REVEAL_EVENT, schedule)
-		return () => {
-			cancelAnimationFrame(frame)
-			document.removeEventListener("scroll", schedule, true)
-			window.removeEventListener("resize", schedule)
-			window.removeEventListener(NAVBAR_REVEAL_EVENT, schedule)
-		}
+		return watchScroll(measure, { alsoOn: [NAVBAR_REVEAL_EVENT], waitForFrame: true })
 		// The phone's anchor arrives with its track's shape: measured again then,
 		// not at the next scroll.
 	}, [sticky, narrow, view, phoneShape])

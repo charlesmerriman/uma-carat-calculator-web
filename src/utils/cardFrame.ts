@@ -11,6 +11,14 @@
 
 import type { FramedCardArt } from "../components/FramedCard"
 
+/**
+ * The one picture FramedCard fetches for a card, for a caller that wants it
+ * fetched ahead (the guide's decks). A test holds it to what FramedCard draws.
+ */
+export function framedCardPicture(card: Pick<FramedCardArt, "image" | "image_borderless">): string | null {
+	return card.image_borderless ?? card.image
+}
+
 export function cardFrameArt(card: {
 	image: string | null
 	image_borderless?: string | null

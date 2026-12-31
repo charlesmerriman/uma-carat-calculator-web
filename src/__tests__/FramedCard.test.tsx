@@ -7,6 +7,7 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { FramedCard, type FramedCardArt } from "../components/FramedCard"
+import { framedCardPicture } from "../utils/cardFrame"
 import { SupportTile } from "../components/pvp/PvpTiles"
 import frameSsr from "../assets/card-overlays/frame-ssr.svg"
 import typePower from "../assets/card-overlays/type-power.svg"
@@ -27,6 +28,21 @@ function layers(container: HTMLElement): string[] {
 }
 
 describe("FramedCard", () => {
+	it("draws the picture framedCardPicture names, so a guide fetches the right one ahead", () => {
+		for (const card of [OGURI, { ...OGURI, image_borderless: null }]) {
+			const { unmount } = render(<FramedCard card={card} alt="Oguri Cap" />)
+			expect(screen.getByRole("img", { name: "Oguri Cap" })).toHaveAttribute("src", framedCardPicture(card))
+			unmount()
+		}
+	})
+
+	it("waits until it is near, unless it is the page's main picture", () => {
+		const { rerender } = render(<FramedCard card={OGURI} alt="Oguri Cap" />)
+		expect(screen.getByRole("img", { name: "Oguri Cap" })).toHaveAttribute("loading", "lazy")
+		rerender(<FramedCard card={OGURI} alt="Oguri Cap" first />)
+		expect(screen.getByRole("img", { name: "Oguri Cap" })).toHaveAttribute("loading", "eager")
+	})
+
 	it("builds a card from its texture, rarity frame and type icon", () => {
 		const { container } = render(<FramedCard card={OGURI} alt="Oguri Cap" />)
 		const art = screen.getByRole("img", { name: "Oguri Cap" })

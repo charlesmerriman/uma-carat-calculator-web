@@ -343,7 +343,6 @@ export function GridSkeleton({ label, tall = false }: { label: string; tall?: bo
 	)
 }
 
-/** One line in a dashed box: nothing matched, or the page didn't load. */
 /**
  * The UmaTL credit, under a page or list showing any of its English (a title,
  * a unique effect, a race name). UmaTL's terms ask for credit wherever its
@@ -360,7 +359,7 @@ export function TranslationCredit({ what = "Some English text on this page is" }
 	)
 }
 
-/** The Encyclopedia's name for the shared empty box. */
+/** One line in a dashed box: nothing matched, or the page didn't load. */
 export function EmptyNote({ children }: { children: ReactNode }) {
 	return <EmptyBox>{children}</EmptyBox>
 }
