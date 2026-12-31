@@ -1165,7 +1165,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
-   `skill.mjs` `--how open|press` (a skill's page).
+   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|card`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1187,6 +1187,10 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 - A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
   `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
   press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
+- An Encyclopedia tile's picture flies into its page's header, and home to its tile again
+  (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
+  that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
+  on screen, just opens.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
