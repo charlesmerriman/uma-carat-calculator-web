@@ -2305,8 +2305,8 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   speed skills that help on this course (`speedRows` on `speed_rank.useful`), each most useful
   first, the score never shown as a number. A skill that gives both acceleration and speed is in
   both lists as soon as one of them wants it, placed by each list's own score, so last where that
-  is 0 (`belongs`). Its search box finds every skill out on Global by skill or uma name, whatever
-  its kind (`utils/courseSkillSearch.ts`, from the zones and the catalogue already loaded): the
+  is 0 (`belongs`). Its search box finds every skill out on Global by skill name or by the uma whose
+  unique or evolved skill it is, whatever its kind (`utils/courseSkillSearch.ts`, from the zones and the catalogue already loaded): the
   open list's matches first in their order, then the rest by how well the name matches, the ones
   that can't fire here last with "Can't fire on this course" and no bar. While words are typed the
   switch and the pills only decide which rows come first, and a style-gated row names its style. A
@@ -2356,7 +2356,9 @@ the bar is as tall as Track's. Never the verdict card: a hovered chip's own popu
   after layout, and the browser's scroll anchoring did not step in, the page scrolling in an
   inner column). `CourseSection` measures the block's bottom the moment the store changes
   (`subscribeCourseMap`) and again after the render, and scrolls the block's scroller by the
-  move when the pointer was below the block. Measured, never assumed.
+  move when the pointer was below the block. Measured, never assumed. A pressed row of "Skills on
+  This Course" (inside the block, and under the map on a phone) is held the same way by its own
+  top (owner, 2026-12-31).
 - **Pointing at the map reads it** (the team, 2026-12-26; `useCourseCursor.ts`, `CourseCursor.tsx`):
   a mouse over the strip or the track marks its metre on both (a line through the strip's rows,
   a dot on the track), lights that phase on both (a ring on its band, a thin edge along its

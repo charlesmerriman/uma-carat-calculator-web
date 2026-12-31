@@ -200,6 +200,26 @@ describe("the course map's layers", () => {
 		expect(scrollBy).not.toHaveBeenCalled()
 	})
 
+	it("keeps a pressed skill row in place when the map above it grows, as it does on a phone", async () => {
+		mockAccelFetch()
+		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
+		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
+		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
+		const row = list.getAllByRole("button")[0]
+		// The row's top: 500 while nothing is lit, 535 with the lit rows above it.
+		vi.spyOn(row, "getBoundingClientRect").mockImplementation(() => ({ top: screen.queryByRole("list", { name: "Layer legend" }) ? 535 : 500, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) }))
+		const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => {})
+		fireEvent.click(row)
+		await waitFor(() => expect(scrollBy).toHaveBeenCalledWith(0, 35))
+		fireEvent.click(row)
+		await waitFor(() => expect(scrollBy).toHaveBeenLastCalledWith(0, -35))
+		// Lit from somewhere else, no row was pressed: the page is left alone.
+		scrollBy.mockClear()
+		act(() => setCourseFocus({ skillId: 88, name: "Final Push" }))
+		await screen.findByRole("list", { name: "Layer legend" })
+		expect(scrollBy).not.toHaveBeenCalled()
+	})
+
 	it("lists the accels useful at the spurt start, most useful first, and lights one on a tap", async () => {
 		mockAccelFetch()
 		const { container } = render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
@@ -258,11 +278,13 @@ describe("the course map's layers", () => {
 		fireEvent.click(screen.getAllByRole("button", { name: "Skills" })[0])
 		const list = within(await screen.findByRole("list", { name: "Accels on this course" }))
 		const search = screen.getByRole("searchbox", { name: "Search skills" })
-		// Her name finds her unique and its inherited white, in rank order.
+		// Her name finds her unique and its inherited white, in rank order, then
+		// her evolved skill, which this list doesn't rank.
 		fireEvent.change(search, { target: { value: "SEIUN" } })
-		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(2))
-		expect(screen.getByText("2 found")).toBeInTheDocument()
+		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(3))
+		expect(screen.getByText("3 found")).toBeInTheDocument()
 		expect(list.getAllByRole("button")[1]).toHaveTextContent("inherited Seiun Sky")
+		expect(list.getAllByRole("button")[2]).toHaveTextContent("Sublimated Thunderevolved Seiun Sky")
 		fireEvent.change(search, { target: { value: "push" } })
 		await waitFor(() => expect(list.getAllByRole("button")).toHaveLength(1))
 		expect(list.getByRole("button")).toHaveTextContent("Final Push")

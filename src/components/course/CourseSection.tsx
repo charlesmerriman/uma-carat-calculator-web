@@ -427,10 +427,24 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// the block and the bottom moved, the block's scroller scrolls by the
 	// move and what the pointer is on stays put. Measured, never assumed, so
 	// a browser that did anchor finds nothing to do.
+	//
+	// A PRESSED ROW of "Skills on This Course" is held the same way, by its own
+	// top (owner, 2026-12-31). The list is inside the block, and on a phone it
+	// is under the map, so each press slid it down by what the map grew. Read
+	// from the click, never from the focus: Safari gives a tapped button none.
 	const blockRef = useRef<HTMLDivElement>(null)
 	const pointerY = useRef<number | null>(null)
 	const mark = useRef<{ bottom: number; y: number } | null>(null)
+	const pressedRow = useRef<Element | null>(null)
+	const rowMark = useRef<{ row: Element; top: number } | null>(null)
 	useEffect(() => {
+		// Known only while its own click is handled: captured before the row's
+		// handler lights the skill, let go once the event has passed.
+		const press = (event: MouseEvent) => {
+			const row = event.target instanceof Element ? event.target.closest(".course-skill") : null
+			pressedRow.current = row && blockRef.current?.contains(row) ? row : null
+		}
+		const letGo = () => { pressedRow.current = null }
 		const track = (event: MouseEvent) => {
 			// On the block itself, nothing to hold still: the Layers menu hangs from
 			// its top row and can reach below its bottom, and scrolling by a tick's
@@ -439,16 +453,30 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			pointerY.current = inBlock ? null : event.clientY
 		}
 		window.addEventListener("mousemove", track, { passive: true })
+		window.addEventListener("click", press, { capture: true })
+		window.addEventListener("click", letGo)
 		const unsubscribe = subscribeCourseMap(() => {
 			const block = blockRef.current
 			mark.current = block && pointerY.current !== null ? { bottom: block.getBoundingClientRect().bottom, y: pointerY.current } : null
+			const row = pressedRow.current
+			rowMark.current = row && { row, top: row.getBoundingClientRect().top }
 		})
 		return () => {
 			window.removeEventListener("mousemove", track)
+			window.removeEventListener("click", press, { capture: true })
+			window.removeEventListener("click", letGo)
 			unsubscribe()
 		}
 	}, [])
 	useLayoutEffect(() => {
+		const pressed = rowMark.current
+		if (pressed && blockRef.current) {
+			rowMark.current = null
+			mark.current = null
+			const shift = pressed.row.isConnected ? pressed.row.getBoundingClientRect().top - pressed.top : 0
+			if (Math.abs(shift) >= 1) scrollerOf(blockRef.current).scrollBy(0, shift)
+			return
+		}
 		const marked = mark.current
 		const block = blockRef.current
 		if (!marked || !block) return

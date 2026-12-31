@@ -319,7 +319,7 @@ export default function CourseAccelList({
 		return found
 	}, [ready])
 	// Whose evolution an evolved skill is (each has one uma). Apart from `owners`, which
-	// also breaks ties in the ranking and answers the search by an uma's name.
+	// also breaks ties in the ranking. The search by an uma's name reads both.
 	const evolvedUmas = useMemo(() => {
 		const found = new Map<number, CatalogueUma>()
 		for (const uma of ready?.catalogue.umas ?? []) {
@@ -350,11 +350,11 @@ export default function CourseAccelList({
 			listed: rows,
 			skills: ready.catalogue.skills,
 			ownerNames: (skillId) => {
-				const uma = owners.get(skillId)?.uma
+				const uma = owners.get(skillId)?.uma ?? evolvedUmas.get(skillId)
 				return uma ? [uma.name, ...nicknamesOf(uma.character_id, ready.catalogue.character_nicknames)] : []
 			},
 		})
-	}, [typed, rows, zones.data, ready, owners])
+	}, [typed, rows, zones.data, ready, owners, evolvedUmas])
 	const found = search?.rows ?? rows
 	const loaded = zones.data !== undefined && ready !== null
 
