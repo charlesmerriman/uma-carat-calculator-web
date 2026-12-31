@@ -352,7 +352,7 @@ export interface TimelineFocusProps {
  * shadow rule can touch it, and its offset gap is see-through, so it needs no
  * colour matched to the page background either.
  *
- * Shared with the Legend Races page's cards (LegendRaceReleaseCard).
+ * Shared with the Legend Races page's rows (BatchRows).
  */
 export const TIMELINE_FOCUS_HIGHLIGHT =
 	"outline-2 outline-offset-2 outline-brand"

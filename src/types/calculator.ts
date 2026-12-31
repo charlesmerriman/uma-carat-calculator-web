@@ -29,6 +29,7 @@ import type { AnniversaryEvent, UserCampaignNote, UserPlannedPurchase } from "./
 import type { Scenario } from "./scenario"
 import type { DailyLegendRaceRelease } from "./dailyLegendRace"
 import type { LegendRaceEvent } from "./legendRaceEvent"
+import type { StarPieceRow, StarPieces } from "./starPieces"
 import type { PlanPost, PlanVisibility } from "./gallery"
 import type { PlanPublishBody } from "../services/galleryFetchCalls"
 
@@ -113,6 +114,12 @@ export interface CalculatorData {
 	 * never be read as "none marked": see `userLegendRaceMarkData`.
 	 */
 	user_legend_race_mark_data?: number[]
+	/**
+	 * The account's Star Piece counts, goals and order; no rows for guests. Saved
+	 * by `PUT /star-pieces`, never with the rest. Absent on an API from before
+	 * them, which must never be read as "none": see `starPieceRows`.
+	 */
+	user_star_piece_data?: StarPieces
 	/** User-scoped. The ten cards picked at each step-up; `[]` for guests. */
 	user_step_up_selection_data: UserStepUpSelection[]
 	/**
@@ -219,6 +226,14 @@ export interface CalculatorContextType {
 	 * context can leave it out.
 	 */
 	userLegendRaceMarkData?: number[] | null
+	/**
+	 * Star Piece counts, goals and order, unmarked umas included. Null when the
+	 * API doesn't know about them; nothing is then offered or sent. Read and
+	 * changed through hooks/useStarPieces. Optional so a test's context can leave
+	 * them out.
+	 */
+	starPieceRows?: StarPieceRow[] | null
+	changeStarPieces?: (edit: (rows: StarPieceRow[]) => StarPieceRow[]) => void
 	/**
 	 * The ledger the projection reads: every row, minus the race events the
 	 * player is skipping (`skipped_race_events`), with what they logged in CM

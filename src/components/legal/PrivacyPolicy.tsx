@@ -45,7 +45,7 @@ export const PrivacyPolicy: React.FC = () => {
 			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					<h1 className="page-title">Privacy Policy</h1>
-					<p className="mt-2 text-sm text-gray-500">Last updated: December 29, 2026</p>
+					<p className="mt-2 text-sm text-gray-500">Last updated: December 30, 2026</p>
 
 					<p className={paragraph}>
 						This policy explains what the Uma Musume Carat Calculator (&quot;the Site&quot;)
@@ -139,8 +139,10 @@ export const PrivacyPolicy: React.FC = () => {
 						your current in-game resources (such as carats and tickets) and the date you
 						say they are from, your selected
 						income ranks, how many careers you do, the banners you plan to pull on, the selectors and packs you plan
-						to buy, the umas you mark on the Legend Races page, and any notes you write on
-						your banners and campaigns.
+						to buy, the umas you mark on the Legend Races page, with the Star Pieces you
+						enter for each, when you entered them, your goal and your order, and any notes
+						you write on your banners and campaigns. Unmarking an uma keeps her Star
+						Pieces, in case you mark her again.
 						Notes are shown only to you unless you choose to show them on a plan you share or
 						post. This data is tied to your
 						anonymous account so your plan is available the next time you sign in. If you
@@ -553,8 +555,8 @@ export const PrivacyPolicy: React.FC = () => {
 						browser&apos;s local storage for four things: a sign-in token, so you stay
 						signed in, a one-time code for signing in or connecting an account,
 						your display preferences, such as the theme you picked, and your plan, the umas
-						you mark on the Legend Races page, and your PvP teams and Team Trials lineups
-						while you use the Site as a guest. All four are
+						you mark on the Legend Races page with their Star Pieces, and your PvP teams and
+						Team Trials lineups while you use the Site as a guest. All four are
 						needed to run the Site as you asked for it, and none is sent anywhere
 						else. You can remove a guest plan with &quot;Clear plan and start over&quot; in
 						the calculator&apos;s settings, and everything by clearing the Site&apos;s data

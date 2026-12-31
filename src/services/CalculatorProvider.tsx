@@ -59,6 +59,7 @@ import {
 } from "./guestPlanStore"
 import { importGuestPlan } from "./guestPlanImport"
 import { useDeleteBanner } from "./useDeleteBanner"
+import { useStarPieceRows } from "./useStarPieceRows"
 import { toastPlansFull } from "./plansFullToast"
 import { plansFullIn } from "../utils/planLimit"
 import { reloadPage } from "./reloadPage"
@@ -196,6 +197,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	// no longer matches the token reloads (the effect below), which is the
 	// same answer SiteMenu gives for a sign-out.
 	const loadedAsRef = useRef<"guest" | "account" | null>(null)
+	// Saved by themselves (PUT /star-pieces), so in none of the saves below.
+	const { rows: starPieceRows, load: loadStarPieces, change: changeStarPieces } = useStarPieceRows(loadedAsRef)
 	// The payload the page was built from. Kept so a guest plan changed in
 	// ANOTHER tab can be rebuilt against the same catalogue without a refetch.
 	const catalogueRef = useRef<CalculatorData | null>(null)
@@ -459,6 +462,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			// NOT defaulted to [], unlike the rest: see the state's declaration.
 			setUserCampaignNoteData(data.user_campaign_note_data ?? null)
 			setUserLegendRaceMarkData(data.user_legend_race_mark_data ?? null)
+			loadStarPieces(data.user_star_piece_data)
 			setIsLoading(false)
 		}
 
@@ -502,7 +506,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				// The server sends a guest null stats and empty collections.
 				// The device's plan takes their place, rebuilt against the
 				// catalogue that just arrived (ids in storage, never objects).
-				const guestPlan = guestPlanToState(readGuestPlan(), data)
+				const stored = readGuestPlan()
+				const guestPlan = guestPlanToState(stored, data)
 				data = {
 					...data,
 					user_stats_data: guestPlan.stats,
@@ -510,7 +515,9 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 					user_planned_purchase_data: guestPlan.purchases,
 					user_step_up_selection_data: guestPlan.stepUpSelections,
 					user_campaign_note_data: guestPlan.campaignNotes,
-					user_legend_race_mark_data: guestPlan.legendRaceMarks
+					user_legend_race_mark_data: guestPlan.legendRaceMarks,
+					// Left out when the API leaves it out: it couldn't take them at sign-in.
+					user_star_piece_data: data.user_star_piece_data && { version: 0, rows: stored?.starPieces ?? [] }
 				}
 			}
 
@@ -530,7 +537,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		})
 
 		return () => controller.abort()
-	}, [loadAttempt, applyCatalogue])
+	}, [loadAttempt, applyCatalogue, loadStarPieces])
 
 	/**
 	 * The error page's "Try again": run the load above once more, in place.
@@ -649,7 +656,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			subscribeToGuestPlan(() => {
 				const catalogue = catalogueRef.current
 				if (loadedAsRef.current !== "guest" || !catalogue || getAuthToken()) return
-				const guestPlan = guestPlanToState(readGuestPlan(), catalogue)
+				const stored = readGuestPlan()
+				const guestPlan = guestPlanToState(stored, catalogue)
 				suppressAutoSaveRef.current = true
 				setUserStatsData(guestPlan.stats)
 				setUserPlannedBannerData(guestPlan.banners)
@@ -657,8 +665,9 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				setUserStepUpSelectionData(guestPlan.stepUpSelections)
 				setUserCampaignNoteData(guestPlan.campaignNotes)
 				setUserLegendRaceMarkData(guestPlan.legendRaceMarks)
+				loadStarPieces(catalogue.user_star_piece_data && { version: 0, rows: stored?.starPieces ?? [] })
 			}),
-		[]
+		[loadStarPieces]
 	)
 
 	/**
@@ -666,7 +675,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	 * Reloading used to be how a guest started over; now that a reload keeps
 	 * the plan, this is. The auto-save effect sees the empty plan and removes
 	 * it from the device, so there is no second code path that clears storage.
-	 * The umas marked on Legend Races stay: they are not part of a plan.
+	 * The umas marked on Legend Races and their Star Pieces stay: not part of a plan.
 	 */
 	const resetGuestPlan = useCallback((): void => {
 		if (loadedAsRef.current !== "guest") return
@@ -1209,6 +1218,8 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 		userCampaignNoteData,
 		userStepUpSelectionData,
 		userLegendRaceMarkData,
+		starPieceRows,
+		changeStarPieces,
 		championsMeetingData: previewed?.championsMeetingData ?? championsMeetingData,
 		leagueOfHeroesData: previewed?.leagueOfHeroesData ?? leagueOfHeroesData,
 		incomeLedger: projectionLedger,

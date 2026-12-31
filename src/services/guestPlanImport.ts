@@ -12,8 +12,9 @@
  *   | has data                       | a NEW plan, not opened    | the account's    | merged per banner| merged per campaign|
  *   | has data and no room (limits)  | left on the device        | the account's    | the account's    | the account's      |
  *
- * The umas marked on Legend Races are in no column: they belong to the account
- * and not to a plan, so they go first and in a save of their own (moveMarks).
+ * The umas marked on Legend Races and their Star Pieces are in no column: they
+ * belong to the account and not to a plan, so they go first and in saves of
+ * their own (moveMarks, moveStarPieces).
  *
  * "Merged" never replaces anything: the guest's fills a banner or campaign the
  * account has nothing for. A note is the guest's own words and changes no
@@ -41,8 +42,9 @@
 
 import { toast } from "sonner"
 import { FREE_LIMITS } from "../hooks/useLimit"
-import type { CalculatorData, PlanWithRows, UserCampaignNote } from "../types"
+import type { CalculatorData, PlanWithRows, StarPieceRow, StarPieces, UserCampaignNote } from "../types"
 import { deleteForRoom, plansFullIn, type PlansFull } from "../utils/planLimit"
+import { mergedRows } from "../utils/starPieceQueue"
 import {
 	initialCalculatorDataFetch,
 	refusedNotes,
@@ -63,10 +65,12 @@ import {
 	guestPlanToState,
 	readGuestNotePass,
 	readGuestPlan,
-	writeGuestPlan
+	writeGuestPlan,
+	writeGuestStarPieces
 } from "./guestPlanStore"
 import { planCreate, planDelete } from "./planFetchCalls"
 import { toastPlansFull } from "./plansFullToast"
+import { starPiecesPut } from "./starPieceFetchCalls"
 
 /** The name the device's rows arrive under when the account already has a plan. */
 export const IMPORTED_PLAN_NAME = "From this device"
@@ -119,6 +123,35 @@ async function moveMarks(data: CalculatorData, marks: number[]): Promise<Calcula
 }
 
 /**
+ * Add the device's Star Piece counts, goals and order to the account's, in the
+ * same way and for the same reasons as moveMarks. After it, because a mark that
+ * came from the device starts her count again (mergedRows).
+ */
+async function moveStarPieces(data: CalculatorData, device: StarPieceRow[], markedBefore: number[]): Promise<CalculatorData> {
+	const account = data.user_star_piece_data
+	if (device.length === 0 || account === undefined) return data
+	const { star_pieces_to_star_4: star4, star_pieces_to_star_5: star5 } = data.calculation_constants ?? {}
+	// The API refuses the whole list for a star nobody is offered any more.
+	const rows = device.map((row): StarPieceRow =>
+		row.goal_kind === "star" && (row.goal === 4 ? star4 : star5) == null ? { ...row, goal_kind: "unlock", goal: null } : row
+	)
+	const before = new Set(markedBefore)
+	const joined = new Set((data.user_legend_race_mark_data ?? []).filter((uma) => !before.has(uma)))
+	const merge = ({ version, rows: theirs }: StarPieces): StarPieces => ({ version, rows: mergedRows(theirs, rows, joined, new Date()) })
+	try {
+		let response = await starPiecesPut(merge(account))
+		// Saved from somewhere else since this page asked for them.
+		if (response.status === 409) response = await starPiecesPut(merge(((await response.json()) as { current: StarPieces }).current))
+		if (!response.ok) return data
+		const saved = (await response.json()) as StarPieces
+		writeGuestStarPieces([])
+		return { ...data, user_star_piece_data: saved }
+	} catch {
+		return data
+	}
+}
+
+/**
  * Import the device's plan, if there is one, and return the payload the
  * provider should render: re-fetched after a successful import so the new rows
  * carry real ids, otherwise `data` as it was given.
@@ -132,7 +165,11 @@ export async function importGuestPlan(
 ): Promise<CalculatorData> {
 	const source = readGuestPlan()
 	if (!source) return loaded
-	const data = await moveMarks(loaded, source.legendRaceMarks ?? [])
+	const data = await moveStarPieces(
+		await moveMarks(loaded, source.legendRaceMarks ?? []),
+		source.starPieces ?? [],
+		loaded.user_legend_race_mark_data ?? []
+	)
 	if (source.importBlocked) return data
 
 	// Through guestPlanToState and back out: that is what drops a row whose
@@ -148,11 +185,11 @@ export async function importGuestPlan(
 
 	// Called once the server has everything it can take. An API from before
 	// campaign notes can't take those, so they stay on the device by themselves
-	// until a visit that finds one that can. So do marks that couldn't move.
+	// until a visit that finds one that can. So do marks and Star Pieces that couldn't move.
 	const forget = (): void => {
 		const keptNotes = data.user_campaign_note_data === undefined ? notes : []
-		const keptMarks = readGuestPlan()?.legendRaceMarks ?? []
-		if (keptNotes.length > 0 || keptMarks.length > 0) writeGuestPlan(null, [], [], [], keptNotes, keptMarks)
+		const { legendRaceMarks: keptMarks = [], starPieces: keptPieces = [] } = readGuestPlan() ?? {}
+		if ([keptNotes, keptMarks, keptPieces].some((kept) => kept.length > 0)) writeGuestPlan(null, [], [], [], keptNotes, keptMarks, keptPieces)
 		else clearGuestPlan()
 	}
 	// The body's notes: `account` is the block being written to. null leaves

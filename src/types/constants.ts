@@ -138,6 +138,13 @@ export interface CalculationConstants {
 	 */
 	total_rate_2: number
 
+	/**
+	 * Star Pieces for ONE step up, 3 to 4 stars and 4 to 5, on the Legend Races
+	 * page. Null (blank in the admin, or an older API) isn't offered as a goal.
+	 */
+	star_pieces_to_star_4: number | null
+	star_pieces_to_star_5: number | null
+
 	// Global date prediction (used server-side; served for reference)
 	prediction_factor: number
 

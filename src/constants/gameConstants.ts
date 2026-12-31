@@ -333,6 +333,10 @@ export const DEFAULT_CONSTANTS: CalculationConstants = {
 	// All ★2s, or all SRs, together: 18% of pulls.
 	total_rate_2: 0.18,
 
+	// The API's alone: a default here would offer a goal an editor blanked.
+	star_pieces_to_star_4: null,
+	star_pieces_to_star_5: null,
+
 	prediction_factor: 0.664,
 
 	cm_registration_opens_hours: -72,

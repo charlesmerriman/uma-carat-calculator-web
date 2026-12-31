@@ -107,6 +107,7 @@ export type {
 export type { Scenario } from "./scenario"
 export type { DailyLegendRaceRelease, DailyLegendRaceUma } from "./dailyLegendRace"
 export type { LegendRace, LegendRaceEvent } from "./legendRaceEvent"
+export type { StarPieceGoalKind, StarPieceRow, StarPieces } from "./starPieces"
 export type { StoryEvent, StoryEventCard, StoryEventKind, StoryEventUma } from "./storyEvent"
 
 export type {

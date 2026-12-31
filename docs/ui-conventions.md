@@ -1570,50 +1570,43 @@ its rules loads by itself whenever a session opens the folder (the notes repo's
 
 `/app/legend-races` is the second page of the Timeline screen, reached from that screen's
 bar (it had a navbar tab of its own until 2026-11-24; see "Screen bars"). It
-shows when each batch of umas joins the daily legend races and how long grinding one
-takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspace's notes repo.
+shows when each batch of umas joins the daily legend races, and when the ones the reader
+marked have their Star Pieces. Plans and decisions, in the workspace's notes repo:
+`notes/legend-look-plan.md` (the page as it is since 2026-12-30) and
+`notes/archive/legend-races-plan.md`.
 
 - **Everything editable comes from the API.** Batches and umas from
   `daily_legend_race_data`; the title and the text behind the "?" beside it
   from the `daily-legend-races` site page (`PageName`: the text floats over the page and is in the
-  document while closed). That text IS the grind guidance (the source sheet's
-  three lines: 1 Star Piece a day, ~80 from the original event, 70 or 140 days), so an
-  editor changes the numbers in the words. The page computes no grind dates (owner's
-  call, 2026-10-05: computed "150 pieces by …" lines read as noise). The provider defaults the
-  collection to `[]`, so an API without it shows the empty state.
-- **A batch with no date is TENTATIVE, and shown** (owner's call, 2026-10-05; it was
-  hidden before). An editor enters a future batch before the timeline has a banner for
-  it, so `start_date` and `banner_timeline` are null. The page lists these under "No
-  date yet", between "Coming to the daily races" and the batches already out, in the order entered
-  (`tentativeReleases`, by id: by name "6.5th" sorts before "6th"). The card says "No
-  date yet", wears a Tentative badge and a dashed border, and has no countdown and no
-  Timeline link. It says so on the card as well as in the section heading because a
-  search or a `?release=` link can show the card alone. The oshi strip and the search
-  cover them. **The Timeline does not**: its button needs a banner card to sit on
-  (`legendRacesByBanner` reads `datedReleases`). A tentative batch with no umas is a
+  document while closed); what 4 and 5 stars cost from `calculation_constants`. The provider defaults
+  the collection to `[]`, so an API without it shows the empty state.
+- **Nothing is folded.** Every batch is a row of one panel (`BatchRows`): its name and date, then a
+  column each for its 3, 2 and 1 star umas. The columns are the same widths in every row, so the
+  2px lines between them meet all the way down. Below `lg` a batch's star groups stack, with the
+  line across. The search (names and nicknames) and the chips (All, Out now, Coming, Marked) narrow
+  the rows, never the chart above them.
+- **A batch with no date is TENTATIVE, and shown** (owner's call, 2026-10-05). An editor enters a
+  future batch before the timeline has a banner for it, so `start_date` and `banner_timeline` are
+  null. These come last, in the order entered (by name "6.5th" sorts before "6th"), and the row
+  itself says "No date yet, tentative", since a search can show it alone. It has a dashed edge, no
+  countdown and no Timeline link. **The Timeline does not show it**: its button needs a banner card to
+  sit on (`legendRacesByBanner` reads `datedReleases`). A tentative batch with no umas is a
   draft: the API holds it back and `tentativeReleases` drops it too.
-- **The rules are pure functions in `utils/dailyLegendRaces.ts`** (dated and tentative
-  lists, split around now, ★ groups, by-banner grouping, the countdown wording, the `?release=`
-  deep link), tested on their own. The outfit split is `utils/umaName.ts`.
+- **The rules are pure functions**: `utils/dailyLegendRaces.ts` (the batches in the page's order,
+  by-banner grouping, the countdown wording, the `?release=` deep link) and
+  `utils/starPieceQueue.ts` (below). The outfit split is `utils/umaName.ts`.
 - **A tile gives an alternate outfit its own line** (`splitOutfit`: "Mejiro McQueen
   (Anime)" is "Mejiro McQueen" over a smaller "Anime"). The outfit is what tells two
   versions of an uma apart and it sits at the end of the name, so one clamp over the
   whole name cut off exactly that part. The full name is the tile's `title`.
-- **Star groups sit side by side from `sm` up** when a whole group fits beside the
-  last, so "five ★3 and one ★2" is one row. That needs each group to be as wide as its
-  tiles, so from `sm` the tiles are fixed-width in a wrapping flex row; an auto-fill
-  grid has no width of its own. A phone keeps the fluid grid, one group per row.
+- **The small copy of her art** (`portrait_layers_small`), the full one where there is none yet.
+  No face here is drawn past 52px.
 - **A far-off countdown is rounded** (`arrivalCountdown`): days up to 90, then "in
   about 6 months", then years to the nearest half. Nearly every far date is an
   estimate, and "in 720 days" claimed a precision it does not have.
-- **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline.
-  It was a `ring-*` until 2026-10-05, which the gold and gilded themes' own
-  `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
-- **Short on purpose (owner's call, 2026-10-05).** The page's name, your
-  favorites, a search (names and nicknames), then a card per batch: the name, date and badges on one line and the uma tiles,
-  nothing else. Only the next two batches start open; the rest fold to that line and "Show N
-  umas", since with every one open the page ran to about 6,000px on a phone. A search or a
-  `?release=` link opens the cards it lands on.
+- **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline, drawn inside
+  the row because the panel clips. It was a `ring-*` until 2026-10-05, which the gold and gilded
+  themes' own `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
 - **On the Timeline a batch is a button, not a card.** `LegendRaceNote` sits in the header of
   the card of the banner it arrives with (`banner_timeline` id, grouped by
   `legendRacesByBanner`), beside the countdown, like the staggered-release notes, so it
@@ -1628,11 +1621,47 @@ takes. Plan and decisions: `notes/archive/legend-races-plan.md`, in the workspac
 - **A tap on an uma's picture marks her** (`hooks/useLegendRaceMarks.ts`; why, in
   `notes/legend-race-marks-plan.md`). The mark is the uma, not her race, and the account's, not a
   plan's. The flag in the corner is always drawn, so a phone shows the picture can be tapped, and her
-  name is the link to her page: the button is the link's sibling, never inside it. A marked tile gets a filled
-  flag and a tint behind it that reaches into the gap, so her row stays as it was, and nobody else
-  is dimmed. The list above grows as she is marked, so `markInPlace` scrolls by as much and her tile stays under
-  the finger; the page turns off the browser's own scroll anchoring for that. `MarkedUmas` lists them at the top, a line per batch, because most batches start folded; a folded batch's heading
-  line carries a flag and a count. Against an API without marks there is no flag, and the tile is one link as before.
+  name is the link to her page: the button is the link's sibling, never inside it. A marked tile gets
+  a filled flag, a tint and an outline, none of which takes room, and nobody else is dimmed. The
+  Marked chart above grows as she is marked, so `markInPlace` scrolls by as much and her tile stays under
+  the finger; the page turns off the browser's own scroll anchoring for that. Against an API without
+  marks there is no flag and no Marked chip, and the picture is a link as before.
+- **The marked umas are a queue, because there is ONE race a day in total**, not one for each uma:
+  the game gives one Daily Legend Race Ticket and a player can hold one. A win is one Star Piece, the
+  first win of each uma 10 more. So the chart plays the days out in the player's order: a day's race goes
+  to the first uma whose race is out and whose goal is not met.
+
+  | Day | Special Week, 148 of 150 | King Halo, 10 of 25 |
+  |---|---|---|
+  | 1 | 149 | 10 |
+  | 2 | 150, ready | 10 |
+  | 3 | | 11 |
+
+- **A count is saved with the moment it was typed (`pieces_at`), and the days since are played out from
+  there**, so the box is right weeks later without anyone typing. Because the days are derived, a
+  change to anything they depend on (a goal, the order, a mark) must first write down what they came to so
+  far: every edit in `starPieceQueue.ts` rolls the counts to now before it changes a row. Without that,
+  moving an uma up today would hand her last week's races too. Unmarking freezes her count, and
+  marking her again starts from it: five days unmarked are not five races run.
+- **No count, no day.** An uma with nothing typed shows when her race comes out, and holds up
+  nobody behind her.
+- **Goals:** Unlock (150, 100 or 25 pieces by her stars), 4 stars, 5 stars, or a number of the
+  player's own. A star goal saves the STAR; its cost is that one step's and is read live from the
+  constants, so a corrected cost moves every day at once. A blank cost is not offered.
+- **They save on their own route, `PUT /star-pieces`** (`services/useStarPieceRows.ts`), never with the
+  plan: the whole list goes, with the `version` it was read at. A 409 means another tab or device saved
+  first; the answer carries its rows, and the edits not yet saved are replayed on them. That is why
+  an edit is a function of the rows and never a finished list. A guest's are `starPieces` in the
+  device store, and move to the account at sign-in with the marks (`moveStarPieces`); where both know an
+  uma, the later count wins.
+- **The chart** (`MarkedChart`, from 768px) is two columns side by side, names and fields at the left and
+  the line of time at the right, so its row height is a constant they share. Narrower,
+  `MarkedCards` is a card each in one row to swipe.
+- **`Share picture`** is the same drawing; see "Share picture", the seventh.
+- **The page's box wears `AD_PLACES_CLASS.legendRaces` and nothing else**, because Raptive finds it by that
+  exact text. Its width, gap and scroll anchoring are `[data-ad-places="legend-races"]` in `App.css`. Ads go
+  between its direct children (after the favorites, the marked umas or the whole schedule), so keep
+  each of those one child.
 - **The oshi strip reads the covered oshis only** (`oshis.slice(0, oshi_slots)`), the
   same cut as the account picture.
 - **Head tags come from `AppRouteMeta`**, which reads the site page as an OPTIONAL read
@@ -5088,10 +5117,10 @@ and a skill with no game id (so no page) shows in the palette. A new page goes i
 Outside `/app` the banners come through `readCalculatorCatalogue`, the navbar's prefetch,
 so going on to the calculator costs no second request.
 
-## Share picture (`carat-calculator/share/`, `carat-calculator/plan-run/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`)
+## Share picture (`carat-calculator/share/`, `carat-calculator/plan-run/`, `pvp/share/`, `team-trials/share/`, `selectors/share/`, `legend-races/`)
 
 "Share picture" turns the pull plan, a PvP team on My Team, a Team Trials lineup, the Selectors
-page, a CM's results or a simulated run into a PNG: Copy, Share
+page, a CM's results, a simulated run or the Legend Races schedule into a PNG: Copy, Share
 (the device's share sheet) and Download, each offered only where the browser can do it.
 Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
 
@@ -5184,6 +5213,13 @@ Plans: `notes/share-plan-image-plan.md`, `notes/team-picture-plan.md`.
   real pulls. It shares `RunLine`, `RunCards` and `ResultArt` with the window through their `big`
   or `sizes` props, which hold no breakpoint: a phone's picture is the desktop's. "Plan name" is on
   by default and not offered to a guest, whose plan has none.
+
+- **The seventh is the Legend Races schedule** (`legend-races/ShareLegendRaces.tsx`, 2026-12-30), 1,480px:
+  the page's own `MarkedChart` and `BatchRows` with `picture` set. That prop swaps in a set of classes
+  with no breakpoint, so a phone's picture is the desktop's, and words where the page has fields, flags
+  and links. It is always every batch, whatever the page is narrowed to. "Every uma" is on; "My marked
+  umas and Star Pieces" is **off every time the page opens**, and with it off the schedule shows no mark
+  either. With one of the two always on, unticking the last ticks the other.
 
 - **Inside a `<dialog>` the panel goes in the dialog**, found from the button when it opens. An
   open dialog is above everything on `<body>` and makes it inert. The panel then says its own
