@@ -82,7 +82,7 @@ import type {
 } from "../types"
 import type { CalculationConstants } from "../types/constants"
 
-interface BannerResourcesParams {
+export interface BannerResourcesParams {
 	userStatsData: UserStats | null
 	clubRankData: ClubRank[]
 	teamTrialsRankData: TeamTrialsRank[]

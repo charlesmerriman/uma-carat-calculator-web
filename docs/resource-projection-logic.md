@@ -1248,6 +1248,18 @@ count:
 - **SR is the Uncap Crystals panel's count** (`createUncapCount`), asked for each day drawn. No row spends SR.
 - **The panel's SSR and the rows' differ only by what the rows took.** Both pay a race's shards at `shards_at` (a League
   of Heroes' on day 3), as the game does, so in the Shards view its SSR and SR step on the same day.
+- **What the panel says is left is the rows' number.** `ssrCrystalsLeft` (`hooks/useUncapCrystals.ts`) runs the engine on
+  the plan with one more row on the picked banner, which pulls and reserves nothing, and reads that row's `ssrCrystals`.
+  It stands just before the banner's own first row, so what the banner itself takes is not off, or where adding the
+  banner would put it. "13 of 19 left" shows only when some are taken; a plan that reserves no copies never runs it.
+
+  | Banner (2 crystals held at the start) | Its own copies | By its end | Taken by the others | Left |
+  |---|---|---|---|---|
+  | First, ends Jan 30 | 1 | 3 | 0 | 3 Crystals |
+  | Second, ends Feb 19 | 1 | 3 | 1 | 2 of 3 left |
+  | Not in the plan, ends Feb 25 | | 3 | 2 | 1 of 3 left |
+  | Third, ends Apr 27 | 1 | 4 | 2 | 2 of 4 left |
+
 - **Day by day** lists SSR from the engine and SR from the panel's count (`shardSource`), so each day's total is what the
   two lines rise by. `forecastShards.test.ts` pins all of this against the real engine and the panel's own hook.
 → `ui-conventions.md` ("Carat forecast chart")
