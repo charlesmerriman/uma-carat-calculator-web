@@ -113,7 +113,8 @@ export const NotificationBell = () => {
 					</div>
 					<div className="min-h-0 flex-1 overflow-y-auto">
 						{list.isPending ? (
-							<OguriLoading in="panel">Loading your notifications…</OguriLoading>
+							// As tall as "Nothing yet." is, so an empty window doesn't shrink.
+							<OguriLoading in="panel" className="min-h-28">Loading your notifications…</OguriLoading>
 						) : list.isError ? (
 							<p className="px-4 py-6 text-sm text-gray-400">{list.error.message}</p>
 						) : list.data.items.length === 0 ? (
