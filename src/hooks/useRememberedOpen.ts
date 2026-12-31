@@ -24,6 +24,17 @@ export function useRememberedOpen(key: string | null, initial: boolean | (() => 
 	return [open, set]
 }
 
+/** The same for folds that come and go inside one list: which are open, and the press on one, by key. */
+export function useRememberedOpens(): [ReadonlySet<string>, (key: string) => void] {
+	const read = () => new Set([...remembered].flatMap(([key, open]) => (open ? [key] : [])))
+	const [open, setOpen] = useState<ReadonlySet<string>>(read)
+	const toggle = (key: string) => {
+		remembered.set(key, !remembered.get(key))
+		setOpen(read())
+	}
+	return [open, toggle]
+}
+
 /** Test setup: one test's open panel must not reach the next. */
 export function forgetRememberedOpen(): void {
 	remembered.clear()
