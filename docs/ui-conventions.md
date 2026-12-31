@@ -4144,13 +4144,12 @@ while nothing has ended, and a `?campaign=` link to an ended campaign opens that
 - **An ended campaign is in no total.** `useSelectorPlanner` returns it in `pastCampaigns`, apart
   from `campaigns`, which alone feeds the tiles, the cumulative figures and the share picture. Its
   type has no cumulative fields.
-- **"Ended" is said once, by the name.** Quantities and claimed tickets are plain text and a tick,
-  never faded controls, and "Carats not counted" is left out.
-- **A claimed ticket's card can still be changed.** A ticket outlives its campaign, nothing stores
-  an expiry for one, the API judges a pick on the cutoff alone, and the planner banks the ticket
-  whatever the date. A pick moves no carats, but it decides which reserved copy the ticket pays for.
-- **A ticket nobody claimed** has a "See cards" box: the picker with nothing to press
-  (`SelectorPickerDialog` with `onChoose={null}`).
+- **"Ended" is said once, by the name.** Pack quantities are plain text, never faded controls, and
+  "Carats not counted" is left out.
+- **A selector ticket is ticked and picked as at any campaign.** A ticket outlives its campaign,
+  nothing stores an expiry for one, the API judges a pick on the cutoff alone, and the planner banks
+  the ticket whatever the date. So one still unspent can be added after the campaign has gone, and a
+  spent one unticked. Neither moves any carats: an ended campaign's are already out.
 
 ### A ticket's box is the whole control
 

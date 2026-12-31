@@ -103,8 +103,8 @@ export const CampaignCard = ({
 	// Not remembered like the card itself: the note reads without it.
 	const [editingNote, setEditingNote] = useState(false)
 	// An undated campaign stays visible but can't be projected, and an ended one
-	// sells nothing any more: what is planned at either is only read. The card a
-	// ticket takes is the exception (SelectorTicket).
+	// sells nothing any more: its packs and picks are only read. Its selector
+	// tickets are the exception, since one can still be unspent (SelectorTicket).
 	const locked = isUndated || hasEnded
 
 	// A paid banner belongs to the campaign selling it, so this is a plain filter
