@@ -81,8 +81,8 @@ function look(to: string): Look | null {
 	const hero = document.querySelector<HTMLElement>(HERO)
 	const picture = hero?.querySelector<HTMLElement>(HERO_ART)
 	if (hero && picture) {
-		// Home is the list her page belongs to.
-		if (!from.startsWith(`${to}/`)) return null
+		// Home is the list her page belongs to and nothing above it: every page here is under /app too.
+		if (from.slice(0, from.lastIndexOf("/")) !== to) return null
 		const box = hero.getBoundingClientRect()
 		return {
 			at: performance.now(), to, page: from, picture, box: picture.getBoundingClientRect(),
