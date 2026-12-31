@@ -1378,8 +1378,9 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__body--empty { grid-row: 2 / -1; display: flex; flex-direction: column; align-items: center; padding: 1.2rem 0.8rem; }
 /* The note row ends the column, so it carries the bottom padding (drawn empty when there's no note). */
 .g-lane__note { padding-bottom: 0.9rem; }
-.g-lane .g-who { gap: 1.1rem; padding: 0.9rem 0 0.2rem 0.3rem; }
-.g-lane .g-who h3 { font-size: 1.12rem; }
+/* .g-lanes, not .g-lane: a runner on her way to another column is outside both (motion/pvp/makeAce.ts). */
+.g-lanes .g-who { gap: 1.1rem; padding: 0.9rem 0 0.2rem 0.3rem; }
+.g-lanes .g-who h3 { font-size: 1.12rem; }
 .g-lane .g-box small { white-space: normal; line-height: 1.2; }
 /* The slot window these pieces came from was 26rem wide; a column can be under 19rem. The Goal's
    three-way choice, the target box and the letters wrap in place of clipping, and "Base score"

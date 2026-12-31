@@ -136,6 +136,7 @@ import { LaneNote, NoteRow, VeteranLaneNote } from "./NoteBox"
 import { KitRows, PlanKit, PlannedRunnerColumn, StrategyBlock, TargetField, type DeckCatalogue, type PlanEdit } from "./PlannedRunnerColumn"
 import { PUT_IN_SLOT, PutInSlotWindow } from "./PutInSlotWindow"
 import { EmptyPortrait, RoundPortrait } from "./RoundPortrait"
+import { useMakeAceMotion } from "./useMakeAceMotion"
 import { RunnerStatsLines } from "./RunnerStatsLines"
 import { SlotOfferLines } from "./SlotOfferLines"
 import { useTrialsGuest } from "./trialsGuest"
@@ -347,6 +348,9 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 		if (page && page.getBoundingClientRect().top < pinned) page.scrollIntoView({ block: "start" })
 	}, [])
 
+	const lanes = useRef<HTMLDivElement>(null)
+	const passToAce = useMakeAceMotion(lanes)
+
 	/** The key of the slot's veteran's figures. A plan has none. */
 	const keyOf = (slot: TrialsSlot) => (slot.trained_uma != null ? runnerKeyOf(book.veteransById.get(slot.trained_uma), book.umasById) : null)
 	const statsOf = (slot: TrialsSlot): RunnerStats | null | undefined => {
@@ -374,7 +378,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 
 			{windowChoice && <div className="g-race__window">{windowChoice}</div>}
 
-			<div className="g-lanes">
+			<div ref={lanes} className="g-lanes">
 				{places.map((slot, index) => {
 					const place = { race: race.key, index }
 					const id = `place-${index}`
@@ -417,6 +421,7 @@ export function RacePage({ raceKey, rules, book, races, current, other, otherNam
 							onPick={() => onPick(place)}
 							onMakeActive={() => setActivating(place)}
 							onAce={() => {
+								passToAce(place.index)
 								onEdit(makeAce(races, place))
 								// She is the first column now: on a phone, stay on her.
 								setShown("place-0")

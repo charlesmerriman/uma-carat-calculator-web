@@ -1220,6 +1220,8 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   redraw.
 - Passing a Team Rank step fills the bar and turns the emblem over to the new one; the numbers roll with every change to
   the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
+- Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
+  (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
 
 ---
 
