@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type Ref } from "react"
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 import { EASE_OUT, afterAnswer, canPlay } from "./play"
 import "./picturePrint.css"
 
@@ -35,7 +35,13 @@ export interface PicturePrintHandle {
 	dip: () => void
 }
 
-export function PicturePrint({ blob, ref }: { blob: Blob | null; ref: Ref<PicturePrintHandle> }) {
+export function PicturePrint({ blob, busy, ref }: {
+	blob: Blob | null
+	/** The line that says the picture is being made. In here, the panel is as tall while it
+	 *  is made as after: a panel that opens upwards would drop as the line under it goes. */
+	busy: ReactNode
+	ref: Ref<PicturePrintHandle>
+}) {
 	const slotRef = useRef<HTMLDivElement>(null)
 	const paperRef = useRef<HTMLDivElement>(null)
 	const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -128,6 +134,7 @@ export function PicturePrint({ blob, ref }: { blob: Blob | null; ref: Ref<Pictur
 				<canvas ref={canvasRef} role="img" aria-label="The picture you're about to share" />
 				<div ref={sheenRef} className="print-sheen" />
 			</div>
+			{busy}
 		</div>
 	)
 }

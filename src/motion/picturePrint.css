@@ -44,3 +44,17 @@
 [data-theme-mode="light"] .print-sheen {
 	background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.75) 50%, transparent 65%);
 }
+/* Centred in the room under the resting paper; over the old picture while another is made. */
+.print-slot .share-busy {
+	position: absolute;
+	left: 50%;
+	bottom: 27.5%;
+	transform: translate(-50%, 50%);
+	padding: 4px 10px;
+	white-space: nowrap;
+	background: var(--color-gray-800);
+	border-radius: 6px;
+}
+.print-slot:not([hidden]) ~ .share-busy {
+	display: none;
+}

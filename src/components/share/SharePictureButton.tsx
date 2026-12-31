@@ -283,7 +283,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 				>
 					<p className="mb-2 text-gray-400">{blurb}</p>
 					{options && <div className="mb-3 flex flex-col gap-1.5">{options}</div>}
-					{print && !failed && <print.PicturePrint ref={printRef} blob={drawn?.blob ?? null} />}
+					{print && !failed && <print.PicturePrint ref={printRef} blob={drawn?.blob ?? null} busy={!ready && <Busy />} />}
 					{failed ? (
 						<p className="text-highlight" role="alert">
 							Couldn't make the picture. Close this and try again.
@@ -320,12 +320,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 							Some art didn't load, so the picture has blank spots. Close this and try again.
 						</p>
 					)}
-					{!ready && !failed && (
-						<p className="mt-2 flex items-center gap-1.5 text-xs text-gray-400" role="status">
-							<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-							Making the picture…
-						</p>
-					)}
+					{!ready && !failed && <Busy className="mt-2" />}
 				</div>,
 				dialog ?? document.body
 			)}
@@ -373,6 +368,16 @@ export function ShareChoice<Value extends string>({ legend, value, choices, onCh
 				</label>
 			))}
 		</fieldset>
+	)
+}
+
+/** Under the actions, or over the paper of a printed preview, which hides the one below it. */
+function Busy({ className = "" }: { className?: string }) {
+	return (
+		<p className={`share-busy flex items-center gap-1.5 text-xs text-gray-400 ${className}`} role="status">
+			<Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+			Making the picture…
+		</p>
 	)
 }
 
