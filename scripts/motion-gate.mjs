@@ -89,13 +89,15 @@ const RECORDER = (watch) => `(() => {
 			clearInterval(gate.looking)
 			Object.assign(gate, { turn, input: 0, answered: 0, next: 0, seen: new Set(), ends: 0, tasks: [] })
 		},
+		/** The input to count from. An action whose press isn't what counts calls it itself. */
+		begin(at) {
+			if (gate.input) return
+			gate.input = at
+			performance.mark("gate-input-" + gate.turn, { startTime: at })
+		},
 	})
 	gate.reset("none")
-	for (const type of ["keydown", "pointerdown"]) addEventListener(type, (event) => {
-		if (gate.input) return
-		gate.input = event.timeStamp
-		performance.mark("gate-input-" + gate.turn, { startTime: gate.input })
-	}, true)
+	for (const type of ["keydown", "pointerdown"]) addEventListener(type, (event) => gate.begin(event.timeStamp), true)
 	const look = () => {
 		for (const animation of document.getAnimations()) {
 			const { endTime, localTime } = animation.effect.getComputedTiming()
