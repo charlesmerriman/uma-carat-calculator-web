@@ -42,6 +42,9 @@ function noteRun(): void {
 	}
 }
 
+/** She has still to run in this tab: her chart opens without its line (`data-runner="readying"`). */
+export const willRun = (): boolean => !hasRun() && canPlay()
+
 /** Standing at the gate, before she goes. */
 const GATE_MS = 350
 const HOPS = 13
@@ -93,7 +96,9 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	/** Laid out at the gate, or on her way. */
 	let run: Run | null = null
 	let running = false
-	let due = !hasRun() && canPlay()
+	let due = willRun()
+	/** The browser has said how much of the chart is on screen. */
+	let looked = false
 	let near = false
 	let seen = 0
 	let ride: { animation: Animation; from: number; to: number; frame: number } | null = null
@@ -206,16 +211,17 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	}
 	const watchers = [
 		new IntersectionObserver((entries) => {
-			seen = entries[entries.length - 1].intersectionRatio
-			consider()
-		}, { threshold: [0, SEEN] }),
-	]
-	if (due) {
-		watchers.push(new IntersectionObserver((entries) => {
 			near = entries[entries.length - 1].isIntersecting
 			consider()
-		}, { rootMargin: NEAR }))
-	}
+		}, { rootMargin: NEAR }),
+		new IntersectionObserver((entries) => {
+			seen = entries[entries.length - 1].intersectionRatio
+			const first = !looked
+			looked = true
+			consider()
+			if (first && !run) stand()
+		}, { threshold: [0, SEEN] }),
+	]
 	for (const watcher of watchers) watcher.observe(chart)
 
 	/** Whatever is left of the run is over: she is the pointer from here. */
@@ -269,6 +275,7 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 				ready = null
 				if (run) stopRun()
 				stand()
+				if (!looked) svg.dataset.runner = "readying"
 				consider()
 				return
 			}

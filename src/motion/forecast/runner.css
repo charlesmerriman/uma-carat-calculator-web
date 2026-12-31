@@ -50,6 +50,16 @@
 	opacity: 0;
 }
 
+/* Hers to lay down, so not there first. For a moment only: with no uma to run, or a
+   picture that is slow to come, the chart shows itself. */
+[data-runner="readying"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end),
+[data-runner="readying"] ~ .forecast-runner {
+	animation: forecast-readying 300ms;
+}
+@keyframes forecast-readying {
+	from, to { opacity: 0; }
+}
+
 /* The line she lays: a window that opens to the right over a chart that stands still. */
 .forecast-laid,
 .forecast-laid > div {

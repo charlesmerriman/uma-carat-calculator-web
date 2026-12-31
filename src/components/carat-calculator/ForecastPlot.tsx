@@ -1049,7 +1049,7 @@ const MovingForecast: React.FC<{
 	/** The dot the pointer is on, whose own row the readout shows. */
 	hovered: LineDatum | null
 	markers: readonly ForecastMarker[]
-}> = ({ motion: { createBend, ForecastRunner }, drawn, figure, entered, hovered, markers }) => {
+}> = ({ motion: { createBend, ForecastRunner, willRun }, drawn, figure, entered, hovered, markers }) => {
 	const pixels = usePlotPixels(figure)
 	const shape = useMemo<ForecastShape | null>(
 		() => (pixels ? { ...drawn, area: pixels.plot, figure: pixels.endLabel } : null),
@@ -1072,9 +1072,10 @@ const MovingForecast: React.FC<{
 			setChart(group?.closest<HTMLElement>(".recharts-wrapper") ?? null)
 		}
 		// The chart is painted first, and what plays on it is made ready after.
-		if (group) startTransition(mount)
-		else mount()
-	}, [])
+		if (!group) return mount()
+		if (willRun()) group.ownerSVGElement!.dataset.runner = "readying"
+		startTransition(mount)
+	}, [willRun])
 	const bend = useRef<ForecastBend | null>(null)
 	useLayoutEffect(() => {
 		if (!host) return
