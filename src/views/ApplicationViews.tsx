@@ -1,22 +1,7 @@
-import { Suspense, lazy, useEffect, type ReactNode } from "react"
+import { Suspense, useEffect, type ReactNode } from "react"
 import { Outlet, Route, Routes, useLocation, useParams } from "react-router-dom"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { Navbar } from "../components/navbar/Navbar.tsx"
-import { CaratCalculator } from "../components/carat-calculator/CaratCalculator"
-import { Timeline } from "../components/timeline/Timeline"
-import { Selectors } from "../components/selectors/Selectors"
-import { DailyLegendRaces } from "../components/legend-races/DailyLegendRaces"
-import { SkillsPage } from "../components/skills/SkillsPage"
-import { SkillPage } from "../components/skills/SkillPage"
-import { UmaListPage } from "../components/encyclopedia/UmaListPage"
-import { UmaPage } from "../components/encyclopedia/UmaPage"
-import { CardListPage } from "../components/encyclopedia/CardListPage"
-import { CardPage } from "../components/encyclopedia/CardPage"
-import { RankingsPage } from "../components/rankings/RankingsPage"
-import { RankingsDock } from "../components/rankings/RankingsDock"
-import { CollectionPage } from "../components/collection/CollectionPage"
-import { PostsPage } from "../components/posts/PostsPage"
-import { PvpGuidePage } from "../components/pvp/PvpGuidePage"
 import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
 import { OguriSpinner } from "../components/OguriSpinner"
@@ -28,32 +13,26 @@ import { isTimelineScreen } from "../components/timeline/timelineTabs"
 import { PvpTabs } from "../components/pvp/PvpTabs"
 import { isPvpScreen } from "../components/pvp/pvpTabs"
 import { EncyclopediaScreenTabs } from "../components/encyclopedia/EncyclopediaScreenTabs"
-import { loadCommunityPlans } from "../components/community-plans/loadCommunityPlans"
 import { AppRouteMeta } from "./AppRouteMeta"
-import { SharedPlanLanding } from "../components/shared-plan/SharedPlanLanding"
+import { PageErrorBoundary } from "./PageErrorBoundary"
+// Each page's code is a file of its own, and each window's: import one from here, never from its folder.
+import {
+	AdminPanel, CaratCalculator, CardListPage, CardPage, CollectionPage, CommunityPlansPage, ComparePage,
+	DailyLegendRaces, HoverCardLayer, PlanPostPage, PostsPage, PvpGuidePage, RankingsDock, RankingsPage, Selectors,
+	SharedPlanLanding, SkillPage, SkillsPage, TeamDrawer, TeamTrialsPage, Timeline, UmaListPage, UmaPage,
+} from "./pages"
+import { usePagesAhead } from "../hooks/usePagesAhead"
 import { isPublicId } from "../utils/appRoutes"
 import { encyclopediaPageOf, isEncyclopediaPath, isEncyclopediaScreen } from "../utils/encyclopediaRoutes"
 import { EncyclopediaAdminTools } from "../components/encyclopedia/EncyclopediaAdminTools"
 import { isAdminPath } from "../components/admin/adminRoutes"
 import { PvpTeamsProvider } from "../services/PvpTeamsProvider"
 import { TeamDrawerProvider } from "../services/TeamDrawerProvider"
+import { useRankingsPin } from "../services/rankingsPinStore"
 import { useTeamDrawer } from "../services/TeamDrawerContext"
 import { UmadumpWatchProvider } from "../services/umadumpWatch/UmadumpWatchProvider"
 import { UmadumpPanelSlot } from "../components/umadump/UmadumpPanelSlot"
-import { TeamDrawer } from "../components/pvp/TeamDrawer"
-import { HoverCardLayer } from "../components/hovercards/HoverCardLayer"
 import { AnimatePresence } from "framer-motion"
-
-// The Library and a plan's own page, one chunk, fetched the first time either renders.
-const CommunityPlansPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.CommunityPlansPage })))
-const PlanPostPage = lazy(() => loadCommunityPlans().then((module) => ({ default: module.PlanPostPage })))
-// Staff only (notes/admin-mode-plan.md): a player's browser never fetches it.
-const AdminPanel = lazy(() => import("../components/admin/panel/AdminPanel"))
-// The Team Trials planner brings its own stylesheet (the game's look), so it
-// loads with the page, not with the app.
-const TeamTrialsPage = lazy(() => import("../components/team-trials/TeamTrialsPage").then((module) => ({ default: module.TeamTrialsPage })))
-// Its own chunk too: only its visitors need the table and the card picker behind it.
-const ComparePage = lazy(() => import("../components/compare/ComparePage").then((module) => ({ default: module.ComparePage })))
 
 /* The page area while the initial fetch is still out. Sized to roughly fill the
    space the calculator will occupy, so the footer doesn't ride up under the
@@ -89,10 +68,13 @@ const TeamDrawerSlot = () => {
 	const shown = drawer !== undefined && drawer.open && drawer.available
 	return (
 		<AnimatePresence initial={false}>
-			{shown && <TeamDrawer key="team-drawer" onClose={() => drawer.setOpen(false)} />}
+			{shown && <TeamDrawer key="team-drawer" onClose={() => drawer.setOpen(false)} onLoadError={() => drawer.setOpen(false)} />}
 		</AnimatePresence>
 	)
 }
+
+/** The pinned Rankings window, once something is pinned: most readers have nothing there to fetch. */
+const RankingsDockSlot = () => (useRankingsPin().section === null ? null : <RankingsDock />)
 
 /**
  * The app's frame: navbar, the scrolling page area behind the loading gate,
@@ -127,6 +109,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 	useEffect(() => {
 		if (onCalculator) void loadForecastPlot().catch(() => {})
 	}, [onCalculator])
+	usePagesAhead(pathname, !isLoading)
 
 	return (
 		// The player's PvP teams, shared by the PvP page and (R2b) the team
@@ -213,14 +196,18 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						    all assume their collections are populated. The
 						    Encyclopedia's detail pages are the exception (`ungated`). */}
 						<main id="content" tabIndex={-1} className="flex-1 outline-none">
-							{ungated ? (
-								children ?? <Outlet />
+							{/* The one Suspense for every page, and it stays up between them: a page
+							    whose code isn't here yet leaves the last one on screen until it is
+							    (the router moves in a transition), where a Suspense per route would
+							    show its spinner each time. */}
+							{ungated || (!isLoading && !fetchError) ? (
+								<PageErrorBoundary>
+									<Suspense fallback={<PageLoading />}>{children ?? <Outlet />}</Suspense>
+								</PageErrorBoundary>
 							) : isLoading ? (
 								<PageLoading />
-							) : fetchError ? (
-								<PageError onRetry={retryLoad} />
 							) : (
-								children ?? <Outlet />
+								<PageError onRetry={retryLoad} />
 							)}
 						</main>
 						{/* Outside the gate above on purpose: it owns the page's document
@@ -234,7 +221,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 					{!isLoading && !fetchError && <TeamDrawerSlot />}
 					{/* The pinned Rankings panel: a window over the page's left side, the
 					    team window's mirror. Behind the gate for the same reason. */}
-					{!isLoading && !fetchError && <RankingsDock />}
+					{!isLoading && !fetchError && <RankingsDockSlot />}
 					{/* The uma and support card hover cards: one popup for every page,
 					    opened by any tile with data-hover-card.
 					    Behind the gate like the windows above. */}
@@ -294,14 +281,7 @@ export const ApplicationViews = () => (
 			<Route path="cards/:gameId" element={<CardPage />}/>
 			{/* Support cards side by side (notes/card-compare-plan.md). Static, and
 			    seven letters, so it is never read as a shared plan's id. */}
-			<Route
-				path="compare"
-				element={
-					<Suspense fallback={<PageLoading />}>
-						<ComparePage />
-					</Suspense>
-				}
-			/>
+			<Route path="compare" element={<ComparePage />} />
 			{/* A static path, so it outranks the ":publicId" share route below;
 			    "pvp" is also too short to pass isPublicId. */}
 			<Route path="pvp" element={<PvpGuidePage />}/>
@@ -310,51 +290,23 @@ export const ApplicationViews = () => (
 			<Route path="rankings" element={<RankingsPage />}/>
 			{/* Community plans, the Pull Plan Library (notes/pull-plan-database-plan.md),
 			    open to everyone and prerendered. Static, so it outranks ":publicId". */}
-			<Route
-				path="plans"
-				element={
-					<Suspense fallback={<PageLoading />}>
-						<CommunityPlansPage />
-					</Suspense>
-				}
-			/>
+			<Route path="plans" element={<CommunityPlansPage />} />
 			{/* One plan of the Library (notes/library-pages-plan.md). Two segments,
 			    so it never meets ":publicId". Per post like a shared plan's link:
 			    noindex, not prerendered, not in the sitemap. A child of this route
 			    and not a sibling, so the shell stays up between the list and a plan;
 			    an id nothing has is the page's own "isn't up any more". */}
-			<Route
-				path="plans/:publicId"
-				element={
-					<Suspense fallback={<PageLoading />}>
-						<PlanPostPage />
-					</Suspense>
-				}
-			/>
+			<Route path="plans/:publicId" element={<PlanPostPage />} />
 			{/* The PvP place's second page (notes/team-trials-plan.md), open to
 			    everyone and prerendered. Static, so it outranks ":publicId". */}
-			<Route
-				path="team-trials"
-				element={
-					<Suspense fallback={<PageLoading />}>
-						<TeamTrialsPage />
-					</Suspense>
-				}
-			/>
+			<Route path="team-trials" element={<TeamTrialsPage />} />
 			{/* Account only, and off the navbar: the profile menu links it. */}
 			<Route path="collection" element={<CollectionPage />}/>
 			{/* The same: what the person posted, saved and upvoted. */}
 			<Route path="posts" element={<PostsPage />}/>
 			{/* Staff only, noindex, never prerendered (notes/admin-mode-plan.md).
 			    Static, so it outranks ":publicId". */}
-			<Route
-				path="admin/*"
-				element={
-					<Suspense fallback={<PageLoading />}>
-						<AdminPanel />
-					</Suspense>
-				}
-			/>
+			<Route path="admin/*" element={<AdminPanel />} />
 		</Route>
 		<Route path=":publicId" element={<SharedPlanRoute />} />
 		{/* Unmatched path under /app. A SIBLING of the layout route, not a child:

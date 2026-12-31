@@ -94,8 +94,8 @@ describe("planCarry", () => {
 		expect(planCarry({ files: [], carried: [{ file: "back.js", replaced: daysAgo(1) }] }, ["back.js"], NOW)).toEqual([])
 	})
 	it("stops at a set number of files", () => {
-		const files = Array.from({ length: 900 }, (_, at) => `f${at}.js`)
-		expect(planCarry({ files, carried: [] }, [], NOW)).toHaveLength(600)
+		const files = Array.from({ length: 1600 }, (_, at) => `f${at}.js`)
+		expect(planCarry({ files, carried: [] }, [], NOW)).toHaveLength(1500)
 	})
 })
 

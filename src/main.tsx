@@ -23,6 +23,7 @@ import { PrimedQueryClientContext, makeQueryClient } from './services/queryClien
 import { PAGE_DATA_ELEMENT_ID, primeEncyclopediaPage } from './services/encyclopediaQueries.ts'
 import { applyMotion } from './services/motionStore.ts'
 import { encyclopediaPageOf } from './utils/encyclopediaRoutes.ts'
+import { firstPagesFor, pagesFor } from './views/pages.ts'
 
 const container = document.getElementById('root')!
 
@@ -89,9 +90,36 @@ const app = (
   </StrictMode>
 )
 
-if (hydrating) {
-  hydrateRoot(container, app)
-} else {
-  container.replaceChildren()
-  createRoot(container).render(app)
+function draw() {
+  if (hydrating) {
+    hydrateRoot(container, app)
+  } else {
+    container.replaceChildren()
+    createRoot(container).render(app)
+  }
 }
+
+/**
+ * Tells index.html's script that this page's own code is gone, so it makes its one
+ * reload. Chrome reports a missing modulepreload file by itself; Safari takes the
+ * HTML the host answers with for the file and says nothing.
+ */
+function reportMissingFile() {
+  document.querySelector('script[type="module"][src^="/assets/"]')?.dispatchEvent(new Event("error"))
+}
+
+// Everything the open page needs, asked for at once; the document has asked already
+// (scripts/prerender.mjs). Then only what the first render draws is waited for: it
+// has to match the built markup, and a page still waiting for its code would draw
+// nothing. The built page is on screen meanwhile.
+const pages = pagesFor(window.location.pathname)
+const first = firstPagesFor(window.location.pathname)
+for (const page of pages) page.load().catch(reportMissingFile)
+void Promise.allSettled(first.map((page) => page.load())).then((results) => {
+  // A file that never came: a built page stays as it is, to read, with links that
+  // work, as it does when this file itself is missing. Under the shell's loading
+  // gate the built page is only a spinner, so there the app draws and says so.
+  const readable = hydrating && first.length === pages.length
+  if (readable && results.some((result) => result.status === "rejected")) return
+  draw()
+})

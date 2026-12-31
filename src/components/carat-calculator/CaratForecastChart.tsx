@@ -149,7 +149,7 @@ const LINE_KEYS: Record<ForecastUnit, { label: string; color: string }[]> = {
  * The plot itself, in its own chunk with Recharts. See loadForecastPlot for
  * why: Recharts is ~108 kB gzipped, and only this chart uses it, so no other
  * page should download it. Everything above the plot (the heading, the
- * headline, the move button) stays in the main bundle and renders at once.
+ * headline, the move button) stays in the page's file and renders at once.
  */
 const ForecastPlot = lazy(loadForecastPlot)
 

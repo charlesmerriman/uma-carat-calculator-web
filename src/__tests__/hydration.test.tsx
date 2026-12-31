@@ -19,9 +19,9 @@ import { act } from "@testing-library/react"
 import { hydrateRoot } from "react-dom/client"
 import type { Root } from "react-dom/client"
 import { MemoryRouter } from "react-router-dom"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import App from "../App"
-import { PRERENDER_ROUTES, render } from "../entry-server"
+import { PRERENDER_ROUTES, loadEveryPage, render } from "../entry-server"
 import { SiteContentProvider } from "../services/SiteContentProvider"
 import SNAPSHOT from "../content/snapshot.json"
 import ENCYCLOPEDIA_SAMPLE from "../content/encyclopedia-sample.json"
@@ -38,6 +38,9 @@ const DETAIL_PAGES = [
 	{ route: `/app/cards/${ENCYCLOPEDIA_SAMPLE.card.game_id}`, data: ENCYCLOPEDIA_SAMPLE.card },
 	{ route: `/app/skills/${ENCYCLOPEDIA_SAMPLE.skill.game_id}`, data: ENCYCLOPEDIA_SAMPLE.skill },
 ]
+
+// main.tsx waits for the open page's code before it hydrates.
+beforeAll(loadEveryPage, 60_000)
 
 let roots: Root[] = []
 let container: HTMLDivElement
