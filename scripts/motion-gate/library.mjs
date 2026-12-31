@@ -6,7 +6,7 @@
 // It watches the tiles and not the chip: the chip answers at once, and they
 // follow it a moment later.
 
-const chip = (group, word) => `[...document.querySelectorAll('[role="group"][aria-label="${group}"] button')].find((one) => one.textContent.trim().startsWith("${word}"))`
+const chip = (group, word) => `[...document.querySelectorAll('[role="group"][aria-label="${group}"] button')].find((one) => (one.ariaLabel ?? one.textContent.trim()).startsWith("${word}"))`
 const PRESSES = {
 	filter: { path: "/app/umas", button: chip("Surface", "Dirt") },
 	sort: { path: "/app/umas", button: `document.querySelector('button[title="Turn the order round"]')` },
