@@ -114,10 +114,11 @@ export default function CourseVerdictCard({ course, focus, entry, onClear, colou
 				)}
 				<div className="min-w-0 flex-1 leading-tight">
 					{/* The grade is on the name's line only, so whose skill it is has the full width.
-					    Its margins keep that line the name's own height. */}
+					    Its margins keep that line the name's own height, and it sits a little high to
+					    clear the line below. */}
 					<div className="flex items-center gap-2">
 						<p className="min-w-0 flex-1 truncate text-[13px] font-bold text-gray-100">{focus.name}</p>
-						{given && <GradePill grade={given} className="-my-1.5 shrink-0" />}
+						{given && <GradePill grade={given} className="relative -top-[3px] -my-1.5 shrink-0" />}
 					</div>
 					<p className="truncate text-[11px] text-gray-400">
 						{owner ? (owner.inherited ? `inherited from ${owner.name}` : `${owner.name}'s ${owner.evolved ? "evolution" : "unique"}`) : "On this course"}
