@@ -2,11 +2,14 @@
 // tidy-up of that class text silently turns a page's ads off (2026-12-30).
 // These are the rules as they stand in Raptive's site config: if one has to
 // change, Raptive must be told first.
-import { describe, expect, it } from "vitest"
+import { beforeAll, describe, expect, it } from "vitest"
 import SNAPSHOT from "../content/snapshot.json"
-import { render } from "../entry-server"
+import { loadEveryPage, render } from "../entry-server"
 import { AD_PLACES_CLASS } from "../services/adPlaces"
 import type { SiteContent } from "../types/siteContent"
+
+// Each page is a file of its own (views/pages.ts); the build loads them all first too.
+beforeAll(loadEveryPage, 60_000)
 
 /** A page exactly as the build prerenders it, which is what Raptive's script reads. */
 function pageDom(path: string): HTMLElement {

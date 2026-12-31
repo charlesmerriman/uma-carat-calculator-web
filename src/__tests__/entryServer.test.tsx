@@ -5,8 +5,8 @@
 // so this file is the proof that no render path on a public route touches one: a
 // future page that reads storage in a useState initialiser fails this test, not the
 // deploy.
-import { describe, expect, it } from "vitest"
-import { PRERENDER_ROUTES, SITE_NAME, SITE_ORIGIN, render } from "../entry-server"
+import { beforeAll, describe, expect, it } from "vitest"
+import { PRERENDER_ROUTES, SITE_NAME, SITE_ORIGIN, loadEveryPage, render } from "../entry-server"
 import SNAPSHOT from "../content/snapshot.json"
 import ENCYCLOPEDIA_SAMPLE from "../content/encyclopedia-sample.json"
 import type { SiteContent } from "../types/siteContent"
@@ -48,6 +48,9 @@ const EXPECTED: Record<(typeof PRERENDER_ROUTES)[number], { title: string; phras
 	"/app/skills": { title: `Encyclopedia: Skills | ${SITE_NAME}`, phrase: "Loading your plan" },
 	"/app/compare": { title: `Encyclopedia: Compare Support Cards | ${SITE_NAME}`, phrase: "Loading your plan" },
 }
+
+// As scripts/prerender.mjs does before its first render.
+beforeAll(loadEveryPage, 60_000)
 
 describe("entry-server render()", () => {
 	it("covers every prerendered route in this table", () => {

@@ -117,6 +117,21 @@ export function injectContent(template, content) {
 }
 
 /**
+ * Has the document ask for its own page's code beside the entry script's. Each page
+ * is a file of its own (src/views/pages.ts), and without this the browser would
+ * learn which only after the entry had arrived and run. Written after the links
+ * Vite puts in for the entry, so those still come first.
+ */
+export function injectPageFiles(html, files) {
+	if (files.length === 0) return html
+	const last = html.lastIndexOf('<link rel="modulepreload"')
+	if (last === -1) throw new Error('template has no modulepreload link to put the page\'s own after')
+	const end = html.indexOf('>', last) + 1
+	const links = files.map((file) => `\n    <link rel="modulepreload" crossorigin href="/${escapeHtml(file)}">`)
+	return html.slice(0, end) + links.join('') + html.slice(end)
+}
+
+/**
  * Writes one route's title, description and canonical into the head, on every tag a
  * browser, a crawler or a link unfurler reads. The og:image stays site-wide.
  */

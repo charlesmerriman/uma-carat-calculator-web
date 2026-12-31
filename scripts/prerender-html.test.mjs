@@ -16,6 +16,7 @@ import {
 	injectPageData,
 	withoutOtherNames,
 	injectContent,
+	injectPageFiles,
 	injectRoot,
 	normaliseRoute,
 	outputPathsFor,
@@ -186,6 +187,22 @@ describe("buildPage", () => {
 		expect(page).toContain('href="https://example.test/about"')
 		// The bundle reference from the client build survives untouched.
 		expect(page).toContain('src="/assets/index-abc123.js"')
+	})
+})
+
+describe("injectPageFiles", () => {
+	const html = '<head>\n<link rel="modulepreload" crossorigin href="/assets/a.js">\n<link rel="stylesheet" href="/assets/i.css">\n</head>'
+
+	it("asks for the page's files after the entry's own, in order", () => {
+		const out = injectPageFiles(html, ["assets/AppArea-1.js", "assets/Timeline-2.js"])
+		const asked = [...out.matchAll(/rel="modulepreload" crossorigin href="([^"]+)"/g)].map((match) => match[1])
+		expect(asked).toEqual(["/assets/a.js", "/assets/AppArea-1.js", "/assets/Timeline-2.js"])
+		expect(out.indexOf("Timeline-2")).toBeLessThan(out.indexOf("stylesheet"))
+	})
+
+	it("changes nothing for a page with no files of its own, and refuses a template it can't place them in", () => {
+		expect(injectPageFiles(html, [])).toBe(html)
+		expect(() => injectPageFiles("<head></head>", ["assets/x.js"])).toThrow(/modulepreload/)
 	})
 })
 

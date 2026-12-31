@@ -38,6 +38,9 @@ import { primeEncyclopediaPage } from "./services/encyclopediaQueries"
 import { encyclopediaPageOf } from "./utils/encyclopediaRoutes"
 
 export { PRERENDER_ROUTES } from "./prerenderRoutes"
+// Awaited once before the first render(), which can't wait for a page's code itself
+// (views/lazyPage.ts); and which files each page is, for its document to ask for.
+export { loadEveryPage, pagesFor } from "./views/pages"
 export { SITE_NAME, SITE_ORIGIN } from "./hooks/useDocumentMeta"
 // The API this bundle was built against, so the prerender script fetches content
 // from the same place the bundle will. Vite inlines VITE_API_URL at build time.

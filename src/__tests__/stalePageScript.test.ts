@@ -71,6 +71,15 @@ describe("the stale page script in index.html", () => {
 		expect(empty.reloads).toHaveLength(1)
 	})
 
+	it("reloads for one of the page's own code files, which the document asks for ahead of the app", () => {
+		const page = makeTab()("/app/timeline")
+		const link = { tagName: "LINK", rel: "modulepreload", href: `${ORIGIN}/assets/Timeline-OLD.js` }
+		page.fire("load", link)
+		expect(page.reloads).toEqual([])
+		page.fire("error", link)
+		expect(page.reloads).toHaveLength(1)
+	})
+
 	it("reloads once when both files are gone", () => {
 		const page = makeTab()("/")
 		page.fire("error", entry)

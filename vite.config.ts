@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { availableParallelism } from 'node:os'
+import { chunks, pageFiles } from './vite.chunks.ts'
 
 /**
  * One id per build, so a running tab can tell whether the deployed site has moved
@@ -136,8 +137,10 @@ function sharedPlanLinkPlugin(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss(), buildVersionPlugin(), sharedPlanLinkPlugin()],
+export default defineConfig(({ isSsrBuild }) => ({
+  // The server's build is run once and thrown away: nothing to gather there.
+  build: { rollupOptions: { output: isSsrBuild ? {} : chunks } },
+  plugins: [react(), tailwindcss(), buildVersionPlugin(), pageFiles(), sharedPlanLinkPlugin()],
   define: {
     __BUILD_ID__: JSON.stringify(BUILD_ID),
   },
@@ -149,4 +152,4 @@ export default defineConfig({
     // to 400 MB each. A few runs at once then use up all the memory. CI has fewer cores.
     maxWorkers: Math.min(6, Math.max(1, availableParallelism() - 1)),
   },
-})
+}))

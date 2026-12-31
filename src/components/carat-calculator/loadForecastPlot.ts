@@ -4,9 +4,9 @@
  *
  * WHY THE CHART LOADS SEPARATELY
  * ------------------------------
- * The app ships as one JavaScript file, so anything imported normally is
- * downloaded by every page, the home page and the FAQ included. Recharts adds
- * ~108 kB gzipped (~370 kB to parse) for one chart on one page. A dynamic
+ * Recharts adds ~108 kB gzipped (~370 kB to parse) for one chart. Imported
+ * normally it would be part of the Calculator's own file (views/pages.ts), and
+ * the rows would wait for it. A dynamic
  * `import()` makes Vite put ForecastPlot and Recharts in a chunk of their own,
  * fetched only when this function first runs.
  *

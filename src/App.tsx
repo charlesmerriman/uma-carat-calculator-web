@@ -15,12 +15,6 @@ import "./personalityThemes.css"
 import { useEffect } from "react"
 import { Route, Routes, useLocation } from "react-router-dom"
 import { Toaster } from "sonner"
-import { ApplicationViews } from "./views/ApplicationViews.js"
-import { Login } from "./components/auth/Login.js"
-import { OAuthCallback } from "./components/auth/OAuthCallback.js"
-import { AccountPage } from "./components/account/AccountPage.js"
-import { DeleteAccountPage } from "./components/account/DeleteAccountPage.js"
-import { CalculatorProvider } from "./services/CalculatorProvider.js"
 import { ErrorBoundary } from "./components/ErrorBoundary.js"
 import { ApiSourceBadge } from "./components/ApiSourceBadge.js"
 import { ThemeProvider } from "./services/ThemeProvider.js"
@@ -28,18 +22,18 @@ import { AuthProvider } from "./services/AuthProvider.js"
 import { QueryProvider } from "./services/QueryProvider.js"
 import { useTheme } from "./services/ThemeContext.js"
 import { getThemeMode } from "./services/themeStore.js"
-import { HomePage } from "./components/home/HomePage.js"
-import { PrivacyPolicy } from "./components/legal/PrivacyPolicy.js"
-import { Terms } from "./components/legal/Terms.js"
-import { Changelog } from "./components/info/Changelog.js"
-import { About } from "./components/info/About.js"
-import { Faq } from "./components/info/Faq.js"
-import { Feedback } from "./components/info/Feedback.js"
 import { NotFound } from "./components/NotFound.js"
 import { recordVisit } from "./services/visitBeacon.js"
 import { useScrollReset } from "./hooks/useScrollReset.js"
 import { useUpdateNotifier } from "./hooks/useUpdateNotifier.js"
 import { applyAdPageClass } from "./services/adPageClass.js"
+import { useLinkedPages, usePagesAhead } from "./hooks/usePagesAhead.js"
+// Each page's code is a file of its own: import one from here, never from its folder.
+import {
+	About, AccountPage, AppArea, Changelog, DeleteAccountPage, Faq, Feedback, HomePage, Login, OAuthCallback,
+	PrivacyPolicy, Terms,
+} from "./views/pages.js"
+import { PageErrorBoundary } from "./views/PageErrorBoundary.js"
 import { AdminMount } from "./components/admin/AdminMount.js"
 
 const ThemedToaster = () => {
@@ -80,6 +74,11 @@ function App() {
 		applyAdPageClass(pathname)
 	}, [pathname])
 
+	// The code of whatever a link points at, and on the front and text pages the
+	// likeliest next ones. Under /app the shell does the second, once its data is in.
+	useLinkedPages()
+	usePagesAhead(pathname, !/^\/app(\/|$)/.test(pathname))
+
 	return (
 		<ThemeProvider>
 			{/* No MotionConfig: whether anything moves is the Animations setting
@@ -97,41 +96,38 @@ function App() {
 					{/* The query cache (services/queryClient.ts). Inside AuthProvider
 					    because a sign-in or sign-out resets it. */}
 					<QueryProvider>
-						<Routes>
-							<Route path="/" element={<HomePage />} />
-							<Route path="/login" element={<Login />} />
-							{/* Where Google/Discord send the browser back to. Must match
-							    OAUTH_REDIRECT_URI on the backend and the redirect URI
-							    registered in each provider's console, exactly. */}
-							<Route path="/auth/callback" element={<OAuthCallback />} />
-							{/* Connected providers, supporter status, sign-out. Not prerendered
-							    and noindex, like /login: it describes one signed-in person, and
-							    a guest gets a sign-in card rather than a redirect. */}
-							<Route path="/account" element={<AccountPage />} />
-							<Route path="/account/delete" element={<DeleteAccountPage />} />
-							<Route path="/privacy-policy" element={<PrivacyPolicy />} />
-							<Route path="/terms" element={<Terms />} />
-							<Route path="/about" element={<About />} />
-							<Route path="/changelog" element={<Changelog />} />
-							<Route path="/faq" element={<Faq />} />
-							<Route path="/feedback" element={<Feedback />} />
-							{/* Public since guest mode: the calculator works without an
-							    account; logging in is only needed to save a plan. The
-							    closed-beta passcode wall that used to wrap this route
-							    was removed at open-beta launch. */}
-							<Route
-								path="/app/*"
-								element={
-									<CalculatorProvider>
-										<ApplicationViews />
-									</CalculatorProvider>
-								}
-							/>
-							{/* A real 404 rather than a redirect home — see NotFound for why the
-							    old redirect was a soft 404. Only reached for paths OUTSIDE /app:
-							    /app/* matches above and ApplicationViews carries its own. */}
-							<Route path="*" element={<NotFound />} />
-						</Routes>
+						{/* A page outside /app whose code never arrives. Under /app the shell
+						    has one of its own, which leaves the bar up. */}
+						<PageErrorBoundary>
+							<Routes>
+								<Route path="/" element={<HomePage />} />
+								<Route path="/login" element={<Login />} />
+								{/* Where Google/Discord send the browser back to. Must match
+								    OAUTH_REDIRECT_URI on the backend and the redirect URI
+								    registered in each provider's console, exactly. */}
+								<Route path="/auth/callback" element={<OAuthCallback />} />
+								{/* Connected providers, supporter status, sign-out. Not prerendered
+								    and noindex, like /login: it describes one signed-in person, and
+								    a guest gets a sign-in card rather than a redirect. */}
+								<Route path="/account" element={<AccountPage />} />
+								<Route path="/account/delete" element={<DeleteAccountPage />} />
+								<Route path="/privacy-policy" element={<PrivacyPolicy />} />
+								<Route path="/terms" element={<Terms />} />
+								<Route path="/about" element={<About />} />
+								<Route path="/changelog" element={<Changelog />} />
+								<Route path="/faq" element={<Faq />} />
+								<Route path="/feedback" element={<Feedback />} />
+								{/* Public since guest mode: the calculator works without an
+								    account; logging in is only needed to save a plan. The
+								    closed-beta passcode wall that used to wrap this route
+								    was removed at open-beta launch. */}
+								<Route path="/app/*" element={<AppArea />} />
+								{/* A real 404 rather than a redirect home — see NotFound for why the
+								    old redirect was a soft 404. Only reached for paths OUTSIDE /app:
+								    /app/* matches above and ApplicationViews carries its own. */}
+								<Route path="*" element={<NotFound />} />
+							</Routes>
+						</PageErrorBoundary>
 						{/* Admin mode's layer and window (notes/admin-mode-plan.md).
 						    Here, beside every route, because the info pages and the
 						    Encyclopedia's detail pages render outside /app's gate and

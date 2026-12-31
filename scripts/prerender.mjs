@@ -50,6 +50,7 @@ import {
 	buildPage,
 	buildSitemap,
 	encyclopediaJobs,
+	injectPageFiles,
 	normaliseRoute,
 	outputPathsFor,
 	resolveContentSource,
@@ -72,7 +73,9 @@ if (!existsSync(join(dist, "index.html"))) fail("dist/index.html is missing; run
 if (!existsSync(entry)) fail("dist-ssr/entry-server.js is missing; run the server build first")
 
 const ssr = await import(pathToFileURL(entry).href)
-const { render, PRERENDER_ROUTES, SITE_NAME, SITE_ORIGIN, API_URL } = ssr
+const { render, loadEveryPage, pagesFor, PRERENDER_ROUTES, SITE_NAME, SITE_ORIGIN, API_URL } = ssr
+// A render can't wait for a page's code, and the page would come out empty.
+await loadEveryPage()
 const site = { siteName: SITE_NAME, siteOrigin: SITE_ORIGIN }
 
 // The API limits how many requests one address may make (backend
@@ -139,11 +142,28 @@ try {
 // the pristine template, not a prerendered page.
 writeFileSync(join(dist, "spa.html"), template)
 
+// Which built files each page needs, from the client build (vite.chunks.ts). Not part
+// of the site, so it goes once read.
+const pageFilesPath = join(dist, "page-files.json")
+if (!existsSync(pageFilesPath)) fail("dist/page-files.json is missing; run the client build first")
+const pageFiles = JSON.parse(readFileSync(pageFilesPath, "utf8"))
+rmSync(pageFilesPath)
+
+/** The template for one route: the shell, asking for that page's files. */
+function templateFor(route) {
+	const files = new Set()
+	for (const { file } of pagesFor(route)) {
+		if (!pageFiles[file]) fail(`${route}: no page is built from ${file}; the path in src/views/pages.ts is wrong`)
+		for (const name of pageFiles[file]) files.add(name)
+	}
+	return injectPageFiles(template, [...files])
+}
+
 const written = []
 for (const route of PRERENDER_ROUTES) {
 	let page
 	try {
-		page = buildPage(template, route, render(route, content), site)
+		page = buildPage(templateFor(route), route, render(route, content), site)
 	} catch (error) {
 		fail(`${route}: ${error.message}`)
 	}
@@ -243,7 +263,7 @@ async function prerenderEncyclopedia() {
 			const data = sample ? sample[job.kind] : await fetchJson(`${base}${job.apiPath}`)
 			let html
 			try {
-				html = buildDetailPage(template, job.route, render(job.route, content, data), data, site)
+				html = buildDetailPage(templateFor(job.route), job.route, render(job.route, content, data), data, site)
 			} catch (error) {
 				fail(`${job.route}: ${error.message}`)
 			}

@@ -1,7 +1,7 @@
 /**
  * A table's picture in the admin's own lists (the bar's Add list, the command
- * bar's rows). Here and not on a page's tool: a page's tool list stays in the
- * main bundle, and these icons load with the admin.
+ * bar's rows). Here and not on a page's tool: a page's tool list loads for
+ * everyone, and this list only with the admin.
  */
 
 import {

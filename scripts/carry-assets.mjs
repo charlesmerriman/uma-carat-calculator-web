@@ -40,10 +40,15 @@ export const HISTORY_FILE = "asset-history.json"
  */
 export const KEEP_DAYS = 7
 
-/** The most files carried at once, newest first, so a week of many releases can't grow dist without end. */
-const MAX_FILES = 600
+/**
+ * The most files carried at once, newest first, so a week of many releases can't grow
+ * dist without end. A release replaces about 110 now that each page is its own file
+ * (vite.chunks.ts), and the busiest week so far had 14 releases.
+ */
+const MAX_FILES = 1500
 
-const PARALLEL = 6
+/** Each answers in about 0.15 s, so the most there can be still fit in TOTAL_MS. */
+const PARALLEL = 10
 const REQUEST_MS = 10_000
 /** For the whole carry. What hasn't arrived by then is left out. */
 const TOTAL_MS = 60_000

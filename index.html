@@ -63,8 +63,8 @@
     </script>
     <!--
       A page whose own files are gone reloads itself, once. The host's edge can
-      hold a page for a day, and after a release that page may name a stylesheet or
-      an entry script that no longer exists. The host answers those with 200 and
+      hold a page for a day, and after a release that page may name a stylesheet,
+      an entry script or a page's code (modulepreload) that no longer exists. The host answers those with 200 and
       the HTML shell, so the browser refuses them and the visitor gets bare text
       (2026-12-30). The reload carries a throwaway query, _fresh: the edge
       caches by full address, so a new one always gets the current page.
@@ -113,7 +113,8 @@
         function check(event) {
           var el = event.target;
           var style = el.tagName === "LINK" && el.rel === "stylesheet";
-          if (!style && el.tagName !== "SCRIPT") return;
+          var code = el.tagName === "SCRIPT" || (el.tagName === "LINK" && el.rel === "modulepreload");
+          if (!style && !code) return;
           if ((el.href || el.src || "").indexOf(location.origin + "/assets/") !== 0) return;
           if (own && own.indexOf(el) < 0) return;
           if (event.type === "load") {

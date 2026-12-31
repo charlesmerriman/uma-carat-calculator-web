@@ -141,12 +141,13 @@ refuses them: the visitor gets the words with no styles and no code (reported by
 
 - **The build carries the last releases' files** (`scripts/carry-assets.mjs`, the last step of
   `scripts/prerender.mjs`). It asks the live site what it serves and copies what this build
-  doesn't have into `dist/assets`, for 7 days after each file was replaced, 600 files at most.
+  doesn't have into `dist/assets`, for 7 days after each file was replaced, 1,500 files at most
+  (a release replaces about 110).
   The names come from `/asset-history.json`, which every build publishes; a live site without one
   is crawled from its home page. Each release carried adds about 5 MB to a `dist` of about 260 MB.
   It never fails the build: read its lines at the end of the build log.
   `PRERENDER_CONTENT=snapshot` skips it.
-- **A page whose own stylesheet or entry script is gone reloads itself once** (the inline script in
+- **A page whose own stylesheet or code is gone reloads itself once** (the inline script in
   `index.html`, tested by `stalePageScript.test.ts`), with a throwaway `_fresh` query the edge has no
   copy for, and takes the query off the address before Analytics, the ads or the app read it.
 

@@ -4178,9 +4178,10 @@ FAQ's words and tags without running JavaScript — which is what the AdSense "l
 content" rejection of 2026-09-12 was about: the words existed, but every URL served the
 same empty `#root`.
 
-**Adding a public route** means four things here, and the build or a test fails on each one
+**Adding a public route** means five things here, and the build or a test fails on each one
 you forget, plus one in the API that nothing checks (`visits.KNOWN_ROUTES`: miss it and the
-route's landings count as "other"). The four: the `<Route>` in `App.tsx`;
+route's landings count as "other"). The five: the page in `views/pages.ts` ("Each page is a
+file of its own", below; `pages.test.tsx`); its `<Route>` in `App.tsx`;
 `useDocumentMeta(title, description)` as the page's first statement (the prerender throws "No
 page reported document meta"), or for an `/app/*` page an entry in `AppRouteMeta`'s `META`
 (without one it reports the Calculator's, which `entryServer.test.tsx` catches); the
@@ -4205,6 +4206,33 @@ across client-side navigation. `main.tsx` hydrates only when the document's
 `data-prerendered` marker matches the current path (`hydrationTarget.ts`); the empty
 shell, or a prerendered document served for a path it was not built for, is rendered
 from scratch.
+
+**Each page is a file of its own** (2026-12-30), so a first visit downloads the open page and
+what it shares, not the whole site: the FAQ went from 752 kB of compressed code to 263, the
+Calculator with its chart from 887 to 615.
+
+- **`views/pages.ts` is the only place that names a page's module.** `App.tsx` and
+  `ApplicationViews.tsx` import the pages from it. One plain import of a page anywhere the
+  entry reaches puts it back in the file everyone downloads.
+- **`lazyPage()` (`views/lazyPage.ts`), never `lazy()`, for a page.** React's own waits a moment
+  on the first render even for code that is here, and hydration would then throw the built page
+  away. The build calls `loadEveryPage()` before its first render; `main.tsx` waits for
+  `firstPagesFor(path)`. A window over the page is `latePiece()`: it draws nothing until its code
+  is here, and never takes the page down.
+- **The document asks for its page's files at once** (`modulepreload` links, `injectPageFiles` in
+  `scripts/prerender-html.mjs`), so they arrive beside the entry and not after it. The client build
+  writes the list (`dist/page-files.json`, deleted by the prerender).
+- **Opening the next page shows nothing in between.** One `<Suspense>` in `AppShell` stays up
+  across every page, and the router moves in a transition, so the last page stays until the next
+  is ready. A `<Suspense>` per route would show its spinner on every move. `hooks/usePagesAhead.ts`
+  fetches ahead: whatever a link points at, and the likely next pages while the reader is idle.
+- **What pages share is gathered by `vite.chunks.ts`**, whose header says why Rollup needs telling.
+  The build fails if two files need each other.
+- **A page's stylesheet stays in `App.tsx`** with the rest, or it would land after the themes' and
+  outrank them, and arrive late over a built page. Team Trials and Compare bring their own, as they
+  did before.
+- **A page whose file never comes** says so in its own place, with a Reload button
+  (`PageErrorBoundary`); the bar and the other pages carry on.
 
 The third argument, `noindex`, is for pages that are plumbing rather than content (`/login`,
 `/auth/callback`, `/account` and `NotFound`) and for the `/app` pages `AppRouteMeta` lists (the
@@ -5047,9 +5075,9 @@ then scrolls itself into view. Its numbers are explained in
 
 - **Drawn with Recharts, loaded lazily** (owner, 2026-10-19). The plot lives in
   `ForecastPlot.tsx`, reached only through `loadForecastPlot()` (a dynamic `import()`), so
-  Vite puts it and Recharts in a chunk of their own (~109 kB gzipped). Everything outside
-  a lazy chunk ships in one bundle that every page downloads: a static import of `recharts` anywhere
-  else would put it on the home page and the FAQ. Keep every Recharts import inside the
+  Vite puts it and Recharts in a chunk of their own (~109 kB gzipped). A static
+  import of `recharts` anywhere else would put it in the Calculator's own file, or in one every
+  page downloads. Keep every Recharts import inside the
   lazy chunk. `AppShell` starts the chunk while `/calculator-data` loads (calculator route
   only); `CaratForecastChart` holds the plot's height in a `Suspense` fallback meanwhile.
   A hand-drawn SVG version was built first and dropped (web #135's first commit).
