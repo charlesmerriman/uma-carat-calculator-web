@@ -347,7 +347,7 @@ describe("the course map's layers", () => {
 		expect(screen.getByRole("complementary", { name: "Skills on This Course" })).toBeInTheDocument()
 		const list = within(await screen.findByRole("list", { name: "Speed skills on this course" }))
 		const rows = list.getAllByRole("button")
-		expect(rows.map((row) => row.textContent?.split(/unique|inherited|Fires|At a|Not tied/)[0])).toEqual([
+		expect(rows.map((row) => row.textContent?.split(/evolved|At the |unique|inherited|Fires|At a|Not tied/)[0])).toEqual([
 			"Sublimated Thunder", "Angling and Scheming", "Homestretch Haste", "Uma Stan",
 		])
 		expect(screen.getByText("4 here")).toBeInTheDocument()
