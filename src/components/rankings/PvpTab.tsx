@@ -299,6 +299,7 @@ function WhatWins({ runs, umas, catalogue, previous }: {
 			hint="Win rate from CM Runs, with how much to trust it. Under 100 races sinks to the bottom. Average place and top 3 count the races with places, once there are 20."
 			items={ranked}
 			itemKey={(entry) => `${entry.uma}-${entry.style}`}
+			moves={moves}
 			empty="Not enough runs yet."
 			render={(entry, index) => row(entry, index + 1)}
 			after={unranked.map((entry) => <li key={`${entry.uma}-${entry.style}`}>{row(entry, null)}</li>)}

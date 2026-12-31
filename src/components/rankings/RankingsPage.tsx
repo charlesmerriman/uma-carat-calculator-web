@@ -28,6 +28,7 @@ import { ScreenHeader } from "../ScreenHeader"
 import { FloatingBackToTop } from "../BackToTop"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { RankingsSection } from "./RankingsSection"
+import { OvertakeContext, useOvertakeCode } from "./kit/useOvertake"
 import { RankingsUpdatedContext } from "./rankingsUpdated"
 import { LANDING_SECTION, parseSection, useSectionBadges, useVisibleSections } from "./sections"
 
@@ -48,6 +49,7 @@ export const RankingsPage = () => {
 	// The open tab's payload time (rankingsUpdated.ts), read against one clock reading.
 	const [updated, setUpdated] = useState<string | null>(null)
 	const [now] = useState(() => Date.now())
+	const overtake = useOvertakeCode()
 	// The floating arrow, as on the Encyclopedia (the team, 2026-11-13: the long tabs need one on a phone).
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 	const open = (next: Section) => {
@@ -100,7 +102,9 @@ export const RankingsPage = () => {
 			</div>
 			<div role="tabpanel" aria-label={shown.find((entry) => entry.id === view)?.label}>
 				<RankingsUpdatedContext.Provider value={setUpdated}>
-					<RankingsSection section={view} />
+					<OvertakeContext.Provider value={overtake}>
+						<RankingsSection section={view} />
+					</OvertakeContext.Provider>
 				</RankingsUpdatedContext.Provider>
 			</div>
 			{pin.section !== null && !pinned && (
