@@ -10,6 +10,7 @@ import type {
   UserStats,
 } from '../types'
 import { EMPTY_BANNER_RESOURCES } from '../hooks/bannerResources'
+import type { SheetLayouts } from '../hooks/useSheetLayouts'
 import { ownedCopiesOf } from '../test/ownedCopies'
 
 // react-select renders a portal-based combobox that contributes nothing to what
@@ -72,7 +73,7 @@ const userStats: UserStats = {
   sr_shards: 0,
 }
 
-function renderRow(numberOfPulls: number, maxPulls: number) {
+function renderRow(numberOfPulls: number, maxPulls: number, layouts?: SheetLayouts) {
   const planned: UserPlannedBanner = {
     tempId: 1,
     number_of_pulls: numberOfPulls, reserved_copies: 0,
@@ -100,6 +101,7 @@ function renderRow(numberOfPulls: number, maxPulls: number) {
       ownedCopies={ownedCopiesOf()}
       resources={{ ...EMPTY_BANNER_RESOURCES, maxPossiblePulls: maxPulls }}
       initialBannerType="Uma"
+      layouts={layouts}
     />,
     { wrapper: MemoryRouter }
   )
@@ -506,5 +508,18 @@ describe('opening where a row\'s figures come from', () => {
     expect(draw('2025-08-10T21:59:59Z', vi.fn())).toEqual([])
     expect(draw('2099-02-01T21:59:59Z')).toEqual([])
     expect(document.querySelector('.banner-stat-box-value.underline')).toBeNull()
+  })
+})
+
+describe('BannerRow layouts', () => {
+  it.each([
+    ['the card', { card: true, table: false }, 1, 0],
+    ['the table row', { card: false, table: true }, 0, 1],
+    ['both, unless told otherwise', undefined, 1, 1],
+  ])('builds %s', (_, layouts, cards, tableRows) => {
+    const { inputs } = renderRow(100, 200, layouts)
+    expect(document.querySelectorAll('.card-panel')).toHaveLength(cards)
+    expect(document.querySelectorAll('.banner-grid')).toHaveLength(tableRows)
+    expect(inputs).toHaveLength(cards + tableRows)
   })
 })

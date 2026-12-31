@@ -28,9 +28,9 @@ import {
 	cumulativeTrainingPassIncome,
 } from "./cumulativeIncome"
 import {
-	cumulativeEventRewards,
 	cumulativeRaceRewards,
 	eventRewardEntries,
+	eventRewardsByDate,
 	parseLedger,
 	raceRewardEntries,
 } from "./incomeLedger"
@@ -208,6 +208,8 @@ export function createIncomeProjection({
 	const { now, today, racesFrom } = projectionAnchor(userStatsData, clock)
 
 	const ledger = parseLedger(incomeLedger)
+	// Added up once here, then looked up for every date asked (the chart asks for hundreds).
+	const eventsBy = eventRewardsByDate(ledger, now)
 	const careers = careerExpenses(userStatsData, constants, careerPeriods, now)
 
 	const clubRank = clubRankData.find((r) => r.id === userStatsData.club_rank)
@@ -273,7 +275,7 @@ export function createIncomeProjection({
 	 * breakdown alike: there is one calculation of every number.
 	 */
 	const partsTo = (end: Date) => {
-		const events = cumulativeEventRewards(ledger, now, end)
+		const events = eventsBy(end)
 		// Valued per event, not count x rank amount: what a rank pays
 		// depends on the event's number (raceRewardAmount).
 		const cmRewards = cumulativeRaceRewards(

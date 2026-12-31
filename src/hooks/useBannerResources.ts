@@ -59,7 +59,7 @@ import {
 	poolFor,
 	selectionsForStepUp,
 } from "../utils/stepUpSelection"
-import { buildEligibleCardCatalogue } from "./useEligibleCardCatalogue"
+import { sharedCardCatalogue } from "./useEligibleCardCatalogue"
 import { EMPTY_BANNER_RESOURCES } from "./bannerResources"
 import type { BannerResources, PullSources } from "./bannerResources"
 import type {
@@ -200,9 +200,9 @@ function mergeWalk(walkOrder: WalkEntry[], background: BackgroundBanner[]): Walk
  * and the row's thumbnail, so an untouched step-up uses its virtual default's
  * pick. A one-item list, so it slots in where a banner's featured cards go.
  *
- * Only built when the row reserves a copy: the default needs the eligible
- * catalogue, which sorts every card in the pool, and most step-up rows reserve
- * none. No pick (or one the catalogue doesn't hold) gives an empty list, which
+ * Only asked for when the row reserves a copy: the default needs the eligible
+ * catalogue, which sorts every card in the pool the first time, and most step-up
+ * rows reserve none. No pick (or one the catalogue doesn't hold) gives an empty list, which
  * the allocator treats as a data gap: it neither qualifies nor bars a selector.
  */
 function stepUpReservedCards(
@@ -213,7 +213,7 @@ function stepUpReservedCards(
 	supportBannerData: BannerSupport[]
 ): (Uma | SupportCard)[] {
 	if (reservedCopies <= 0) return []
-	const catalogue = buildEligibleCardCatalogue({
+	const catalogue = sharedCardCatalogue({
 		pool: poolFor(stepUp),
 		jpCutoffDate: stepUp.jp_cutoff_date,
 		umaBannerData,

@@ -430,7 +430,7 @@ export function findStepFiveCards(
  */
 export function defaultSelectionFor(
 	stepUp: BannerStepUp,
-	catalogue: CatalogueEntry[]
+	catalogue: readonly CatalogueEntry[]
 ): UserStepUpSelection[] {
 	const isUma = poolFor(stepUp) === "uma"
 	return catalogue.slice(0, SELECTION_SLOTS).map((card, index) => ({
@@ -475,7 +475,7 @@ export function hasCustomSelection(stored: UserStepUpSelection[]): boolean {
 export function effectiveSelections(
 	stored: UserStepUpSelection[],
 	stepUp: BannerStepUp,
-	catalogue: CatalogueEntry[]
+	catalogue: readonly CatalogueEntry[]
 ): UserStepUpSelection[] {
 	return hasCustomSelection(stored)
 		? stored

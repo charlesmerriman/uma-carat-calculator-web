@@ -163,3 +163,26 @@ export function buildEligibleCardCatalogue({
 			return a.label.localeCompare(b.label)
 		})
 }
+
+/** The lists already built, by the banner data they came from, then by cutoff. */
+const builtCatalogues = new WeakMap<BannerUma[] | BannerSupport[], Map<string | null, readonly EligibleCard[]>>()
+
+/**
+ * The same catalogue, built once per pool and cutoff and handed out again until
+ * the banner data itself changes. For code that asks outside React and per row,
+ * where useMemo can't be called: a planner row draws a step-up's default pick,
+ * and sorting every card for it ran on each key press (BannerArt).
+ *
+ * Keyed on the banner array, which the provider replaces whole on a load and
+ * never changes in place. The list is shared by everyone who asks, so it is
+ * readonly: copy it before changing it.
+ */
+export function sharedCardCatalogue(input: EligibleCardCatalogueInput): readonly EligibleCard[] {
+	// Only the pool's own banners matter, so a change to the other pool's keeps this one's lists.
+	const source = input.pool === "uma" ? input.umaBannerData : input.supportBannerData
+	let byCutoff = builtCatalogues.get(source)
+	if (!byCutoff) builtCatalogues.set(source, (byCutoff = new Map()))
+	let catalogue = byCutoff.get(input.jpCutoffDate)
+	if (!catalogue) byCutoff.set(input.jpCutoffDate, (catalogue = buildEligibleCardCatalogue(input)))
+	return catalogue
+}

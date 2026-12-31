@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   buildEligibleCardCatalogue,
   isGachaBanner,
+  sharedCardCatalogue,
 } from '../hooks/useEligibleCardCatalogue'
 import type { BannerUma, BannerSupport, Uma, SupportCard } from '../types'
 
@@ -301,5 +302,27 @@ describe('buildEligibleCardCatalogue', () => {
       image: 'Kiseki.png',
       firstJpDate: '2024-01-01',
     })
+  })
+})
+
+describe('sharedCardCatalogue', () => {
+  const umas = [umaBanner('One', [makeUma('Older', '2022-01-01'), makeUma('Newer', '2024-01-01')])]
+  const supports = [supportBanner('Two', [makeSupport('Card', '2023-01-01')])]
+  const ask = (pool: 'uma' | 'support', jpCutoffDate: string | null, umaBannerData = umas) =>
+    sharedCardCatalogue({ pool, jpCutoffDate, umaBannerData, supportBannerData: supports })
+
+  it('is the built list, apart for each pool and cutoff', () => {
+    for (const pool of ['uma', 'support'] as const) {
+      for (const cutoff of [null, '2022-06-01']) expect(ask(pool, cutoff)).toEqual(build(pool, cutoff, umas, supports))
+    }
+    expect(ask('uma', '2022-06-01')).toHaveLength(1)
+  })
+
+  it('hands out one list until the banner data is new', () => {
+    const first = ask('uma', null)
+    expect(ask('uma', null)).toBe(first)
+    const reloaded = [...umas, umaBanner('Three', [makeUma('Newest', '2025-01-01')])]
+    expect(ask('uma', null, reloaded).map((card) => card.label)).toEqual(['Newest', 'Newer', 'Older'])
+    expect(ask('uma', null)).toBe(first)
   })
 })
