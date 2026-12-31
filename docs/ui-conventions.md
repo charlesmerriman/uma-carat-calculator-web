@@ -1200,6 +1200,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
   (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
   A row past the window's edge is flown to the edge and no further.
+- The forecast bends after an edit (below).
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
@@ -1232,6 +1233,24 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
 - A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
   `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
+
+**The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
+Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
+in, from a description of the chart in carats and dates (`shape.ts`, filled in by `ForecastPlot`), so
+nothing on the page is measured. Hiding what it stands in for is an attribute on the chart's own SVG
+(`data-bending`); taking the drawing and the attribute away is all there is to stopping.
+
+- **The bend** (`bend.ts`): an edit takes the line from the shape it had to the new one, from the banner
+  that was changed on to the right. It redraws one path a frame, the one thing `transform` can't do, so
+  it plays only with the chart on screen, for a change of half a pixel or more, on the same dates and
+  the same layers. A changed end date, a zoom or a layer lands at once. A second edit halfway sets off
+  from what is showing. When the scale changes too, the gridlines and their numbers go with it.
+- **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
+  the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
+- **What a frame may cost**: the figure is written twenty times a second at most, into the same text node, and
+  dots move by `cy`, since a `transform` on each makes each a layer. A day without a dot draws nothing at
+  all: Recharts asks for one at every day of the line.
+- It is set up once the line has drawn itself in and the browser is idle, so opening the chart is as on Some.
 
 ---
 

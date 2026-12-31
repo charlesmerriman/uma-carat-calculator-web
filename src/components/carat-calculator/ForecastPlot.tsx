@@ -1,5 +1,5 @@
 import type React from "react"
-import { memo, useId, useMemo, useRef, useState } from "react"
+import { memo, startTransition, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
 	Area,
 	ComposedChart,
@@ -37,6 +37,11 @@ import ForecastEventMarks from "./ForecastEventMarks"
 import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 import { useNoMotion } from "../../services/motionStore"
+import { whenIdle } from "../../hooks/usePagesAhead"
+import { useFullOnly } from "../../motion/play"
+import type { ForecastBend } from "../../motion/forecast/bend"
+import { loadForecastMotion } from "./loadForecastPlot"
+import type { ForecastDot, ForecastShape } from "../../motion/forecast/shape"
 
 /**
  * THE FORECAST PLOT, drawn with Recharts. Loaded lazily (loadForecastPlot):
@@ -418,7 +423,31 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const pityCarats = pityPulls * pullCost
 	const caratFloor = zoomed ? zoomedFloor(low, high) : 0
 	const showCaratPity = high > 0 && pityCarats <= high * 1.25 && pityCarats >= caratFloor
-	const caratTicks = niceTicks(Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high), 4)
+	// Set just ABOVE its line ("inside bottom left" of the band above it):
+	// below it, it sat on the start of the lines.
+	const pityLabel = `${pityPulls} pulls (pity)`
+	const [scaleLow, scaleHigh] = [Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high)]
+	const caratTicks = niceTicks(scaleLow, scaleHigh, 4)
+	const motion = useFullOnly(loadForecastMotion)
+	// What Full's animation is told of the chart. Worked out where it is used, which
+	// on a first draw is after the chart is painted.
+	const describe = useCallback((): DrawnShape => {
+		const ticks = niceTicks(scaleLow, scaleHigh, 4)
+		return {
+			start, end,
+			low: ticks[0],
+			high: ticks[ticks.length - 1],
+			marks: [
+				...ticks.map((value) => ({ value, label: compactCarats(value), kind: "grid" as const })),
+				{ value: 0, label: "", kind: "zero" },
+				...(showCaratPity ? [{ value: pityCarats, label: pityLabel, kind: "pity" as const }] : []),
+			],
+			line: lineData.map((row) => ({ t: row.t, value: row.value, top: row.value + (hasPaid ? row.paid : 0) })),
+			band: hasPaid,
+			dots: bendingDots(lineData, hasPaid),
+			say: formatCarats,
+		}
+	}, [start, end, scaleLow, scaleHigh, showCaratPity, pityCarats, pityLabel, lineData, hasPaid])
 	const pullHigh = Math.max(
 		pityPulls,
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
@@ -430,10 +459,6 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const lastPull = pullSeries[pullSeries.length - 1]
 	const pullSpan = pullTicks[pullTicks.length - 1] - pullTicks[0] || 1
 	const endLabelsFit = Math.abs(lastPull.uma - lastPull.support) / pullSpan >= 0.09
-	// Set just ABOVE its line ("inside bottom left" of the band above it):
-	// below it, it sat on the start of the lines.
-	const pityLabel = `${pityPulls} pulls (pity)`
-
 	const shardFloor = shards && zoomed ? zoomedFloor(shards.low, shards.high) : 0
 	const shardTicks = shards
 		? niceTicks(Math.min(shardFloor, shards.low), Math.max(shards.high, shardFloor + FEWEST_CRYSTALS), 4)
@@ -539,9 +564,10 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								width={Y_AXIS_WIDTH}
 							/>
 							{events && <ForecastEventMarks events={events} />}
-							<ReferenceLine y={0} stroke="var(--color-gray-500)" />
+							<ReferenceLine className="forecast-height" y={0} stroke="var(--color-gray-500)" />
 							{showCaratPity && (
 								<ReferenceLine
+									className="forecast-height"
 									y={pityCarats}
 									stroke="var(--color-gray-400)"
 									label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
@@ -563,7 +589,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								isAnimationActive={animate}
 								animationDuration={900}
 								onAnimationEnd={entered}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => hasDot(props) && (
 									// A step-up's dot rides the paid band instead (below), unless
 									// there is no band to ride.
 									<LineDot key={`dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={hasPaid} />
@@ -586,7 +612,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 									fillOpacity={0.16}
 									isAnimationActive={animate}
 									animationDuration={900}
-									dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => (
+									dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => hasDot(props) && (
 										<StepUpDot key={`paid-dot-${props.index}`} {...props} onSelect={select} onHover={setHovered} />
 									)}
 									activeDot={hovered ? false : { r: 4, stroke: "var(--card-fill)", strokeWidth: 2, fill: "var(--color-gray-400)" }}
@@ -613,16 +639,17 @@ const ForecastPlot: React.FC<PlotProps> = ({
 								legendType="none"
 								isAnimationActive={false}
 								activeDot={false}
-								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) =>
+								dot={(props: { cx?: number; cy?: number; index?: number; payload?: LineDatum }) => hasDot(props) && (
 									props.payload?.marker?.stepUp && hasPaid ? (
 										<StepUpDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} floating />
 									) : (
 										<LineDot key={`float-${props.index}`} {...props} onSelect={select} onHover={setHovered} skipStepUps={false} floating />
 									)
-								}
+								)}
 							/>
 							{/* The one direct label: where the line ends up. */}
 							<EndFigure {...endFigure} />
+							{motion && !animate && <MovingForecast motion={motion} describe={describe} figure={endFigure} />}
 							{showCounts && (
 								<CaratCountLabels
 									{...endFigure}
@@ -961,7 +988,7 @@ const EndFigure: React.FC<EndFigureProps> = (props) => {
 	return (
 		<ZIndexLayer zIndex={DefaultZIndexes.label}>
 			<text
-				className="pointer-events-none"
+				className="forecast-end pointer-events-none"
 				x={label.x}
 				y={label.y}
 				textAnchor="end"
@@ -973,6 +1000,78 @@ const EndFigure: React.FC<EndFigureProps> = (props) => {
 			</text>
 		</ZIndexLayer>
 	)
+}
+
+/** What the bend is told of the chart, all but what only Recharts knows: the plot's place in pixels. */
+type DrawnShape = Omit<ForecastShape, "area" | "figure">
+
+/** The dots as LineDot and StepUpDot draw them, each named by its date, so one banner's is found again after an edit. */
+function bendingDots(rows: readonly LineDatum[], paidBand: boolean): ForecastDot[] {
+	const onDate = new Map<string, number>()
+	return rows.flatMap((row) => {
+		const { marker, skip } = row
+		if (!marker && !skip) return []
+		const kind = `${skip ? "skip" : "banner"}-${row.t}`
+		const position = onDate.get(kind) ?? 0
+		onDate.set(kind, position + 1)
+		const key = `${kind}-${position}`
+		if (!marker) return [{ key, t: row.t, value: row.value, fill: "var(--color-pull-over)", ring: "var(--card-fill)", short: false }]
+		const color = marker.stepUp && paidBand ? "var(--color-step-up)" : lineDotColor(marker)
+		return [{
+			key, t: row.t, value: dotValue(row, marker, paidBand),
+			fill: marker.excluded ? "var(--card-fill)" : color,
+			ring: marker.excluded ? color : "var(--card-fill)",
+			short: isShort(marker),
+		}]
+	})
+}
+
+interface MovingForecastProps {
+	motion: Awaited<ReturnType<typeof loadForecastMotion>>
+	/** The chart in carats and dates. */
+	describe: () => DrawnShape
+	figure: EndFigureProps
+}
+
+/**
+ * Where the bend draws, by itself: a <g> over a chart that has drawn itself in, so
+ * until then an edit lands at once.
+ */
+const MovingForecast: React.FC<MovingForecastProps> = (props) => {
+	const [isReady, setIsReady] = useState(false)
+	// State, not a ref: a layer's children are on the page a moment after its first effects run.
+	const [host, setHost] = useState<SVGGElement | null>(null)
+	// Once the browser has nothing to do: a layer has Recharts go over the whole chart again.
+	useEffect(() => whenIdle(() => startTransition(() => setIsReady(true))), [])
+	return isReady && (
+		<ZIndexLayer zIndex={DefaultZIndexes.label}>
+			<g ref={setHost} className="pointer-events-none" aria-hidden="true" />
+			{host && <BendingLine {...props} host={host} />}
+		</ZIndexLayer>
+	)
+}
+
+/** Hands each new shape of the chart to the bend, in a layout effect: the new line is never painted before it bends. */
+const BendingLine: React.FC<MovingForecastProps & { host: SVGGElement }> = ({ motion: { createBend }, describe, figure, host }) => {
+	const pixels = usePlotPixels(figure)
+	const drawn = useMemo(() => describe(), [describe])
+	const shape = useMemo<ForecastShape | null>(
+		() => (pixels ? { ...drawn, area: pixels.plot, figure: pixels.endLabel } : null),
+		[drawn, pixels]
+	)
+	const bend = useRef<ForecastBend | null>(null)
+	useLayoutEffect(() => {
+		const made = createBend(host)
+		bend.current = made
+		return () => {
+			made.stop()
+			bend.current = null
+		}
+	}, [createBend, host])
+	useLayoutEffect(() => {
+		if (shape) bend.current?.to(shape)
+	}, [host, shape])
+	return null
 }
 
 /**
@@ -1174,6 +1273,16 @@ const StepUpDot: React.FC<{
 }
 
 /**
+ * Whether a vertex of the carat line has a dot at all. There is one for every day, and
+ * an empty <g> for each of them was a good part of what drawing the chart costs.
+ */
+const hasDot = ({ payload }: { payload?: LineDatum }) => Boolean(payload?.marker || payload?.skip)
+
+/** Its pulls take more carats than there are. */
+const isShort = (marker: ForecastMarker) => marker.after < 0 && !marker.excluded
+const lineDotColor = (marker: ForecastMarker) => (isShort(marker) ? "var(--color-pull-over)" : "var(--color-brand)")
+
+/**
  * A dot on the line: a banner (clickable, with a hit area wider than the dot)
  * or a skipped PvP event (red). Every other vertex draws nothing.
  */
@@ -1193,8 +1302,7 @@ const LineDot: React.FC<{
 	const marker = payload.marker
 	if (!marker || (skipStepUps && marker.stepUp)) return <g />
 	if (Boolean(marker.chargedEarly) !== floating) return <g />
-	const short = marker.after < 0 && !marker.excluded
-	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color={short ? "var(--color-pull-over)" : "var(--color-brand)"} onSelect={onSelect} onHover={onHover} />
+	return <BannerDot cx={cx} cy={cy} datum={payload} marker={marker} color={lineDotColor(marker)} onSelect={onSelect} onHover={onHover} />
 }
 
 /**
