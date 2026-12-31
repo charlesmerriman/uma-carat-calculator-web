@@ -25,10 +25,10 @@ import {
 	useRole,
 	useTransitionStyles,
 } from "@floating-ui/react"
-import { useReducedMotion } from "framer-motion"
 import { ChevronDown } from "lucide-react"
 import type { SkillScaling } from "../../types/pvpGuide"
 import { autoUpdateClearOfAds, popupEdges } from "../pvp/hoverPopup"
+import { useNoMotion } from "../../services/motionStore"
 
 interface Props {
 	scaling: SkillScaling
@@ -45,7 +45,7 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 	// it. It is read off the button when the popover opens: an event, so
 	// never at render time (the page is prerendered).
 	const [accent, setAccent] = useState<CSSProperties>({})
-	const reducedMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	// The two elements as state, handed to Floating UI, so render never
 	// reads a ref (react-hooks/refs flags `refs.setFloating` in JSX).
 	const [button, setButton] = useState<HTMLButtonElement | null>(null)
@@ -85,7 +85,7 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 		useRole(context, { role: "dialog" }),
 	])
 	const { isMounted, styles } = useTransitionStyles(context, {
-		duration: reducedMotion ? 0 : 140,
+		duration: noMotion ? 0 : 140,
 		initial: { opacity: 0, transform: "translateY(-4px)" },
 	})
 

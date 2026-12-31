@@ -1,6 +1,5 @@
 import type React from "react"
 import { memo, useId, useMemo, useRef, useState } from "react"
-import { useReducedMotion } from "framer-motion"
 import {
 	Area,
 	ComposedChart,
@@ -37,6 +36,7 @@ import { AXIS_TICK, PLOT_MARGIN, Y_AXIS_WIDTH, dateAxis, niceTicks, vertexUnderP
 import ForecastEventMarks from "./ForecastEventMarks"
 import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
+import { useNoMotion } from "../../services/motionStore"
 
 /**
  * THE FORECAST PLOT, drawn with Recharts. Loaded lazily (loadForecastPlot):
@@ -223,7 +223,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	pickedDay,
 	zoomed,
 }) => {
-	const reduceMotion = useReducedMotion() ?? false
+	const noMotion = useNoMotion()
 	// ANIMATE ONCE PER VIEW. Recharts replays a series' animation whenever its
 	// data changes, and the data changes on every planner edit: typing a pull
 	// count restarted a 900ms redraw each keystroke, which read as lag. So
@@ -231,7 +231,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	// lands at once. Remembered per view, so switching to the other one
 	// still draws it in. A paid band switched on later appears at once too.
 	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(null)
-	const animate = !reduceMotion && enteredUnit !== unit
+	const animate = !noMotion && enteredUnit !== unit
 	const entered = () => setEnteredUnit(unit)
 	const gradientId = useId()
 	const syncId = useId()

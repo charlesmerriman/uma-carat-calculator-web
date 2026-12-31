@@ -19,6 +19,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import type { Account, AccountPreferencesPatch, OshiOption } from "../../types/account"
 import { NOTIFICATION_KINDS, type NotificationKind } from "../../types/notifications"
+import { scrollBehavior } from "../../services/motionStore"
 
 /** What each of the bell's switches turns on or off. */
 const NOTIFICATION_LABELS: Record<NotificationKind, string> = {
@@ -137,7 +138,7 @@ const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut })
 	const { hash } = useLocation()
 	useEffect(() => {
 		if (!hash) return
-		document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "smooth", block: "start" })
+		document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 	}, [hash])
 	const trimmedName = nameDraft.trim()
 	// `?? ""` / `?? []` / `?? 0`: an API from before these fields exist sends
@@ -552,7 +553,7 @@ const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut })
 			{/* What they posted, saved and upvoted: a page of its own since 2026-12-29. */}
 			<Link to="/app/posts" className={`${CARD} group mt-4 flex items-center justify-between gap-3`}>
 				<span className="section-heading">Your Posts</span>
-				<ArrowRight className="h-4 w-4 text-brand transition group-hover:translate-x-0.5" aria-hidden="true" />
+				<ArrowRight className="h-4 w-4 text-brand transition motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
 			</Link>
 
 			{/* Their veterans, kept on the Collection page. */}

@@ -12,6 +12,7 @@ import { useSiteContent } from "../../services/SiteContentContext"
 import { MarkdownContent } from "./MarkdownContent"
 import { ContentLoading } from "./ContentLoading"
 import { faqQuestionLinkPath } from "../../utils/appRoutes"
+import { scrollBehavior } from "../../services/motionStore"
 
 /**
  * "Copy link" on one question: its /help/<slug> link (faqQuestionLinkPath),
@@ -81,7 +82,7 @@ export const Faq: React.FC = () => {
 		// decodeURIComponent: ids are plain slugs today, but a future one with a
 		// non-ASCII character would arrive percent-encoded and never match.
 		const target = document.getElementById(decodeURIComponent(hash.slice(1)))
-		target?.scrollIntoView({ behavior: "smooth", block: "start" })
+		target?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 	}, [hash, categories])
 
 	return (

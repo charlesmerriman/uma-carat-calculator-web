@@ -9,13 +9,11 @@
  * or the schematic: one loop, with a button per lap on a course that runs over
  * its own ground), the headline, and the way to the full map in the event's
  * guide. The shape is fetched when the drawer opens, and earlier when a
- * pointer or focus reaches the button. The open and close are a height
- * animation, so they check useReducedMotion themselves (MotionConfig only
- * stops transforms).
+ * pointer or focus reaches the button. The open and close animate the height.
  */
 import { useId, useState } from "react"
 import { Link } from "react-router-dom"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { ChevronDown, Loader2, Map as MapIcon } from "lucide-react"
 import type { RaceCourse } from "../../types"
 import { useCourseShape, usePrefetchCourseShape } from "../../services/courseQueries"
@@ -27,6 +25,7 @@ import CourseTrack from "./CourseTrack"
 import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
 import { useTrackWidth } from "./useTrackWidth"
+import { useNoMotion } from "../../services/motionStore"
 
 // The drawer's desktop track is the guide's own: the same box, 1000px at its
 // widest, and laid out for the width it really gets (useTrackWidth), so its
@@ -66,7 +65,7 @@ function DrawerTrack({ course }: { course: RaceCourse }) {
 
 export default function CourseDrawer({ course, guideHref }: { course: RaceCourse; guideHref: string }) {
 	const [open, setOpen] = useState(false)
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const prefetch = usePrefetchCourseShape()
 	const panelId = useId()
 
@@ -96,7 +95,7 @@ export default function CourseDrawer({ course, guideHref }: { course: RaceCourse
 						initial={{ height: 0, opacity: 0 }}
 						animate={{ height: "auto", opacity: 1 }}
 						exit={{ height: 0, opacity: 0 }}
-						transition={{ duration: reduceMotion ? 0 : 0.25, ease: "easeOut" }}
+						transition={{ duration: noMotion ? 0 : 0.25, ease: "easeOut" }}
 						className="overflow-hidden"
 					>
 						<div className="px-2 pb-1 pt-2">

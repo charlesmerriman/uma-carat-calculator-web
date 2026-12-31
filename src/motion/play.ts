@@ -1,0 +1,38 @@
+import { useEffect, useState } from "react"
+import { useFullMotion } from "../services/motionStore"
+
+/**
+ * What the pieces in this folder share. How to add an animation, and the rules
+ * each one keeps: docs/ui-conventions.md, "Animation".
+ */
+
+/** The curve everything here lands on: quick off the mark, then settling. */
+export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
+
+/** A browser (or the test DOM) with no way to animate draws the finished page and nothing else. */
+export const canPlay = (): boolean => typeof Element.prototype.animate === "function" && !document.hidden
+
+/** Whether any of it is in the window. A box that isn't drawn at all has no width. */
+export const inWindow = (box: DOMRect): boolean =>
+	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth
+
+/**
+ * The code of an animation only Full has: null until it is here, and always
+ * null under None and Some, which never fetch it. `load` is a module-scope
+ * `() => import("…")`. A failed fetch leaves the page as it is without it.
+ */
+export function useFullOnly<Module>(load: () => Promise<Module>): Module | null {
+	const full = useFullMotion()
+	const [module, setModule] = useState<Module | null>(null)
+	useEffect(() => {
+		if (!full) return
+		let wanted = true
+		load().then((loaded) => {
+			if (wanted) setModule(() => loaded)
+		}, () => {})
+		return () => {
+			wanted = false
+		}
+	}, [full, load])
+	return full ? module : null
+}

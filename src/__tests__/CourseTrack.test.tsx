@@ -572,8 +572,9 @@ describe("CourseSection's switches", () => {
 	})
 
 	it("draws the compact track over the strip on a phone, fetching the shape right away", async () => {
-		// A phone-wide screen, read in an effect (owner, 2026-11-03).
-		vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
+		// A phone-wide screen, read in an effect (owner, 2026-11-03). Its width only: yes to
+		// everything would also ask for no motion, and the desktop track arrives sooner then.
+		vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("max-width"), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
 		const fetchMock = serveShape(schematicShape(CHUKYO_1200))
 		render(<CourseSection course={CHUKYO_1200} />, { wrapper: TestQueryProvider })
 		await waitFor(() => expect(fetchMock).toHaveBeenCalled())

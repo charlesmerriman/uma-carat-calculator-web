@@ -516,26 +516,16 @@
 		animation: sim-pop 0.28s cubic-bezier(0.2, 0.9, 0.35, 1.4) backwards;
 	}
 
-	/* A device that asks for less motion never gets a reveal at all (PullSimulator
-	   and PlanRunWindow leave it out). This is for one that starts asking halfway. */
-	@media (prefers-reduced-motion: reduce) {
-		.sim-ceremony,
-		.sim-lights,
-		.sim-seam,
-		.sim-ring,
-		.sim-flash,
-		.sim-sheen,
-		.sim-wall {
-			display: none;
-		}
-		.sim-stage *,
-		.sim-stage *::after,
-		.sim-result *,
-		.sim-turn-in,
-		.sim-pop {
-			animation: none !important;
-		}
+	/* Animations on None never gets a reveal at all (PullSimulator and
+	   PlanRunWindow leave it out). This is for a device that starts asking for
+	   less motion halfway through one. */
+	:root[data-motion="none"] :is(.sim-ceremony, .sim-lights, .sim-seam, .sim-ring, .sim-flash, .sim-sheen, .sim-wall) {
+		display: none;
 	}
+	:root[data-motion="none"] :is(.sim-stage *, .sim-stage *::after, .sim-result *, .sim-turn-in, .sim-pop) {
+		animation: none !important;
+	}
+
 }
 
 @keyframes sim-appear {

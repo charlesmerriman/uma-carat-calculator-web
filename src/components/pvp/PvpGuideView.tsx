@@ -18,7 +18,7 @@
 import { Link } from "react-router-dom"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { MarkdownContent } from "../info/MarkdownContent"
 import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
@@ -69,6 +69,7 @@ import type {
 	PvpUmaRecommendation,
 } from "../../types/pvpGuide"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
+import { useNoMotion } from "../../services/motionStore"
 
 
 // Module scope, so MarkdownContent's memoised components keep one identity.
@@ -165,7 +166,7 @@ function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 	/** "Use this deck": hands it to My team. None where My team is closed to the reader. */
 	onUse?: () => void
 }) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const slots = new Map<number, PvpDeckSlot[]>()
 	for (const row of deck.slots) slots.set(row.slot, [...(slots.get(row.slot) ?? []), row])
 	// Each slot's cell is keyed by its CARD, not its slot number, so a budget
@@ -182,7 +183,7 @@ function DeckGrid({ deck, showLabel, tools, change, scenarioName, onUse }: {
 		seen.add(id)
 		return `card-${id}`
 	}
-	const motionFor = (seconds: number, delay = 0) => ({ duration: reduceMotion ? 0 : seconds, delay: reduceMotion ? 0 : delay, ease: "easeOut" as const })
+	const motionFor = (seconds: number, delay = 0) => ({ duration: noMotion ? 0 : seconds, delay: noMotion ? 0 : delay, ease: "easeOut" as const })
 	return (
 		<div className="pt-3">
 			{(showLabel || deck.note || tools) && (
@@ -341,9 +342,7 @@ const ALL_DECKS = "All"
  * before. Swap-in decks follow as their own rows. A style with one deck draws
  * it as before, no control.
  *
- * The height animates with Framer Motion; MotionConfig's reducedMotion="user"
- * stops transforms only, so a reader who asks for less motion gets no height
- * animation through useReducedMotion. Overflow is hidden only while a deck
+ * The height animates with Framer Motion. Overflow is hidden only while a deck
  * moves, so the skills' hover details are not clipped once it has settled.
  */
 function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }: {
@@ -354,7 +353,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	scenarioName: string | null
 	onUseDeck?: (deck: PvpDeck) => void
 }) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const ladder = decks.filter((deck) => !deck.is_highlighted)
 	const swapIns = decks.filter((deck) => deck.is_highlighted)
 	const showAll = budget === ALL_DECKS && ladder.length > 1
@@ -365,7 +364,7 @@ function DeckLadder({ decks, style, budget, onBudget, scenarioName, onUseDeck }:
 	// The scenario is named by the event's name (EventHeader); here, where the
 	// Link tags are, one line says what the tag means.
 	const linked = scenarioName !== null && decks.some((deck) => deck.slots.some((row) => parseSlotNote(row.note).scenarioLink))
-	const transition = { duration: reduceMotion ? 0 : 0.28, ease: "easeOut" as const }
+	const transition = { duration: noMotion ? 0 : 0.28, ease: "easeOut" as const }
 	// The deck last shown on its own holds one fixed key ("one"), so a budget
 	// switch keeps its box and only the cards inside trade places (DeckGrid);
 	// the box folding away while the next unfolded made the page jump down and

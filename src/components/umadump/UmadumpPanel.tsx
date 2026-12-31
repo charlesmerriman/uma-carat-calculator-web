@@ -23,7 +23,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion } from "framer-motion"
 import { Folder, Loader2, X } from "lucide-react"
 import { useOpenReaders } from "../../services/umadumpWatch/openReaders"
 import { closeUmadumpPanel } from "../../services/umadumpWatch/panelStore"
@@ -36,6 +36,7 @@ import { UMADUMP_URL } from "../../utils/gameImport/umadumpLink"
 import { formatDate, formatTime } from "../../utils/dateFormat"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { SignDot } from "./SignDot"
+import { useNoMotion } from "../../services/motionStore"
 
 const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection", pulls: "Pulls" }
 
@@ -49,7 +50,7 @@ export function UmadumpPanel() {
 	const watch = useUmadumpWatch()
 	const open = useOpenReaders()
 	const { readers: status, held: holding } = useWatchStatus()
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const windowRef = useRef<HTMLElement>(null)
 	const headingRef = useRef<HTMLHeadingElement>(null)
 	// The switches before a folder is picked: every reader on, until turned off here.
@@ -76,9 +77,9 @@ export function UmadumpPanel() {
 			ref={windowRef}
 			id="umadump-panel"
 			aria-label="Umadump"
-			initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			animate={reduceMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-			exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
+			initial={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
+			animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
+			exit={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
 			transition={{ duration: 0.16, ease: "easeOut" }}
 			onKeyDown={(keydown) => {
 				if (keydown.key === "Escape" && windowRef.current?.contains(keydown.target as Node)) closeUmadumpPanel(true)

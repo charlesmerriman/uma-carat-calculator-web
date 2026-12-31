@@ -34,7 +34,7 @@
      what matters with a fill; leave the rest at full strength.
    - One inset surface, --enc-inset, for anything set into a panel. It is a
      mix of two theme greys, so it reads on dark and light themes alike.
-   - Motion is a hover lift only, and it is off under prefers-reduced-motion.
+   - Motion is a hover lift only, and it is off with Animations on None.
 
    IN @layer components, like .card-panel in App.css: a Tailwind utility at
    the call site beats a rule here, which is how a one-off tweak is meant to
@@ -2737,11 +2737,7 @@
 	[aria-expanded="true"] > .enc-bands-toggle__chevron {
 		transform: rotate(180deg);
 	}
-	@media (prefers-reduced-motion: reduce) {
-		.enc-bands-toggle__chevron {
-			transition: none;
-		}
-	}
+
 	/* The popover itself: floats over the page in a portal, so opening it
 	   never pushes anything down. A .popup (pieces.css). */
 	.enc-bands {
@@ -3953,25 +3949,11 @@
 		border-radius: 0.25rem;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.enc-tile,
-		.enc-skill,
-		.enc-uniq,
-		.enc-pic,
-		.enc-skeleton {
-			transition: none;
-			animation: none;
-		}
-		.enc-tile:hover,
-		a.enc-skill:hover,
-		a.enc-uniq:hover,
-		a.enc-pic:hover,
-		/* The plates' lift is a more specific rule, so it is named here too. */
-		.enc-skills--plates a.enc-skill:hover,
-		.enc-skills--plates a.enc-skill:focus-visible {
-			transform: none;
-		}
+	/* The hover lifts, with Animations on None. */
+	:root[data-motion="none"] :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):is(:hover, :focus-visible) {
+		transform: none;
 	}
+
 }
 
 /* iPhone Safari zooms the page in on a field or menu whose text is under 16px, and leaves it

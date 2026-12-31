@@ -22,10 +22,10 @@
  * Motion (owner, 2026-11-02): the first time it scrolls into view, the strip
  * sweeps in from the gate to the finish. The first paint is the finished strip
  * (the prerender's), the sweep runs after mount on a motion value (no React
- * re-render per frame), and reduced motion skips it.
+ * re-render per frame), and Animations on None skips it.
  */
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { AnimatePresence, motion, useMotionTemplate, useReducedMotion, useTransform } from "framer-motion"
+import { AnimatePresence, motion, useMotionTemplate, useTransform } from "framer-motion"
 import type { RaceCourse } from "../../types"
 import {
 	courseFacts,
@@ -48,6 +48,7 @@ import { MARK_GAP_PX, MARK_PX, markNameHangsLeft, segmentText } from "../../util
 import { StripCursorLine, StripPhaseEdge, StripReadout } from "./CourseCursor"
 import { createCourseCursor, useCursorReader, type CourseCursor } from "./useCourseCursor"
 import { useDrawIn } from "./useDrawIn"
+import { useNoMotion } from "../../services/motionStore"
 
 type Orientation = "horizontal" | "vertical"
 
@@ -252,7 +253,7 @@ function LayerSpan({ span, distance, vertical, onPreview, previewed = null, stri
 	/** The strip's width across the page, to judge which side a mark's name fits. */
 	stripPx?: number
 }) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const colour = span.colour ?? LIT
 	const point = isMark(span)
 	const from = metreToFraction(span.start, distance) * 100
@@ -283,8 +284,8 @@ function LayerSpan({ span, distance, vertical, onPreview, previewed = null, stri
 			title={span.detail || undefined}
 			onMouseEnter={onPreview && span.key ? () => onPreview(span.key ?? null) : undefined}
 			onMouseLeave={onPreview ? () => onPreview(null) : undefined}
-			initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.85 }}
-			animate={{ opacity: previewed === false ? 0.45 : 1, scale: 1, transition: { delay: reduceMotion ? 0 : (span.start / distance) * 0.35, duration: 0.2 } }}
+			initial={{ opacity: 0, scale: noMotion ? 1 : 0.85 }}
+			animate={{ opacity: previewed === false ? 0.45 : 1, scale: 1, transition: { delay: noMotion ? 0 : (span.start / distance) * 0.35, duration: 0.2 } }}
 			exit={{ opacity: 0, transition: { duration: 0.15 } }}
 		>
 			{span.label && !vertical && (

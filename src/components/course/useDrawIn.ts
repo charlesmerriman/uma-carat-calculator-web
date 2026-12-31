@@ -6,20 +6,21 @@
  * so the prerendered page shows the finished map; after mount an
  * IntersectionObserver sets it to 0 and animates it to 1. The strip turns it
  * into a clip, the track into each line's drawn length; nothing re-renders
- * through React per frame. Reduced motion, or a browser (or test DOM) without
+ * through React per frame. Animations on None, or a browser (or test DOM) without
  * an observer, leaves the map still.
  */
 import { useEffect, useRef } from "react"
-import { animate, useMotionValue, useReducedMotion } from "framer-motion"
+import { animate, useMotionValue } from "framer-motion"
+import { useNoMotion } from "../../services/motionStore"
 
 export function useDrawIn<T extends Element>(duration = 1) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const ref = useRef<T>(null)
 	const progress = useMotionValue(1)
 
 	useEffect(() => {
 		const element = ref.current
-		if (reduceMotion || !element || typeof IntersectionObserver === "undefined") return
+		if (noMotion || !element || typeof IntersectionObserver === "undefined") return
 		let controls: ReturnType<typeof animate> | undefined
 		const observer = new IntersectionObserver(([entry]) => {
 			if (!entry?.isIntersecting) return
@@ -33,7 +34,7 @@ export function useDrawIn<T extends Element>(duration = 1) {
 			controls?.stop()
 			progress.set(1)
 		}
-	}, [reduceMotion, progress, duration])
+	}, [noMotion, progress, duration])
 
 	return { ref, progress }
 }

@@ -35,7 +35,7 @@ import type React from "react"
  *
  * `animate-spin-slow` is our own `@theme` token in index.css (one turn per 2s on
  * Tailwind's stock `spin` keyframes) — the 1s default turned the face into a
- * blur. `motion-reduce:animate-none` honours the OS "reduce motion" setting; a
+ * blur. With Animations on None she stands still (`motion-reduce`, index.css); a
  * perpetually spinning face is exactly the kind of animation it exists for.
  */
 

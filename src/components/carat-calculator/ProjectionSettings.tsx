@@ -22,7 +22,7 @@
 
 import { useId, useState } from "react"
 import { ChevronDown, SlidersHorizontal } from "lucide-react"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion } from "framer-motion"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
@@ -34,6 +34,7 @@ import { projectionAnchor } from "../../utils/projectionAnchor"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
 import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
 import { CAREER_FIELDS } from "./careerFields"
+import { useNoMotion } from "../../services/motionStore"
 
 /** The boolean-valued keys of UserStats — the only fields these toggles set. */
 // `-?` strips the optional marker while mapping. Without it, UserStats'
@@ -232,9 +233,7 @@ export const ProjectionSettings = () => {
 	// Two presses to clear a guest's plan: the first swaps the link for a
 	// confirm. Reset whenever the row closes, so reopening never lands on it.
 	const [confirmingClear, setConfirmingClear] = useState(false)
-	// MotionConfig's reducedMotion="user" stops transforms, not a height
-	// animation, so this one has to ask for itself.
-	const reducedMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	const bodyId = useId()
 
 	const userStatsData = calculatorData?.userStatsData
@@ -283,7 +282,7 @@ export const ProjectionSettings = () => {
 				id={bodyId}
 				initial={false}
 				animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-				transition={{ duration: reducedMotion ? 0 : 0.2, ease: "easeInOut" }}
+				transition={{ duration: noMotion ? 0 : 0.2, ease: "easeInOut" }}
 				style={{ overflow: "hidden" }}
 			>
 				{/* `inert` while closed keeps the switches out of the tab order and

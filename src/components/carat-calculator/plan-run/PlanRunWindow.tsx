@@ -16,7 +16,7 @@ import { Rosette } from "../sim-show/Rosette"
 import { ShowCanvas } from "../sim-show/ShowCanvas"
 import { SimpleSwitch } from "../sim-show/SimpleSwitch"
 import { CEREMONY_MS } from "../sim-show/revealTimes"
-import { useSimple, wantsLessMotion } from "../sim-show/simulatorView"
+import { useSimple, wantsNoMotion } from "../sim-show/simulatorView"
 import { FINISH_MS, turnTimes } from "../sim-show/turnTimes"
 import { useShow } from "../sim-show/useShow"
 import "../sim-show/simShow.css"
@@ -102,7 +102,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 
 	const runAgain = (withOdds: PlanOdds) => {
 		setRun(play(rows, withOdds))
-		setShown(simple || wantsLessMotion() ? rows.length : 0)
+		setShown(simple || wantsNoMotion() ? rows.length : 0)
 		setFinale(null)
 		setTurn(turn + 1)
 		// The button stays in reach at the end of a long plan, where the new run can't be seen.
@@ -117,7 +117,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 			if (!worked || closed.signal.aborted) return
 			setOdds(worked)
 			setRun(play(rows, worked))
-			setShown(wantsLessMotion() ? rows.length : 0)
+			setShown(wantsNoMotion() ? rows.length : 0)
 		})
 		return () => closed.abort()
 	}, [rows, play])

@@ -369,10 +369,10 @@
 	-webkit-mask-composite: source-in; mask-composite: intersect;
 }
 .g-aces button:hover img { transform: scale(1.04); }
-@media (prefers-reduced-motion: no-preference) {
-	.g-aces img { animation: g-rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--n, 0) * 45ms); }
-	@keyframes g-rise { from { transform: translateY(18%); opacity: 0; } }
-}
+.g-aces img { animation: g-rise 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards; animation-delay: calc(var(--n, 0) * 45ms); }
+@keyframes g-rise { from { transform: translateY(18%); opacity: 0; } }
+/* What lifts on hover or sinks on a press, with Animations on None. */
+:root[data-motion="none"] :is(.g-btn:active, .g-aces button:hover img, button.g-slot:hover .g-por) { transform: none; }
 
 .g-goalbar, .g-note { position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 1rem 0.7rem; padding: 0.5rem 0.8rem; border-radius: 12px; background: var(--tt-card, var(--cream)); border: 2px solid var(--cream-line); font-weight: 800; font-size: 0.9rem; }
 .g-goalbar p { display: flex; align-items: baseline; gap: 0.7rem; }
@@ -1396,10 +1396,8 @@ label.g-btn, label.g-link { cursor: pointer; }
 .g-lane__acts .g-btn { flex: 1 1 auto; min-width: max-content; max-width: calc(50% - 0.175rem); min-height: 1.95rem; padding: 0.1rem 0.4rem; gap: 0.3rem; font-size: 0.78rem; }
 
 .g-loading { display: inline-flex; align-items: center; gap: 0.4rem; }
-@media (prefers-reduced-motion: no-preference) {
-	.g-loading svg { animation: g-spin 0.9s linear infinite; }
-	@keyframes g-spin { to { transform: rotate(360deg); } }
-}
+.g-loading svg { animation: g-spin 0.9s linear infinite; }
+@keyframes g-spin { to { transform: rotate(360deg); } }
 
 /* ---------- A runner's deck and lineage ----------
    Drawn by the Collection's own pieces (VeteranCard.tsx `TrainingDeck`, `ParentCard`),

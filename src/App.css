@@ -749,13 +749,6 @@
 	animation: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.ssr-panel::before,
-	.ssr-panel::after {
-		animation: none;
-	}
-}
-
 /* ── Gallery looks ─────────────────────────────────────────────────────────
    A supporter's post in the PvP gallery, by the KEY the API sends
    (GalleryRow in components/pvp/gallery/GalleryView.tsx, and the poster block
@@ -831,13 +824,6 @@
 	}
 	to {
 		transform: translateX(100%);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.ssr-panel--quiet:hover::after,
-	.ssr-panel--quiet:focus-within::after {
-		animation: none;
 	}
 }
 
@@ -957,12 +943,6 @@
 	opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.comment-item::after {
-		transition: none;
-	}
-}
-
 /* The web developer's comments: a thin strip of hazard tape beside the picture
    and nothing else (CommentItem in GalleryComments.tsx says what it replaced).
    It hangs in the empty margin, so a taped comment lines up with its neighbours
@@ -992,7 +972,7 @@
    exactly as big as every other chip. Inside, a faint pink-to-cyan tint
    over the card surface; the name keeps the theme's text colour. Still on
    purpose and never a filled rainbow (owner, 2026-12-20), so there is
-   nothing to stop under reduced motion. */
+   nothing for Animations to stop. */
 .supporter-chip--foil {
 	border-color: transparent;
 	background:
@@ -1597,7 +1577,7 @@ input[type="number"] {
    above still applies to any remaining stock number input. */
 
 /* The PvP builder's side panels sliding in from their edge
-   (components/pvp/SidePanel.tsx; motion-safe only). */
+   (components/pvp/SidePanel.tsx). */
 @keyframes side-panel-in-left {
 	from {
 		transform: translateX(-100%);
@@ -1624,33 +1604,30 @@ input[type="number"] {
    own background; the wrapper underneath has none. Rounded like the phone card
    and square on the desktop table, matching each form of the row.
 
-   Only when the visitor has not asked for reduced motion. Under reduced motion
-   nothing here applies, animationend never fires and the class stays on the
-   row until the next arrival: harmless, as it then styles nothing. */
-@media (prefers-reduced-motion: no-preference) {
-	.row-arrival {
-		position: relative;
-	}
+   With Animations on None it takes no time (index.css), so nothing shows and
+   its end still clears the class. */
+.row-arrival {
+	position: relative;
+}
 
+.row-arrival::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	border-radius: var(--radius-xl);
+	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand) 75%, transparent);
+	background-color: color-mix(in srgb, var(--color-brand) 12%, transparent);
+	opacity: 0;
+	animation: row-arrival 1.6s ease-out;
+}
+
+/* The sheet's table form (the `@banner-table:` breakpoint). A container
+   query cannot read a CSS variable, so this repeats
+   --container-banner-table (index.css); move the two together. */
+@container (min-width: 76.625rem) {
 	.row-arrival::after {
-		content: "";
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-		border-radius: var(--radius-xl);
-		box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand) 75%, transparent);
-		background-color: color-mix(in srgb, var(--color-brand) 12%, transparent);
-		opacity: 0;
-		animation: row-arrival 1.6s ease-out;
-	}
-
-	/* The sheet's table form (the `@banner-table:` breakpoint). A container
-	   query cannot read a CSS variable, so this repeats
-	   --container-banner-table (index.css); move the two together. */
-	@container (min-width: 76.625rem) {
-		.row-arrival::after {
-			border-radius: 0;
-		}
+		border-radius: 0;
 	}
 }
 

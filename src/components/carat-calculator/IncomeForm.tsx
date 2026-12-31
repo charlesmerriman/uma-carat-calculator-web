@@ -30,6 +30,7 @@ import { fieldControl } from "../../utils/reactSelectStyles"
 import { rerollPackStart } from "../../utils/careerExpenses"
 import { formatDate } from "../../utils/dateFormat"
 import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
+import { useNoMotion } from "../../services/motionStore"
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -380,6 +381,7 @@ const ChampionsMeetingIcon = ({ className }: { className?: string }) => (
 // ── IncomeForm ────────────────────────────────────────────────────────
 
 export const IncomeForm = () => {
+	const noMotion = useNoMotion()
 	const {
 		userStatsData,
 		clubRankData,
@@ -905,8 +907,8 @@ export const IncomeForm = () => {
 							    (NumberFlow). No `locales` / `format`, on purpose: NumberFlow
 							    then formats with the browser's default Intl.NumberFormat,
 							    which is what `toLocaleString()` printed here before, so
-							    separators are unchanged. It honours "reduce motion" by
-							    default (respectMotionPreference) and snaps instead, and it
+							    separators are unchanged. The Animations setting decides
+							    whether they roll, so its own reading of the device is off, and it
 							    never animates on first paint, only on a change. No
 							    NumberFlowGroup: each figure sits in its own grid cell, so one
 							    growing a digit never moves another, which is the only thing
@@ -922,7 +924,7 @@ export const IncomeForm = () => {
 										<span className="num-label @income-wide:text-[0.8125rem]">{item.label}</span>
 										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:flex-col @income-wide:gap-1">
 											<img src={item.icon} alt="" className="h-7 w-7 object-contain @income-wide:h-11 @income-wide:w-11" />
-											<NumberFlow value={item.value} className="income-value font-display text-lg font-bold text-gray-100 @income-wide:text-[1.75rem] @income-wide:leading-8" />
+											<NumberFlow value={item.value} animated={!noMotion} respectMotionPreference={false} className="income-value font-display text-lg font-bold text-gray-100 @income-wide:text-[1.75rem] @income-wide:leading-8" />
 										</div>
 									</div>
 								))}

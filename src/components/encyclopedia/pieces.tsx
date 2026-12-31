@@ -12,13 +12,13 @@
 import { useAdminTarget, type AdminLockedProps, type AdminTargetProps } from "../../hooks/useAdminTarget"
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
-import { useReducedMotion } from "framer-motion"
 import { Check, ChevronRight } from "lucide-react"
 import { EmptyBox } from "../EmptyBox"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { RARITY_TAG_CLASS, RARITY_WORDS, colourStyle } from "../../utils/encyclopedia"
 import { UMA_LIST_PATH } from "../../utils/encyclopediaRoutes"
 import { UMATL_URL } from "../../utils/skillSearch"
+import { scrollBehavior } from "../../services/motionStore"
 
 // ── Finding your way ────────────────────────────────────────────────────────
 
@@ -47,7 +47,6 @@ export interface JumpItem {
  * hash would add a history entry per jump, and Back should leave the page.
  */
 export function JumpBar({ items }: { items: JumpItem[] }) {
-	const reducedMotion = useReducedMotion()
 	// A page with one or two sections has nothing to jump between.
 	if (items.length < 3) return null
 	return (
@@ -57,7 +56,7 @@ export function JumpBar({ items }: { items: JumpItem[] }) {
 					key={item.id}
 					type="button"
 					className="page-tab"
-					onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" })}
+					onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
 				>
 					{item.label}
 					{item.count !== undefined && <span className="page-tab__count">{item.count}</span>}

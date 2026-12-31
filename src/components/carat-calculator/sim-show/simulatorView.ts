@@ -1,4 +1,5 @@
 import { choiceStore } from "../../../services/choiceStore"
+import { motionMode } from "../../../services/motionStore"
 
 /**
  * How both simulators play a run, one choice for the two of them, remembered on
@@ -14,7 +15,7 @@ export const setSimple = (simple: boolean): void => view.set(simple ? "simple" :
 export const resetSimulatorViewForTests = view.reset
 
 /**
- * Whether the device asks for less motion. Read at a press, never while drawing:
- * such a visitor keeps the show's layout and gets every card face up at once.
+ * Whether Animations is None. Read at a press, never while drawing: such a
+ * visitor keeps the show's layout and gets every card face up at once.
  */
-export const wantsLessMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches
+export const wantsNoMotion = (): boolean => motionMode() === "none"

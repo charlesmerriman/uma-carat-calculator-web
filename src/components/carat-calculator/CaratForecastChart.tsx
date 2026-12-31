@@ -30,6 +30,7 @@ import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
 import { loadForecastPlot } from "./loadForecastPlot"
 import type { ForecastUnit } from "./ForecastPlot"
 import type { ForecastPosition } from "../../hooks/useForecastPosition"
+import { scrollBehavior } from "../../services/motionStore"
 
 /**
  * THE FORECAST: free carats from today to past the last planned banner,
@@ -552,8 +553,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 	const sectionRef = useRef<HTMLElement>(null)
 	useEffect(() => {
 		if (!scrollIntoViewOnMount) return
-		const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-		sectionRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" })
+		sectionRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehavior() })
 	}, [scrollIntoViewOnMount])
 
 	if (!forecast || !wholePlan) return null

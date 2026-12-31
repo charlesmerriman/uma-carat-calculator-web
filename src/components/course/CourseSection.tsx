@@ -19,7 +19,7 @@
  * the phone's track waits for an effect to read it, since it costs a fetch.
  */
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { AnimatePresence, motion } from "framer-motion"
 import { ChevronUp, Loader2, Pin, PinOff, Zap } from "lucide-react"
 import { createPortal } from "react-dom"
 import type { RaceCourse, RaceEvent } from "../../types"
@@ -82,6 +82,7 @@ import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
 import { useTrackWidth } from "./useTrackWidth"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
+import { useNoMotion } from "../../services/motionStore"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
 // The bar stuck to the top has the same three, chosen apart (courseMapStore).
@@ -182,7 +183,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	/** The guide once loaded, for "Only the guide's" skills. */
 	guide?: PvpGuide | null
 }) {
-	const reduceMotion = useReducedMotion()
+	const noMotion = useNoMotion()
 	// Both until the reader picks another (the team, 2026-12-26: people never found
 	// the track behind the Layers menu). The stuck bar keeps its own, slimmer start.
 	const [view, setView] = useState<View>("both")
@@ -248,7 +249,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	// course with no path file, nothing while the fetch is out.
 	const phoneShape = realShape ?? (real.data === null ? schematic : null)
 	const [trackBoxRef, trackPx] = useTrackWidth(PHONE_TRACK_PX)
-	const fade = { duration: reduceMotion ? 0 : 0.2 }
+	const fade = { duration: noMotion ? 0 : 0.2 }
 
 	// The layers (notes/course-map-plan.md, "The layer menu"): the skill row
 	// open in the Guide skills panel lights its zones, and "My veterans'
@@ -812,17 +813,17 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 				{reserveLit && !focus && !cardInColumn && <div aria-hidden="true" className="w-full max-w-[380px] min-h-[7rem]" />}
 				<AnimatePresence initial={false} mode="popLayout">
 					{focus && !cardInColumn && (
-						// Slides in from the headline's side; a plain fade under reduced motion.
+						// Slides in from the headline's side; at once with Animations on None.
 						// The slot keeps the height of a three-line verdict with its zone bar,
 						// so swapping a short verdict for a long one doesn't move the track
 						// (Thorin, Discord, 2026-11-04); a rarer five-line card still grows.
 						<motion.div
 							key={focus.skillId}
 							className="flex w-full max-w-[380px] min-h-[7rem]"
-							initial={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
+							initial={{ opacity: 0, x: noMotion ? 0 : 16 }}
 							animate={{ opacity: 1, x: 0 }}
-							exit={{ opacity: 0, x: reduceMotion ? 0 : 16 }}
-							transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}
+							exit={{ opacity: 0, x: noMotion ? 0 : 16 }}
+							transition={{ duration: noMotion ? 0 : 0.2, ease: "easeOut" }}
 						>
 							{verdictCard}
 						</motion.div>

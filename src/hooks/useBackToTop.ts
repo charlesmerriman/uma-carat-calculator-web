@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import type { RefObject } from "react"
+import { scrollBehavior } from "../services/motionStore"
 
 /**
  * "Back to top" for an app whose scroll container is not always the same thing.
@@ -38,7 +39,7 @@ export type BackToTop = {
 	topRef: RefObject<HTMLDivElement | null>
 	/** Whether the reader is far enough down for the control to be worth offering. */
 	isAwayFromTop: boolean
-	/** Return to the anchor, honouring `prefers-reduced-motion`. */
+	/** Return to the anchor, gliding unless Animations is None. */
 	scrollToTop: () => void
 }
 
@@ -99,17 +100,13 @@ export function useBackToTop(thresholdPx: number = BACK_TO_TOP_THRESHOLD_PX): Ba
 		// Smooth is safe here in a way it isn't for a deep link: the destination is
 		// the top of the document, which nothing loading below can push around. (See
 		// useFocusScroll's docblock for why the arriving scroll must stay instant.)
-		const prefersReducedMotion =
-			typeof window.matchMedia === "function" &&
-			window.matchMedia("(prefers-reduced-motion: reduce)").matches
-
 		// A screen's header (components/ScreenHeader.tsx) sits ABOVE the page's own
 		// anchor, mounted by AppShell over the page, so on those screens the top is
 		// the header's top marker. The marker, never the header itself: on a phone
 		// the header is the pinned bar, already in view, and scrolling "to" a stuck
 		// element goes nowhere. Read here, in a handler, never at render.
 		const target = document.querySelector<HTMLElement>("[data-screen-top]") ?? node
-		target.scrollIntoView({ block: "start", behavior: prefersReducedMotion ? "auto" : "smooth" })
+		target.scrollIntoView({ block: "start", behavior: scrollBehavior() })
 	}, [])
 
 	return { topRef, isAwayFromTop, scrollToTop }

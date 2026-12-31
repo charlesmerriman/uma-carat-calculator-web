@@ -21,6 +21,7 @@ import type { SiteContent } from './types/siteContent.ts'
 import type { QueryClient } from '@tanstack/react-query'
 import { PrimedQueryClientContext, makeQueryClient } from './services/queryClient.ts'
 import { PAGE_DATA_ELEMENT_ID, primeEncyclopediaPage } from './services/encyclopediaQueries.ts'
+import { applyMotion } from './services/motionStore.ts'
 import { encyclopediaPageOf } from './utils/encyclopediaRoutes.ts'
 
 const container = document.getElementById('root')!
@@ -71,6 +72,10 @@ function readEmbeddedPage(): QueryClient | null {
 // built for — is rendered from scratch. See hydrationTarget.ts for why the
 // marker, not the presence of children, decides.
 const hydrating = shouldHydrate(container.dataset.prerendered, window.location.pathname)
+
+// Before anything draws: the first render of a hydrated page doesn't know the
+// Animations setting yet, and its animations start with it.
+applyMotion()
 
 const app = (
   <StrictMode>
