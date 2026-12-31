@@ -20,6 +20,7 @@
  *   --bases   two sites in place of two modes, to compare two builds
  *   --action  a file in motion-gate/, or a path to one of your own (planner)
  *   --how     handed to the action
+ *   --watch   what answers a press, in place of the action's own (.recharts-wrapper)
  *   --runs    presses per mode and speed (20)
  *   --slow    how many times slower the second pass is (6)
  *   --settle  how long to leave the page alone after each press, in ms (1200)
@@ -45,7 +46,7 @@ const options = Object.fromEntries(
 	process.argv.slice(2).join(" ").split("--").filter(Boolean).map((option) => option.trim().split(/\s+/))
 )
 const {
-	base, bases, api = "https://umacaratcalculator.com/api", modes = "some,full", action: name = "planner", how,
+	base, bases, api = "https://umacaratcalculator.com/api", modes = "some,full", action: name = "planner", how, watch,
 	runs = "20", slow = "6", settle = "1200", size = "1440x900",
 } = options
 if (!base && !bases) {
@@ -125,7 +126,7 @@ async function block(side, rate, count) {
 		})
 		await page.goto(side.site + action.path)
 		await action.ready(page)
-		await page.run(RECORDER(action.watch))
+		await page.run(RECORDER(watch ?? action.watch))
 		await page.slow(rate)
 		// Two for nothing: the first press compiles what every other one reuses.
 		const samples = []

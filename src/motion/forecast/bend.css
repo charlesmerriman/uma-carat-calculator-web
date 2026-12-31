@@ -1,0 +1,35 @@
+/* What the bend stands in for while it plays (bend.ts). Hidden and still there,
+   so a dot keeps its hover and its click. */
+[data-bending] .recharts-area,
+[data-bending] .recharts-area-dots,
+[data-bending] .recharts-line-dots,
+[data-bending] .forecast-end {
+	opacity: 0;
+}
+/* The scale too, when it changes with the line. */
+[data-bending="scale"] .recharts-cartesian-grid,
+[data-bending="scale"] .recharts-yAxis,
+[data-bending="scale"] .recharts-reference-line {
+	opacity: 0;
+}
+.forecast-bend circle {
+	transform-box: fill-box;
+	transform-origin: center;
+}
+
+/* The warning under the heading: gone once the line is clear of zero, back when it isn't. */
+[data-motion="full"] .forecast-shortfall[data-covered] {
+	transform-origin: 0 50%;
+	animation: forecast-covered 220ms ease-out 420ms both;
+}
+[data-motion="full"] .forecast-shortfall[data-covered="no"] {
+	animation: forecast-short 220ms ease-out 200ms both;
+}
+@keyframes forecast-covered {
+	from { opacity: 1; }
+	to { opacity: 0; transform: translateX(10px); }
+}
+@keyframes forecast-short {
+	from { opacity: 0; transform: scale(0.9); }
+	to { opacity: 1; }
+}
