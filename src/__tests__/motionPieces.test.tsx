@@ -294,6 +294,12 @@ describe("glide", () => {
 		expect(runs).toHaveLength(1)
 		expect(runs[0].keyframes).toBe(arrive)
 	})
+
+	it("brings one from out of the window straight up by its reach, and one that was seen from its place", () => {
+		const play = beforeGlide([["far", placed(box(300, window.innerHeight + 900))], ["seen", placed(box(300, 400))]])
+		play([["far", placed(box(0, 0))], ["seen", placed(box(100, 0))]], { reach: 25 })
+		expect(runs.map(({ keyframes }) => keyframes[0].transform)).toEqual(["translate(0px, 25px)", "translate(200px, 400px)"])
+	})
 })
 
 describe("fly", () => {

@@ -29,7 +29,9 @@ export function beforeFilter(list: HTMLElement): () => void {
 	return () => {
 		// A heading is as wide as the list: a new one is in place at once, for it would only shrink sideways.
 		const after = piecesOf(list).filter(([name, piece]) => there.has(name) || piece.getAttribute("role") !== "presentation")
-		// One from far down the list sets off from a window away, not from there.
-		play(after, { duration: GLIDE_MS, most: MOST, reach: window.innerHeight, arrive: ARRIVE })
+		// One from further down the list comes up by a quarter of a tile. A phone with its filters open
+		// shows half a row, and from any further that would stand empty while it comes.
+		const tile = after.find(([, piece]) => piece.getAttribute("role") !== "presentation")?.[1]
+		play(after, { duration: GLIDE_MS, most: MOST, reach: tile && tile.offsetHeight / 4, arrive: ARRIVE })
 	}
 }

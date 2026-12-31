@@ -1,30 +1,29 @@
-/* A card or an uma turning from grey to colour, on Full (colourIn.ts): the old
-   grey picture behind the new one, and one pass of light over it. */
+/* A card or an uma turning from grey to colour, on Full (colourIn.ts): a copy in
+   colour that opens over the grey tile, and one pass of light over it. */
 
-/* For the one frame that answers the press: the tile as it was (RosterGrids.tsx
-   has the same grey), over the colours React has drawn. */
-[data-fresh="waits"] :is(.card-frame, .uma-frame) {
+/* The tile as it was (RosterGrids.tsx has the same grey), over the colours React
+   has drawn: from the press until the copy covers it. */
+:is([data-fresh="waits"], [data-fresh="opens"]) :is(.card-frame, .uma-frame):not(.colour-copy) {
 	opacity: 0.4;
 	filter: grayscale(1);
 }
 @media (hover: hover) {
-	[data-fresh="waits"] :is(.card-frame, .uma-frame):hover {
+	:is([data-fresh="waits"], [data-fresh="opens"]) :is(.card-frame, .uma-frame):not(.colour-copy):hover {
 		opacity: 0.7;
 	}
 }
 [data-fresh="waits"] > .art-badge,
-[data-fresh="waits"] > .card-frame > :last-child {
+:is([data-fresh="waits"], [data-fresh="opens"]) > .card-frame:not(.colour-copy) > :last-child {
 	visibility: hidden;
 }
-/* Its own fade from grey would show through the circle. */
+/* It would fade from grey to colour, and the copy is gone before that is over. */
 [data-fresh] :is(.card-frame, .uma-frame) {
 	transition: none;
 }
 
-.colour-grey {
+.colour-copy {
 	position: absolute;
 	inset: 0;
-	filter: grayscale(1);
 	pointer-events: none;
 }
 .colour-light {

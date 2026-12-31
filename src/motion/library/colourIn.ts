@@ -1,3 +1,4 @@
+import { copyOf } from "../copy"
 import { afterAnswer, canPlay, inWindow } from "../play"
 import "./colourIn.css"
 
@@ -6,11 +7,17 @@ import "./colourIn.css"
  * takes its colour from the finger outwards; an import's new ones do it one
  * after another, down the window.
  *
- * React has drawn the tile in colour already. Its picture is laid open from a
- * point, with a copy of it in grey behind, so a tile cut off halfway is simply
- * the finished one. All of it is made once the frame that answers the press is on
- * screen: until then the tile is only marked `data-fresh`, which keeps it grey
- * (colourIn.css), and nothing on the page is measured.
+ * React has drawn the tile in colour already. `data-fresh` keeps it grey
+ * (colourIn.css), a copy of it in colour is laid open over it from a point, and
+ * once that covers it the mark says "shows": the tile is in colour under it, and
+ * the copy can go. So a tile cut off halfway is simply the finished one.
+ *
+ * The copy opens and never the tile itself, and the tile has its colour before
+ * the circle ends: in that frame Safari leaves out whatever the circle is on.
+ *
+ * The copy is made once the frame that answers the press is on screen and has
+ * its picture before it is shown (copy.ts). Until then the tile is only marked,
+ * and nothing on the page is measured.
  *
  * The opening circle is a clip-path, the one part here that isn't `transform`
  * or `opacity`: the browser paints the tile again in each frame, so it is kept
@@ -18,6 +25,8 @@ import "./colourIn.css"
  */
 
 const OPEN_MS = 480
+/** The circle is past every corner of the tile by now, from any point of it. */
+const COVERED_MS = 400
 const LIGHT_MS = 420
 const LIGHT_AT = 300
 const MARKS_MS = 260
@@ -27,6 +36,8 @@ const STEP_MS = 70
 const MOST = 24
 /** On a slow device several come due while the page is busy: a few a frame, never all in one lump. */
 const BUILT_A_FRAME = 2
+/** A copy is made this long before its turn, for its picture to be there by then. */
+const AHEAD_MS = 100
 
 const EASE = "cubic-bezier(0.3, 0, 0.2, 1)"
 /** The "+" in the corner: where the colour comes from when no finger says. */
@@ -41,32 +52,24 @@ interface Turn {
 	id: number
 	tile: HTMLElement
 	frame: HTMLElement
-	/** How faint it is: less so under a mouse. */
-	opacity: string
 	/** When its turn comes, on the page's clock. */
 	due: number
+	/** The same picture, to open over it, once that is made. */
+	copy?: HTMLElement
+	/** Whether the copy can be shown; false when it won't be in time. */
+	isReady?: boolean
 }
 
 const FRAME = ".card-frame, .uma-frame"
 /** An uma's stars and potential, a card's spare copies. */
 const MARKS = ":scope > .art-badge"
 
-/** What the tile was a moment ago: the same picture, grey and without its diamonds. */
-function greyOf(frame: HTMLElement, diamonds: Element | null, opacity: string): HTMLElement {
-	const grey = frame.cloneNode(true) as HTMLElement
-	grey.style.opacity = opacity
-	if (diamonds) grey.lastElementChild?.remove()
-	grey.classList.add("colour-grey")
-	grey.setAttribute("aria-hidden", "true")
-	const [from, copies] = [frame.querySelectorAll("img"), grey.querySelectorAll("img")]
-	copies.forEach((copy, index) => {
-		// The file on screen, there from the first frame: a copy that picks its own is blank for one.
-		copy.removeAttribute("srcset")
-		copy.loading = "eager"
-		copy.decoding = "sync"
-		copy.src = from[index].currentSrc || from[index].src
-	})
-	return grey
+function prepare(turn: Turn): void {
+	const { copy, ready } = copyOf(turn.frame)
+	copy.classList.add("colour-copy")
+	turn.copy = copy
+	if (ready) void ready.then((isReady) => { turn.isReady = isReady })
+	else turn.isReady = true
 }
 
 function light(): { box: HTMLElement; streak: HTMLElement } {
@@ -104,19 +107,22 @@ export function createColouring(list: HTMLElement) {
 	}
 	list.addEventListener("click", onClick, true)
 
-	const open = ({ id, tile, frame, opacity }: Turn) => {
+	const open = ({ id, tile, frame }: Turn, copy: HTMLElement) => {
 		const at = fresh.get(id) ?? CORNER
 		fresh.delete(id)
-		const diamonds = frame.matches(".card-frame") ? frame.lastElementChild : null
-		const grey = greyOf(frame, diamonds, opacity)
 		const { box, streak } = light()
+		const diamonds = copy.matches(".card-frame") ? copy.lastElementChild : null
 		const marks = [...(diamonds ? [diamonds] : []), ...tile.querySelectorAll(MARKS)]
 		tile.dataset.fresh = "opens"
-		tile.prepend(grey)
+		// Under the badges, which come after the picture.
+		frame.after(copy)
 		tile.append(box)
 		const circle = (size: number) => ({ clipPath: `circle(${size}% at ${at.x}% ${at.y}%)` })
+		// Moves nothing: it tells the time as the circle does, which a timer wouldn't on a busy page.
+		const covered = copy.animate([{}, {}], COVERED_MS)
 		const animations = [
-			frame.animate([circle(0), circle(WHOLE)], { duration: OPEN_MS, easing: EASE }),
+			covered,
+			copy.animate([circle(0), circle(WHOLE)], { duration: OPEN_MS, easing: EASE, fill: "both" }),
 			// Over as it leaves the picture: further on, it would play where nobody sees it.
 			streak.animate([{ transform: "none" }, { transform: "translateX(310%)" }], { duration: LIGHT_MS, delay: LIGHT_AT }),
 			...marks.map((mark) => mark.animate(
@@ -128,10 +134,13 @@ export function createColouring(list: HTMLElement) {
 			if (running.get(id) !== stop) return
 			running.delete(id)
 			for (const animation of animations) animation.cancel()
-			for (const drawn of [grey, box]) drawn.remove()
+			for (const drawn of [copy, box]) drawn.remove()
 			delete tile.dataset.fresh
 		}
 		running.set(id, stop)
+		covered.finished.then(() => {
+			if (running.get(id) === stop) tile.dataset.fresh = "shows"
+		}, () => {})
 		Promise.all(animations.map((animation) => animation.finished)).then(stop, () => {})
 	}
 
@@ -139,10 +148,20 @@ export function createColouring(list: HTMLElement) {
 		for (const tile of landed.splice(0)) if (tile.dataset.fresh === "lands") delete tile.dataset.fresh
 	}
 
-	/** Every frame until the last has opened: the ones whose turn it is. */
+	/** In colour with no show. */
+	const drop = ({ id, tile }: Pick<Turn, "id" | "tile">) => {
+		fresh.delete(id)
+		tile.dataset.fresh = "lands"
+		landed.push(tile)
+	}
+
+	/** Every frame until the last has opened: the ones whose turn it is, and the copies of the ones after them. */
 	const openDue = (turns: Turn[], now: number) => {
-		const left = turns.filter(({ id }) => fresh.has(id))
-		for (const turn of left.splice(0, Math.min(BUILT_A_FRAME, left.filter(({ due }) => due <= now).length))) open(turn)
+		const waiting = turns.filter(({ id }) => fresh.has(id))
+		for (const turn of waiting) if (turn.isReady === false) drop(turn)
+		for (const turn of waiting.filter(({ due, isReady }) => isReady && due <= now).slice(0, BUILT_A_FRAME)) if (turn.copy) open(turn, turn.copy)
+		const left = waiting.filter(({ id }) => fresh.has(id))
+		for (const turn of left.filter(({ due, copy }) => !copy && due <= now + AHEAD_MS).slice(0, BUILT_A_FRAME)) prepare(turn)
 		callOff = null
 		if (left.length === 0) return land()
 		const next = requestAnimationFrame((then) => openDue(left, then))
@@ -154,18 +173,16 @@ export function createColouring(list: HTMLElement) {
 		// Read everything, then start everything: a read after a start would lay the page out again.
 		const all = tilesOf(fresh).map(({ id, tile }) => {
 			const frame = inWindow(tile.getBoundingClientRect()) ? tile.querySelector<HTMLElement>(FRAME) : null
-			return { id, tile, frame, opacity: frame ? getComputedStyle(frame).opacity : "" }
+			return { id, tile, frame }
 		})
 		const turns: Turn[] = []
-		for (const { id, tile, frame, opacity } of all) {
+		for (const { id, tile, frame } of all) {
 			if (frame && turns.length < MOST) {
-				turns.push({ id, tile, frame, opacity, due: now + turns.length * STEP_MS })
+				turns.push({ id, tile, frame, due: now + turns.length * STEP_MS })
 				continue
 			}
-			fresh.delete(id)
 			if (!frame && isPanelOpen) unseen.add(id)
-			tile.dataset.fresh = "lands"
-			landed.push(tile)
+			drop({ id, tile })
 		}
 		openDue(turns, now)
 	}
