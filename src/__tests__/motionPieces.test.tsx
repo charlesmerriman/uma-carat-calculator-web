@@ -338,4 +338,21 @@ describe("useFullOnly", () => {
 		act(() => setMotionMode("some"))
 		expect(screen.getByText("nothing")).toBeInTheDocument()
 	})
+
+	it("has the code at once on a page opened again", async () => {
+		act(() => setMotionMode("full"))
+		const kept = vi.fn(() => Promise.resolve({ name: "here" }))
+		const drawn: string[] = []
+		const Page = () => {
+			drawn.push(useFullOnly(kept)?.name ?? "nothing")
+			return null
+		}
+		const first = render(<Page />)
+		await waitFor(() => expect(drawn).toEqual(["nothing", "here"]))
+		first.unmount()
+		drawn.length = 0
+		render(<Page />)
+		await act(async () => {})
+		expect(new Set(drawn)).toEqual(new Set(["here"]))
+	})
 })

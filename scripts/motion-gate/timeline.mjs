@@ -9,6 +9,9 @@ const STAGE = '.tl-stage[data-status="available"]'
 export default {
 	path: "/app/timeline",
 	watch: ".page-container",
+	// A staged banner's flight and the count's bounce. The messages of the presses before
+	// it leave while it is measured, and their waiting would be counted as frames missed.
+	lasts: 1050,
 	storage: ({ how }) => ({ "uma-planner-timeline-compact": how === "search-compact" ? "on" : "off" }),
 	async ready(page) {
 		await page.until('document.querySelectorAll("[data-row-key]").length >= 10', "the list")

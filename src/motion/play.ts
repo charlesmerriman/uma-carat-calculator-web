@@ -30,17 +30,25 @@ export const inWindow = (box: DOMRect): boolean =>
 	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth
 
 /**
+ * What has arrived, by what fetched it. Without this a page opened again starts
+ * with nothing, is handed code that is already here, and is drawn a second time
+ * inside the very press that opened it.
+ */
+const arrived = new Map<() => Promise<unknown>, unknown>()
+
+/**
  * The code of an animation only Full has: null until it is here, and always
  * null under None and Some, which never fetch it. `load` is a module-scope
  * `() => import("…")`. A failed fetch leaves the page as it is without it.
  */
 export function useFullOnly<Module>(load: () => Promise<Module>): Module | null {
 	const full = useFullMotion()
-	const [module, setModule] = useState<Module | null>(null)
+	const [module, setModule] = useState<Module | null>(() => (arrived.get(load) as Module | undefined) ?? null)
 	useEffect(() => {
 		if (!full) return
 		let wanted = true
 		load().then((loaded) => {
+			arrived.set(load, loaded)
 			if (wanted) setModule(() => loaded)
 		}, () => {})
 		return () => {
