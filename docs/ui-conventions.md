@@ -1149,6 +1149,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
+   - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
+     feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope

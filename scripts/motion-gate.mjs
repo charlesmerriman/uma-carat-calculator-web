@@ -26,7 +26,10 @@
  *   --size    the window (1440x900; phone sizes get touch)
  *
  * WHAT IT MEASURES, per press
- *   painted   from the input to the frame that shows its answer
+ *   painted   from the input to the moment the frame with its answer is ready to
+ *             show, read from the browser's own trace. Not from the page: a message
+ *             sent to mark it lands after the NEXT frame when that one is already
+ *             due, and so counts work that comes after the answer
  *   next      the browser's own figure for the same (Event Timing), in steps of 8 ms
  *   on time   the share of the frames due while it plays that were drawn. Counted
  *             where the browser draws, not in the page: a transform keeps moving
@@ -75,30 +78,40 @@ const median = (values) => {
 	return sorted.length % 2 ? sorted[Math.floor(middle)] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-/** In the page: note the input, the frame that answers it, what plays from there, and every long task. */
+/**
+ * In the page: mark the input and the frame that answers it, and keep a list of
+ * what plays and every long task. Animations may start some frames in, so it
+ * looks again every so often until the page is left alone.
+ */
 const RECORDER = (watch) => `(() => {
-	const gate = (window.__gate = { reset(turn) { Object.assign(gate, { turn, input: 0, painted: 0, next: 0, moving: 0, plays: 0, tasks: [] }) } })
+	const gate = (window.__gate = {
+		reset(turn) {
+			clearInterval(gate.looking)
+			Object.assign(gate, { turn, input: 0, answered: 0, next: 0, seen: new Set(), ends: 0, tasks: [] })
+		},
+	})
 	gate.reset("none")
-	for (const type of ["keydown", "pointerdown"]) addEventListener(type, (event) => { if (!gate.input) gate.input = event.timeStamp }, true)
-	// What plays now, and how long after the answer it is over.
+	for (const type of ["keydown", "pointerdown"]) addEventListener(type, (event) => {
+		if (gate.input) return
+		gate.input = event.timeStamp
+		performance.mark("gate-input-" + gate.turn, { startTime: gate.input })
+	}, true)
 	const look = () => {
-		const timings = document.getAnimations().map((one) => one.effect.getComputedTiming()).filter(({ endTime }) => Number.isFinite(endTime))
-		const since = performance.now() - gate.painted
-		gate.moving = Math.max(gate.moving, timings.length)
-		gate.plays = Math.max(gate.plays, ...timings.map(({ endTime, localTime }) => since + endTime - (localTime ?? 0)))
-	}
-	const channel = new MessageChannel()
-	channel.port1.onmessage = () => {
-		if (gate.painted) return
-		performance.mark("gate-painted-" + gate.turn)
-		gate.painted = performance.now()
-		look()
-		// Again a moment later: an animation may set off once the press is answered.
-		setTimeout(look, 80)
+		for (const animation of document.getAnimations()) {
+			const { endTime, localTime } = animation.effect.getComputedTiming()
+			if (!Number.isFinite(endTime)) continue
+			gate.seen.add(animation)
+			gate.ends = Math.max(gate.ends, performance.now() + endTime - (localTime ?? 0))
+		}
 	}
 	new MutationObserver((changes) => {
-		if (!gate.input || gate.painted || !changes.some(({ target }) => (target.nodeType === 1 ? target : target.parentElement)?.closest(${JSON.stringify(watch)}))) return
-		requestAnimationFrame(() => channel.port2.postMessage(0))
+		if (!gate.input || gate.answered || !changes.some(({ target }) => (target.nodeType === 1 ? target : target.parentElement)?.closest(${JSON.stringify(watch)}))) return
+		gate.answered = -1
+		requestAnimationFrame(() => {
+			performance.mark("gate-answer-" + gate.turn)
+			gate.answered = performance.now()
+			gate.looking = setInterval(look, 60)
+		})
 	}).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["value", "class"] })
 	new PerformanceObserver((list) => {
 		for (const entry of list.getEntries()) if (entry.startTime === gate.input) gate.next = Math.max(gate.next, entry.duration)
@@ -107,22 +120,26 @@ const RECORDER = (watch) => `(() => {
 		for (const entry of list.getEntries()) if (gate.input) gate.tasks.push([entry.startTime, entry.duration])
 	}).observe({ type: "longtask" })
 	gate.read = () => ({
-		painted: gate.painted - gate.input,
 		next: gate.next,
-		moving: gate.moving,
-		plays: gate.plays,
-		longest: Math.max(0, ...gate.tasks.filter(([start]) => start >= gate.painted).map(([, length]) => length)),
+		moving: gate.seen.size,
+		plays: Math.max(0, gate.ends - gate.answered),
+		longest: Math.max(0, ...gate.tasks.filter(([start]) => start >= gate.answered).map(([, length]) => length)),
 	})
 })()`
 
 const FRAME_MS = 1000 / 60
 
-/** The share of the frames due while a press's animations ran that were drawn; null when nothing ran. */
-function onTime(events, turn, plays) {
-	if (plays < 2 * FRAME_MS) return null
-	const start = events.find(({ name: event }) => event === `gate-painted-${turn}`).ts / 1000
-	const drawn = events.filter(({ name: event, ts }) => event === "DrawFrame" && ts / 1000 > start && ts / 1000 <= start + plays).length
-	return Math.min(1, drawn / Math.floor(plays / FRAME_MS))
+/** What the browser's trace says of one press: when its answer was ready to show, and how evenly the rest was drawn. */
+function fromTrace(events, { turn, plays }) {
+	const mark = (name) => events.find((event) => event.name === `gate-${name}-${turn}`).ts
+	const answer = mark("answer")
+	// The page's frame has a number, and the browser says when it has that one ready.
+	const { frameId } = events.findLast(({ name: event, ts }) => event === "BeginMainThreadFrame" && ts <= answer).args.data
+	const ready = events.find(({ name: event, args }) => event === "ActivateLayerTree" && args.frameId >= frameId).ts
+	const over = answer + plays * 1000
+	const drawn = events.filter(({ name: event, ts }) => event === "DrawFrame" && ts > ready && ts <= over).length
+	const due = Math.floor((over - ready) / 1000 / FRAME_MS)
+	return { painted: (ready - mark("input")) / 1000, onTime: due < 2 ? null : Math.min(1, drawn / due) }
 }
 
 async function block(side, rate, count) {
@@ -142,12 +159,13 @@ async function block(side, rate, count) {
 			for (let turn = -2; turn < count; turn++) {
 				await page.run(`__gate.reset("${turn}")`)
 				await action.act(page, turn + 2, { how })
-				await page.until("__gate.painted", "the press's answer", 10_000)
+				await page.until("__gate.answered > 0", "the press's answer", 10_000)
 				await page.wait(Number(settle))
 				if (turn >= 0) samples.push({ turn, ...(await page.run("__gate.read()")) })
 			}
 		})
-		side.samples[rate].push(...samples.map((sample) => ({ ...sample, onTime: onTime(events, sample.turn, Math.min(sample.plays, action.lasts ?? Infinity)) })))
+		events.sort((one, other) => one.ts - other.ts)
+		side.samples[rate].push(...samples.map((sample) => ({ ...sample, ...fromTrace(events, { ...sample, plays: Math.min(sample.plays, action.lasts ?? Infinity) }) })))
 	} finally {
 		await page.close()
 	}
