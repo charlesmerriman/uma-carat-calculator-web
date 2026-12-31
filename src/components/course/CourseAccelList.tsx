@@ -180,7 +180,8 @@ function AccelRows({ course, rows, shown, list, style, searching, unreleased, ow
 	const seenPictures = useRef(new Map<string, HTMLImageElement>())
 	const keepPicture = (event: SyntheticEvent<HTMLElement>) => {
 		if (!(event.target instanceof HTMLImageElement)) return
-		const { src } = event.target
+		// The file it took: a face's own, or its small copy (utils/smallArt.ts).
+		const src = event.target.currentSrc
 		if (seenPictures.current.has(src)) return
 		// A copy, never the row's own element: that would keep the row's markup alive too.
 		const copy = new Image()
