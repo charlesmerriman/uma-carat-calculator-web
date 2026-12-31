@@ -12,10 +12,11 @@
  * "up to" are in the unique effects at the end, from each card's own page.
  */
 
-import { useMemo, useState, type CSSProperties } from "react"
+import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { Plus } from "lucide-react"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
+import { useLimitBreak } from "../../motion/library/useLimitBreak"
 import { useCardEffects, useCardPages } from "../../services/encyclopediaQueries"
 import type { CatalogueSupportCard } from "../../types/pvpTeam"
 import {
@@ -54,6 +55,8 @@ const CompareBody = () => {
 	const effects = useCardEffects(true)
 	const [text, setText] = useRememberedFilter<string>(COMPARE_KEY, "")
 	const [picking, setPicking] = useState(false)
+	const rootRef = useRef<HTMLDivElement>(null)
+	const beforePick = useLimitBreak(rootRef, ".enc-page", text)
 
 	const cards = useMemo(
 		() => (catalogue.status === "ready" ? catalogue.catalogue.support_cards.filter((card) => card.game_id != null && !card.placeholder) : []),
@@ -86,7 +89,7 @@ const CompareBody = () => {
 
 	return (
 		<>
-			<div className="enc-section cmp-panel">
+			<div ref={rootRef} className="enc-section cmp-panel">
 				{columns.length === 0 ? (
 					<div className="cmp-empty">{add}</div>
 				) : (
@@ -100,7 +103,11 @@ const CompareBody = () => {
 									card={card}
 									gameId={gameId}
 									limitBreak={limitBreak}
-									onLimitBreak={(next) => change(index, { limitBreak: next })}
+									onLimitBreak={(next) => {
+										if (next === limitBreak) return
+										beforePick()
+										change(index, { limitBreak: next })
+									}}
 									unique={uniqueCounts(row, limitBreak) ? unique : null}
 									onUnique={(next) => change(index, { unique: next })}
 									onCopy={full ? null : () => save(copyCompared(compared, index))}

@@ -1,0 +1,72 @@
+/* A limit break picked, on Full (limitBreak.ts). The level's digits aren't of one
+   width at rest, and a digit that turns has to be. */
+.enc-level__now [data-figure] {
+	font-variant-numeric: tabular-nums;
+}
+
+/* An effect that just unlocked, until its bounce. */
+[data-figure][data-unlocks] {
+	opacity: 0;
+}
+
+/* The white pick on its way from one button to the next, under their words. The
+   buttons' own white stays away meanwhile, and doesn't fade once it has slid. */
+.switch-tray[data-slides] {
+	position: relative;
+	isolation: isolate;
+}
+.switch-tray[data-slid] > button {
+	transition-property: color;
+}
+.switch-tray[data-slides] > button {
+	background-color: transparent;
+	box-shadow: none;
+}
+.enc-level__track[data-slides] > input {
+	opacity: 0;
+}
+.switch-pick {
+	position: absolute;
+	z-index: -1;
+	border-radius: calc(var(--radius-md) - 3px);
+	background-color: var(--card-fill);
+	box-shadow: 0 0 0 1px var(--color-gray-600);
+	pointer-events: none;
+}
+
+/* The level track's knob and fill while they slide: the slider's own, drawn
+   again (encyclopedia.css, .enc-level__track), for a slider's parts can't be moved. */
+.level-slide {
+	position: absolute;
+	z-index: 1;
+	top: 0.2rem;
+	right: 0;
+	left: 0;
+	height: var(--thumb);
+	pointer-events: none;
+}
+.level-slide__bar {
+	position: absolute;
+	top: calc((var(--thumb) - 6px) / 2);
+	right: 0;
+	left: 0;
+	height: 6px;
+	overflow: hidden;
+	border-radius: 3px;
+	background: color-mix(in oklab, var(--color-gray-50) 14%, transparent);
+}
+.level-slide__fill {
+	position: absolute;
+	inset: 0;
+	background: var(--fx);
+}
+.level-slide__knob {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--thumb);
+	height: var(--thumb);
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 0 0 4px color-mix(in oklab, var(--fx) 45%, transparent), 0 3px 8px rgb(0 0 0 / 40%);
+}

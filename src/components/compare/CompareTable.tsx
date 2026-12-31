@@ -22,6 +22,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { CompareCell, CompareRow } from "../../utils/compareCards"
 import { watchScroll } from "../../utils/watchScroll"
+import { Figure } from "../encyclopedia/pieces"
 import { EstimateMark } from "../filters/filterParts"
 
 export interface CompareColumn {
@@ -84,7 +85,7 @@ function Cell({ cell }: { cell: CompareCell | null }) {
 						</span>
 					)}
 					<b>
-						{cell.text}
+						<Figure>{cell.text}</Figure>
 						{cell.unsure && <abbr title="Its unique effect has a part we can't read yet, so it may give more.">+?</abbr>}
 					</b>
 				</>
