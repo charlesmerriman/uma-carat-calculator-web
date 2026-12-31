@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from "react"
 import { useLocation, useNavigationType } from "react-router-dom"
 import { motionMode, useFullMotion } from "../services/motionStore"
+import { useLetGoOfFocus } from "./useLetGoOfFocus"
 
 /**
  * The animations' code once it is here. An arrival is one moment: a hook that
@@ -36,9 +37,11 @@ function useWhileFull(run: (loaded: NonNullable<typeof here>) => (() => void) | 
 
 /**
  * With Animations on Full, a tile's picture flies into its page's header, and home
- * again (motion/library/tileFlight.ts).
+ * again (motion/library/tileFlight.ts). In every mode the page answers sooner for
+ * having no focus in what goes.
  */
 function useTileFlight(): void {
+	useLetGoOfFocus()
 	useWhileFull((loaded) => loaded.watch())
 	useLayoutEffect(() => () => motion()?.liftOff(), [])
 }

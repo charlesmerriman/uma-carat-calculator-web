@@ -64,9 +64,9 @@ const going = (path: string) => () => {
 function List() {
 	useTilesDrawn()
 	return (
-		<ul className="enc-grid">
+		<div className="enc-listwrap"><ul className="enc-grid">
 			<li><Link to={HER} onClick={going(HER)} className="enc-tile"><span className="uma-frame enc-tile__art"><img alt="" /></span><span className="enc-tile__silk" />Her tile</Link></li>
-		</ul>
+		</ul></div>
 	)
 }
 /** Not every uma has a picture yet: her frame is drawn empty. */
@@ -109,6 +109,8 @@ const ended = async () => {
 	await act(async () => runs.forEach((run) => run.end()))
 	await settled()
 }
+/** A finger's or a mouse's focus, which the test DOM can't tell from a keyboard's. */
+const letItLookLikeAMouse = (link: HTMLElement) => vi.spyOn(link, "matches").mockReturnValue(false)
 /** What lies over the page. */
 const copies = () => [...document.body.querySelectorAll("[aria-hidden=true]")].map((copy) => copy.className)
 
@@ -134,27 +136,56 @@ describe("a tile and its page", () => {
 		expect(copies()).toEqual([])
 	})
 
-	it("lets go of the pressed link and measures nothing once React is changing the page", async () => {
+	it("measures nothing once React is changing the page", async () => {
 		await open("/app/umas")
 		const link = screen.getByText("Her tile")
 		link.focus()
-		// A finger's or a mouse's focus, which the test DOM can't tell from a keyboard's.
-		vi.spyOn(link, "matches").mockReturnValue(false)
+		letItLookLikeAMouse(link)
 		const asked: string[] = []
 		const height = window.innerHeight
 		// So that it is put back afterwards.
 		vi.stubGlobal("innerHeight", height)
-		Object.defineProperty(window, "innerHeight", { configurable: true, get: () => (asked.push(link.isConnected && document.activeElement === link ? "before" : "during"), height) })
+		Object.defineProperty(window, "innerHeight", { configurable: true, get: () => (asked.push(link.isConnected ? "before" : "during"), height) })
+		const lifted = vi.spyOn(document.body, "append").mockImplementationOnce((...pieces) => {
+			asked.push("lifted")
+			document.body.appendChild(pieces[0] as Node)
+		})
 		fireEvent.click(link)
-		expect(copies()).toEqual(["uma-frame enc-tile__art"])
-		expect(asked).toEqual(["before"])
+		expect(lifted).toHaveBeenCalled()
+		expect(asked).toEqual(["before", "lifted"])
+		await settled()
+		await ended()
+	})
+
+	it.each(["none", "some", "full"] as const)("lets go of the pressed link before its page goes on %s", async (mode) => {
+		await open("/app/umas", mode)
+		const link = screen.getByText("Her tile")
+		letItLookLikeAMouse(link)
+		link.focus()
+		const blur = vi.spyOn(link, "blur")
+		fireEvent.click(link)
+		expect(blur).toHaveBeenCalledOnce()
+		expect(document.activeElement).toBe(document.body)
+		// What flies on Full, or it would still be in the air for the next test.
+		await settled()
+		await ended()
 	})
 
 	it("leaves a keyboard's focus where it shows", async () => {
-		await open("/app/umas")
+		await open("/app/umas", "some")
 		const link = screen.getByText("Her tile")
 		link.focus()
 		vi.spyOn(link, "matches").mockImplementation((css) => css === ":focus-visible")
+		const blur = vi.spyOn(link, "blur")
+		fireEvent.click(link)
+		expect(blur).not.toHaveBeenCalled()
+	})
+
+	it.each(["Calculator", "Home"])("leaves the focus alone on the way to %s", async (place) => {
+		await open(HER, "some")
+		const link = screen.getByText(place)
+		letItLookLikeAMouse(link)
+		link.focus()
 		const blur = vi.spyOn(link, "blur")
 		fireEvent.click(link)
 		expect(blur).not.toHaveBeenCalled()
