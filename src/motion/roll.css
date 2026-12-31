@@ -32,7 +32,9 @@
 	overflow: hidden;
 	font-style: normal;
 }
+/* `font`, all of it: a page's own rule for a `b` (".g-fig b" has a line height) would
+   put the digits out of step with their window. */
 .roll > i > b {
 	display: block;
-	font-weight: inherit;
+	font: inherit;
 }
