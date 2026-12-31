@@ -25,7 +25,8 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react"
-import { ArrowLeftRight, ArrowUpToLine, CircleAlert, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowLeftRight, ArrowUpToLine, CircleAlert, Pencil, Plus, Trash2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useRoster } from "../../services/rosterQueries"
 import { useVeteran } from "../../services/trainedUmaQueries"
@@ -477,10 +478,7 @@ function ParentPlace({ book, byGameId, oshiIds, position, parent, lineage, linea
 			aside={known && sparksButton}
 		>
 			{waiting && (
-				<p className="g-names g-loading g-parent__wait" data-typed={typed ? "" : undefined} role="status">
-					<Loader2 aria-hidden="true" />
-					Loading…
-				</p>
+				<OguriLoading in="row" className={`g-names g-parent__wait ${typed ? "g-parent__wait--typed" : ""}`}>Loading…</OguriLoading>
 			)}
 			{!known && sparksButton}
 		</LineageCard>

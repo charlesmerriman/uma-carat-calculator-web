@@ -21,7 +21,9 @@
 
 import { useCallback, useContext, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { Loader2, Search } from "lucide-react"
+import { Search } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import type { RaceEvent } from "../../types"
 import type { PvpStyle } from "../../types/pvpGuide"
 import { isLimitedGuides, type GuideRankingsPayload, type LimitedGuideRankings, type RankingTier } from "../../types/guideRankings"
@@ -127,12 +129,7 @@ type GuideSource =
 	| { kind: "full"; payload: GuideRankingsPayload }
 	| { kind: "limited"; initial: LimitedGuideRankings; initialQuery: string }
 
-const LOADING = (
-	<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-		<Loader2 className="h-4 w-4 animate-spin" />
-		Counting the guides...
-	</div>
-)
+const LOADING = "Counting the guides..."
 const FAILED = <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 
 export function GuideRankings() {
@@ -150,9 +147,11 @@ function SupporterGuides() {
 	const catalogue = usePvpCatalogue()
 	const events = useRaceEvents()
 
+	const oguri = useOguriLeaves("rankings/guides", rankings.status === "ready" && catalogue.status === "ready")
+
 	if (rankings.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
 	if (rankings.status === "error" || catalogue.status === "error") return FAILED
-	if (rankings.status !== "ready" || catalogue.status !== "ready") return LOADING
+	if (rankings.status !== "ready" || catalogue.status !== "ready") return <OguriLoading in="page" ref={oguri}>{LOADING}</OguriLoading>
 	// Keyed by the build, so a newer payload starts from fresh filters (its scenarios may differ).
 	return <GuideRankingsBody key={rankings.payload.generated_at} source={{ kind: "full", payload: rankings.payload }} catalogue={catalogue} events={events} />
 }
@@ -169,9 +168,11 @@ function FreeGuides() {
 	const initialQuery = useMemo(() => openingQuery(events, opened, firstLens), [events, opened, firstLens])
 	const state = useRankingsPayload<GuideRankingsAnswer>(`/rankings/guides?${initialQuery}`)
 
+	const oguri = useOguriLeaves("rankings/guides", state.status === "ready" && catalogue.status === "ready")
+
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
 	if (state.status === "error" || catalogue.status === "error") return FAILED
-	if (state.status !== "ready" || catalogue.status !== "ready") return LOADING
+	if (state.status !== "ready" || catalogue.status !== "ready") return <OguriLoading in="page" ref={oguri}>{LOADING}</OguriLoading>
 	const answer = state.payload
 	// The server decides: a supporter whose account is still loading gets the rows.
 	const source: GuideSource = isLimitedGuides(answer) ? { kind: "limited", initial: answer, initialQuery } : { kind: "full", payload: answer }

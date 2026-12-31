@@ -22,6 +22,7 @@
 
 import { memo, useDeferredValue, useMemo } from "react"
 import { Search } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FlagChip, GradeBadge } from "./veteranBadges"
@@ -105,7 +106,7 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 
 			{shown.length === 0 ? (
 				// Waiting with the panel open, its spark rows say so already.
-				filters.waiting ? !filters.open && <p className="py-6 text-center text-sm text-gray-400">Loading</p> : <EmptyBox>No match</EmptyBox>
+				filters.waiting ? !filters.open && <OguriLoading in="panel">Loading</OguriLoading> : <EmptyBox>No match</EmptyBox>
 			) : (
 				<ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2.5">
 					{drawn.map(({ veteran, asked: sparks }) => {

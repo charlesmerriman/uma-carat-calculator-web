@@ -23,8 +23,9 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../OguriLoading"
+import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
 import { useCalculatorData } from "../../../services/CalculatorContext"
 import { failureText } from "../../../services/galleryQueries"
@@ -98,20 +99,12 @@ export function PullsTab() {
 	const catalogue = usePvpCatalogue()
 	const gachas = useGameGachas()
 	const records = usePullRecords(true)
+	const oguri = useOguriLeaves("collection/pulls", catalogue.status === "ready" && gachas.data !== undefined && records.data !== undefined)
 	if (catalogue.status === "error" || gachas.isError || records.isError) {
 		return <p className="rounded-xl border border-edge bg-gray-800/60 p-4 text-sm text-gray-300">Your pulls didn&apos;t load. Reload the page to try again.</p>
 	}
-	if (catalogue.status !== "ready" || !gachas.data || !records.data) return <PullsLoading />
+	if (catalogue.status !== "ready" || !gachas.data || !records.data) return <OguriLoading in="page" ref={oguri}>Loading your pulls…</OguriLoading>
 	return <PullsList umas={catalogue.catalogue.umas} cards={catalogue.catalogue.support_cards} gachas={gachas.data} records={records.data} />
-}
-
-function PullsLoading() {
-	return (
-		<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-			<Loader2 className="h-4 w-4 animate-spin" />
-			Loading your pulls…
-		</div>
-	)
 }
 
 function PullsList({ umas, cards, gachas, records }: {

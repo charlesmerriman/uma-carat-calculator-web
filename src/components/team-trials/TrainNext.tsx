@@ -43,7 +43,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import type { AptitudeKey, CatalogueUma } from "../../types/pvpTeam"
 import type { TrialsRaces } from "../../types/teamTrials"
 import { useGlobalAvailability, type GlobalCheck } from "../../hooks/useGlobalAvailability"
@@ -241,10 +241,7 @@ function FromLineup({ places, fires, onRetrySkills, book, average, averaged, uma
 				</p>
 			)}
 			{loading ? (
-				<p className="g-loading" role="status">
-					<Loader2 aria-hidden="true" />
-					Loading…
-				</p>
+				<OguriLoading in="panel">Loading…</OguriLoading>
 			) : (
 				<div className="g-grid2">
 					{places.map((place) => (

@@ -14,11 +14,11 @@
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ChevronLeft, ChevronRight, ExternalLink, Keyboard, Search, ShieldCheck } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useAccount } from "../../../services/AuthContext"
 import { useChanges } from "../../../services/siteAdminQueries"
 import type { ChangeEntry } from "../../../types/siteAdmin"
 import { formatDate } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_FIELD, ADMIN_ICON, ADMIN_INPUT, ADMIN_KBD, ADMIN_SMALL, adminCount } from "../form/adminStyles"
 import { djangoAdminUrl } from "../adminRoutes"
 import { ChangeList } from "./ChangeList"
@@ -124,7 +124,7 @@ export const HistoryPage = () => {
 					</div>
 				</div>
 				{changes.isPending ? (
-					<OguriSpinner />
+					<OguriLoading in="page">Loading the history</OguriLoading>
 				) : changes.isError ? (
 					<p role="alert" className="admin-error text-sm">{changes.error.message}</p>
 				) : changes.data.results.length === 0 ? (

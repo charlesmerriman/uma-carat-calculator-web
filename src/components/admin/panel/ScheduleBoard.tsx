@@ -26,13 +26,13 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronLeft, ChevronRight, Minus, Plus, Save } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useCalculatorDataSafe } from "../../../services/CalculatorContext"
 import { SiteAdminError, siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import { publish, refreshPageBehind, siteAdminKeys, useImpact } from "../../../services/siteAdminQueries"
 import { useNarrowScreen } from "../../../hooks/useNarrowScreen"
 import type { AdminRecord, ImpactAnswer } from "../../../types/siteAdmin"
 import { formatDate, formatMonthName } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import PredictedBadge from "../../PredictedBadge"
 import { SaveImpact } from "../form/SaveImpact"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_ICON, ADMIN_PRIMARY } from "../form/adminStyles"
@@ -124,7 +124,7 @@ export const ScheduleBoard = () => {
 	const body = changed && picked ? { fields: { [steppedField(picked)]: offset } } : null
 	const impact = useImpact(picked?.resource ?? "", picked?.id ?? null, body)
 
-	if (!calculator || calculator.isLoading) return <OguriSpinner />
+	if (!calculator || calculator.isLoading) return <OguriLoading in="page">Loading the schedule</OguriLoading>
 	const range = boardRange(anchor)
 	const layout = layoutBoard(calculator.organizedTimelineData, server, range)
 	const today = fractionOf(range, now)

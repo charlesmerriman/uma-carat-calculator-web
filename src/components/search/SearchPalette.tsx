@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Command } from "cmdk"
 import { useNavigate } from "react-router-dom"
 import { ArrowLeft, CalendarDays, FileText, Loader2, Search, Sparkles, Swords } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { readCalculatorCatalogue } from "../../services/calculatorFetchCalls"
 import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
@@ -145,10 +146,11 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 							placeholder="Umas, cards, skills, events, pages"
 							className="h-12 min-w-0 flex-1 bg-transparent text-base text-gray-100 outline-none placeholder:text-gray-500 focus-visible:outline-none!"
 						/>
-						{loading && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gray-400" aria-label="Loading" />}
+						{loading && results.length > 0 && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gray-400" aria-label="Loading" />}
 					</div>
 					<Command.List className="max-h-[min(60vh,26rem)] overflow-y-auto p-1.5">
 						{!loading && <Command.Empty className="empty-box m-1.5">Nothing found.</Command.Empty>}
+						{loading && results.length === 0 && <OguriLoading in="panel">Loading</OguriLoading>}
 						{results.map((entry) => (
 							<Command.Item key={entry.id} value={entry.id} onSelect={() => pick(entry)} className={ITEM}>
 								<EntryArt entry={entry} oshiIds={oshiIds} />

@@ -1,8 +1,9 @@
 import type React from "react"
 import { Link } from "react-router-dom"
+import { OguriLoading } from "../OguriLoading"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
-import { OguriSpinner } from "../OguriSpinner"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
 import type { Account } from "../../types/account"
 
@@ -33,13 +34,6 @@ const GuestCard: React.FC = () => (
 	</div>
 )
 
-const Loading: React.FC = () => (
-	<div className="flex min-h-[40vh] items-center justify-center" role="status" aria-live="polite">
-		<OguriSpinner />
-		<span className="sr-only">Loading your account…</span>
-	</div>
-)
-
 const LoadError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
 	<div className={`${CARD} mt-6`}>
 		<h2 className="section-heading">Couldn't load your account</h2>
@@ -63,6 +57,7 @@ export const AccountShell: React.FC<{
 	children: (session: AccountSession) => React.ReactNode
 }> = ({ title, back, children }) => {
 	const { isLoggedIn, status, account, refresh, signOut } = useAccount()
+	const oguri = useOguriLeaves("account", account !== null)
 
 	let body: React.ReactNode
 	if (!isLoggedIn) {
@@ -71,7 +66,7 @@ export const AccountShell: React.FC<{
 		body = <LoadError onRetry={refresh} />
 	} else if (account === null) {
 		// "loading", or a token that has not been checked yet.
-		body = <Loading />
+		body = <OguriLoading in="page" ref={oguri}>Loading your account…</OguriLoading>
 	} else {
 		body = children({ account, refresh, signOut })
 	}

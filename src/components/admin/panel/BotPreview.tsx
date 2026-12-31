@@ -6,9 +6,9 @@
  */
 
 import { Bot } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useBotPreview } from "../../../services/siteAdminQueries"
 import { formatDate, formatTime } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { botPostWords } from "../botWords"
 import { ADMIN_CARD, adminChip } from "../form/adminStyles"
 
@@ -18,7 +18,7 @@ export const BotPreview = () => {
 		<section className={`${ADMIN_CARD} flex flex-col`} aria-labelledby="bot-preview">
 			<h2 id="bot-preview" className="font-display px-3 py-2.5 text-lg font-semibold">The Discord Bot, Next 14 Days</h2>
 			{preview.isPending ? (
-				<div className="px-3 pb-3"><OguriSpinner /></div>
+				<OguriLoading in="panel">Loading the next posts</OguriLoading>
 			) : preview.isError ? (
 				<p role="alert" className="admin-error px-3 pb-3 text-sm">{preview.error.message}</p>
 			) : preview.data.moments.length === 0 ? (

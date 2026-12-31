@@ -18,9 +18,9 @@
  */
 
 import { useQuery } from "@tanstack/react-query"
+import { OguriLoading } from "../../OguriLoading"
 import { siteAdminFetch } from "../../../services/siteAdminFetchCalls"
 import { formatDate } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { openAdminEditor } from "../adminSelection"
 import { ADMIN_BUTTON } from "../form/adminStyles"
 
@@ -42,7 +42,7 @@ export const GameFilesTool = () => {
 		queryKey: ["site-admin", "game-files", "gachas"],
 		queryFn: ({ signal }) => siteAdminFetch<{ gachas: Gacha[] }>("game-files/gachas", { signal }),
 	})
-	if (gachas.isPending) return <OguriSpinner />
+	if (gachas.isPending) return <OguriLoading in="panel">Loading the gachas</OguriLoading>
 	if (gachas.isError) return <p role="alert" className="text-sm text-(--admin-bad)">{gachas.error.message}</p>
 	if (gachas.data.gachas.length === 0) return <p className="text-sm text-(--admin-ink-3)">Every support gacha in the game files has its banner</p>
 	return (

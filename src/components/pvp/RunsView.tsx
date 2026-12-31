@@ -53,7 +53,9 @@
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Loader2, Repeat, Trash2, Users, X } from "lucide-react"
+import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Repeat, Trash2, Users, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
@@ -347,16 +349,15 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 		saveMany(changes)
 	}
 
+	const oguri = useOguriLeaves("pvp/runs", runsQuery.data !== undefined && catalogue.status === "ready")
+
 	if (runsQuery.isError) return <Notice>Your runs didn't load. Reload the page to try again.</Notice>
 	if (catalogue.status === "error") {
 		return <Notice>The uma list didn't load. Reload the page to try again.</Notice>
 	}
 	if (runsQuery.isPending || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading your runs…
-			</div>
+			<OguriLoading in="page" ref={oguri}>Loading your runs…</OguriLoading>
 		)
 	}
 

@@ -27,6 +27,7 @@ import { Link } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { ArrowRight, Check, Pencil, RefreshCw, TriangleAlert, Upload, X } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../../OguriLoading"
 import { useTray } from "../../../../services/adminTray"
 import {
 	dropLabRecords, labRecordKey, oldestAsOf, recordsOf, useLabChanges, writesOf,
@@ -36,7 +37,6 @@ import type { LabDateRow, LabSnapshot, LabValue } from "../../../../services/lab
 import { SiteAdminError } from "../../../../services/siteAdminFetchCalls"
 import { checkLab, publishLab, useSiteAdminSchema } from "../../../../services/siteAdminQueries"
 import { formatDate } from "../../../../utils/dateFormat"
-import { OguriSpinner } from "../../../OguriSpinner"
 import { resourceIcon } from "../../adminIcons"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_DANGER, ADMIN_FIELD, ADMIN_PRIMARY, ADMIN_SMALL, adminChip, adminCount, capitalize } from "../../form/adminStyles"
@@ -261,7 +261,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 				</p>
 			)}
 
-			{checked === null && checking && <OguriSpinner />}
+			{checked === null && checking && <OguriLoading in="panel">Checking the changes</OguriLoading>}
 
 			<section className={`${ADMIN_CARD} lab-card`} aria-label="Changes">
 				<div className="lab-card__head">

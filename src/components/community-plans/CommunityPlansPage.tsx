@@ -38,6 +38,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { Loader2, SlidersHorizontal } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePlanFeed } from "../../services/galleryQueries"
 import { GALLERY_FEED_STEP, NO_PLAN_FILTERS } from "../../types/gallery"
@@ -251,6 +253,7 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 	/** Set when filters are on: the empty state offers to clear them. */
 	onClearFilters: (() => void) | null
 }) {
+	const oguri = useOguriLeaves("library", feed !== undefined)
 	if (isError && !feed) {
 		return (
 			<div className="card-panel flex flex-col items-start gap-3 p-4 text-sm text-gray-300" role="alert">
@@ -263,10 +266,7 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 	}
 	if (isPending || !feed) {
 		return (
-			<p className="card-panel flex items-center justify-center gap-2 p-8 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-				Loading plans…
-			</p>
+			<OguriLoading in="page" ref={oguri}>Loading plans…</OguriLoading>
 		)
 	}
 	if (feed.results.length === 0) {

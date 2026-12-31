@@ -108,7 +108,6 @@ const SITE_SKIN: ParentSkin = {
 		body: "p-4",
 		sparkBody: "pvp-kin-sparks",
 		note: "text-sm text-gray-300",
-		loading: "flex items-center gap-2 text-sm text-gray-300 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:animate-spin",
 		heading: "pvp-kin-sparks__title",
 		row: "pvp-kin-sparks__row",
 		chips: "pvp-kin-sparks__chips",

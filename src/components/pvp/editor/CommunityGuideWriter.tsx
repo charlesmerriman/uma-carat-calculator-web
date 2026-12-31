@@ -20,9 +20,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { ArrowLeft, Columns2, Eye, Loader2, MoreHorizontal, PenLine, Redo2, Undo2 } from "lucide-react"
+import { ArrowLeft, Columns2, Eye, MoreHorizontal, PenLine, Redo2, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { useQueryClient } from "@tanstack/react-query"
+import { OguriLoading } from "../../OguriLoading"
+import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { useCalculatorData } from "../../../services/CalculatorContext"
 import { useAccount } from "../../../services/AuthContext"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
@@ -121,6 +123,8 @@ function CommunityGuideWriter({ event, guideId, onClose, autosaveMs }: {
 		</button>
 	)
 
+	const oguri = useOguriLeaves("pvp/writer", editor.state.status === "ready" && Boolean(editor.document) && index !== null)
+
 	if (editor.state.status === "error") {
 		return (
 			<div className="flex flex-col gap-3">
@@ -134,10 +138,7 @@ function CommunityGuideWriter({ event, guideId, onClose, autosaveMs }: {
 		return (
 			<div className="flex flex-col gap-3">
 				{back}
-				<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-					<Loader2 className="h-4 w-4 animate-spin" />
-					Loading your guide…
-				</div>
+				<OguriLoading in="page" ref={oguri}>Loading your guide…</OguriLoading>
 			</div>
 		)
 	}

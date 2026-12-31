@@ -21,6 +21,7 @@
 import { useEffect, useState } from "react"
 import { Loader2, Plus } from "lucide-react"
 import { toast } from "sonner"
+import { OguriLoading } from "../../OguriLoading"
 import { GalleryModal } from "./GalleryModal"
 import { UmaPortrait } from "./GalleryBits"
 import { usePvpTeams } from "../../../services/PvpTeamsContext"
@@ -152,10 +153,7 @@ export function CopyDeckDialog({ publicId, member, event, index, onClose, onOpen
 				{status === "error" ? (
 					<p role="alert">Your teams didn't load.</p>
 				) : status !== "ready" ? (
-					<p className="flex items-center gap-2 text-gray-400" role="status">
-						<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-						Loading your teams…
-					</p>
+					<OguriLoading in="panel">Loading your teams…</OguriLoading>
 				) : replacing?.current ? (
 					<div role="group" aria-label="Confirm" className="flex flex-col gap-4">
 						<div className="flex items-center gap-3">

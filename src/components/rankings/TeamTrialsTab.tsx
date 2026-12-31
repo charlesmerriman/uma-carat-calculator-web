@@ -27,7 +27,8 @@
  */
 
 import { useState } from "react"
-import { Loader2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { isLimited, type TeamTrialsRankingsPayload, type TrialsRankingsRace, type TrialsShareRow } from "../../types/rankingsTabs"
 import type { PvpStyle } from "../../types/pvpGuide"
 import { useRankingsPayload } from "../../hooks/useRankingsPayload"
@@ -74,16 +75,14 @@ const WAITING = "px-1 text-[13px] text-gray-400"
 export function TeamTrialsTab() {
 	const state = useRankingsPayload<TeamTrialsRankingsPayload>("/rankings/team-trials")
 	const catalogue = usePvpCatalogue()
+	const oguri = useOguriLeaves("rankings/team-trials", state.status === "ready" && catalogue.status === "ready")
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Rankings are open to supporters first.</p>
 	if (state.status === "error" || catalogue.status === "error") {
 		return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
 	}
 	if (state.status !== "ready" || catalogue.status !== "ready") {
 		return (
-			<div className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Counting the lineups...
-			</div>
+			<OguriLoading in="page" ref={oguri}>Counting the lineups...</OguriLoading>
 		)
 	}
 	// A free reader's wall is cut at twenty and each race's lists at ten, by the server (kit/limited.ts).

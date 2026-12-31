@@ -36,10 +36,10 @@
 import { lazy, Suspense } from "react"
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom"
 import { KeyRound, Wrench } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useAccount } from "../../../services/AuthContext"
 import { useAdminCode, waitForAdminCode } from "../../../services/adminUnlock"
 import type { AdminPage } from "../../../types/account"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ScreenHeader } from "../../ScreenHeader"
 import { ADMIN_PANEL_PATH, adminPages, adminSections, isSiteAdmin } from "../adminRoutes"
 import { ADMIN_ACCENT } from "../form/adminStyles"
@@ -80,9 +80,7 @@ const AdminPanel = () => {
 	const code = useAdminCode()
 	if (status === "loading") {
 		return (
-			<div className="flex min-h-[40vh] items-center justify-center">
-				<OguriSpinner />
-			</div>
+			<OguriLoading in="page">Loading your account…</OguriLoading>
 		)
 	}
 	if (!isSiteAdmin(account)) return <Navigate to="/app" replace />
@@ -120,7 +118,7 @@ const AdminPanel = () => {
 					{/* The whole width, with no list beside it: a calendar wants the room. */}
 					{pages.includes("schedule") && <Route path="content/schedule" element={<ScheduleBoard />} />}
 					{pages.includes("lab") && (
-						<Route path="lab/*" element={<Suspense fallback={<OguriSpinner />}><LabPage /></Suspense>} />
+						<Route path="lab/*" element={<Suspense fallback={<OguriLoading in="page">Loading the Lab</OguriLoading>}><LabPage /></Suspense>} />
 					)}
 					{TABLE_SECTIONS.filter((section) => sections.includes(section)).map((section) => (
 						<Route key={section} path={section} element={<LibraryLayout section={section} />}>

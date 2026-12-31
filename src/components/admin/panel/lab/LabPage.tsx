@@ -29,13 +29,13 @@ import { useEffect, useMemo } from "react"
 import { NavLink, Navigate, Route, Routes } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { CalendarSearch, ClipboardCheck, Coins, FileCode2, LayoutGrid, ListChecks, RefreshCw, Table2, type LucideIcon } from "lucide-react"
+import { OguriLoading } from "../../../OguriLoading"
 import { useAccount } from "../../../../services/AuthContext"
 import { refreshCatalogueIfMounted } from "../../../../services/catalogueRefresh"
 import { bindLabChanges, countLabRecords, useLabChanges } from "../../../../services/labChanges"
 import { setLabDay, useLabDay } from "../../../../services/labDay"
 import { refreshLab, useLabDates, useLabFreshness, useLabSnapshot } from "../../../../services/labSnapshot"
 import { formatDate, formatTime, localZoneName } from "../../../../utils/dateFormat"
-import { OguriSpinner } from "../../../OguriSpinner"
 import { ADMIN_LAB_PATH } from "../../adminRoutes"
 import { ADMIN_BUTTON, ADMIN_ICON, ADMIN_SMALL, adminCount } from "../../form/adminStyles"
 import { runChecks } from "./checks"
@@ -147,7 +147,7 @@ const LabPage = () => {
 				</span>
 			</nav>
 			{day && snapshot.data?.replay && <PastDayGaps replay={snapshot.data.replay} />}
-			{snapshot.isPending && <OguriSpinner />}
+			{snapshot.isPending && <OguriLoading in="page">Loading the Lab</OguriLoading>}
 			{snapshot.isError && <p role="alert" className="admin-error text-sm">{snapshot.error.message}</p>}
 			{snapshot.data && (
 				<Routes>
@@ -165,13 +165,13 @@ const LabPage = () => {
 									<LabDates dates={dates.data} snapshot={snapshot.data} />
 								</>
 							)
-							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
+							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriLoading in="page">Loading the dates</OguriLoading>}
 					/>
 					<Route
 						path="checks"
 						element={checks
 							? <LabChecks results={checks} snapshot={snapshot.data} readAt={snapshot.dataUpdatedAt} />
-							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriSpinner />}
+							: dates.isError ? <p role="alert" className="admin-error text-sm">{dates.error.message}</p> : <OguriLoading in="page">Loading the dates</OguriLoading>}
 					/>
 					{!day && <Route path="scripts" element={<LabScripts snapshot={snapshot.data} />} />}
 					{!day && <Route path="review" element={<LabReview snapshot={snapshot.data} dates={dates.data?.rows} checks={checks ?? undefined} format={CHECK_FORMAT} />} />}

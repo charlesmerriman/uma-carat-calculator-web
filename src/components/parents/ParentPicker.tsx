@@ -7,6 +7,7 @@
 
 import { useMemo, useState } from "react"
 import { Trash2 } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useCandidateAffinity, type CandidateAffinity } from "../../hooks/useCandidateAffinity"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
 import { useVeteranFilters } from "../../hooks/useVeteranFilters"
@@ -267,7 +268,9 @@ export function ParentPicker({ skin, guest, book, title, trainee, child, parents
 				</ul>
 				{/* Waiting with the panel open, its spark rows say so already. */}
 				{rows === 0 && !(filtering && filters.waiting && filters.open) && (
-					<p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : tab === "mine" && filters.waiting ? "Loading" : "No match"}</p>
+					tab === "mine" && veterans.length > 0 && filters.waiting
+						? <OguriLoading in="panel">Loading</OguriLoading>
+						: <p className={classes.empty}>{tab === "mine" && veterans.length === 0 ? "None" : "No match"}</p>
 				)}
 			</div>
 			{rows > shown && (

@@ -1,11 +1,12 @@
 import type React from "react"
+import { OguriLoading } from "../OguriLoading"
 import { Navbar } from "../navbar/Navbar"
 import { Footer } from "../footer/Footer"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { formatDate } from "../../utils/dateFormat"
 import { MarkdownContent } from "./MarkdownContent"
-import { ContentLoading } from "./ContentLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 
 /**
  * Public About page (route: /about).
@@ -23,6 +24,7 @@ import { ContentLoading } from "./ContentLoading"
  */
 export const About: React.FC = () => {
 	const page = useSiteContent().page("about")
+	const oguri = useOguriLeaves("about", Boolean(page))
 	useDocumentMeta(
 		page?.title ?? "About",
 		page?.meta_description ?? "What the Uma Musume Carat Calculator is, who makes it, and where its numbers come from.",
@@ -48,7 +50,7 @@ export const About: React.FC = () => {
 					) : (
 						<>
 							<h1 className="page-title">About</h1>
-							<ContentLoading what="the page" />
+							<OguriLoading in="page" ref={oguri}>Loading the page…</OguriLoading>
 						</>
 					)}
 				</div>

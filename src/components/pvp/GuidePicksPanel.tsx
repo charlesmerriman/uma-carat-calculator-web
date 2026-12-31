@@ -18,7 +18,8 @@
  */
 
 import { Fragment, useMemo, useState, type ReactNode } from "react"
-import { Check, Loader2, Star } from "lucide-react"
+import { Check, Star } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { STYLE_LABELS, guidePicks } from "../../utils/pvpGuide"
 import type { PvpGuideState } from "../../hooks/usePvpGuide"
 import type { PvpStyle } from "../../types/pvpGuide"
@@ -84,10 +85,8 @@ export function GuidePicksBody({ guideState, members, actions, draggable = false
 
 	if (guideState.status === "loading" || guideState.status === "idle") {
 		return (
-			<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-				<Loader2 className="h-4 w-4 animate-spin" />
-				Loading the guide…
-			</p>
+			// All of the drawer's height, so she is in its middle; the docked panel has none to give.
+			<OguriLoading in="panel" className="h-full min-h-40">Loading the guide…</OguriLoading>
 		)
 	}
 	if (guideState.status === "error") return <p className="text-sm text-gray-400">The guide didn't load.</p>

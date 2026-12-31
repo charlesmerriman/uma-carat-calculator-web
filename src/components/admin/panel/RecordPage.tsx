@@ -24,12 +24,12 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { ChevronDown, ChevronRight, ChevronUp, ExternalLink, Eye } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { useCalculatorDataSafe } from "../../../services/CalculatorContext"
 import { useRecord, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import type { WireValue } from "../../../types/siteAdmin"
 import { bannerLinkPath } from "../../../utils/appRoutes"
 import { formatDate } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import PredictedBadge from "../../PredictedBadge"
 import { DeleteRecord } from "../form/DeleteRecord"
 import { RecordAttention } from "../form/RecordAttention"
@@ -134,7 +134,7 @@ export const RecordPage = ({ section }: { section: string }) => {
 		return () => document.removeEventListener("keydown", onKeyDown)
 	}, [dirty, listPath, navigate, nextId, previousId, step])
 
-	if (record.isPending) return <OguriSpinner />
+	if (record.isPending) return <OguriLoading in="page">Loading the record</OguriLoading>
 	// Only with nothing to show: a failed re-read in the background keeps the open
 	// form, and what was typed in it.
 	if (record.data === undefined) return <p role="alert" className="admin-error text-sm">{record.error?.message}</p>

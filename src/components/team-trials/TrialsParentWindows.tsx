@@ -45,7 +45,6 @@ const GAME_SKIN: ParentSkin = {
 		body: "g-dialog__body",
 		sparkBody: "g-dialog__body g-sparks",
 		note: "g-names",
-		loading: "g-names g-loading",
 		heading: "g-sub",
 		row: "g-sparks__row",
 		chips: "g-sparks__chips",

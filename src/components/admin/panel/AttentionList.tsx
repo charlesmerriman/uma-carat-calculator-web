@@ -23,10 +23,10 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { ChevronRight, Plus } from "lucide-react"
+import { OguriLoading } from "../../OguriLoading"
 import { undismissAttention, useAttention, useDismissed, useSiteAdminSchema } from "../../../services/siteAdminQueries"
 import type { AttentionCheck } from "../../../types/siteAdmin"
 import { formatDate } from "../../../utils/dateFormat"
-import { OguriSpinner } from "../../OguriSpinner"
 import { ADMIN_BUTTON, ADMIN_CARD, ADMIN_QUIET, ADMIN_SMALL } from "../form/adminStyles"
 
 /** How many of a check's records are named under its title. */
@@ -47,7 +47,7 @@ export const AttentionList = () => {
 	const queryClient = useQueryClient()
 	const sectionOf = (resource: string | null) => schema.data?.resources.find((item) => item.name === resource)?.section
 
-	if (attention.isPending) return <OguriSpinner />
+	if (attention.isPending) return <OguriLoading in="panel">Loading what needs attention</OguriLoading>
 	if (attention.isError) return <p role="alert" className="admin-error text-sm">{attention.error.message}</p>
 	const open = attention.data.checks.filter((check) => check.count > 0)
 	const grouped = open.some((check) => check.urgency !== undefined)
@@ -134,7 +134,7 @@ export const AttentionList = () => {
 				<div className="flex flex-col gap-1 border-t border-(--admin-line) px-3 py-2.5">
 					<h3 className="admin-heading">Marked Fine</h3>
 					{dismissed.isPending ? (
-						<OguriSpinner />
+						<OguriLoading in="panel">Loading</OguriLoading>
 					) : (dismissed.data?.dismissed ?? []).length === 0 ? (
 						<p className="text-sm text-(--admin-ink-2)">Nothing marked fine</p>
 					) : (

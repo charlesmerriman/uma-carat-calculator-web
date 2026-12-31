@@ -35,7 +35,8 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
-import { Clock3, Loader2, Swords, X } from "lucide-react"
+import { Clock3, Swords, X } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { usePvpTeams } from "../../services/PvpTeamsContext"
 import { focusTeamDrawerButton } from "../../services/TeamDrawerContext"
@@ -132,10 +133,7 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 				{status === "error" ? (
 					<Notice>Your teams didn't load. Reload the page to try again.</Notice>
 				) : status !== "ready" || catalogue.status === "loading" ? (
-					<p className="flex items-center gap-2 text-sm text-gray-400" role="status">
-						<Loader2 className="h-4 w-4 animate-spin" />
-						Loading your team…
-					</p>
+					<OguriLoading in="panel">Loading your team…</OguriLoading>
 				) : catalogue.status === "error" ? (
 					<Notice>The uma and card list didn't load. Reload the page to try again.</Notice>
 				) : choice.kind === "no-events" ? (

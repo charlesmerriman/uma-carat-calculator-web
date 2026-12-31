@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ChevronDown, FileUp, FolderOpen } from "lucide-react"
+import { OguriLoading } from "../OguriLoading"
 import { failureText } from "../../services/galleryQueries"
 import { knownAccountId } from "../../services/gameAccount"
 import { readReplayFile, type ReplayRace } from "../../utils/gameImport/umadumpReplays"
@@ -209,7 +210,7 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 						</span>
 				</div>
 
-					{reading && <p className="text-sm text-gray-400" role="status">Reading the files…</p>}
+					{reading && <OguriLoading in="row">Reading the files…</OguriLoading>}
 
 					{problem && (
 						<p className="text-sm text-highlight" role="alert">

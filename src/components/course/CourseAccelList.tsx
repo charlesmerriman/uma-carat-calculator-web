@@ -48,6 +48,7 @@
  * hide a skill from the search, only from the rows that come first.
  */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react"
+import { OguriLoading } from "../OguriLoading"
 import { FramedUma } from "../FramedUma"
 import type { RaceCourse } from "../../types"
 import type { CatalogueSkill, CatalogueUma } from "../../types/pvpTeam"
@@ -450,7 +451,7 @@ export default function CourseAccelList({
 					{zones.isError || catalogue.status === "error" ? (
 						<p className="text-xs text-gray-400">The list didn't load.</p>
 					) : !loaded ? (
-						<p className="text-xs text-gray-400" role="status">{words.loading}</p>
+						<OguriLoading in="row" className="py-4 text-xs text-gray-400">{words.loading}</OguriLoading>
 					) : (
 						<AccelRows course={course} rows={found} shown={shown} list={list} style={style} searching={search !== null} unreleased={search?.unreleased ?? false} owners={owners} evolvedUmas={evolvedUmas} skillsById={ready.skillsById} />
 					)}

@@ -27,4 +27,4 @@ type ParentSkinClass =
 	// The affinity figure.
 	| "affinity" | "tileAffinity" | "mark" | "up" | "down"
 	// The spark window.
-	| "body" | "sparkBody" | "note" | "loading" | "heading" | "row" | "chips" | "chip" | "stars" | "whites" | "drop" | "found"
+	| "body" | "sparkBody" | "note" | "heading" | "row" | "chips" | "chip" | "stars" | "whites" | "drop" | "found"
