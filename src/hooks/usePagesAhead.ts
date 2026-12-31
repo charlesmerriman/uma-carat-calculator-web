@@ -30,7 +30,7 @@ export function useLinkedPages(): void {
 }
 
 /** Safari has no requestIdleCallback. */
-function whenIdle(run: () => void): () => void {
+export function whenIdle(run: () => void): () => void {
 	if (typeof requestIdleCallback === "function") {
 		const id = requestIdleCallback(run)
 		return () => cancelIdleCallback(id)

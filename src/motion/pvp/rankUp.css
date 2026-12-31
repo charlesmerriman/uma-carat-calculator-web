@@ -1,0 +1,46 @@
+/* What plays over the rank emblem and its bar (rankUp.ts). */
+.g-rank .g-gauge {
+	position: relative;
+}
+.rank-rail {
+	position: absolute;
+	inset: 2px;
+	overflow: hidden;
+	border-radius: 999px;
+}
+/* The bar as teamTrials.css draws it, full length: it is slid into view, so its end keeps its shape. */
+.rank-rail > b {
+	display: block;
+	height: 100%;
+	border-radius: 999px;
+	background: linear-gradient(180deg, #d8ff7a, #7fd11a 55%, #57b506);
+}
+.rank-ring {
+	position: absolute;
+	inset: 8%;
+	border: 5px solid #ffe27a;
+	border-radius: 50%;
+	opacity: 0;
+}
+.rank-shine {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	mask: var(--frame) center / 100% 100% no-repeat;
+}
+.rank-shine > b {
+	position: absolute;
+	inset: -20% 0;
+	background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 90%) 50%, transparent 62%);
+	transform: translateX(-62%);
+}
+/* What was left to the step before it was passed, over what is left to the one after. */
+[data-figure]:has(> .rank-was) {
+	position: relative;
+	-webkit-text-fill-color: transparent;
+}
+.rank-was {
+	position: absolute;
+	inset: 0;
+	-webkit-text-fill-color: currentColor;
+}

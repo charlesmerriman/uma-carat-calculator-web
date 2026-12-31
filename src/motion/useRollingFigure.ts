@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, type RefObject } from "react"
 import { useFullOnly } from "./play"
 
-const loadRoll = () => import("./roll")
+export const loadRoll = () => import("./roll")
 
 /**
  * One number that rolls whenever it changes, on Full. How to draw it: motion/roll.ts.

@@ -24,9 +24,10 @@
  * gate to finish once, on a motion value: no React render per frame. (Walk the course was shelved, owner 2026-11-03;
  * a runner on the course belongs to the run view, notes/course-map-later.md.)
  */
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { memo, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { motion, useTransform, type MotionValue } from "framer-motion"
 import type { RaceCourse } from "../../types"
+import type { LapDrawing } from "../../motion/pvp/lapMorph"
 import {
 	courseFacts,
 	cumulativeTurn,
@@ -270,6 +271,7 @@ function CalloutBox({ callout, style }: { callout: Callout; style: CSSProperties
 	const label = callout.label && <b className={callout.tone === "mark" ? "font-semibold" : callout.tone === "spurt" ? "font-extrabold" : "font-bold"}>{callout.label}</b>
 	return (
 		<div
+			data-chip={callout.key}
 			className={`pointer-events-none absolute inline-flex items-center gap-1 whitespace-nowrap rounded-[7px] border px-2 py-[3px] text-[11px] leading-tight shadow-[0_2px_8px_rgb(0_0_0/25%)] ${TONES[callout.tone]}`}
 			style={{
 				...style,
@@ -325,7 +327,7 @@ function drawingOf(baseShape: Shape, course: RaceCourse, compact: boolean, laps:
 	return { shape, box, size, centre, clockwise, track, ringed, ground }
 }
 
-export default function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true, laps = "rings", lap = null, keepRoom = false }: {
+function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = BOX_PX, maxHeightPx, compact = false, fewCallouts, showWords = true, colours = "phase", className = "", preview = null, onPreview, cursor: sharedCursor, tapReads = true, laps = "rings", lap = null, keepRoom = false, morph = null }: {
 	course: RaceCourse
 	/** The real shape or the schematic, in screen axes (utils/courseSchematic.ts). */
 	shape: Shape
@@ -381,6 +383,8 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 	 * from under the finger that pressed it.
 	 */
 	keepRoom?: boolean
+	/** Full motion's bend from one drawing of the laps to the other (motion/pvp/lapMorph.ts). */
+	morph?: typeof import("../../motion/pvp/lapMorph") | null
 }) {
 	const distance = course.distance
 	const { ref, progress } = useDrawIn<HTMLDivElement>(1.4)
@@ -992,6 +996,38 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		}
 		return null
 	})()
+	// THE LAPS BENDING from one drawing to the other. The last drawing is kept, so
+	// a change of `laps` has somewhere to start; any other change of the map while
+	// it plays ends it, and the finished drawing is there.
+	const drawn: LapDrawing = {
+		courseId: course.id,
+		laps,
+		shape,
+		box,
+		track,
+		runs: stretches.filter((stretch) => stretch.start < lapTo && stretch.end > lapFrom).map((stretch) => {
+			// The points `slice` takes.
+			const from = Math.round(metreToFraction(Math.max(stretch.start, lapFrom), distance) * lastPoint)
+			const to = Math.round(metreToFraction(Math.min(stretch.end, lapTo), distance) * lastPoint)
+			return { from, to: Math.max(from + 2, to + 1), stroke: stretch.stroke }
+		}),
+		chips: positions,
+	}
+	const lastDrawn = useRef<LapDrawing | null>(null)
+	useLayoutEffect(() => {
+		const before = lastDrawn.current
+		lastDrawn.current = drawn
+		if (!morph || !ref.current) return
+		const end = before ? morph.morphLaps(ref.current, before, drawn) : undefined
+		const callOff = morph.readyLaps(ref.current, drawn)
+		return () => {
+			callOff()
+			end?.()
+		}
+		// `drawn` is new on every render; these are what it is made of.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [morph, drawing, lap, colours, overlays, showWords, widthPx])
+
 	// Each lit skill's icon at its arc's start, or on its spot, ringed in its
 	// colour; a hover target like the arc.
 	const skillIcon = (icon: (typeof icons)[number]) => {
@@ -1145,3 +1181,6 @@ export default function CourseTrack({ course, shape: baseShape, overlays, widthP
 		</div>
 	)
 }
+
+// Its props hold still, so a switch elsewhere on the map costs it nothing.
+export default memo(CourseTrack)

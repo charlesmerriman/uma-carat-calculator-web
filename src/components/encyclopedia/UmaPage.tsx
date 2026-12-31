@@ -34,7 +34,7 @@ import {
 import { AptitudeGrid, BannerLinks, CardList, OutfitList, ReleaseFacts, StatsSection } from "./facts"
 import { SkillList, SkillRow, UniquePlate, UnlockConditions } from "./skillRows"
 import { PAGE_CONTAINER, RUNNING_STYLE_COLORS, RUNNING_STYLE_WORDS, ownedStars, umaEntryNumber } from "../../utils/encyclopedia"
-import { useHeroArrival } from "../../hooks/useEncyclopediaMotion"
+import { useUmaArrival } from "../../hooks/useEncyclopediaMotion"
 import { useOwned } from "../../hooks/useOwned"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
 import { CareerObjectives } from "./CareerObjectives"
@@ -194,7 +194,7 @@ function skillNote(skill: PageSkill, byGameId: Map<number, PageSkill>): string |
 export function UmaDetail({ uma }: { uma: UmaPageData }) {
 	// Admin view: the hero is the uma; what the game files own is outlined in grey.
 	const adminTarget = useAdminTarget("uma", uma.id)
-	useHeroArrival(uma.id)
+	useUmaArrival(uma.id)
 	useNicknamesTool({ kind: "uma", id: uma.id }, uma.name)
 	const gameFiles = useAdminLocked()
 	const oshiIds = useOshiIds()

@@ -78,7 +78,7 @@ export function TrialsSlot({ rules, book, race, index, slot, goal, shared, chang
 	} else if (subject.kind !== "plan" && subject.score == null && !showsTarget) {
 		figure = <small>No score</small>
 	} else {
-		figure = <b>{formatPoints(counted)}</b>
+		figure = <b data-figure="">{formatPoints(counted)}{null}</b>
 		if (subject.kind === "plan" && !goal) beside = <small>target {formatPoints(subject.target ?? 0)}</small>
 		else if (!showsTarget && subject.score != null && counted < subject.score) beside = <small>of {formatPoints(subject.score)}</small>
 	}

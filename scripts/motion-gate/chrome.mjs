@@ -22,6 +22,12 @@ export const answerOf = (url) => {
 	}
 	return answers.get(url)
 }
+/**
+ * For a page that needs an account: `standIn.answer(request)` gives the JSON to
+ * answer with, or undefined to leave the request be. A write answered here
+ * goes no further.
+ */
+export const standIn = { answer: null }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function openChrome({ width = 1440, height = 900, mobile = false, dpr = 1, api } = {}) {
@@ -78,6 +84,14 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		if (message.method === "Tracing.tracingComplete") traceOver?.()
 		if (message.method !== "Fetch.requestPaused") return
 		const { requestId, request } = message.params
+		const made = standIn.answer?.(request)
+		if (made !== undefined) {
+			send("Fetch.fulfillRequest", {
+				requestId, responseCode: 200, body: Buffer.from(JSON.stringify(made)).toString("base64"),
+				responseHeaders: [{ name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "*" }],
+			}).catch(() => {})
+			return
+		}
 		if (api && request.method === "GET" && !BLOCKED.test(request.url) && request.url.startsWith(`${api}/`)) {
 			answerOf(request.url).then(({ status, type, body }) => send("Fetch.fulfillRequest", {
 				requestId, responseCode: status, body,

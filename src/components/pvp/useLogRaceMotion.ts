@@ -1,0 +1,24 @@
+import { useLayoutEffect, useRef, type RefObject } from "react"
+import { useFullOnly } from "../../motion/play"
+import type { PvpRun } from "../../types/pvpRun"
+
+const loadLogRace = () => import("../../motion/pvp/logRace")
+
+/**
+ * With Animations on Full, a logged race plays on its ticket and the figures it
+ * changes (motion/pvp/logRace.ts). `event` names whose runs these are: another
+ * event's are never a change to these. The ref goes on the view's box.
+ */
+export function useLogRaceMotion(event: string, runs: readonly PvpRun[] | undefined): RefObject<HTMLDivElement | null> {
+	const page = useRef<HTMLDivElement>(null)
+	const motion = useFullOnly(loadLogRace)
+	const last = useRef<{ event: string; runs: readonly PvpRun[] } | null>(null)
+	// After every draw: another day's tab puts other figures in the same boxes.
+	useLayoutEffect(() => {
+		if (!motion || !page.current || !runs) return
+		const was = last.current?.event === event ? last.current.runs : runs
+		last.current = { event, runs }
+		motion.runsDrawn(page.current, was, runs)
+	})
+	return page
+}

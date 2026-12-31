@@ -119,6 +119,7 @@ import { TrialsSignIn } from "./TrialsSignIn"
 import { TrialsBoard } from "./TrialsBoard"
 import { TrialsPicker, type PickerRow, type PickerSort } from "./TrialsPicker"
 import { RankEmblem, TitleBar, TrialsStage } from "./TrialsStage"
+import { useRankUpMotion } from "./useRankUpMotion"
 import { TrialsTabs, type TrialsTab } from "./TrialsTabs"
 import { WeeklyLog } from "./WeeklyLog"
 import { WindowChoice } from "./WindowChoice"
@@ -504,6 +505,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 			: { key: "log", icon: CalendarDays, label: "Weekly Log", narrow: "Log", figure: thisWeek ? formatPoints(thisWeek.best_score) : "No match", note: "this week" },
 	]
 	const info = <InfoButton onClick={() => setRulesOpen(true)} />
+	const page = useRankUpMotion({ which, races, book, perRace, drawn: tab === "lineup" && !racePageOpen })
 	const gain = goal.then - goal.now
 
 	return (
@@ -522,7 +524,7 @@ export function TrialsPlanner({ owner, guest = false, rules, book, veterans, uma
 				saveMode={guest ? "guest" : "account"}
 				hasLineup={hasLineup}
 			/>
-			<div className={`${GAME_ROOT} g-page`}>
+			<div ref={page} className={`${GAME_ROOT} g-page`}>
 				<TrialsTabs
 					tabs={tabs}
 					value={tab}

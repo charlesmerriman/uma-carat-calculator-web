@@ -1,0 +1,16 @@
+/* The light that passes over a ticket's five squares when all five are won (logRace.ts). */
+[data-pips]:has(> .log-gleam) {
+	position: relative;
+}
+.log-gleam {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: 7px;
+	pointer-events: none;
+}
+.log-gleam > b {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 85%) 50%, transparent 65%);
+}
