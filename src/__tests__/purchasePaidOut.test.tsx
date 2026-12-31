@@ -75,7 +75,7 @@ describe("a purchase whose carats are out", () => {
 	const card = (rows: UserPlannedPurchase[], open: boolean) =>
 		render(
 			<CampaignCard
-				campaign={both(rows).shown} defaultOpen={open} umaBannerData={[]} supportBannerData={[]} stepUpBannerData={[]} stepUpSelections={[]}
+				campaign={both(rows).shown} art={null} defaultOpen={open} umaBannerData={[]} supportBannerData={[]} stepUpBannerData={[]} stepUpSelections={[]}
 				onQuantityChange={vi.fn()} onTargetChange={vi.fn()} onStepUpSelectionChange={vi.fn()} note="" onNoteChange={null}
 			/>
 		)
@@ -83,18 +83,18 @@ describe("a purchase whose carats are out", () => {
 	it("says it on each such line, and on no free, unticked or later one", () => {
 		vi.setSystemTime(new Date("2027-02-26T00:00:00Z"))
 		card(purchases(2, 3, 4), true)
-		const line = (name: string) => screen.getByText(name).closest("li")!
-		expect(within(line("Paid Selector")).getByText("Carats not counted")).toBeInTheDocument()
+		expect(within(screen.getByRole("checkbox", { name: "Claim Paid Selector" }).closest("li")!).getByText("Carats not counted")).toBeInTheDocument()
 		expect(screen.getAllByText("Carats not counted")).toHaveLength(1)
 	})
 
 	it.each([
-		["all of them", [1, 3], "9,000 paid carats, not counted · $42"],
-		["some of them", [1, 2], "9,000 paid carats, 7,500 not counted · $42"],
-		["none of them", [2], "1,500 paid carats · $21"],
+		["all of them", [1, 3], "9,000 paid carats, not counted"],
+		["some of them", [1, 2], "9,000 paid carats, 7,500 not counted"],
+		["none of them", [2], "1,500 paid carats"],
 	])("says it on a folded campaign's line: %s", (_which, ids, words) => {
 		vi.setSystemTime(new Date("2027-02-26T00:00:00Z"))
 		card(purchases(...ids), false)
-		expect(screen.getByRole("button", { expanded: false })).toHaveTextContent(words)
+		expect(screen.getByRole("button", { name: "Open 2.5th Anniversary" })).toHaveAttribute("aria-expanded", "false")
+		expect(screen.getByText(/paid carats/).textContent).toBe(` · ${words}`)
 	})
 })

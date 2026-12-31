@@ -14,7 +14,7 @@ import { SsrGlow } from "../SsrGlow"
  * A planned selector, and the ten cards picked for a step-up, as something to
  * look at: the Selectors page's share picture (share/SelectorsPicture) and an
  * opened Library post (shared-plan/PostedCampaign) both draw them. The page's
- * own tile is a control, SelectorTargetPicker.
+ * own tile is a control, SelectorTicket.
  *
  * `onPage` is the post's: smaller art on a phone, picks that wrap, and each
  * card the way to its Encyclopedia page. Without it every size is fixed, since

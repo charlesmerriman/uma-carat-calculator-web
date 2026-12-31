@@ -36,11 +36,13 @@ import { getBannerStatusLabel } from "./timeline/bannerCardStatus"
  * Needs the calculator's data around it. How the pictures fall into rows is
  * utils/paidShelf.ts; the sizes are `.tl-paid-*` in src/timeline.css.
  */
-export function PaidPictureShelf({ banners, word = "banner", className = "" }: {
+export function PaidPictureShelf({ banners, word = "banner", className = "", headingClassName = "text-sm font-semibold text-gray-100" }: {
 	banners: BannerStepUp[]
 	/** What the heading counts: "15 paid banners", "13 paid scouts". */
 	word?: "banner" | "scout"
 	className?: string
+	/** The heading's look, for a page whose own headings are larger. */
+	headingClassName?: string
 }) {
 	const columns = useShelfColumns()
 	const [open, setOpen] = useState(false)
@@ -58,7 +60,7 @@ export function PaidPictureShelf({ banners, word = "banner", className = "" }: {
 	return (
 		<section aria-label={title} className={`px-2 py-3 sm:px-4 ${className}`}>
 			<div className="mb-2 flex min-h-7 items-center justify-between gap-3 max-sm:px-1">
-				<h4 className="text-sm font-semibold text-gray-100">{title}</h4>
+				<h4 className={headingClassName}>{title}</h4>
 				{folds && (
 					<button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)} className="btn btn-sm">
 						{open ? "Show fewer" : `${more} more`}

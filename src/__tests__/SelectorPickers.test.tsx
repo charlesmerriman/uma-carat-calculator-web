@@ -2,8 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { SelectorTargetPicker } from "../components/selectors/SelectorTargetPicker"
+import { SelectorTicket } from "../components/selectors/SelectorTicket"
 import { StepUpSelectionPicker } from "../components/selectors/StepUpSelectionPicker"
+import type { PlannedProduct } from "../hooks/useSelectorPlanner"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { AnniversaryEventProduct, BannerStepUp, BannerSupport, BannerUma, UserStepUpSelection } from "../types"
 
@@ -54,10 +55,11 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 function openTicket(product_type: "uma_selector" | "support_selector", targetUma: number | null = null) {
 	const onChange = vi.fn()
 	const product = { id: 5, product_type, name: "$21 Selector", usd_cost: 21, jp_cutoff_date: "2022-01-01" } as unknown as AnniversaryEventProduct
+	const line = { product, quantity: 1, isPaidOut: false, purchase: { product: 5, quantity: 1, target_uma: targetUma, target_support: null } } as unknown as PlannedProduct
 	render(
-		<SelectorTargetPicker
-			product={product} umaBannerData={UMAS} supportBannerData={CARDS}
-			targetUma={targetUma} targetSupport={null} disabled={false} onChange={onChange}
+		<SelectorTicket
+			line={line} umaBannerData={UMAS} supportBannerData={CARDS}
+			isUndated={false} hasEnded={false} onQuantityChange={() => {}} onTargetChange={(_line, target) => onChange(target)}
 		/>,
 		{ wrapper }
 	)

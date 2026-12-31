@@ -110,7 +110,7 @@ const StepUpTen = ({
 								<img src={card.image} alt="" loading="lazy" decoding="async" className="w-full object-contain" />
 							) : (
 								// Empty, or a pick the cutoff no longer covers: flagged, never dropped.
-								<span className={`sel-ten__empty ${pick ? "text-amber-400" : ""}`}>{pick && "stale"}</span>
+								<span className={`sel-ten__empty ${pick ? "text-staging" : ""}`}>{pick && "stale"}</span>
 							)}
 							{climbs && numbered && <span className="sel-ten__round">{climbs.join(", ")}</span>}
 						</span>

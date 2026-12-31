@@ -67,7 +67,7 @@ export function isGachaBanner(name: string): boolean {
  *
  * WHY THIS IS A HOOK AND NOT INLINE
  * ---------------------------------
- * It was inline in SelectorTargetPicker until the step-up selection picker
+ * It was inline in the ticket picker until the step-up selection picker
  * needed the same list. Two consumers of a rule set this fiddly — the "(All)"
  * exclusion, the inclusive cutoff, the null-date handling, the two-key sort —
  * is exactly the shape this repo has twice paid to un-duplicate
