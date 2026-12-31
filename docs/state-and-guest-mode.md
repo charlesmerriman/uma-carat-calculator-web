@@ -20,7 +20,11 @@ teams have their own provider ("Guest teams" below).
 
 The backend's `GET /calculator-data` returns one aggregated payload — all reference data,
 the user's stats, planned banners, events, and banner timelines — specifically so the
-frontend does not have to make N+1 fetches.
+frontend does not have to make N+1 fetches. The site asks for it with `?timeline=refs`, which sends
+each Timeline window's banners as ids; `withTimelineBanners` (`utils/timelineBanners.ts`) nests them
+again as soon as the JSON is parsed, so nothing else knows, and an older API's nested rows pass
+through. A second visit asks "has this changed?" and downloads nothing when it hasn't: the browser
+does that by itself, from the answer's `ETag` (`backend/docs/api-reference.md`).
 
 ### Loading is the consumer's business, not the provider's
 

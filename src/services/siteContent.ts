@@ -30,6 +30,8 @@ export interface SiteContentValue {
 	 * the home page falls back to its fixed video.
 	 */
 	latestVideo(): LatestVideo | null
+	/** The newest changelog entry's date, once this browser has fetched it. */
+	changelogDate(): string | null
 }
 
 /**
@@ -77,6 +79,12 @@ export function buildSiteContentValue(
 			// video it was built with and hydration draws the same iframe.
 			onRead?.("latest_video")
 			return content?.latest_video ?? null
+		},
+		changelogDate() {
+			// Null at build time, and not recorded, so no document embeds it: the
+			// page draws "Updated 2 days ago" from the reader's clock, which a
+			// page built yesterday would get wrong and hydration would trip on.
+			return strict ? null : (content?.changelog_date ?? null)
 		},
 	}
 }

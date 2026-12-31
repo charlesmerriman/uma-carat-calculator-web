@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Link } from "react-router-dom"
 import {
 	ArrowUpRight,
@@ -19,14 +19,12 @@ import { SupportersSection } from "./SupportersSection"
 import { HomeHero } from "./HomeHero"
 import { FloatingBackToTop } from "../BackToTop"
 import { HOME_CARD, HOME_ICON_CHIP, HOME_TILE } from "./homeStyles"
-import { changelogFetch } from "../../services/changelogFetchCalls"
 import { prefetchCalculatorData } from "../../services/calculatorFetchCalls"
 import { formatRelativeDate } from "../../utils/relativeDate"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { homepageFaqItems } from "../../services/siteContent"
 import { firstParagraph } from "../../utils/guideMarkdown"
 import { MarkdownContent } from "../info/MarkdownContent"
-import type { ChangelogEntry } from "../../types"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { useAccount } from "../../services/AuthContext"
@@ -118,18 +116,7 @@ export const HomePage = () => {
 	const videoId = latestVideo?.video_id ?? YOUTUBE_FALLBACK_VIDEO_ID
 	// The fallback is his video about the site, not his latest, so it keeps its own words.
 	const videoLabel = latestVideo ? "Henry Handsome Derby's latest video" : "Henry Handsome Derby's video about this site"
-	const [latestChangelogDate, setLatestChangelogDate] = useState<string | null>(null)
-
-	useEffect(() => {
-		const controller = new AbortController()
-		changelogFetch(controller.signal)
-			.then((res) => (res.ok ? res.json() : null))
-			.then((data: ChangelogEntry[] | null) => {
-				if (data?.length) setLatestChangelogDate(data[0].date)
-			})
-			.catch(() => undefined)
-		return () => controller.abort()
-	}, [])
+	const changelogDate = siteContent.changelogDate()
 
 	// Warm /calculator-data while the visitor is still reading this page.
 	//
@@ -140,8 +127,7 @@ export const HomePage = () => {
 	//
 	// On idle rather than immediately: this is a ~1MB response and the home
 	// page's own content comes first. requestIdleCallback runs it in a gap
-	// instead of competing for bandwidth with the video embed and the changelog
-	// fetch above. Safari only shipped requestIdleCallback recently, hence the
+	// instead of competing for bandwidth with the video embed. Safari only shipped requestIdleCallback recently, hence the
 	// timeout fallback.
 	//
 	// Deliberately NOT cancelled on unmount: the whole point is that the request
@@ -226,7 +212,7 @@ export const HomePage = () => {
 								</a>
 								{infoLinks.map((item) => {
 									const Icon = item.icon
-									const caption = item.to === "/changelog" && latestChangelogDate ? `Updated ${formatRelativeDate(latestChangelogDate)}` : item.caption
+									const caption = item.to === "/changelog" && changelogDate ? `Updated ${formatRelativeDate(changelogDate)}` : item.caption
 									return (
 										<Link key={item.to} to={item.to} className={tileClass}>
 											<span className={HOME_ICON_CHIP}><Icon className="h-4 w-4" aria-hidden="true" /></span>

@@ -79,6 +79,7 @@ import type { PostPlanResult } from "../types/calculator"
 import { useAutoSave } from "../hooks/useAutoSave"
 import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
+import { withTimelineBanners } from "../utils/timelineBanners"
 import { useAdminView } from "./adminModeStore"
 import { useAdminPreviews } from "./adminPreviewStore"
 import type { CharacterNicknameMap } from "../utils/characterNicknames"
@@ -475,7 +476,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 			if (!response.ok) {
 				throw new Error(`calculator-data fetch failed: ${response.status}`)
 			}
-			return (await response.json()) as CalculatorData
+			return withTimelineBanners((await response.json()) as CalculatorData)
 		}
 
 		const load = async (): Promise<void> => {
@@ -558,7 +559,7 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 	const refreshCatalogue = useCallback(async (): Promise<void> => {
 		const response = await freshCalculatorDataFetch()
 		if (!response.ok) return
-		const data = (await response.json()) as CalculatorData
+		const data = withTimelineBanners((await response.json()) as CalculatorData)
 		catalogueRef.current = data
 		applyCatalogue(data)
 	}, [applyCatalogue])

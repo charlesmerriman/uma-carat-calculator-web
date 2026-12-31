@@ -34,6 +34,8 @@ assertContent(content, url)
 // out, so a snapshot build (CI) renders the home page's fixed fallback video and
 // the committed file doesn't churn with his uploads (notes/latest-video-plan.md).
 delete content.latest_video
+// Nor the changelog's newest date, which no build draws and every release moves.
+delete content.changelog_date
 // Tab-indented like the rest of the repo; the trailing newline keeps git diffs clean.
 writeFileSync(target, `${JSON.stringify(content, null, "\t")}\n`)
 console.log(`content:pull: wrote ${target} (${content.pages.length} pages, ${content.faq.length} FAQ categories) from ${url}`)
