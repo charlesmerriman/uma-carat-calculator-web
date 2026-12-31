@@ -3,9 +3,10 @@ import type { PortraitLayers } from "./portraitLayers"
  * Daily legend race types.
  *
  * A release is a batch of umas joining the Daily Legend Races, usually with an
- * anniversary. Once in, each uma has her own race, once a day, forever, so a
- * player can grind several at once. Before that, an uma's only source of
- * pieces was her original limited Legend Race event.
+ * anniversary. Once in, her race stays for good. A player runs ONE daily Legend
+ * Race a day in total, for one uma (the game's ticket limit), so several umas are
+ * a queue (utils/starPieceQueue.ts). Before that, an uma's only source of pieces
+ * was her original limited Legend Race event.
  *
  * Nothing here touches the projection: pieces buy nothing the calculator
  * counts. The page and the pill on a Timeline banner card read it, nothing else.
@@ -22,6 +23,8 @@ export interface DailyLegendRaceUma {
 	portrait?: string | null
 	/** The layered art, or null (types/portraitLayers.ts). */
 	portrait_layers?: PortraitLayers | null
+	/** The same pair at 176 px wide, or null until she has one. Absent from an older API. */
+	portrait_layers_small?: PortraitLayers | null
 	/**
 	 * Initial star count, 1-3. Resolved on the server (a blank rarity counts
 	 * as 3), so the client groups on it as-is and never repeats that rule.

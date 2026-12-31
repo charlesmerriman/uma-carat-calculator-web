@@ -1,7 +1,7 @@
 /**
- * The pure half of the Legend Races page: which batches show, how they split
- * around today, and how a batch's umas group by star count. The grind
- * guidance is admin-written page text, not maths.
+ * The pure half of the Legend Races page: which batches show, in what order, and
+ * how they split around today. When a marked uma is ready is
+ * utils/starPieceQueue.ts; the grind guidance is admin-written page text.
  *
  * No React here, so every rule is tested on its own (see
  * __tests__/dailyLegendRaces.test.ts) and the page is mostly wiring.
@@ -73,19 +73,30 @@ export function splitByToday(
 	return { upcoming, available: available.reverse() }
 }
 
-export interface RarityGroup {
-	rarity: 1 | 2 | 3
+/** A release as the page lists it. */
+export interface RaceBatch {
+	release: DailyLegendRaceRelease
+	/** Null for a tentative one. */
+	start: Date | null
+	state: "out" | "coming" | "undated"
+	/** Who is in it, or the ones a search or a filter left. */
 	umas: DailyLegendRaceUma[]
 }
 
-/**
- * A batch's umas grouped ★3, ★2, ★1, keeping only the groups that have
- * someone in them. Order within a group is the API's (by name).
- */
-export function rarityGroups(umas: DailyLegendRaceUma[]): RarityGroup[] {
-	return ([3, 2, 1] as const)
-		.map((rarity) => ({ rarity, umas: umas.filter((uma) => uma.rarity === rarity) }))
-		.filter((group) => group.umas.length > 0)
+/** Every release in the page's order: by date, the ones already out first, then the ones with no date. */
+export function raceBatches(releases: DailyLegendRaceRelease[], now: Date): RaceBatch[] {
+	const { upcoming, available } = splitByToday(datedReleases(releases), now)
+	const batch = (state: RaceBatch["state"]) => (release: DailyLegendRaceRelease): RaceBatch => ({
+		release,
+		start: release.start_date === null ? null : new Date(release.start_date),
+		state,
+		umas: release.umas,
+	})
+	return [
+		...available.reverse().map(batch("out")),
+		...upcoming.map(batch("coming")),
+		...tentativeReleases(releases).map(batch("undated")),
+	]
 }
 
 /**
@@ -140,18 +151,6 @@ export function legendRacesByBanner(releases: DailyLegendRaceRelease[]): Map<num
 		byBanner.set(release.banner_timeline, [...(byBanner.get(release.banner_timeline) ?? []), release])
 	}
 	return byBanner
-}
-
-/**
- * Which release each uma joins, by uma id. For the oshi strip, which covers
- * dated and tentative batches alike, hence the generic.
- */
-export function releaseByUmaId<T extends DailyLegendRaceRelease>(releases: T[]): Map<number, T> {
-	const byUma = new Map<number, T>()
-	for (const release of releases) {
-		for (const uma of release.umas) byUma.set(uma.id, release)
-	}
-	return byUma
 }
 
 /** The Legend Races route. */

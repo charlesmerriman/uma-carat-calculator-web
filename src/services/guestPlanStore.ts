@@ -36,6 +36,7 @@ import type {
 	BannerSupport,
 	BannerUma,
 	LocalPlannedBanner,
+	StarPieceRow,
 	UserCampaignNote,
 	UserPlannedPurchase,
 	UserStats,
@@ -53,6 +54,7 @@ import { isTargetCopies } from "../utils/probabilityCalculations"
 import { readSkippedRaceEvents } from "../utils/raceParticipation"
 import { isCountTo, isPaidCaratUse } from "../utils/rowOptions"
 import { knownPaidBanners } from "../utils/paidBanner"
+import { PIECES_MAX } from "../utils/starPieceQueue"
 
 const STORAGE_KEY = "guestPlan.v1"
 /** SharedPlanCopy.note_pass of the plan the device's rows were copied from. */
@@ -76,6 +78,8 @@ export interface GuestPlan {
 	 * rows built from someone else's plan have none (hence optional).
 	 */
 	legendRaceMarks?: number[]
+	/** Star Piece counts, goals and order (types/starPieces.ts): the marks' neighbours, and kept like them. */
+	starPieces?: StarPieceRow[]
 	/**
 	 * Set when the server REFUSED this plan at sign-in (a 4xx). Retrying the
 	 * same body would fail on every page load, and deleting the plan would lose
@@ -179,6 +183,27 @@ function readMarks(raw: unknown): number[] {
 	return [...new Set(readRows(raw, (id) => (isCount(id) && Number.isInteger(id) && id > 0 ? id : null)))]
 }
 
+const isPieces = (value: unknown, least: number): value is number =>
+	isCount(value) && Number.isInteger(value) && value >= least && value <= PIECES_MAX
+
+function readStarPieceRow(raw: unknown): StarPieceRow | null {
+	if (typeof raw !== "object" || raw === null) return null
+	const { uma, pieces, pieces_at, goal_kind, goal } = raw as Record<string, unknown>
+	if (!isCount(uma) || !Number.isInteger(uma) || uma < 1) return null
+	// A count is worth nothing without its time, and one bad row would be refused with all the others.
+	const counted = isPieces(pieces, 0) && typeof pieces_at === "string" && !Number.isNaN(Date.parse(pieces_at))
+	const count = counted ? { pieces, pieces_at } : { pieces: null, pieces_at: null }
+	if (goal_kind === "star" && (goal === 4 || goal === 5)) return { uma, ...count, goal_kind, goal }
+	if (goal_kind === "number" && isPieces(goal, 1)) return { uma, ...count, goal_kind, goal }
+	return { uma, ...count, goal_kind: "unlock", goal: null }
+}
+
+/** One row an uma, the first. */
+function readStarPieces(raw: unknown): StarPieceRow[] {
+	const seen = new Set<number>()
+	return readRows(raw, readStarPieceRow).filter((row) => !seen.has(row.uma) && seen.add(row.uma))
+}
+
 /** Keep the rows that validate; one bad row costs that row, not the plan. */
 function readRows<T>(raw: unknown, readRow: (row: unknown) => T | null): T[] {
 	if (!Array.isArray(raw)) return []
@@ -248,6 +273,7 @@ export function readGuestPlan(): GuestPlan | null {
 			stepUpSelections: readRows(envelope.stepUpSelections, readSelection),
 			campaignNotes: readRows(envelope.campaignNotes, readCampaignNote),
 			legendRaceMarks: readMarks(envelope.legendRaceMarks),
+			starPieces: readStarPieces(envelope.starPieces),
 			...(envelope.importBlocked === true ? { importBlocked: true as const } : {})
 		}
 	} catch {
@@ -265,6 +291,9 @@ export function readGuestPlan(): GuestPlan | null {
  * Banner payloads are stripped of `id` on the way in: a guest row has none, and
  * one that slipped through would make the sign-in import an UPDATE of a row id
  * the account does not own.
+ *
+ * `starPieces` are the ones stored already unless given: they have a writer of
+ * their own (writeGuestStarPieces), so a plan's save passes them along.
  */
 export function writeGuestPlan(
 	stats: UserStats | null,
@@ -272,7 +301,8 @@ export function writeGuestPlan(
 	purchases: PlannedPurchasePayload[],
 	stepUpSelections: StepUpSelectionPayload[],
 	campaignNotes: UserCampaignNote[] = [],
-	legendRaceMarks: number[] = []
+	legendRaceMarks: number[] = [],
+	starPieces: StarPieceRow[] = readGuestPlan()?.starPieces ?? []
 ): boolean {
 	try {
 		// It vouches for the rows' notes, so it goes when they do.
@@ -284,7 +314,8 @@ export function writeGuestPlan(
 			purchases.length === 0 &&
 			stepUpSelections.length === 0 &&
 			campaignNotes.length === 0 &&
-			legendRaceMarks.length === 0
+			legendRaceMarks.length === 0 &&
+			starPieces.length === 0
 		) {
 			localStorage.removeItem(STORAGE_KEY)
 			return true
@@ -297,7 +328,8 @@ export function writeGuestPlan(
 			purchases: purchases.map(({ id: _id, ...row }) => row),
 			stepUpSelections,
 			campaignNotes,
-			legendRaceMarks
+			legendRaceMarks,
+			starPieces
 		}
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(plan))
 		return true
@@ -334,23 +366,35 @@ export function clearGuestPlan(): void {
 }
 
 /**
- * The marks are in the account now, so drop them here and leave the rest as it
- * is: `importBlocked` too, which writeGuestPlan would lose. The key goes when
- * they were all there was, so a plan never appears where there wasn't one.
+ * Change what the store holds beside the plan and leave the rest as it is:
+ * `importBlocked` too, which writeGuestPlan would lose. The key goes when
+ * nothing is left, so a plan never appears where there wasn't one.
  */
-export function forgetGuestLegendRaceMarks(): void {
+function rewriteBesidePlan(change: Pick<GuestPlan, "legendRaceMarks" | "starPieces">): void {
 	try {
-		const plan = readGuestPlan()
-		if (!plan) return
+		const stored = readGuestPlan()
+		const plan: GuestPlan = {
+			...(stored ?? { version: 1, savedAt: Date.now(), stats: null, banners: [], purchases: [], stepUpSelections: [], campaignNotes: [] }),
+			...change
+		}
 		const empty =
 			!plan.stats &&
-			[plan.banners, plan.purchases, plan.stepUpSelections, plan.campaignNotes].every((rows) => rows.length === 0)
+			[plan.banners, plan.purchases, plan.stepUpSelections, plan.campaignNotes, plan.legendRaceMarks ?? [], plan.starPieces ?? []]
+				.every((rows) => rows.length === 0)
 		if (empty) localStorage.removeItem(STORAGE_KEY)
-		else localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...plan, legendRaceMarks: [] }))
+		else localStorage.setItem(STORAGE_KEY, JSON.stringify(plan))
 	} catch {
-		// Still here next visit, when merging them in again changes nothing.
+		// A move is offered again next visit, when merging in the same rows changes
+		// nothing. A browser that refuses a guest's count has refused their mark
+		// before it, and that write says so (CalculatorProvider).
 	}
 }
+
+/** The marks are in the account now, so drop them here. */
+export const forgetGuestLegendRaceMarks = (): void => rewriteBesidePlan({ legendRaceMarks: [] })
+
+/** Keep these Star Pieces on the device; none once they are in the account. */
+export const writeGuestStarPieces = (starPieces: StarPieceRow[]): void => rewriteBesidePlan({ starPieces })
 
 /** Stop offering this plan to the server until the guest changes it. See GuestPlan. */
 export function blockGuestPlanImport(): void {

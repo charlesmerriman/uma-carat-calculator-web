@@ -356,7 +356,7 @@ device**; an account is what puts a plan on every device, and what the account-o
 ### The device store (`services/guestPlanStore.ts`)
 
 One `localStorage` key, `guestPlan.v1`: `{ version, savedAt, stats, banners, purchases,
-stepUpSelections, campaignNotes, legendRaceMarks }` (and `guestPlanNotePass` beside it after copying a plan with
+stepUpSelections, campaignNotes, legendRaceMarks, starPieces }` (and `guestPlanNotePass` beside it after copying a plan with
 long notes, "How long a note may be"). Four rules, each with a failure behind it.
 
 - **Ids, never objects.** A planned row in state carries the whole banner. Stored, that
@@ -393,7 +393,7 @@ this device", never just "saved".**
 
 "Clear plan and start over" in the Income & Resources panel's settings (guests only) is
 `resetGuestPlan()`. A reload used to be how a guest started over. The umas marked on Legend Races
-stay: the store holds them because it is the guest's one store, but they are not part of a plan.
+and their Star Pieces stay: the store holds them because it is the guest's one store, but they are not part of a plan.
 
 Staged rows are still not stored anywhere, for guests or accounts.
 
@@ -438,7 +438,8 @@ On the first provider mount **with** a token, `importGuestPlan()` runs on the ra
 The umas marked on Legend Races are in no column. They are the account's and not a plan's, so they go
 first, in a save of their own (`moveMarks`), joined to the ones the account has. A plan the server
 refused or has no room for can then stay on the device without holding them there, and a failed move
-is silent and tried again on the next load.
+is silent and tried again on the next load. Their Star Pieces follow in a save of their own
+(`moveStarPieces`): where both know an uma, the later count wins.
 
 A merge never replaces anything of the account's. For a new plan the notes merge into the ones
 the `planCreate` answer carries, since those are the block being written to; the ones in

@@ -1,331 +1,189 @@
-import { useId, useMemo, useRef, useState } from "react"
-import { useDismiss, useFloating, useInteractions } from "@floating-ui/react"
+import { useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { ChevronDown, CircleHelp, Search, Trophy } from "lucide-react"
+import { Search } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
+import { AD_PLACES_CLASS } from "../../services/adPlaces"
 import { useSiteContent } from "../../services/SiteContentContext"
-import { MarkdownContent } from "../info/MarkdownContent"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
 import { useBackToTop } from "../../hooks/useBackToTop"
+import { useBelowTablet } from "../../hooks/useNarrowScreen"
+import { useNow } from "../../hooks/useNow"
 import { useOshiIds } from "../../hooks/useOshiIds"
-import { useLegendRaceMarks } from "../../hooks/useLegendRaceMarks"
+import { useStarPieces } from "../../hooks/useStarPieces"
 import { FloatingBackToTop } from "../BackToTop"
 import { EmptyBox } from "../EmptyBox"
 import { formatDate } from "../../utils/dateFormat"
 import {
 	LEGEND_RACES_RELEASE_PARAM,
 	arrivalCountdown,
-	datedReleases,
 	legendRacesReleaseHref,
 	parseReleaseFocus,
-	releaseByUmaId,
-	splitByToday,
-	tentativeReleases,
+	raceBatches,
+	type RaceBatch,
 } from "../../utils/dailyLegendRaces"
-import type { DailyLegendRaceRelease } from "../../types"
-import { LegendRaceReleaseCard } from "./LegendRaceReleaseCard"
-import { MarkedUmas } from "./MarkedUmas"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf, outfitCharacter } from "../../utils/characterNicknames"
+import { BatchRows } from "./BatchRows"
+import { MarkedCards } from "./MarkedCards"
+import { MarkedChart } from "./MarkedChart"
+import { PageName } from "./PageName"
+import { ShareLegendRaces } from "./ShareLegendRaces"
+import { EstimatedKey, Face } from "./parts"
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
 const FALLBACK_TITLE = "Daily Legend Races"
 
+type Show = "all" | "out" | "coming" | "marked"
+const SHOWS: [Show, string][] = [["all", "All"], ["out", "Out now"], ["coming", "Coming"], ["marked", "Marked"]]
+
 /**
  * The Legend Races tab (route: /app/legend-races): when each batch of umas
- * joins the daily legend races, and how long grinding one of them takes.
+ * joins the Daily Legend Races, and when the ones the reader marked are ready.
  *
  * Top to bottom: the page's name with the admin-written text (the grind guidance)
- * behind its "?", a line per oshi (signed-in supporters only), the umas the reader marked, a search box, the batches still to come, the tentative
- * ones with no date yet, and the ones already out (collapsed, since the
- * reader came for what is next).
+ * behind its "?", a search, a filter and the picture to share; a line of the
+ * supporter's own favorites; the marked umas on a line of time, with their Star
+ * Pieces; and every batch, a row each with its stars in columns. Nothing is
+ * folded: the whole schedule is the page.
  *
  * The time-limited Legend Race EVENTS are not here: they are bars on the
  * Timeline, under the banner running when each starts, with a filter of
  * their own (LegendRaceEventRow; the team, 2026-12).
  *
  * Everything an editor might change comes from the API: the batches and
- * their umas (`daily_legend_race_data`), and the title and text (the
- * `daily-legend-races` site page, numbers included). The date rules live in
- * utils/dailyLegendRaces.ts.
+ * their umas (`daily_legend_race_data`), the title and text (the
+ * `daily-legend-races` site page, numbers included) and what a star costs
+ * (`calculation_constants`). The rules live in utils/dailyLegendRaces.ts and
+ * utils/starPieceQueue.ts.
  *
  * Inside the /app loading gate, so it is never prerendered and can read the
  * clock and the account freely. Its head tags come from AppRouteMeta.
  */
-/**
- * The page's name, and its admin-written text behind a "?" beside it. The text
- * floats over the page, so opening it moves nothing, and it is in the document
- * while closed (`hidden`), not only after a click. The "?" again, Escape or a
- * press anywhere else closes it.
- */
-const PageName = ({ title, body }: { title: string; body: string | undefined }) => {
-	const [open, setOpen] = useState(false)
-	const textId = useId()
-	const { refs, context } = useFloating({ open, onOpenChange: setOpen })
-	const { setReference, setFloating } = refs
-	const { getReferenceProps, getFloatingProps } = useInteractions([useDismiss(context)])
-	const label = `About ${title}`
-	return (
-		<div className="relative flex items-center gap-3">
-			{/* The phone's size at every width: from lg the screen's own name is large right above. */}
-			<h1 className="page-title min-w-0 lg:text-[1.75rem] lg:[&_svg]:size-6">
-				<Trophy aria-hidden="true" />
-				{title}
-			</h1>
-			{/* No loading state for the text: the batches below are the page, and
-			    they are already here. The "?" comes with its words. */}
-			{body && (
-				<>
-					<button
-						ref={setReference}
-						type="button"
-						aria-label={label}
-						title={label}
-						aria-expanded={open}
-						aria-controls={textId}
-						className="btn btn-icon btn-sm"
-						{...getReferenceProps({ onClick: () => setOpen((was) => !was) })}
-					>
-						<CircleHelp aria-hidden="true" />
-					</button>
-					<div
-						ref={setFloating}
-						id={textId}
-						hidden={!open}
-						role="group"
-						aria-label={label}
-						className="popup absolute top-full left-0 z-20 mt-2 w-full max-w-xl px-4 py-3 text-sm"
-						{...getFloatingProps()}
-					>
-						<MarkdownContent markdown={body} paragraphClassName="mt-1 leading-relaxed text-gray-300" />
-					</div>
-				</>
-			)}
-		</div>
-	)
-}
-
 export const DailyLegendRaces = () => {
 	const { dailyLegendRaceData, characterNicknames } = useCalculatorData()
-	const { account } = useAccount()
 	const page = useSiteContent().page("daily-legend-races")
+	const title = page?.title ?? FALLBACK_TITLE
 	const [searchParams] = useSearchParams()
 	const [query, setQuery] = useState("")
-	const [showAvailable, setShowAvailable] = useState(false)
-
-	// One clock reading per mount, so every card measures from the same "now".
-	const now = useMemo(() => new Date(), [])
-	const dated = useMemo(() => datedReleases(dailyLegendRaceData), [dailyLegendRaceData])
-	const { upcoming, available } = useMemo(() => splitByToday(dated, now), [dated, now])
-	// Batches an editor entered before the timeline had a banner for them, so
-	// they have no date. Listed in a section of their own, marked tentative.
-	const tentative = useMemo(() => tentativeReleases(dailyLegendRaceData), [dailyLegendRaceData])
-
-	// The oshis this account's tier covers (the first `oshi_slots`), the same
-	// cut the account picture uses. A lapsed supporter keeps their rows but
-	// not the perk, so the uncovered ones are left out here too.
-	const coveredOshis = useMemo(
-		() => (account ? account.oshis.slice(0, account.oshi_slots) : []),
-		[account]
-	)
-	// The tiles' rainbow frame: every outfit of each covered favorite, the
-	// set every page frames. The lines above the list stay one per pick.
+	const [show, setShow] = useState<Show>("all")
+	const [now, refreshNow] = useNow()
+	// The tiles' rainbow frame: every outfit of each covered favorite, the set every page frames.
 	const oshiIds = useOshiIds()
-	const oshiReleases = useMemo(() => {
-		const byUma = releaseByUmaId<DailyLegendRaceRelease>([...dated, ...tentative])
-		return coveredOshis.flatMap((oshi) => {
-			const release = byUma.get(oshi.id)
-			return release ? [{ oshi, release }] : []
-		})
-	}, [coveredOshis, dated, tentative])
+	const cards = useBelowTablet()
 
-	const marks = useLegendRaceMarks()
+	const batches = useMemo(() => raceBatches(dailyLegendRaceData, now), [dailyLegendRaceData, now])
+	const { lines, marked, toggle, actions } = useStarPieces(batches, now, refreshNow)
 
-	// A link to one batch (the pill on a Timeline banner card, or an oshi
-	// line) names it in the URL. If that batch is already out, its list opens
-	// for it. Adjusted during render, keyed on the target, so following a
-	// second link opens the list again even after the reader closed it.
-	const focusId = parseReleaseFocus(searchParams.get(LEGEND_RACES_RELEASE_PARAM))
-	const [openedForFocus, setOpenedForFocus] = useState<number | null>(null)
-	if (focusId !== openedForFocus) {
-		setOpenedForFocus(focusId)
-		if (focusId !== null && available.some((release) => release.id === focusId)) {
-			setShowAvailable(true)
-		}
-	}
-
-	// Search narrows each batch to the umas whose name matches, and hides a
-	// batch with none. A batch with no umas entered yet still shows when there
-	// is no query: its date is news on its own.
+	// Search and filter narrow each batch, and hide one with nobody left. A batch
+	// with no umas entered yet still shows without either: its date is news on its own.
 	const search = query.trim().toLowerCase()
-	const narrow = <T extends DailyLegendRaceRelease>(releases: T[]): T[] =>
-		search === ""
-			? releases
-			: releases
-				.map((release) => ({
-					...release,
-					umas: release.umas.filter((uma) =>
-						nameMatches(search, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), characterNicknames))
-					),
-				}))
-				.filter((release) => release.umas.length > 0)
-	const shownUpcoming = narrow(upcoming)
-	const shownTentative = narrow(tentative)
-	const shownAvailable = narrow(available)
-	const availableOpen = showAvailable || search !== ""
+	const shown = useMemo(
+		() => batches
+			.filter((batch) => show === "all" || show === "marked" || (show === "out") === (batch.state === "out"))
+			.map((batch) => ({
+				...batch,
+				umas: batch.umas.filter((uma) =>
+					(show !== "marked" || marked.has(uma.id)) &&
+					(search === "" || nameMatches(search, uma.name, ...nicknamesOf(outfitCharacter(uma.game_id), characterNicknames)))),
+			}))
+			.filter((batch) => batch.umas.length > 0 || (search === "" && show !== "marked")),
+		[batches, show, search, marked, characterNicknames]
+	)
 
+	// A link to one batch (the note on a Timeline banner card, or a favorite's
+	// line) names it in the URL.
+	const focusId = parseReleaseFocus(searchParams.get(LEGEND_RACES_RELEASE_PARAM))
 	const focusRef = useRef<HTMLElement | null>(null)
-	const rendered = [...shownUpcoming, ...shownTentative, ...(availableOpen ? shownAvailable : [])]
-	const focusIndex = focusId === null ? -1 : rendered.findIndex((release) => release.id === focusId)
+	const focusIndex = focusId === null ? -1 : shown.findIndex((batch) => batch.release.id === focusId)
 	useFocusScroll(focusRef, focusIndex >= 0 ? focusId : null)
-	// Room to scroll the last card to the top; see FOCUS_TAILROOM.
-	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === rendered.length - 1
+	// Room to scroll the last batch to the top; see FOCUS_TAILROOM.
+	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === shown.length - 1
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
-	// Only the next two batches start open; every other card is its heading
-	// line until tapped (design polish item 22a, see LegendRaceReleaseCard). A
-	// search, or the batch a link names, opens a card regardless.
-	const OPEN_UPCOMING = 2
-	const renderCard = (release: DailyLegendRaceRelease, isAvailable: boolean, defaultOpen = false) => (
-		<LegendRaceReleaseCard
-			key={release.id}
-			release={release}
-			now={now}
-			isAvailable={isAvailable}
-			oshiIds={oshiIds}
-			marks={marks}
-			focusRef={release.id === focusId ? focusRef : undefined}
-			isFocused={release.id === focusId}
-			defaultOpen={defaultOpen}
-			forceOpen={search !== "" || release.id === focusId}
-		/>
-	)
-
 	return (
-		// No scroll anchoring: marking an uma does its own (LegendRaceReleaseCard's markInPlace).
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col [overflow-anchor:none] gap-4 sm:w-[calc(100%-2rem)]">
-			<header>
-				{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
-				    Inside the header rather than ahead of it, because the page root is a
-				    flex column with gap-4: a sibling anchor would push the title down by a
-				    gap's worth. Here it marks the same spot for free. */}
-				<div ref={topRef} aria-hidden="true" />
-				<PageName title={page?.title ?? FALLBACK_TITLE} body={page?.body} />
+		// Raptive finds this box by its exact class text and puts ads between its
+		// children, so its look is set in App.css ("AD PLACES") and never here.
+		<div className={AD_PLACES_CLASS.legendRaces} data-ad-places="legend-races">
+			<header className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+				<div>
+					{/* Scroll anchor for "back to top": zero height, so it costs no layout. */}
+					<div ref={topRef} aria-hidden="true" />
+					<PageName title={title} body={page?.body} />
+				</div>
+				<div className="field-search order-1 min-w-40 flex-1 max-sm:basis-[70%] sm:max-w-64">
+					<Search aria-hidden="true" />
+					<input
+						type="search"
+						aria-label="Search umas"
+						placeholder="Search umas..."
+						value={query}
+						onChange={(event) => setQuery(event.target.value)}
+						className="field"
+					/>
+				</div>
+				<div role="group" aria-label="Show" className="order-2 flex gap-1.5 max-sm:w-full">
+					{SHOWS.filter(([key]) => key !== "marked" || toggle).map(([key, label]) => (
+						<button key={key} type="button" className="chip" aria-pressed={show === key} onClick={() => setShow(key)}>{label}</button>
+					))}
+				</div>
+				{/* One group, so where the line is full they go to the next one together. */}
+				<div className="order-1 ml-auto flex items-center gap-4 sm:order-3">
+					<EstimatedKey className="gap-1 text-xs max-sm:hidden" />
+					{batches.length > 0 && <ShareLegendRaces title={title} batches={batches} lines={lines} oshiIds={oshiIds} actions={actions} />}
+				</div>
 			</header>
 
-			{oshiReleases.length > 0 && (
-				<section aria-labelledby="legend-races-oshis" className="card-panel px-4 py-3">
-					<h2 id="legend-races-oshis" className="section-heading">
-						Your Favorites
-					</h2>
-					<ul className="mt-1 space-y-0.5 text-sm text-gray-300">
-						{oshiReleases.map(({ oshi, release }) => {
-							// Null for an oshi in a tentative batch: she is on the
-							// list, but nobody knows when yet.
-							const start = release.start_date === null ? null : new Date(release.start_date)
-							return (
-								<li key={oshi.id}>
-									<span className="font-medium text-gray-100">{oshi.name}</span>
-									{start === null
-										? ": no date yet ("
-										: start.getTime() <= now.getTime()
-											? ": in the daily races now ("
-											: `: joins ${formatDate(release.start_date)}, ${arrivalCountdown(start, now)} (`}
-									<Link
-										to={legendRacesReleaseHref(release.id)}
-										className="text-brand transition hover:text-brand/75"
-									>
-										{release.name}
-									</Link>
-									)
-								</li>
-							)
-						})}
-					</ul>
-				</section>
-			)}
+			<Favorites batches={batches} oshiIds={oshiIds} now={now} onFollow={() => { setQuery(""); setShow("all") }} />
 
-			<MarkedUmas releases={[...available, ...upcoming, ...tentative]} marked={marks.marked} oshiIds={oshiIds} now={now} />
+			{lines.length > 0 && (cards
+				? <MarkedCards lines={lines} oshiIds={oshiIds} now={now} actions={actions} />
+				: <MarkedChart lines={lines} batches={batches} oshiIds={oshiIds} now={now} actions={actions} />)}
 
-			<div className="field-search w-full sm:w-72">
-				<Search aria-hidden="true" />
-				<input
-					type="search"
-					aria-label="Search umas"
-					placeholder="Search umas..."
-					value={query}
-					onChange={(event) => setQuery(event.target.value)}
-					className="field max-md:h-10"
-				/>
-			</div>
-
-			<section aria-labelledby="legend-races-upcoming" className="flex flex-col gap-3">
-				<h2 id="legend-races-upcoming" className="section-heading">
-					Coming to the Daily Races
-				</h2>
-				{shownUpcoming.length > 0 ? (
-					shownUpcoming.map((release, index) => renderCard(release, false, index < OPEN_UPCOMING))
-				) : (
-					<EmptyBox>
-						{search !== ""
-							? "No upcoming batch has an uma by that name."
+			{shown.length > 0 ? (
+				<BatchRows batches={shown} marked={marked} onMark={toggle} oshiIds={oshiIds} now={now} focusId={focusId} focusRef={focusRef} />
+			) : (
+				<EmptyBox>
+					{search !== ""
+						? "No uma by that name"
+						: show === "marked"
+							? "No umas marked"
 							: "No batches are scheduled yet. Check back after the next one is announced."}
-					</EmptyBox>
-				)}
-			</section>
-
-			{/* No empty line of its own: with nothing to list, or nothing a
-			    search matches, the whole section steps aside. */}
-			{shownTentative.length > 0 && (
-				<section aria-labelledby="legend-races-tentative" className="flex flex-col gap-3">
-					<div>
-						<h2 id="legend-races-tentative" className="section-heading">
-							No Date Yet
-						</h2>
-						<p className="text-sm text-gray-400">
-							These batches are tentative. The date isn't known yet, and who is in them could
-							change.
-						</p>
-					</div>
-					{shownTentative.map((release) => renderCard(release, false))}
-				</section>
-			)}
-
-			{available.length > 0 && (
-				<section aria-labelledby="legend-races-available" className="flex flex-col gap-3">
-					<h2 id="legend-races-available" className="section-heading">
-						<button
-							type="button"
-							aria-expanded={availableOpen}
-							onClick={() => setShowAvailable((open) => !open)}
-							// While a search is running the list stays open, so the
-							// toggle would do nothing visible; it waits until the box is clear.
-							disabled={search !== ""}
-							className="flex items-center gap-1.5 text-left transition hover:text-brand disabled:cursor-default disabled:hover:text-inherit"
-						>
-							<ChevronDown
-								className={`h-4 w-4 shrink-0 transition-transform ${availableOpen ? "" : "-rotate-90"}`}
-								aria-hidden="true"
-							/>
-							{/* The count follows the search, so it matches the cards
-							    listed under it and not the total behind the filter. */}
-							Already in the Daily Races ({shownAvailable.length})
-						</button>
-					</h2>
-					{availableOpen &&
-						(shownAvailable.length > 0 ? (
-							shownAvailable.map((release) => renderCard(release, true))
-						) : (
-							<EmptyBox>No batch already out has an uma by that name.</EmptyBox>
-						))}
-				</section>
+				</EmptyBox>
 			)}
 
 			{focusNeedsTailroom && <div aria-hidden="true" className={FOCUS_TAILROOM} />}
 
 			<FloatingBackToTop onClick={scrollToTop} visible={isAwayFromTop} column="96rem" />
 		</div>
+	)
+}
+
+/**
+ * The favorites a supporter's tier covers (the first `oshi_slots`, the same cut
+ * the account picture uses), each with her day and a link to her batch. Draws
+ * nothing for anyone else, or when none of them is in a batch.
+ */
+function Favorites({ batches, oshiIds, now, onFollow }: { batches: RaceBatch[]; oshiIds: ReadonlySet<number>; now: Date; onFollow: () => void }) {
+	const { account } = useAccount()
+	const found = (account ? account.oshis.slice(0, account.oshi_slots) : []).flatMap((oshi) =>
+		batches.flatMap((batch) => batch.umas.filter((uma) => uma.id === oshi.id).map((uma) => ({ uma, batch })))
+	)
+	if (found.length === 0) return null
+	return (
+		<section aria-labelledby="legend-races-favorites" className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+			<h2 id="legend-races-favorites" className="text-[0.8125rem] font-semibold text-gray-300">Your Favorites</h2>
+			{found.map(({ uma, batch: { release, start, state } }) => (
+				// The link is the batch's, so a search or a filter that hides it goes.
+				<Link key={uma.id} to={legendRacesReleaseHref(release.id)} onClick={onFollow} className="flex items-center gap-2 text-gray-200 hover:text-brand">
+					<Face uma={uma} oshiIds={oshiIds} className="mt-1 w-7 shrink-0" />
+					<span>
+						<b>{uma.name}</b>{" "}
+						{state === "out" ? "Out now" : start ? `${formatDate(release.start_date)}, ${arrivalCountdown(start, now)}` : "No date yet"}
+					</span>
+				</Link>
+			))}
+		</section>
 	)
 }

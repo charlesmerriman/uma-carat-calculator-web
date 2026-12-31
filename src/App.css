@@ -98,6 +98,13 @@
 	}
 }
 
+/* The browser's own scroll anchoring is off here: marking an uma does its own
+   (markInPlace), and the two together would move the page twice. */
+[data-ad-places="legend-races"] {
+	gap: calc(var(--spacing) * 3);
+	overflow-anchor: none;
+}
+
 /* THE CARD. Every raised box on a page wears this one class: the planner's
    panels, the Timeline's cards, the home, info and account cards, the PvP
    panels. Its edge and shadow are the two surface tokens in index.css

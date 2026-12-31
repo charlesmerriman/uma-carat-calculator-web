@@ -4,14 +4,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { SiteContentContext } from '../services/SiteContentContext'
 import { buildSiteContentValue } from '../services/siteContent'
 import type { Account, Oshi } from '../types/account'
-import type { DailyLegendRaceRelease, LegendRace, LegendRaceEvent } from '../types'
+import { AD_PLACES_CLASS } from '../services/adPlaces'
+import type { DailyLegendRaceRelease, LegendRace, LegendRaceEvent, StarPieceRow } from '../types'
 import type { SiteContent } from '../types/siteContent'
 
 /**
  * The Legend Races tab. Pins what it shows and hides, not its styling: the
- * oshi strip, the search, the tentative batches with no date, the collapsed
- * "already out" list and the deep link from the pill on a Timeline card. The date maths has its own unit tests
- * (dailyLegendRaces.test.ts).
+ * favorites' line, the search and the filter, the batches with no date, the
+ * marked umas with their Star Pieces, the picture to share and the deep link
+ * from a Timeline card. The rules have their own unit tests
+ * (dailyLegendRaces.test.ts, starPieceQueue.test.ts), and so has the saving
+ * (starPieceSaves.test.tsx).
  *
  * Dates sit in 2020 (out) and 2099 (to come) so "now" never matters.
  */
@@ -69,16 +72,23 @@ let legendEvents: LegendRaceEvent[] = []
 let account: Account | null = null
 // undefined is an API without marks, which is what every test but the marks' own sees.
 let startMarks: number[] | undefined
+// The same for Star Pieces: undefined is an API without them.
+let startPieces: StarPieceRow[] | undefined
+let costs: { star_pieces_to_star_4: number | null; star_pieces_to_star_5: number | null }
 
 vi.mock('../services/CalculatorContext', async () => {
   const { useState } = await import('react')
   const useCalculatorData = () => {
     const [marks, setMarks] = useState<number[] | null>(startMarks ?? null)
+    const [pieces, setPieces] = useState<StarPieceRow[] | null>(startPieces ?? null)
     return {
       dailyLegendRaceData: releases,
       legendRaceEventData: legendEvents,
       userLegendRaceMarkData: marks,
       setUserLegendRaceMarkData: setMarks,
+      starPieceRows: pieces,
+      changeStarPieces: (edit: (rows: StarPieceRow[]) => StarPieceRow[]) => setPieces((rows) => rows && edit(rows)),
+      calculationConstants: costs,
     }
   }
   return { useCalculatorData, useCalculatorDataSafe: useCalculatorData }
@@ -94,6 +104,16 @@ vi.mock('../services/AuthContext', async () => {
     AuthContext: createContext({ get account() { return account } }),
   }
 })
+
+// The picture is drawn by a canvas, which jsdom has none of; what goes into it is on the page.
+vi.mock('../utils/shareImage', () => ({
+  newDrawCache: () => ({}),
+  renderNodeToPng: async () => ({ blob: new Blob(), missingArt: 0 }),
+  shareSupport: () => ({ copy: false, share: false, preferShare: false }),
+  copyImage: vi.fn(),
+  downloadImage: vi.fn(),
+  shareImageFile: vi.fn(),
+}))
 
 const { DailyLegendRaces } = await import('../components/legend-races/DailyLegendRaces')
 const { LegendRaceEventRow } = await import('../components/timeline/LegendRaceEventRow')
@@ -146,6 +166,8 @@ beforeEach(() => {
   legendEvents = []
   account = null
   startMarks = undefined
+  startPieces = undefined
+  costs = { star_pieces_to_star_4: 200, star_pieces_to_star_5: 300 }
   scrollIntoView = vi.fn<ScrollIntoViewFn>()
   Element.prototype.scrollIntoView = scrollIntoView
 })
@@ -175,7 +197,7 @@ describe('DailyLegendRaces', () => {
     expect(text).not.toBeVisible()
   })
 
-  it('renders the admin title and intro, and the batches to come soonest first', () => {
+  it('renders the admin title and intro, and every batch open, by date', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { level: 1, name: 'Daily Legend Races' })).toBeInTheDocument()
@@ -183,27 +205,11 @@ describe('DailyLegendRaces', () => {
     // One tilde is not strikethrough: the "~80" in the owner's text survives.
     expect(screen.getByText('The original event gives ~80 Star Pieces.')).toBeInTheDocument()
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(names).toEqual(['2nd Anniversary', '2.5th Anniversary'])
+    expect(names).toEqual(['1st Anniversary', '2nd Anniversary', '2.5th Anniversary'])
+    expect(within(screen.getByRole('region', { name: '1st Anniversary' })).getByText('Out now')).toBeInTheDocument()
   })
 
-  it('starts with the batches already out collapsed', () => {
-    renderPage()
-
-    const toggle = screen.getByRole('button', { name: /Already in the Daily Races \(1\)/ })
-    expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByText('1st Anniversary')).not.toBeInTheDocument()
-
-    fireEvent.click(toggle)
-    expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('heading', { level: 3, name: '1st Anniversary' })).toBeInTheDocument()
-  })
-
-  it('shows no computed grind line on any card; the guidance is the page text', () => {
-    renderPage()
-    expect(screen.queryByText(/pieces by/)).not.toBeInTheDocument()
-  })
-
-  it('search hides a batch with no matching uma and opens the list already out', () => {
+  it('search hides a batch with no matching uma, and says so when nobody is left', () => {
     renderPage()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), {
       target: { value: 'king' },
@@ -214,6 +220,32 @@ describe('DailyLegendRaces', () => {
     const card = screen.getByRole('region', { name: '1st Anniversary' })
     expect(within(card).getByText('King Halo')).toBeInTheDocument()
     expect(within(card).queryByText('Special Week')).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: 'nobody' } })
+    expect(screen.getByText('No uma by that name')).toBeInTheDocument()
+  })
+
+  it('the filter leaves the batches that are out, the ones to come, or all of them', () => {
+    releases = [OUT, NEXT, TENTATIVE]
+    renderPage()
+    const names = () => screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Out now' }))
+    expect(names()).toEqual(['1st Anniversary'])
+    fireEvent.click(screen.getByRole('button', { name: 'Coming' }))
+    expect(names()).toEqual(['2nd Anniversary', '6th Anniversary'])
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    expect(names()).toHaveLength(3)
+  })
+
+  it('gives Raptive its ad places: between the sections, by the exact class text it has on file', () => {
+    startMarks = [20]
+    const { container } = renderPage()
+    const places = [...container.querySelectorAll(`div[class="${AD_PLACES_CLASS.legendRaces}"] > *`)]
+    // The first is skipped, and an ad goes after another: the marked umas, then every batch.
+    expect(places[0].tagName).toBe('HEADER')
+    expect(places[1]).toBe(screen.getByRole('region', { name: 'Marked' }))
+    expect(places[2]).toContainElement(screen.getByRole('region', { name: '2nd Anniversary' }))
   })
 
   it('shows no oshi strip for a guest', () => {
@@ -235,21 +267,28 @@ describe('DailyLegendRaces', () => {
     renderPage()
 
     const strip = screen.getByRole('region', { name: 'Your Favorites' })
-    const lines = within(strip).getAllByRole('listitem').map((li) => li.textContent)
-    expect(lines).toHaveLength(2)
-    expect(lines[0]).toMatch(/^Hishi Amazon: joins .* \(2nd Anniversary\)$/)
-    expect(lines[1]).toBe('Special Week: in the daily races now (1st Anniversary)')
+    const links = within(strip).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      expect.stringMatching(/^Hishi Amazon \d{4}\/\d+\/\d+, in about \d+(\.5)? years$/),
+      'Special Week Out now',
+    ])
+    expect(links[0]).toHaveAttribute('href', '/app/legend-races?release=2')
   })
 
-  it('opens the list and scrolls when a link names a batch already out', () => {
-    renderPage('/app/legend-races?release=1')
-
-    expect(screen.getByRole('button', { name: /Already in the Daily Races/ })).toHaveAttribute(
-      'aria-expanded',
-      'true'
-    )
-    expect(screen.getByRole('heading', { level: 3, name: '1st Anniversary' })).toBeInTheDocument()
+  it("a favorite's link takes off a search that would hide her batch", () => {
+    account = supporterWith([oshi(0, 20, 'Hishi Amazon')], 1)
+    renderPage()
+    const box = screen.getByRole('searchbox', { name: 'Search umas' })
+    fireEvent.change(box, { target: { value: 'king' } })
+    fireEvent.click(within(screen.getByRole('region', { name: 'Your Favorites' })).getByRole('link'))
+    expect(box).toHaveValue('')
+    expect(screen.getByRole('region', { name: '2nd Anniversary' })).toBeInTheDocument()
     expect(scrollIntoView).toHaveBeenCalled()
+  })
+
+  it('scrolls to the batch a link names', () => {
+    renderPage('/app/legend-races?release=1')
+    expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('region', { name: '1st Anniversary' }))
   })
 
   it('puts an alternate outfit on its own line, with the full name as the tooltip', () => {
@@ -263,60 +302,24 @@ describe('DailyLegendRaces', () => {
     expect(within(card).getByTitle('Mejiro McQueen (Anime)')).toBeInTheDocument()
   })
 
-  it('counts only the matching batches already out while a search is running', () => {
-    releases = [OUT, { ...OUT, id: 4, name: '1.5th Anniversary', umas: [uma(40, 'Curren Chan')] }, NEXT]
-    renderPage()
-    expect(screen.getByRole('button', { name: /Already in the Daily Races \(2\)/ })).toBeInTheDocument()
-
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), {
-      target: { value: 'curren' },
-    })
-    expect(screen.getByRole('button', { name: /Already in the Daily Races \(1\)/ })).toBeInTheDocument()
-  })
-
-  it('lists a batch with no date as tentative, after the ones to come', () => {
-    releases = [OUT, NEXT, TENTATIVE]
+  it('lists a batch with no date last, and says it is tentative', () => {
+    releases = [TENTATIVE, OUT, NEXT]
     renderPage()
 
-    // Shown without opening anything, below the dated batch.
     const names = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(names).toEqual(['2nd Anniversary', '6th Anniversary'])
-    expect(screen.getByRole('heading', { level: 2, name: 'No Date Yet' })).toBeInTheDocument()
-    expect(screen.getByText(/These batches are tentative/)).toBeInTheDocument()
-
-    // The card says so itself: a search or a link can show it on its own.
+    expect(names).toEqual(['1st Anniversary', '2nd Anniversary', '6th Anniversary'])
     const card = screen.getByRole('region', { name: '6th Anniversary' })
-    expect(within(card).getByText('Tentative')).toBeInTheDocument()
-    expect(within(card).getByText('No date yet')).toBeInTheDocument()
+    expect(within(card).getByText('No date yet, tentative')).toBeInTheDocument()
     expect(within(card).getByText('Duramente')).toBeInTheDocument()
     // No banner card to link to, and nothing to count down to.
     expect(within(card).queryByRole('link', { name: 'On the Timeline' })).not.toBeInTheDocument()
     expect(within(card).queryByText(/^in /)).not.toBeInTheDocument()
   })
 
-  it('shows no tentative section when there is nothing tentative, or only a draft', () => {
-    renderPage()
-    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
-
-    // No date and no umas: nothing to show, so it stays off the page.
+  it('leaves out a draft, which has no date and no umas', () => {
     releases = [NEXT, { ...TENTATIVE, umas: [] }]
     renderPage()
-    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
     expect(screen.queryByText('6th Anniversary')).not.toBeInTheDocument()
-  })
-
-  it('searches the tentative batches too, and drops the section when none match', () => {
-    releases = [OUT, NEXT, TENTATIVE]
-    renderPage()
-    const box = screen.getByRole('searchbox', { name: 'Search umas' })
-
-    fireEvent.change(box, { target: { value: 'duramente' } })
-    const card = screen.getByRole('region', { name: '6th Anniversary' })
-    expect(within(card).getByText('Duramente')).toBeInTheDocument()
-    expect(within(card).queryByText('Maruzensky')).not.toBeInTheDocument()
-
-    fireEvent.change(box, { target: { value: 'hishi' } })
-    expect(screen.queryByRole('heading', { level: 2, name: 'No Date Yet' })).not.toBeInTheDocument()
   })
 
   it('tells a supporter their oshi is in a batch with no date yet', () => {
@@ -324,13 +327,21 @@ describe('DailyLegendRaces', () => {
     account = supporterWith([oshi(0, 60, 'Duramente')], 1)
     renderPage()
 
-    const strip = screen.getByRole('region', { name: 'Your Favorites' })
-    const line = within(strip).getByRole('listitem')
-    expect(line.textContent).toBe('Duramente: no date yet (6th Anniversary)')
-    expect(within(line).getByRole('link', { name: '6th Anniversary' })).toHaveAttribute(
-      'href',
-      '/app/legend-races?release=13'
-    )
+    const link = within(screen.getByRole('region', { name: 'Your Favorites' })).getByRole('link')
+    expect(link).toHaveTextContent('Duramente No date yet')
+    expect(link).toHaveAttribute('href', '/app/legend-races?release=13')
+  })
+
+  it('draws the small copy of her art where she has one, and the full one until then', () => {
+    const layers = (name: string) => ({ base: `/${name}-base.webp`, foreground: `/${name}-over.webp` })
+    releases = [{ ...NEXT, umas: [
+      { ...uma(20, 'Hishi Amazon'), portrait_layers: layers('full'), portrait_layers_small: layers('small') },
+      { ...uma(21, 'Mejiro Dober'), portrait_layers: layers('full'), portrait_layers_small: null },
+    ] }]
+    renderPage()
+    const art = (name: string) => screen.getByTitle(name).querySelector('img')?.getAttribute('src')
+    expect(art('Hishi Amazon')).toBe('/small-base.webp')
+    expect(art('Mejiro Dober')).toBe('/full-base.webp')
   })
 
   it("links each card to its banner's card on the Timeline", () => {
@@ -347,7 +358,7 @@ describe('DailyLegendRaces', () => {
     renderPage()
 
     expect(screen.getByText(/No batches are scheduled yet/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Already in the Daily Races/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Share picture' })).not.toBeInTheDocument()
   })
 })
 
@@ -358,7 +369,7 @@ describe('marked umas', () => {
 
   it('offers no flag on an API without marks', () => {
     renderPage()
-    expect(screen.queryByRole('button', { name: /^Mark / })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Mark/ })).not.toBeInTheDocument()
   })
 
   it('a tap marks her, says so on her batch and at the top, and a second tap takes it off', () => {
@@ -377,26 +388,154 @@ describe('marked umas', () => {
     expect(strip()).not.toBeInTheDocument()
   })
 
-  it('lists them a line per batch: out now, then soonest, then no date', () => {
+  const typed = '2020-01-01T18:00:00.000Z'
+  const pieces = (id: number, count: number | null, over: Partial<StarPieceRow> = {}): StarPieceRow => ({
+    uma: id, pieces: count, pieces_at: count === null ? null : typed, goal_kind: 'unlock', goal: null, ...over,
+  })
+  const order = () => within(within(strip()!).getAllByRole('list')[0]).getAllByRole('listitem').map((line) => line.querySelector('[title]')?.getAttribute('title'))
+  const countOf = (name: string) => screen.getByRole('spinbutton', { name: `Star Pieces for ${name}` })
+  const goalOf = (name: string) => screen.getByRole('combobox', { name: `Goal for ${name}` })
+
+  it('lists them out now first, then soonest, then with no date, and when each joins', () => {
     releases = [OUT, NEXT, LATER, TENTATIVE]
-    startMarks = [60, 30, 10, 20, 21, 999]
+    startMarks = [60, 30, 10, 20, 999]
     renderPage()
 
-    const lines = within(strip()!).getAllByRole('listitem')
-    expect(lines.map((line) => line.textContent)).toEqual([
-      '1st Anniversary: in the daily races now',
-      expect.stringMatching(/^2nd Anniversary: .+, in about \d+ years$/),
-      expect.stringMatching(/^2\.5th Anniversary: /),
-      '6th Anniversary: no date yet',
+    expect(order()).toEqual(['Special Week', 'Hishi Amazon', 'Nishino Flower', 'Duramente'])
+    const days = within(within(strip()!).getByRole('list', { name: 'When each is ready' })).getAllByRole('listitem')
+    expect(days.map((line) => line.textContent)).toEqual([
+      'Special Week: Out now',
+      expect.stringMatching(/^Hishi Amazon: Joins 2099\/12\/2\d$/),
+      expect.stringMatching(/^Nishino Flower: Joins 2100\/4\/1\d$/),
+      'Duramente: No date yet',
     ])
-    expect(within(lines[1]).getAllByTitle(/./)).toHaveLength(2)
+    // An API without Star Pieces: nothing to type and no order to change.
+    expect(within(strip()!).queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(within(strip()!).queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('a search narrows the tiles, never the list at the top', () => {
+  it('a search or a filter narrows the tiles, never the chart at the top', () => {
     startMarks = [20]
     renderPage()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: 'king' } })
     expect(within(strip()!).getByTitle('Hishi Amazon')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: '' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marked' }))
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['2nd Anniversary'])
+    fireEvent.click(markButton('Hishi Amazon'))
+    expect(screen.getByText('No umas marked')).toBeInTheDocument()
+  })
+
+  it('a typed count gives her a day, and her goal is hers to pick', () => {
+    startMarks = [10, 11]
+    startPieces = []
+    renderPage()
+    const day = () => within(within(strip()!).getByRole('list', { name: 'When each is ready' })).getAllByRole('listitem')[0].textContent
+    expect(day()).toBe('Special Week: Out now')
+    expect(within(goalOf('Special Week')).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Unlock 150', '★4 200', '★5 300', 'Another number',
+    ])
+    expect(within(goalOf('King Halo')).getAllByRole('option')[0]).toHaveTextContent('Unlock 25')
+
+    fireEvent.change(countOf('Special Week'), { target: { value: '150' } })
+    expect(day()).toBe('Special Week: Ready')
+    fireEvent.change(goalOf('Special Week'), { target: { value: 'star 4' } })
+    expect(day()).toMatch(/^Special Week: Ready \d{4}\/\d+\/\d+$/)
+
+    // Another number starts from the goal she had, and an emptied box is no goal of 0.
+    fireEvent.change(goalOf('Special Week'), { target: { value: 'number' } })
+    const own = screen.getByRole('spinbutton', { name: 'Star Pieces to reach for Special Week' })
+    expect(own).toHaveValue('200')
+    fireEvent.change(own, { target: { value: '' } })
+    expect(own).toHaveValue('')
+    fireEvent.change(own, { target: { value: '90' } })
+    expect(day()).toBe('Special Week: Ready')
+  })
+
+  it('a star with no cost is not offered, and stays readable where it is the goal already', () => {
+    startMarks = [10, 11]
+    startPieces = [pieces(10, 100, { goal_kind: 'star', goal: 5 })]
+    costs = { star_pieces_to_star_4: 200, star_pieces_to_star_5: null }
+    renderPage()
+    const options = (name: string) => within(goalOf(name)).getAllByRole('option').map((option) => option.textContent)
+    expect(options('King Halo')).toEqual(['Unlock 25', '★4 200', 'Another number'])
+    expect(options('Special Week')).toEqual(['Unlock 150', '★4 200', '★5', 'Another number'])
+    expect(goalOf('Special Week')).toHaveValue('star 5')
+  })
+
+  it('the arrows change the order, and stop at either end', () => {
+    startMarks = [10, 11, 20]
+    startPieces = []
+    renderPage()
+    const arrow = (name: string) => screen.getByRole('button', { name })
+    expect(arrow('Special Week, earlier')).toBeDisabled()
+    expect(arrow('Hishi Amazon, later')).toBeDisabled()
+
+    arrow('Hishi Amazon, earlier').focus()
+    fireEvent.click(arrow('Hishi Amazon, earlier'))
+    expect(order()).toEqual(['Special Week', 'Hishi Amazon', 'King Halo'])
+    expect(arrow('Hishi Amazon, earlier')).toHaveFocus()
+    // At the end that arrow is off, so the keyboard goes to the other.
+    fireEvent.click(arrow('Hishi Amazon, earlier'))
+    expect(order()).toEqual(['Hishi Amazon', 'Special Week', 'King Halo'])
+    expect(arrow('Hishi Amazon, later')).toHaveFocus()
+  })
+
+  it('her count outlives her mark', () => {
+    startMarks = [11]
+    startPieces = [pieces(11, 25)]
+    renderPage()
+    expect(countOf('King Halo')).toHaveValue('25')
+    fireEvent.click(markButton('King Halo'))
+    fireEvent.click(markButton('King Halo'))
+    expect(countOf('King Halo')).toHaveValue('25')
+  })
+})
+
+describe('the picture to share', () => {
+  const picture = () => document.querySelector<HTMLElement>('.share-picture')!
+  const openPanel = () => fireEvent.click(screen.getByRole('button', { name: 'Share picture' }))
+  const box = (name: string) => screen.getByRole('checkbox', { name })
+
+  it('is the whole schedule, whatever the page is narrowed to, and shows no mark until asked', () => {
+    startMarks = [20]
+    startPieces = []
+    renderPage()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search umas' }), { target: { value: 'king' } })
+    openPanel()
+
+    expect(picture().textContent).toContain('Hishi Amazon')
+    expect(picture().textContent).toContain('King Halo')
+    expect(picture().textContent).not.toContain('Marked')
+    expect(picture().textContent).not.toContain('marked')
+    expect(picture().querySelector('a, button, input, select')).toBeNull()
+
+    expect(box('My marked umas and Star Pieces')).not.toBeChecked()
+    fireEvent.click(box('My marked umas and Star Pieces'))
+    expect(picture().textContent).toContain('Marked')
+    expect(picture().textContent).toContain('– / 150')
+    expect(picture().querySelector('a, button, input, select')).toBeNull()
+  })
+
+  it('always has something in it', () => {
+    startMarks = [20]
+    startPieces = []
+    renderPage()
+    openPanel()
+    fireEvent.click(box('Every uma'))
+    expect(box('My marked umas and Star Pieces')).toBeChecked()
+    expect(picture().textContent).not.toContain('King Halo')
+    fireEvent.click(box('My marked umas and Star Pieces'))
+    expect(box('Every uma')).toBeChecked()
+  })
+
+  it('offers no choice with nobody marked', () => {
+    startMarks = []
+    renderPage()
+    openPanel()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(picture().textContent).toContain('King Halo')
   })
 })
 
@@ -473,6 +612,6 @@ describe('Legend Race events', () => {
     }]
     renderPage()
     expect(screen.queryByText(/16th Legend Race/)).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Coming to the Daily Races' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '2nd Anniversary' })).toBeInTheDocument()
   })
 })

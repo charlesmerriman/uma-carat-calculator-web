@@ -3,8 +3,7 @@ import {
   arrivalCountdown,
   datedReleases,
   legendRacesByBanner,
-  rarityGroups,
-  releaseByUmaId,
+  raceBatches,
   splitByToday,
   tentativeReleases,
 } from '../utils/dailyLegendRaces'
@@ -90,12 +89,19 @@ describe('splitByToday', () => {
   })
 })
 
-describe('rarityGroups', () => {
-  it('groups ★3, ★2, ★1 and leaves out empty groups', () => {
-    const groups = rarityGroups([uma(1, 3), uma(2, 1), uma(3, 3)])
+describe('raceBatches', () => {
+  it('lists the ones out by date, then the ones to come, then the ones with no date', () => {
+    const batches = raceBatches([
+      release(4, null, [uma(9, 3)]),
+      release(3, '2027-04-14T00:00:00Z'),
+      release(2, '2026-07-16T00:00:00Z'),
+      release(1, '2026-03-26T00:00:00Z'),
+    ], NOW)
 
-    expect(groups.map((g) => g.rarity)).toEqual([3, 1])
-    expect(groups[0].umas.map((u) => u.id)).toEqual([1, 3])
+    expect(batches.map((batch) => [batch.release.id, batch.state])).toEqual([
+      [1, 'out'], [2, 'out'], [3, 'coming'], [4, 'undated'],
+    ])
+    expect(batches[3].start).toBeNull()
   })
 })
 
@@ -136,18 +142,6 @@ describe('splitOutfit', () => {
   it('leaves a name with no outfit whole', () => {
     expect(splitOutfit('Special Week')).toEqual({ base: 'Special Week', outfit: null })
     expect(splitOutfit('Ines Fujin ♡')).toEqual({ base: 'Ines Fujin ♡', outfit: null })
-  })
-})
-
-describe('releaseByUmaId', () => {
-  it('maps each uma to the release it joins', () => {
-    const first = release(1, '2026-03-26T00:00:00Z', [uma(10, 3), uma(11, 2)])
-    const second = release(2, '2026-12-22T00:00:00Z', [uma(12, 3)])
-    const byUma = releaseByUmaId(datedReleases([first, second]))
-
-    expect(byUma.get(11)?.id).toBe(1)
-    expect(byUma.get(12)?.id).toBe(2)
-    expect(byUma.has(99)).toBe(false)
   })
 })
 
