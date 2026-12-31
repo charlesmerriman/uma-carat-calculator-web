@@ -109,7 +109,7 @@ describe("the run", () => {
 		expect(laid()).not.toBeNull()
 		expect(count()).toBe("20,000")
 		await go()
-		const along = runs.find(({ element }) => element.className === "forecast-runner")!
+		const along = runs.find(({ element }) => element.classList.contains("forecast-runner"))!
 		await act(async () => along.end())
 		await waitFor(() => expect(doing()).toBe("end"))
 		expect(laid()).toBeNull()

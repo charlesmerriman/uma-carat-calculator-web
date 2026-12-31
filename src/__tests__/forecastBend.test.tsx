@@ -3,7 +3,7 @@
  * on Full, with the chart on screen and drawn in. And that what is left behind is
  * the chart Recharts drew, nothing over it and nothing hidden.
  */
-import { cloneElement, type ReactElement } from "react"
+import { cloneElement, createElement, type ComponentType, type ReactElement } from "react"
 import { act, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import ForecastPlot from "../components/carat-calculator/ForecastPlot"
@@ -11,12 +11,17 @@ import { firstChange, pairLines, reached, type Corner } from "../motion/forecast
 import { setMotionMode, type MotionMode } from "../services/motionStore"
 import type { CaratForecast } from "../utils/caratForecast"
 
-// jsdom measures every box as 0, and Recharts draws nothing at that size.
-vi.mock("recharts", async (original) => ({
-	...(await original<typeof import("recharts")>()),
-	ResponsiveContainer: ({ children }: { children: ReactElement<{ width: number; height: number }> }) =>
-		cloneElement(children, { width: 800, height: 240 }),
-}))
+// jsdom measures every box as 0, and Recharts draws nothing at that size. The line's
+// own way in is cut short: only an edit after it bends, and its time isn't the test's.
+vi.mock("recharts", async (original) => {
+	const recharts = await original<typeof import("recharts")>()
+	return {
+		...recharts,
+		Area: (props: object) => createElement(recharts.Area as ComponentType<{ animationDuration: number }>, { ...props, animationDuration: 1 }),
+		ResponsiveContainer: ({ children }: { children: ReactElement<{ width: number; height: number }> }) =>
+			cloneElement(children, { width: 800, height: 240 }),
+	}
+})
 
 const corners = (...heights: Array<[number, number]>): Corner[] => heights.map(([t, value]) => ({ t, value, top: value }))
 const ways = (from: Corner[], to: Corner[]) => pairLines(from, to).map((pair) => [pair.t, pair.from.value, pair.to.value])
@@ -88,6 +93,10 @@ beforeEach(() => {
 		else clock = run
 		return run as unknown as Animation
 	}
+	// jsdom's frames count from another zero than `performance.now()`, and Recharts
+	// compares the two: its line would be seconds on its way in.
+	vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => window.setTimeout(() => frame(performance.now()), 16))
+	vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id))
 	vi.stubGlobal("IntersectionObserver", function (tell: (entries: Array<{ isIntersecting: boolean }>) => void) {
 		return { observe: () => tell([{ isIntersecting: onScreen }]), disconnect: () => {} }
 	})
@@ -106,8 +115,8 @@ async function open(mode: MotionMode, spent = 40_000) {
 	setMotionMode(mode)
 	const { rerender } = render(plot(plan(spent)))
 	await act(async () => { await import("../motion/forecast/bend") })
-	// Recharts draws its line in for 0.9 s first.
-	await act(() => new Promise((resolve) => setTimeout(resolve, 1_300)))
+	// In turns: what one of them sets, React draws at its end.
+	for (let turn = 0; turn < 10; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
 	return (next: number) => rerender(plot(plan(next)))
 }
 const at = async (ms: number) => {
