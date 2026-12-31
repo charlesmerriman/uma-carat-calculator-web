@@ -1143,6 +1143,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      screen, `forget` when it leaves, and `play` from a layout effect.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
      `reach` caps how far away a piece may set off from.
+     When React renders the change late (`useDeferredValue`), wrap the list in `BeforeChange.tsx`: it looks at
+     the page the moment before React changes it.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
@@ -1153,7 +1155,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|stage`.
+   `timeline.mjs` takes `--how search|stage`, `library.mjs` `--how filter|sort|cards|skills`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
@@ -1161,6 +1163,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 
 - The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
   `useOguriLeaves`). She is a copy over a page that already works.
+- A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
+  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
 
 ---
 

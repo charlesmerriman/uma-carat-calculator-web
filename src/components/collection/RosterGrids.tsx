@@ -36,6 +36,7 @@ import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "luci
 import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
+import { GlidingList } from "../../motion/library/GlidingList"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { LIMIT_BREAKS, STAR_LEVELS, cardSummary, limitBreakLabel, umaSummary, type RosterView } from "../../utils/roster"
 import {
@@ -558,6 +559,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	const [view, setView] = useState<RosterView>("all")
 	const [steps, setSteps] = useState<Array<SortStep<UmaSortKey>>>([{ ...DEFAULT_SORT[0] }])
 	const [editing, onToggle] = useOpenTile()
+	const listRef = useRef<HTMLUListElement>(null)
 	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
 	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
 	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
@@ -607,22 +609,25 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 			>
 				<SortBar steps={steps} options={UMA_SORTS} onChange={setSteps} />
 			</Toolbar>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4">
-				{shown.map((uma) => (
-					<UmaTile
-						key={uma.id}
-						uma={uma}
-						owned={byUma.has(uma.id)}
-						stars={byUma.get(uma.id)?.stars ?? null}
-						potential={byUma.get(uma.id)?.talent_level ?? null}
-						oshi={oshiIds.has(uma.id)}
-						veterans={veteranCounts.get(uma.id) ?? 0}
-						open={editing === uma.id}
-						onToggle={onToggle}
-						onEdit={onEdit}
-					/>
-				))}
-			</ul>
+			{/* The search is left out: only a filter or a sort slides them. */}
+			<GlidingList on={JSON.stringify([asked.view, asked.steps])} list={listRef}>
+				<ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4">
+					{shown.map((uma) => (
+						<UmaTile
+							key={uma.id}
+							uma={uma}
+							owned={byUma.has(uma.id)}
+							stars={byUma.get(uma.id)?.stars ?? null}
+							potential={byUma.get(uma.id)?.talent_level ?? null}
+							oshi={oshiIds.has(uma.id)}
+							veterans={veteranCounts.get(uma.id) ?? 0}
+							open={editing === uma.id}
+							onToggle={onToggle}
+							onEdit={onEdit}
+						/>
+					))}
+				</ul>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)
@@ -767,6 +772,7 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	const [rarity, setRarity] = useState<number | null>(null)
 	const [steps, setSteps] = useState<Array<SortStep<CardSortKey>>>([{ ...DEFAULT_SORT[0] }])
 	const [editing, onToggle] = useOpenTile()
+	const listRef = useRef<HTMLUListElement>(null)
 	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
 	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
 	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
@@ -854,19 +860,22 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 				</div>
 				<SortBar steps={steps} options={CARD_SORTS} onChange={setSteps} />
 			</Toolbar>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4">
-				{shown.map((card) => (
-					<CardTile
-						key={card.id}
-						card={card}
-						limitBreak={byCard.get(card.id)?.limit_break ?? null}
-						spares={byCard.get(card.id)?.spare_copies ?? 0}
-						open={editing === card.id}
-						onToggle={onToggle}
-						onEdit={onEdit}
-					/>
-				))}
-			</ul>
+			{/* The search is left out: only a filter or a sort slides them. */}
+			<GlidingList on={JSON.stringify([asked.view, asked.cardType, asked.rarity, asked.steps])} list={listRef}>
+				<ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4">
+					{shown.map((card) => (
+						<CardTile
+							key={card.id}
+							card={card}
+							limitBreak={byCard.get(card.id)?.limit_break ?? null}
+							spares={byCard.get(card.id)?.spare_copies ?? 0}
+							open={editing === card.id}
+							onToggle={onToggle}
+							onEdit={onEdit}
+						/>
+					))}
+				</ul>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)
