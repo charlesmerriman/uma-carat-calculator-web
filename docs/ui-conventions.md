@@ -1157,6 +1157,11 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
+**What plays on Full so far**
+
+- The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
+  `useOguriLeaves`). She is a copy over a page that already works.
+
 ---
 
 ### Loading indicator (`components/OguriSpinner.tsx`)
@@ -1166,7 +1171,7 @@ by root-absolute path like the game-resource icons. Two sizes — `sm` (32px) in
 control such as the navbar's pending-save button and the Timeline's "loading more" row,
 `lg` (80px) for page-level loaders — spinning on the `animate-spin-slow` token declared in
 `index.css` (one turn per 2s on Tailwind's stock `spin` keyframes; the 1s default was a
-blur). She stands still with Animations on None. Don't hand-roll a CSS ring (`animate-spin rounded-full
+blur). She stands still with Animations on None. On Full she hops off the planner and the Timeline ("Animation" above). Don't hand-roll a CSS ring (`animate-spin rounded-full
 border-t-brand`) or reach for lucide's `Loader2` for a new loading state; render
 `<OguriSpinner />` inside your own `role="status"` wrapper with visible or `sr-only` text,
 because the image is `aria-hidden` and the caller owns the accessible name.

@@ -10,7 +10,8 @@ const PULLS = 100
 const FIELD = '[data-planner-index="0"] input[aria-label="Number of pulls"]'
 const DAY_MS = 86_400_000
 
-async function guestPlan(api) {
+/** A guest's plan of 30 upcoming banners, as the browser stores it. */
+export async function guestPlan(api) {
 	const data = JSON.parse(Buffer.from((await answerOf(`${api}/calculator-data`)).body, "base64"))
 	const upcoming = (list, key) => list
 		.filter(({ banner_timeline: { end_date } }) => end_date && Date.parse(end_date) > Date.now() + 14 * DAY_MS)
