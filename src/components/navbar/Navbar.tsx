@@ -14,6 +14,7 @@ import { AdminViewButton } from "./AdminViewButton"
 import { useAdminMode } from "../../services/adminModeStore"
 import { isSiteAdmin } from "../admin/adminRoutes"
 import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
+import { SkipLink } from "./SkipLink"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
 import { useSiteSearch } from "../../hooks/useSiteSearch"
 import { useNavbarHeight } from "../../hooks/useNavbarHeight"
@@ -209,6 +210,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 	// below it rather than under it.
 	return (
 		<div className="sticky top-[calc(var(--navbar-reveal,0px)_-_3.5rem)] z-50 shrink-0 desktop-nav:top-0">
+			<SkipLink />
 			<SiteSearchDialog open={siteSearch.open} onClose={() => siteSearch.setOpen(false)} />
 			{/* Phone, first row: scrolls away. Not a `site-navbar`: a theme's bar
 			    edge (Winning Live's penlight strip) belongs under the places, the

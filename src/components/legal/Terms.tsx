@@ -31,7 +31,7 @@ export const Terms: React.FC = () => {
 		// footer keeps its fixed band at the bottom of a short page.
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					<h1 className="page-title">Terms of Service</h1>
 					<p className="mt-2 text-sm text-gray-500">Last updated: December 26, 2026</p>

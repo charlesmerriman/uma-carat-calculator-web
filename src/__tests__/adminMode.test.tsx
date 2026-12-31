@@ -146,7 +146,7 @@ describe('the menu row', () => {
 		expect(toggle).not.toBeChecked()
 		fireEvent.click(toggle)
 		expect(localStorage.getItem(ADMIN_MODE_KEY)).toBe('true')
-		expect(screen.getByRole('menuitem', { name: /Admin Panel/i })).toHaveAttribute('href', '/app/admin')
+		expect(screen.getByRole('link', { name: /Admin Panel/i })).toHaveAttribute('href', '/app/admin')
 	})
 
 	it('offers nothing to anyone else', () => {

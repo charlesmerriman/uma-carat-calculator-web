@@ -83,7 +83,7 @@ export const Changelog: React.FC = () => {
 			    the navbar, so the arrow returns to the very top of the page. */}
 			<div ref={topRef} aria-hidden="true" />
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					<h1 className="page-title">Changelog</h1>
 					<p className="mt-2 text-sm text-gray-500">

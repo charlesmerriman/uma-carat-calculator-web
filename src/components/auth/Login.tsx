@@ -61,14 +61,14 @@ export const Login: React.FC = () => {
 
 	return (
 		<div className="flex min-h-screen flex-col bg-gray-900 p-4">
-			<div className="card-panel m-auto w-full max-w-sm overflow-hidden">
+			<main className="card-panel m-auto w-full max-w-sm overflow-hidden">
 				{/* Brand header strip */}
 				<div className="flex justify-center border-b border-gray-700 px-8 py-4">
 					<Wordmark size="card" />
 				</div>
 
 				<div className="px-8 py-7">
-					<h2 className="section-heading mb-6">Sign In</h2>
+					<h1 className="section-heading mb-6">Sign In</h1>
 
 					{/* Shown when this device holds a guest plan, which the calculator
 					    moves into the account on the first load after sign-in */}
@@ -130,7 +130,7 @@ export const Login: React.FC = () => {
 						</Link>
 					</p>
 				</div>
-			</div>
+			</main>
 			<Footer />
 		</div>
 	)

@@ -34,7 +34,7 @@ export const NotFound: React.FC = () => {
 		// is always a short page, rather than floating under the text.
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-16 text-center">
 					<p className="text-sm font-semibold tracking-widest text-brand">404</p>
 					<h1 className="page-title mt-3 justify-center">Page not found</h1>

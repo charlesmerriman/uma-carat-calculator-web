@@ -111,17 +111,17 @@ describe('SiteMenu popover, signed in', () => {
 		fireEvent.click(trigger())
 
 		expect(trigger()).toHaveAttribute('aria-expanded', 'true')
-		const menu = screen.getByRole('menu')
+		const menu = screen.getByRole('navigation')
 		expect(within(menu).getByText('Rhondal')).toBeInTheDocument()
 		expect(within(menu).getByText('user_a3f9c1')).toBeInTheDocument()
 		expect(within(menu).getByText('Supporter · Junior Class')).toBeInTheDocument()
-		expect(screen.getByRole('menuitem', { name: /^account$/i })).toHaveAttribute('href', '/account')
-		expect(screen.getByRole('menuitem', { name: 'Collection' }).nextElementSibling).toBe(screen.getByRole('menuitem', { name: 'Your Posts' }))
-		expect(screen.getByRole('menuitem', { name: 'Your Posts' })).toHaveAttribute('href', '/app/posts')
-		expect(screen.getByRole('menuitem', { name: /sign out/i })).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: /^account$/i })).toHaveAttribute('href', '/account')
+		expect(screen.getByRole('link', { name: 'Collection' }).nextElementSibling).toBe(screen.getByRole('link', { name: 'Your Posts' }))
+		expect(screen.getByRole('link', { name: 'Your Posts' })).toHaveAttribute('href', '/app/posts')
+		expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument()
 
 		fireEvent.keyDown(document, { key: 'Escape' })
-		expect(screen.queryByRole('menu')).toBeNull()
+		expect(screen.queryByRole('navigation')).toBeNull()
 		expect(trigger()).toHaveAttribute('aria-expanded', 'false')
 	})
 
@@ -131,8 +131,8 @@ describe('SiteMenu popover, signed in', () => {
 		renderMenu()
 		fireEvent.click(trigger())
 
-		expect(within(screen.getByRole('menu')).getAllByText('user_a3f9c1')).toHaveLength(1)
-		expect(within(screen.getByRole('menu')).getByText('Signed in')).toBeInTheDocument()
+		expect(within(screen.getByRole('navigation')).getAllByText('user_a3f9c1')).toHaveLength(1)
+		expect(within(screen.getByRole('navigation')).getByText('Signed in')).toBeInTheDocument()
 	})
 })
 
@@ -144,9 +144,9 @@ describe('SiteMenu, the rows everyone gets', () => {
 		fireEvent.click(trigger())
 
 		for (const [name, href] of [['Changelog', '/changelog'], ['Feedback', '/feedback']]) {
-			expect(screen.getByRole('menuitem', { name })).toHaveAttribute('href', href)
+			expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
 		}
-		for (const name of ['About', 'FAQ']) expect(screen.queryByRole('menuitem', { name })).toBeNull()
+		for (const name of ['About', 'FAQ']) expect(screen.queryByRole('link', { name })).toBeNull()
 	})
 
 	it('opens the theme picker under the Theme row, and keeps the menu open after a pick', () => {
@@ -154,7 +154,7 @@ describe('SiteMenu, the rows everyone gets', () => {
 
 		renderMenu()
 		fireEvent.click(trigger())
-		const themeRow = screen.getByRole('menuitem', { name: /^theme/i })
+		const themeRow = screen.getByRole('button', { name: /^theme/i })
 		expect(themeRow).toHaveAttribute('aria-expanded', 'false')
 		// Folded away until asked for: the menu opens short.
 		expect(screen.queryByRole('button', { name: 'Switch to Dark theme' })).toBeNull()
@@ -165,7 +165,7 @@ describe('SiteMenu, the rows everyone gets', () => {
 
 		// The row names the theme now in use, and the menu is still there to
 		// change it again.
-		expect(screen.getByRole('menu')).toBeInTheDocument()
+		expect(screen.getByRole('navigation')).toBeInTheDocument()
 		expect(themeRow).toHaveTextContent('Dark')
 		expect(screen.getByRole('button', { name: 'Switch to Dark theme' })).toHaveAttribute('aria-pressed', 'true')
 	})
@@ -183,15 +183,15 @@ describe('SiteMenu for a guest', () => {
 		expect(screen.queryByRole('button', { name: /account menu/i })).toBeNull()
 		fireEvent.click(guestTrigger())
 
-		expect(screen.getByRole('menuitem', { name: /sign in to sync/i })).toHaveAttribute('href', '/login')
-		expect(screen.getByRole('menuitem', { name: /^theme/i })).toBeInTheDocument()
-		expect(screen.getByRole('menuitem', { name: 'Changelog' })).toHaveAttribute('href', '/changelog')
-		expect(screen.queryByRole('menuitem', { name: 'FAQ' })).toBeNull()
+		expect(screen.getByRole('link', { name: /sign in to sync/i })).toHaveAttribute('href', '/login')
+		expect(screen.getByRole('button', { name: /^theme/i })).toBeInTheDocument()
+		expect(screen.getByRole('link', { name: 'Changelog' })).toHaveAttribute('href', '/changelog')
+		expect(screen.queryByRole('link', { name: 'FAQ' })).toBeNull()
 		// Nothing that belongs to an account.
-		expect(screen.queryByRole('menuitem', { name: /^account$/i })).toBeNull()
-		expect(screen.queryByRole('menuitem', { name: /collection/i })).toBeNull()
-		expect(screen.queryByRole('menuitem', { name: 'Your Posts' })).toBeNull()
-		expect(screen.queryByRole('menuitem', { name: /sign out/i })).toBeNull()
+		expect(screen.queryByRole('link', { name: /^account$/i })).toBeNull()
+		expect(screen.queryByRole('link', { name: /collection/i })).toBeNull()
+		expect(screen.queryByRole('link', { name: 'Your Posts' })).toBeNull()
+		expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull()
 	})
 
 	it('says where the plan is kept, in the words the bar\'s tooltip uses', () => {
@@ -199,21 +199,21 @@ describe('SiteMenu for a guest', () => {
 		renderMenu()
 		fireEvent.click(guestTrigger())
 		// "In this browser" is the whole claim: never just "saved".
-		expect(screen.getByRole('menuitem', { name: /sign in to sync/i })).toHaveTextContent('Your plan is saved in this browser.')
+		expect(screen.getByRole('link', { name: /sign in to sync/i })).toHaveTextContent('Your plan is saved in this browser.')
 	})
 
 	it('says so when this browser is not keeping the plan', () => {
 		calculator.value = { isGuestPlanStored: false }
 		renderMenu()
 		fireEvent.click(guestTrigger())
-		expect(screen.getByRole('menuitem', { name: /sign in to sync/i })).toHaveTextContent("This browser isn't saving your plan.")
+		expect(screen.getByRole('link', { name: /sign in to sync/i })).toHaveTextContent("This browser isn't saving your plan.")
 	})
 
 	it('closes on Escape and hands focus back to the button', () => {
 		renderMenu()
 		fireEvent.click(guestTrigger())
 		fireEvent.keyDown(document, { key: 'Escape' })
-		expect(screen.queryByRole('menu')).toBeNull()
+		expect(screen.queryByRole('navigation')).toBeNull()
 		expect(guestTrigger()).toHaveFocus()
 	})
 })
@@ -227,7 +227,7 @@ describe('SiteMenu sign-out with unpublished admin changes (notes/admin-mode-pla
 		try {
 			renderMenu()
 			fireEvent.click(trigger())
-			fireEvent.click(screen.getByRole('menuitem', { name: /sign out/i }))
+			fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
 			expect(confirm).toHaveBeenCalledWith('Sign out and drop 1 unpublished admin change?')
 			expect(auth.signOut).not.toHaveBeenCalled()
 			expect(currentTray()).toHaveLength(1)
@@ -240,7 +240,8 @@ describe('SiteMenu sign-out with unpublished admin changes (notes/admin-mode-pla
 
 // The umadump folder watch's row (components/umadump/UmadumpMenuRow.tsx).
 describe('SiteMenu, the Umadump row', () => {
-	const row = () => screen.queryByRole('menuitem', { name: /Umadump/ })
+	// A link to /app elsewhere, a button that opens the panel inside /app.
+	const row = () => screen.queryByRole('link', { name: /Umadump/ }) ?? screen.queryByRole('button', { name: /Umadump/ })
 	const browser = window as unknown as Record<string, unknown>
 	beforeEach(() => {
 		browser.showDirectoryPicker = vi.fn()

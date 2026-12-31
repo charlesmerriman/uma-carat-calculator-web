@@ -1068,6 +1068,15 @@
 .place-square[data-place="2"] { background: #c9cdd6; color: #16181d; }
 .place-square[data-place="3"] { background: #d29a6b; color: #1c1008; }
 
+/* The link in an open card standing in for the screen reader's copy of it, which
+   has the keyboard's focus out of sight (components/pvp/hoverPopup.tsx, usePopupLink). */
+[data-focus-shown] {
+	scroll-margin: 0.75rem;
+	border-radius: 0.1875rem;
+	outline: 2px solid var(--color-brand);
+	outline-offset: 2px;
+}
+
 /* A label laid over game art on the Collection's Umas and Support cards
    tiles (stars, potential, spare copies): a dark band with light ink, and
    gold for what is earned. Fixed colours: the art under it is the same on

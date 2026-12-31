@@ -34,7 +34,7 @@ export const About: React.FC = () => {
 		// overflow-y-auto, so long content scrolls the page rather than a nested region.
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					{page ? (
 						<>

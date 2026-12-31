@@ -28,14 +28,14 @@ export function UmadumpMenuRow({ className, trigger, onPick }: {
 	}
 	if (!hosted) {
 		return (
-			<Link role="menuitem" to="/app" onClick={pick} className={className}>
+			<Link to="/app" onClick={pick} className={className}>
 				<FolderSync className="h-4 w-4" aria-hidden="true" />
 				Umadump
 			</Link>
 		)
 	}
 	return (
-		<button type="button" role="menuitem" onClick={pick} className={className}>
+		<button type="button" onClick={pick} className={className}>
 			<FolderSync className="h-4 w-4" aria-hidden="true" />
 			<span className="flex-1">Umadump</span>
 			{sign && (

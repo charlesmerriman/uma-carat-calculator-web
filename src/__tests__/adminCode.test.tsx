@@ -143,7 +143,7 @@ afterEach(() => {
 
 describe("switching Admin mode on", () => {
 	const flip = () => {
-		if (!screen.queryByRole("menu")) fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
+		if (!screen.queryByRole("navigation", { name: "Account" })) fireEvent.click(screen.getByRole("button", { name: "Account menu" }))
 		fireEvent.click(screen.getByRole("checkbox", { name: "Admin Mode" }))
 	}
 	const isOn = () => localStorage.getItem(ADMIN_MODE_KEY) === "true"

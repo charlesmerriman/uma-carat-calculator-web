@@ -171,7 +171,7 @@ export const HomePage = () => {
 			{/* Normal block flow rather than `flex items-center`, which would
 			    vertically centre a single screenful and leave no room below the fold
 			    for the sections that explain the tool to a first-time visitor. */}
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				{/* The site's one page width, so the page starts under the logo. It was
 				    80rem from 2026-10-18 to 2026-12-30, because on a wider page the prose
 				    under "What this is" left the rest of its row empty. That prose is two

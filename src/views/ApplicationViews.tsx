@@ -212,7 +212,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 						{/* The routed pages mount only once the data is here — they
 						    all assume their collections are populated. The
 						    Encyclopedia's detail pages are the exception (`ungated`). */}
-						<div className="flex-1">
+						<main id="content" tabIndex={-1} className="flex-1 outline-none">
 							{ungated ? (
 								children ?? <Outlet />
 							) : isLoading ? (
@@ -222,7 +222,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 							) : (
 								children ?? <Outlet />
 							)}
-						</div>
+						</main>
 						{/* Outside the gate above on purpose: it owns the page's document
 						    title, which has to be right while the spinner shows and in a
 						    build-time render. Renders nothing; see AppRouteMeta. */}

@@ -81,7 +81,7 @@ export const AccountShell: React.FC<{
 		// viewport height so the footer keeps its band at the bottom of a short page.
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					{back}
 					<h1 className="page-title">{title}</h1>
