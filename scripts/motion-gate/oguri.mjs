@@ -21,7 +21,7 @@ export default {
 				if (!this.url.includes("/calculator-data")) return data
 				await new Promise((resolve) => setTimeout(resolve, ${HELD_MS}))
 				window.__gate.reset(window.__turn)
-				window.__gate.input = performance.now()
+				window.__gate.begin(performance.now())
 				window.__turn = null
 				return data
 			}

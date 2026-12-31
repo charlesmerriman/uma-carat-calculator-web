@@ -16,7 +16,7 @@ export default {
 			const turn = await page.run("__gate.turn")
 			await page.run(`__gate.reset("back")`)
 			await page.press(`[data-nav-place="${from}"]`)
-			await page.until("__gate.painted", "the way back", 10_000)
+			await page.until("__gate.answered > 0", "the way back", 10_000)
 			await page.wait(1500)
 			await page.run(`__gate.reset(${JSON.stringify(turn)})`)
 		}
