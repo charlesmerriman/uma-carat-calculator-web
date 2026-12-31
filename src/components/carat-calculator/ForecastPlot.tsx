@@ -39,6 +39,7 @@ import ForecastEventMarks from "./ForecastEventMarks"
 import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 import { useFullMotion, useNoMotion } from "../../services/motionStore"
+import { whenIdle } from "../../hooks/usePagesAhead"
 import { useFullOnly } from "../../motion/play"
 import type { ForecastBend } from "../../motion/forecast/bend"
 import { loadForecastMotion, loadedForecastMotion } from "./loadForecastPlot"
@@ -1056,9 +1057,15 @@ const MovingForecast: React.FC<MovingForecastProps> = (props) => {
 	const { clearTheWay } = props.motion
 	// State, not a ref: a layer's children are on the page a moment after its first effects run.
 	const [host, setHost] = useState<SVGGElement | null>(null)
+	// Once the browser has nothing to do: Recharts draws its dots in a second pass, and with
+	// that this would be one long task.
 	const onHost = useCallback((group: SVGGElement | null) => {
-		if (group) startTransition(() => setHost(group))
-		else setHost(null)
+		if (!group) return
+		const cancel = whenIdle(() => startTransition(() => setHost(group)))
+		return () => {
+			cancel()
+			setHost(null)
+		}
 	}, [])
 	// In the chart itself, which is painted before that layer is there.
 	const onChart = useCallback((mark: SVGGElement | null) => {

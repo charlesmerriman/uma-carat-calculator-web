@@ -68,6 +68,8 @@ beforeEach(() => {
 		runs.push({ element: this, end })
 		return { currentTime: 0, cancel: () => {}, finished, effect: { getComputedTiming: () => ({ progress: 0 }) } } as unknown as Animation
 	}
+	vi.stubGlobal("requestIdleCallback", (work: () => void) => window.setTimeout(work, 0))
+	vi.stubGlobal("cancelIdleCallback", (id: number) => window.clearTimeout(id))
 	vi.stubGlobal("IntersectionObserver", function (tell: (entries: Array<{ isIntersecting: boolean; intersectionRatio: number }>) => void) {
 		const look = () => tell([{ isIntersecting: ratio > 0, intersectionRatio: ratio }])
 		return { observe: () => { seen.push(look); look() }, disconnect: () => {} }

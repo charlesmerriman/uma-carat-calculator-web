@@ -97,6 +97,8 @@ beforeEach(() => {
 	// compares the two: its line would be seconds on its way in.
 	vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => window.setTimeout(() => frame(performance.now()), 16))
 	vi.stubGlobal("cancelAnimationFrame", (id: number) => window.clearTimeout(id))
+	vi.stubGlobal("requestIdleCallback", (work: () => void) => window.setTimeout(work, 0))
+	vi.stubGlobal("cancelIdleCallback", (id: number) => window.clearTimeout(id))
 	vi.stubGlobal("IntersectionObserver", function (tell: (entries: Array<{ isIntersecting: boolean }>) => void) {
 		return { observe: () => tell([{ isIntersecting: onScreen }]), disconnect: () => {} }
 	})
