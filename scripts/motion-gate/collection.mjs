@@ -87,7 +87,12 @@ export default {
 		await page.run(`{ const speed = ${button("Speed")}; if (speed) speed.dataset.gate = "speed" }`)
 	},
 	async act(page, turn, { how = "tap" }) {
-		if (how === "filter") return page.press('[data-gate="speed"]')
+		if (how === "filter") {
+			// Under the window's edge on a phone; from its middle the first rows of the list show as well.
+			await page.run(`{ const speed = document.querySelector('[data-gate="speed"]'); if (speed.getBoundingClientRect().bottom > innerHeight) speed.scrollIntoView({ block: "center" }) }`)
+			await page.wait(300)
+			return page.press('[data-gate="speed"]')
+		}
 		if (how === "tap") {
 			const tile = '[data-tile]:not([aria-label$=", owned"])'
 			// Under the filters on a phone.
