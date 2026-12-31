@@ -1159,6 +1159,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 
 **What plays on Full so far**
 
+- A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
+  transition, at once where it has none.
 - The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
   `useOguriLeaves`). She is a copy over a page that already works.
 
