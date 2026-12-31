@@ -146,6 +146,7 @@ import type { CalculationConstants, RaceEvent } from "../../types"
 import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../types/pvpTeam"
 import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
 import { hoverCardProps } from "../../utils/hoverCards"
+import { useLogRaceMotion } from "./useLogRaceMotion"
 
 /** What a state leads with, and the choices beside it: a thumb's 44px on a phone. */
 const TALL_BUTTON = "btn max-sm:min-h-11"
@@ -268,6 +269,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const shape = runShape(event)
 	const { calculationConstants, championsMeetingRankData } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
+	const page = useLogRaceMotion(`${ref.kind} ${ref.id}`, runsQuery.data)
 	// Asked for here and not under the Finals, where it is drawn: a second reader
 	// of the runs mounting mid-save could fetch the ones from before it.
 	const loggedWin = useFinalsWin(event, true)
@@ -417,7 +419,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const missFinals = () => write({ stage: "final" }, (current) => ({ ...current, missed_finals: true }))
 
 	return (
-		<div className="flex flex-col gap-3.5 sm:gap-5">
+		<div ref={page} className="flex flex-col gap-3.5 sm:gap-5">
 			<WinRateStrip event={event} runs={runs} today={today} shape={shape} carats={carats} />
 
 			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -1094,7 +1096,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 					? `${RUN_RACES} races to go`
 					: `${RUN_RACES - raced} to go`
 	return (
-		<section aria-label={title} className={`${box} ${open ? "border-brand/40 bg-gray-800/60" : "border-edge bg-gray-900/40"}`}>
+		<section aria-label={title} data-run={`${run.day}-${run.ticket}`} className={`${box} ${open ? "border-brand/40 bg-gray-800/60" : "border-edge bg-gray-900/40"}`}>
 			<button
 				type="button"
 				aria-expanded={open}
@@ -1110,7 +1112,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 				{/* The carats sit under the squares on a phone, where the row has no room beside them. */}
 				{/* min-w-fit: the squares keep their room, so on a phone a wide font's "1,000 pts" takes a second line and not theirs. */}
 				<span className="flex min-w-fit flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-					<span className="flex gap-1.25 sm:gap-1.5">
+					<span className="flex gap-1.25 sm:gap-1.5" data-pips="">
 						{RACES.map((race) => (
 							<Pip key={race} race={race} run={run} shared={shared} />
 						))}
@@ -1125,7 +1127,7 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 						</>
 					) : (
 						<>
-							{raced ? wins : "–"}
+							<span data-figure="">{raced ? wins : "–"}{null}</span>
 							{raced > 0 && <span className="text-[13px] font-medium text-gray-400 sm:text-[15px]">/{raced}</span>}
 						</>
 					)}
@@ -1662,7 +1664,7 @@ function RaceGrid({ title, run, shared, onWrite }: {
 				const status = open ? "Open" : skipped ? "Skipped" : null
 				return (
 					<Fragment key={race}>
-						<div className={`${grid} items-center`} style={template}>
+						<div className={`${grid} items-center`} style={template} data-race={race}>
 							{placing ? (
 								// With places on, a race's name opens its strips (to fix an
 								// older race, or place one logged with a winner only).
@@ -2464,7 +2466,7 @@ function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent;
 				) : (
 					<div>
 						<dt className="num-label">Win rate</dt>
-						<dd className="num-value">{formatRate(total)}</dd>
+						<dd className="num-value"><span data-figure="">{formatRate(total)}{null}</span></dd>
 						<dd className="mt-1 text-[11px] text-gray-400">{`${total.wins} of ${total.raced} races`}</dd>
 					</div>
 				)}
@@ -2544,7 +2546,7 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 					</div>
 				) : (
 					<div className="flex items-end gap-3">
-						<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatRate(total)}</span>
+						<span data-figure="" className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatRate(total)}{null}</span>
 						<span className="flex flex-col gap-0.5 pb-0.5">
 							<span className="text-sm font-semibold text-gray-200">win rate</span>
 							<span className="text-[13px] text-gray-400">{`${total.wins} of ${total.raced} races`}</span>
@@ -2605,8 +2607,9 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 											<span className="truncate text-[13px] font-semibold text-gray-100 sm:text-sm" title={uma?.name}>
 												{uma?.name ?? "Unknown uma"}
 											</span>
-											<span className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
+											<span data-figure="" className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
 												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : formatRate(tally)}
+												{null}
 											</span>
 										</div>
 										<div className="flex justify-between gap-2 text-[11px] text-gray-400 sm:text-xs">
