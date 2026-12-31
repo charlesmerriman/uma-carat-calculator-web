@@ -320,7 +320,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 			</section>
 
 			{answer && answer.dates.moved.length > 0 && (
-				<section className={`${ADMIN_CARD} lab-card`} aria-label="Dates that move">
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Dates That Move">
 					<div className="lab-card__head">
 						Dates That Move
 						<span className={adminCount()}>{answer.dates.moved.length}</span>
@@ -350,7 +350,7 @@ export const LabReview = ({ snapshot, dates, checks, format }: Props) => {
 			)}
 
 			{answer && answer.bot.length > 0 && (
-				<section className={`${ADMIN_CARD} lab-card`} aria-label="Discord posts that move">
+				<section className={`${ADMIN_CARD} lab-card`} aria-label="Discord Posts That Move">
 					<div className="lab-card__head">
 						Discord Posts That Move
 						<span className={adminCount()}>{answer.bot.length}</span>

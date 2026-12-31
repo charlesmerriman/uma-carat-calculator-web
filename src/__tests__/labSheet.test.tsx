@@ -324,7 +324,7 @@ describe("the Overview", () => {
 
 	it("lists every predicted row that carries a number or a rule, in calendar order", () => {
 		renderLab(<LabOverview snapshot={SNAPSHOT} />, "/app/admin/lab")
-		const offsets = screen.getByRole("region", { name: "Offsets in force" })
+		const offsets = screen.getByRole("region", { name: "Offsets in Force" })
 		expect(within(offsets).getByText("+3d")).toBeInTheDocument()
 		expect(within(offsets).getByText("-5d")).toBeInTheDocument()
 		// A rule shows the number it works out to, not a number anyone typed.

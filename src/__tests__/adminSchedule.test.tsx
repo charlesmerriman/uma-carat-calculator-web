@@ -197,7 +197,7 @@ describe("the board on a phone", () => {
 		const december = screen.getByRole("region", { name: "December 2026" })
 		expect(within(december).getByText("A window")).toBeInTheDocument()
 		expect(within(december).getByText("Estimated")).toBeInTheDocument()
-		expect(screen.queryByLabelText("Banner windows")).toBeNull()
+		expect(screen.queryByLabelText("Banner Windows")).toBeNull()
 	})
 })
 

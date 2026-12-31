@@ -167,7 +167,7 @@ describe("an uma's parents on My team", () => {
 		fireEvent.click(row())
 		expect(panel().getByText("Smart Falcon")).toBeInTheDocument()
 		expect(panel().queryByRole("button", { name: /of Gold Ship/ })).toBeNull()
-		expect(panel().queryByText("Her parents")).toBeNull()
+		expect(panel().queryByText("Her Parents")).toBeNull()
 		// An account's window opens on its veterans.
 		fireEvent.click(panel().getByRole("button", { name: "Add parent 2 of Oguri Cap" }))
 		expect(window().getByRole("tab", { name: /My Veterans/ })).toHaveAttribute("aria-selected", "true")

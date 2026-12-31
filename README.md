@@ -62,7 +62,7 @@ player owns and how their races went.
 - **Guides** for Champions Meeting and League of Heroes events, written by staff in an on-site
   editor. Players can read and write community guides beside them.
 - **A course map** that draws each race's track and shows where a skill can fire on it.
-- **My team**, a team and deck builder beside the guide's picks, and a **Gallery** of posted teams
+- **My Team**, a team and deck builder beside the guide's picks, and a **Gallery** of posted teams
   with votes, comments and moderation.
 - **CM Runs**, a race-by-race log that works out win rates per uma and per day, the carats you earned, and who beat you.
   League of Heroes has its own. Runs are entered by hand, or read from replay files for players who
@@ -212,7 +212,7 @@ One site, two repositories, both deployed by DigitalOcean App Platform on every 
 - **API** ([uma-carat-calculator-api](https://github.com/charlesmerriman/uma-carat-calculator-api)): Django 6 and Django REST Framework, on the same domain under `/api`.
 - **Data**: managed PostgreSQL, with images on DigitalOcean Spaces behind its CDN.
 - **Accounts**: Google, Discord or Patreon OAuth, exchanged for a token. Accounts keep nothing from the provider's profile: no email, name or picture.
-- **Content**: banners, events and rewards are entered by hand, in the Django admin or in an Admin mode on the site itself. The Encyclopedia comes from imported game data.
+- **Content**: banners, events and rewards are entered by hand, in the Django admin or in an Admin Mode on the site itself. The Encyclopedia comes from imported game data.
 
 ## Tech stack
 

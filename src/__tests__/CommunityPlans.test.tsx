@@ -288,7 +288,7 @@ describe("open to everyone", () => {
 		renderPage({ earlyAccess: false })
 		expect(await waitFor(() => rowOf("Plan P1"))).toBeInTheDocument()
 		expect(planFeedFetch).toHaveBeenCalled()
-		expect(screen.queryByText(/Patreon Supporters/)).toBeNull()
+		expect(screen.queryByText(/Patreon supporters/i)).toBeNull()
 	})
 })
 
