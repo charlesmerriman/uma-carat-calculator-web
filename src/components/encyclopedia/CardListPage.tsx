@@ -202,7 +202,7 @@ const CardListBody = () => {
 			<Toolbar
 				scope="cards"
 				search={<SearchBox label="Search support cards" placeholder="Search by name or ID..." value={query} onChange={setQuery} />}
-				count={!waiting && catalogue.status === "ready" && <Count>{countLine(shown.length, "card", "cards")}</Count>}
+				count={drawn.state === "ready" && <Count>{countLine(drawn.shown.length, "card", "cards")}</Count>}
 				tokens={tokens}
 				sharedOn={Number(where !== "all") + Number(ownedFilter !== "all")}
 				quick={
