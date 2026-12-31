@@ -23,41 +23,75 @@ export interface GlideOptions {
 	maxDelay?: number
 	/** Past this many the rest are in place at once. */
 	most?: number
-	/** No piece comes from further away than this, in pixels: one from far down a long list would only streak past. */
+	/**
+	 * A piece that wasn't in the window comes straight up or down, from no
+	 * further than this, in pixels. From where it was it would only streak past,
+	 * and its new place would stand empty until it is there.
+	 */
 	reach?: number
 	/** What a piece that wasn't there before does. Still, when left out. */
 	arrive?: Keyframe[]
+	/**
+	 * When to set off, if not at once: it is handed the start. Until then each
+	 * piece waits where it was, by a plain `translate`. That looks the same as
+	 * the first frame of the travel, but an animation gives every piece a layer
+	 * of its own, and a dozen made in the frame that answers a press hold it up.
+	 */
+	start?: (run: () => void) => void
 }
 
 type Pieces = Iterable<readonly [key: string, element: HTMLElement]>
 
-const running = new WeakMap<HTMLElement, Animation>()
+/** How to stop what each piece is doing: travelling, or waiting to. */
+const stops = new WeakMap<HTMLElement, () => void>()
+
+/** Hold a piece away from its place. `translate`, not `transform`: Framer Motion writes that one on the pieces it draws. */
+function holdAt(element: HTMLElement, x: number, y: number): () => void {
+	element.style.translate = `${x}px ${y}px`
+	return () => { element.style.translate = "" }
+}
 
 export function beforeGlide(pieces: Pieces): (after: Pieces, options?: GlideOptions) => void {
 	const from = new Map<string, DOMRect>()
 	for (const [key, element] of pieces) from.set(key, element.getBoundingClientRect())
 
-	return (after, { duration = 380, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive } = {}) => {
+	return (after, { duration = 380, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, start } = {}) => {
 		if (!canPlay()) return
 		const now = [...after]
-		for (const [, element] of now) running.get(element)?.cancel()
+		for (const [, element] of now) stops.get(element)?.()
 		// Read everything, then start everything: a read after a start would lay the page out again each time.
 		const to = now.map(([, element]) => element.getBoundingClientRect())
+		const travels: Array<() => void> = []
 		let started = 0
 		now.forEach(([key, element], index) => {
 			const was = from.get(key)
 			const is = to[index]
 			if (started >= most || !(inWindow(is) || (was && inWindow(was)))) return
 			let keyframes = arrive
+			let letGo = () => {}
 			if (was) {
-				const [x, y] = [was.left - is.left, was.top - is.top].map((far) => Math.max(-reach, Math.min(reach, far)))
+				// One that was in the window sets off from where it was seen, if it isn't off to somewhere far below.
+				const isSeen = reach === Infinity || inWindow(was)
+				const far = isSeen ? Math.max(reach, window.innerHeight) : reach
+				const [x, y] = [isSeen ? was.left - is.left : 0, Math.max(-far, Math.min(far, was.top - is.top))]
 				if (x === 0 && y === 0) return
 				keyframes = [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
+				if (start) letGo = holdAt(element, x, y)
 			}
 			if (!keyframes) return
 			const delay = Math.min(started * step, maxDelay)
-			running.set(element, element.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "backwards" }))
+			const travel = () => {
+				letGo()
+				const animation = element.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "backwards" })
+				stops.set(element, () => animation.cancel())
+			}
 			started += 1
+			if (!start) return travel()
+			// Stopped before it set off (another press): it must not set off later.
+			let stopped = false
+			stops.set(element, () => { stopped = true; letGo() })
+			travels.push(() => { if (!stopped) travel() })
 		})
+		start?.(() => { for (const travel of travels) travel() })
 	}
 }

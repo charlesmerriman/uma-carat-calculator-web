@@ -1,0 +1,13 @@
+/* The Ace Bonus line's light (makeAce.ts), under its words and over its stripe. */
+.g-lines li:has(> .ace-lit) {
+	position: relative;
+	isolation: isolate;
+}
+.ace-lit {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	opacity: 0;
+	background: color-mix(in srgb, #ffd257 45%, transparent);
+	pointer-events: none;
+}

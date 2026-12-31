@@ -11,10 +11,12 @@
  */
 
 import { useAdminLocked, useAdminTarget } from "../../hooks/useAdminTarget"
-import { Fragment, useState } from "react"
+import { Fragment, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
+import { useHeroArrival } from "../../hooks/useEncyclopediaMotion"
+import { useSkillFires } from "../../hooks/useSkillFires"
 import { useSkillPage } from "../../services/encyclopediaQueries"
 import type { SkillCondition, SkillPhrase, SkillReadable } from "../../types/pvpGuide"
 import type { SkillDetailData, SkillOwnerUma, SkillSourceCard, SkillSourceUma } from "../../types/skills"
@@ -108,16 +110,19 @@ type HowView = "plain" | "detailed"
 const HOW_VIEWS: { value: HowView; label: string }[] = [{ value: "plain", label: "Plain" }, { value: "detailed", label: "Detailed" }]
 
 /** When it fires and what it does: a block per effect slot. */
-function HowItWorks({ readable, raw, detailed }: {
+function HowItWorks({ skillId, readable, raw, detailed }: {
+	skillId: number
 	readable: SkillReadable
 	/** The game's code per slot; shown only when `detailed`. */
 	raw?: { after: string; when: string }[]
 	detailed: boolean
 }) {
 	const many = readable.slots.length > 1
+	const how = useRef<HTMLDivElement>(null)
+	useSkillFires(how, skillId)
 	return (
 		<>
-			<div className="enc-how">
+			<div ref={how} className="enc-how">
 				{readable.slots.map((slot, index) => (
 					<div key={index} className="enc-how__slot">
 						{many && <span className="enc-how__part">{slotLabel(readable, index)}</span>}
@@ -385,6 +390,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 	const owner = skill.owner_umas?.length === 1 ? skill.owner_umas[0] : null
 	// Admin view: the hero is the skill; how it works is the game files'.
 	const adminTarget = useAdminTarget("skill", skill.id)
+	useHeroArrival(skill.id)
 	const gameFiles = useAdminLocked()
 	return (
 		<Page colours={skill.colours} labelledBy="skill-page-name">
@@ -430,7 +436,7 @@ export function SkillPageDetail({ skill }: { skill: SkillDetailData }) {
 					// Only offered when the API sent the code (an older API doesn't).
 					aside={skill.raw_conditions && <Switch label="Condition view" options={HOW_VIEWS} value={howView} onChange={setHowView} />}
 				>
-					<HowItWorks readable={skill.readable} raw={skill.raw_conditions} detailed={howView === "detailed"} />
+					<HowItWorks skillId={skill.id} readable={skill.readable} raw={skill.raw_conditions} detailed={howView === "detailed"} />
 				</Section>
 			)}
 

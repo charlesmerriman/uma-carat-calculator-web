@@ -13,6 +13,8 @@ export interface Turn {
 	key: string
 	from: number
 	to: number
+	/** No digit stood here before, so nothing shows until this one sets off. */
+	isNew?: true
 }
 
 /** A figure as it is drawn while it rolls: plain text, and the digits that turn. */
@@ -57,13 +59,16 @@ export function rollPlan(was: string, now: string, showing?: ReadonlyMap<string,
 				continue
 			}
 			const key = `${part}:${fromRight}`
-			const from = showing?.get(key) ?? (DIGIT.test(old) ? Number(old) : 0)
+			const left = showing?.get(key)
+			const isNew = left === undefined && !DIGIT.test(old)
+			// A new digit comes from 0, and a new 0 from one step away.
+			const from = left ?? (!isNew ? Number(old) : to !== "0" ? 0 : up ? -1 : 1)
 			const end = landing(from, Number(to), up)
 			if (end === from) {
 				text(to)
 				continue
 			}
-			pieces.push({ key, from, to: end })
+			pieces.push(isNew ? { key, from, to: end, isNew } : { key, from, to: end })
 			turns = true
 		}
 	})

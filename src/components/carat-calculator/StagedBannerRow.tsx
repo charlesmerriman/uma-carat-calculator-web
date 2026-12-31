@@ -409,7 +409,7 @@ export const StagedBannerRow = ({
 		>
 			<NumberField
 				value={stagedBanner.number_of_pulls}
-				className={`pull-input pull-input--${countStatus} w-14`}
+				className={`pull-count pull-input pull-input--${countStatus} w-14`}
 				title={countStatusHint}
 				ariaLabel={countLabel}
 				disabled={countWaits}
@@ -482,7 +482,7 @@ export const StagedBannerRow = ({
 		    nine. Pulls, copies, confirm and discard sit in the same tracks as the
 		    sheet's pulls, copies, MLB odds and delete, so they line up with the
 		    rows below. */}
-		<div className={`banner-grid banner-grid--staged staged-surface hidden w-full items-stretch @banner-table:grid ${isStepUp ? "min-h-16" : "h-16"}`}>
+		<div data-plan-row="" className={`banner-grid banner-grid--staged staged-surface hidden w-full items-stretch @banner-table:grid ${isStepUp ? "min-h-16" : "h-16"}`}>
 			{/* === Type badge === */}
 			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} paidPool={paidPool} />
 

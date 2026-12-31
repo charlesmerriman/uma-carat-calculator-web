@@ -35,6 +35,7 @@
    - One inset surface, --enc-inset, for anything set into a panel. It is a
      mix of two theme greys, so it reads on dark and light themes alike.
    - Motion is a hover lift only, and it is off with Animations on None.
+     What Full adds is code of its own, laid over these pages (motion/library/).
 
    IN @layer components, like .card-panel in App.css: a Tailwind utility at
    the call site beats a rule here, which is how a one-off tweak is meant to

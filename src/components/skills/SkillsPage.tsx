@@ -23,6 +23,7 @@ import { Chips, PickChips, SortControl } from "../filters/filterParts"
 import { EmptyNote } from "../encyclopedia/pieces"
 import { SkillRow } from "../encyclopedia/skillRows"
 import { GroupedGrid } from "../encyclopedia/groups"
+import { GlidingList } from "../../motion/library/GlidingList"
 import { costKey, groupsFor, letterKey, mergeSmallGroups, skillIdKey } from "../../utils/encyclopediaGroups"
 import {
 	LIST_CONTAINER, REVERSED_VALUES, countLine, sortByValue, sortList, umaColourLookup, values,
@@ -114,12 +115,13 @@ const SkillsPageBody = () => {
 		...pickTokens({ filter: "does", options: DOES_TAGS, picks: does, onChange: setDoes, word: (label) => `Does: ${label}` }),
 	]
 	// Every setting that changes which rows the list holds and in what order.
-	const key = `${query}|${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
+	const filters = `${colours.join()}|${where}|${types.join()}|${tagPicks.join()}|${match}|${sort}|${reversed}`
+	const key = `${query}|${filters}`
 	// The rows, their count and their headings all come from this, a moment after
 	// the controls (useDeferredValue), so a letter shows before the list it asks for.
 	const asked = useDeferredValue(useMemo(
-		() => ({ key, query, colours, where, types, tagPicks, match, sort, reversed }),
-		[key, query, colours, where, types, tagPicks, match, sort, reversed]
+		() => ({ key, filters, query, colours, where, types, tagPicks, match, sort, reversed }),
+		[key, filters, query, colours, where, types, tagPicks, match, sort, reversed]
 	))
 	// Back on the list with the filters it was left with, it draws as many rows
 	// as it had then, in one go, so the restored scroll lands on them
@@ -179,10 +181,12 @@ const SkillsPageBody = () => {
 		setShown(PAGE)
 	}
 
+	const listRef = useRef<HTMLUListElement>(null)
 	// One element while its answer is the same, so a letter doesn't walk every row to find none changed.
 	const grid = useMemo(() => (
 		<GroupedGrid
 			scope="skills"
+			listRef={listRef}
 			items={rows}
 			groups={groups}
 			limit={shown}
@@ -277,7 +281,7 @@ const SkillsPageBody = () => {
 				<EmptyNote>No skill matches that.</EmptyNote>
 			) : (
 				<>
-					{grid}
+					<GlidingList on={asked.filters} list={listRef}>{grid}</GlidingList>
 					{hasMore && (
 						<div className="enc-more" ref={moreRef}>
 							<span>Showing {shown.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")}</span>

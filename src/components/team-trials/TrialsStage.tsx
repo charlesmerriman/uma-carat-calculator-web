@@ -44,11 +44,11 @@ export function RankEmblem({ rules, value, label, average }: {
 				)}
 			</span>
 			<span className="g-rank__fig">
-				<b className="g-num">{formatPoints(value)}</b>
+				<b className="g-num" data-figure="">{formatPoints(value)}{null}</b>
 				<span className="g-rank__next">
 					<small>{label}</small>
 					<Gauge percent={rank.progress * 100} />
-					<small>{rank.next ? `${formatPoints(rank.toNext)} to ${rank.next.name}` : ""}</small>
+					<small data-figure="">{rank.next ? `${formatPoints(rank.toNext)} to ${rank.next.name}` : ""}{null}</small>
 				</span>
 				{average !== undefined && (
 					<span className="g-rank__avg">

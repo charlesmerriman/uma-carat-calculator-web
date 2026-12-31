@@ -1,11 +1,12 @@
 /* The number roller's overlay (roll.ts). The figure under it keeps its text and
-   its size, so nothing on the page is laid out again. */
-[data-figure] {
+   its size, so nothing on the page is laid out again. `data-rolls` is only on
+   figures that have rolled: each one is a box the browser looks over in every
+   frame. */
+[data-rolls] {
 	position: relative;
 }
-/* See-through only while an overlay is there, so a figure can't be left blank.
-   Not `color`: the overlay takes its own from it. */
-[data-figure]:has(> .roll) {
+/* Not `color`: the overlay takes its own from it. */
+[data-figure][data-rolling] {
 	-webkit-text-fill-color: transparent;
 }
 .roll {
@@ -19,6 +20,11 @@
 	pointer-events: none;
 	user-select: none;
 	-webkit-text-fill-color: currentColor;
+	/* It stays after its roll, so showing it is all the next change costs. */
+	visibility: hidden;
+}
+[data-rolling] > .roll {
+	visibility: visible;
 }
 /* One digit's window on its strip. */
 .roll > i {
@@ -26,7 +32,9 @@
 	overflow: hidden;
 	font-style: normal;
 }
+/* `font`, all of it: a page's own rule for a `b` (".g-fig b" has a line height) would
+   put the digits out of step with their window. */
 .roll > i > b {
 	display: block;
-	font-weight: inherit;
+	font: inherit;
 }

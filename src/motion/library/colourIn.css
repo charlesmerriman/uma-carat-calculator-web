@@ -1,0 +1,48 @@
+/* A card or an uma turning from grey to colour, on Full (colourIn.ts): a copy in
+   colour that opens over the grey tile, and one pass of light over it. */
+
+/* The tile as it was (RosterGrids.tsx has the same grey), over the colours React
+   has drawn: from the press until the copy covers it. */
+:is([data-fresh="waits"], [data-fresh="opens"]) :is(.card-frame, .uma-frame):not(.colour-copy) {
+	opacity: 0.4;
+	filter: grayscale(1);
+}
+@media (hover: hover) {
+	:is([data-fresh="waits"], [data-fresh="opens"]) :is(.card-frame, .uma-frame):not(.colour-copy):hover {
+		opacity: 0.7;
+	}
+}
+[data-fresh="waits"] > .art-badge,
+:is([data-fresh="waits"], [data-fresh="opens"]) > .card-frame:not(.colour-copy) > :last-child {
+	visibility: hidden;
+}
+/* It would fade from grey to colour, and the copy is gone before that is over. */
+[data-fresh] :is(.card-frame, .uma-frame) {
+	transition: none;
+}
+
+.colour-copy {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.colour-light {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: 7%;
+	pointer-events: none;
+}
+.colour-light > span {
+	position: absolute;
+	inset: -10% auto -10% -70%;
+	width: 60%;
+}
+/* Slanted here and not by the gradient's angle, which would cut the light off along a straight edge. */
+.colour-light > span::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%) 50%, transparent);
+	transform: skewX(-15deg);
+}

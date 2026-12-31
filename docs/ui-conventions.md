@@ -1142,27 +1142,131 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
-     `reach` caps how far away a piece may set off from.
+     `reach` is how far off a piece that wasn't in the window sets off, straight up or down. Keep it small where
+     the list would stand empty meanwhile: a quarter of a tile for the grids.
+     When React renders the change late (`useDeferredValue`), wrap the list in `BeforeChange.tsx`: it looks at
+     the page the moment before React changes it.
+     When many pieces can move, pass `start: onceAnswered` (`timeline/onceAnswered.ts`): they wait in
+     place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
+   - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes
+     on the page once its `ready` says so. `fly` does this itself.
+   - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
+   - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
+     feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
 3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
    `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
+   The planner's joins `fetchPlannerMotion` (`carat-calculator/plannerMotion.ts`), which fetches it while the loader is up:
+   code that arrives after the rows are drawn has all of them drawn twice.
 4. Move only what is on screen, with a cap on how many things move at once.
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|stage`.
+   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
+   `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
+   `plans.mjs` (another plan opened, with a made-up account).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
+7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
+   at a chosen moment shows none of the frames where something is missing.
 
 **What plays on Full so far**
 
 - A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
-  transition, at once where it has none.
+  transition, at once where it has none. The new colours show about 11 ms later than on Some, over the
+  gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
+- The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
+  open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
+  over the row and under the names, and a tab carries `data-nav-place`.
 - The loader hops off when the planner or the Timeline is ready, once a session (`motion/oguriLeaves.ts`,
   `useOguriLeaves`). She is a copy over a page that already works.
+- A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
+  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
+- What joins the Collection turns from grey to colour, from the finger or, after an import, one after
+  another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
+- A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
+  the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
+- A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
+  `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
+  press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
+- An Encyclopedia tile's picture flies into its page's header, and home to its tile again
+  (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
+  that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
+  on screen, just opens.
+- An uma comes up into her frame on her page, once a session each, when a link opened it and no tile flew
+  there; a press makes her duck (`motion/library/heroRise.ts`). Her layers move in windows of their own over
+  the real frame, so `.uma-frame`'s rules are untouched.
+- A staged banner that is added flies to its row while the others make room (`motion/planner/rowsMove.ts`).
+  The new row itself travels, by `translate`, from the staged card's place: no copy, so no picture to decode.
+  On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
+  (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
+  A row past the window's edge is flown to the edge and no further.
+- Another plan opened: a banner both plans have goes to its new place and its figures roll, the rest leave and arrive,
+  and the line over the open tab slides (`motion/planner/planSwitch.ts`, `planTab.ts`). React has other rows by then,
+  so the old ones are put back for the frame that answers, and their pictures lie over the new ones until those load.
+- Hide or mark a row by an attribute on the row, never by a rule from its list (`[data-x] > *`): that one had the
+  browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
+- The forecast bends after an edit (below).
+
+**The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
+to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
+the press: a ring on arriving at a pity threshold, a shake on going past the budget, a nudge otherwise.
+- `usePlanRipple` runs it in a layout effect on what the rows are drawn from. The rows know nothing
+  of it: they carry `data-plan-row` on each layout, `data-figure` on each figure and `pull-count` on
+  the field, and it compares what they say with what they said before.
+- A layout, not the row around it, is what the `IntersectionObserver` watches, so the one the
+  stylesheet hides is never on screen and never read.
+- A new row, a switched plan (`planSwitch.ts` has that) and a page opened on a pity count play nothing here: only a change to
+  something already on screen does.
+- The answering frame only stands the old figure over the new one. The digits are built once the
+  page's own redraw after it is over, three figures to a frame, because in the middle of the
+  forecast's redraw they shared its longest task (`createRoller({ afterRedraw: true })`: the browser
+  is idle, draws a frame and is idle again, or 450 ms have passed). On a slow phone the old figures
+  stand that much longer. Safari can't say when it is idle, so there they don't wait.
+- A figure that has rolled keeps its overlay, hidden, so showing it again costs no layout. A hidden
+  overlay in every figure was tried: the browser looks over each box in each frame, and the answer
+  came later for it.
+- Under someone's typing and for a press on the pad the figures change at once, and only the field
+  answers and the shakes play. Arrows, a paste and leaving the field roll. Holding the old figures
+  costs the answering frame about 1.7 ms (13 slowed six times), and the pad didn't pass the gate
+  reliably with it.
+- The ring closes in with `transform` and `opacity` alone. A line that draws itself round the field
+  (`stroke-dashoffset`) is painted again by the page in every frame, and stood still through the forecast's
+  redraw.
+- Passing a Team Rank step fills the bar and turns the emblem over to the new one; the numbers roll with every change to
+  the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
+- Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
+  (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
+- A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
+  `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
+
+**The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
+Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
+in, from a description of the chart in carats and dates (`shape.ts`, filled in by `ForecastPlot`), so
+nothing on the page is measured. Hiding what it stands in for is an attribute on the chart's own SVG
+(`data-bending`); taking the drawing and the attribute away is all there is to stopping.
+
+- **The bend** (`bend.ts`): an edit takes the line from the shape it had to the new one, from the banner
+  that was changed on to the right. It redraws one path a frame, the one thing `transform` can't do, so
+  it plays only with the chart on screen, for a change of half a pixel or more, on the same dates and
+  the same layers. A changed end date, a zoom or a layer lands at once. A second edit halfway sets off
+  from what is showing. When the scale changes too, the gridlines and their numbers go with it.
+- **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
+  the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
+- **What a frame may cost**: the figure is written twenty times a second at most, into the same text node, and
+  dots move by `cy`, since a `transform` on each makes each a layer. A day without a dot draws nothing at
+  all: Recharts asks for one at every day of the line.
+- It is set up once the line has drawn itself in and the browser is idle, so opening the chart is as on Some.
+- A Rankings list on PvP or Team Trials shows who moved, once a session per list: rows start in the places they held and
+  the ones that rose pass over the others (`motion/pvp/overtake.ts`, `useOvertake`). On screen it plays at once; only a list
+  wholly off screen waits in the old order, and one with less than a row showing is left in today's.
+- The course map bends between Schematic and Real shape (`motion/pvp/lapMorph.ts`): an overlay of the
+  same track, over a map that is already the new one and keeps its size. The pinned map changes at once.
 
 ---
 

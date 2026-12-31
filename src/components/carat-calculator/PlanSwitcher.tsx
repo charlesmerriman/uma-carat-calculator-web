@@ -12,6 +12,9 @@ import { NAV_POPOVER } from "../navbar/navStyles"
 import { PostPlanDialog } from "../community-plans/PostPlanDialog"
 import { PlansFullText } from "../shared-plan/PlansFullText"
 import { LEVEL_MARKS } from "../../utils/planPostLevel"
+import { BeforeChange } from "../../motion/BeforeChange"
+import { useFullOnly } from "../../motion/play"
+import { loadPlanTab } from "./plannerMotion"
 
 /**
  * The PLANS bar above the banner sheet: one tab per plan, a "New" button, and
@@ -211,6 +214,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	} = useCalculatorData()
 
 	const planLimit = useLimit("plans")
+	const tabsRef = useRef<HTMLElement>(null)
+	const planTab = useFullOnly(loadPlanTab)
+	const beforeOpen = planTab && (() => (tabsRef.current ? planTab.beforeOpen(tabsRef.current) : () => {}))
 	const [posting, setPosting] = useState(false)
 	const [open, setOpen] = useState(false)
 	const [face, setFace] = useState<Face>("list")
@@ -516,9 +522,11 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 			    tab pattern promises arrow-key roving focus and a tabpanel; these are
 			    buttons that swap the sheet's rows, and saying so is the honest
 			    semantics. */}
+			<BeforeChange on={activePlanId} look={beforeOpen}>
 			<nav
+				ref={tabsRef}
 				aria-label="Plans"
-				className="hidden min-w-0 flex-1 items-end gap-1 pt-2 @min-[40rem]:flex"
+				className="relative hidden min-w-0 flex-1 items-end gap-1 pt-2 @min-[40rem]:flex"
 			>
 				{plans.length > TABS_THAT_ALWAYS_FIT && (
 					<button
@@ -575,6 +583,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 					New
 				</button>
 			</nav>
+			</BeforeChange>
 			<button
 				type="button"
 				aria-haspopup="menu"

@@ -1,0 +1,27 @@
+/* A ranked list on its way from the week's first order to today's (overtake.ts). */
+[data-overtake="passing"] {
+	position: relative;
+	isolation: isolate;
+}
+/* Put in the old order, or back in today's, at once: a row's own hover transition would take it there. */
+[data-overtake],
+[data-overtake] > * {
+	transition: none;
+}
+/* What a row covers as it passes another: all of it but its place, which never moves. */
+.overtake-plate {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: 0.75rem;
+	background: var(--card-fill);
+	pointer-events: none;
+}
+/* The one who climbs is a little nearer. */
+.overtake-plate > i {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: 0 6px 18px rgb(40 25 80 / 0.28);
+	opacity: 0;
+}

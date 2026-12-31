@@ -2,6 +2,7 @@ import { beforeGlide } from "../glide"
 import { canPlay } from "../play"
 import { createRoller } from "../roll"
 import { onceAnswered } from "./onceAnswered"
+import "./listSettles.css"
 
 /**
  * SEARCHING SETTLES THE LIST.
@@ -33,29 +34,34 @@ export function beforeSettle(list: HTMLElement, held: string | null): () => void
 	return () => {
 		settledAt = performance.now()
 		// A row from far down the list sets off from just outside the window, not from there.
-		play(rowsOf(list, held), { duration: SETTLE_MS, reach: window.innerHeight })
+		// All of them a frame after the key press is answered: in the compact view a dozen can move.
+		play(rowsOf(list, held), { duration: SETTLE_MS, reach: window.innerHeight, start: onceAnswered })
 	}
 }
 
-/** What each figure said last, for the one frame before it rolls. */
+/** What each figure said last, for the one frame before the roller has it. */
 const said = new WeakMap<HTMLElement, string>()
 
-/** The old number over the new one, as a roll's first frame would be (roll.css). */
-function hold(figure: HTMLElement, number: string): HTMLElement {
+/** The old number over the new one, as a roll's first frame would be. Returns how to take it off. */
+function hold(figure: HTMLElement, number: string): () => void {
 	const held = document.createElement("span")
 	held.className = "roll"
 	held.setAttribute("aria-hidden", "true")
 	held.textContent = number
 	figure.append(held)
-	return held
+	figure.dataset.held = ""
+	return () => {
+		held.remove()
+		delete figure.dataset.held
+	}
 }
 
 /**
  * After every draw: roll the count if a search changed it, else take it in.
  *
- * The digits start turning a frame after the list: each one is a layer of its
- * own in the pinned bar, and making those in the frame that answers the key
- * press held it up by half a frame. Until then the old number stays.
+ * The roller hears of it once the list is on screen. It holds the old number
+ * itself, but called in the frame that answers the key press it failed the speed
+ * gate by a hair, two runs of three on a page slowed six times.
  */
 export function count(figures: HTMLElement[]): void {
 	const changed = figures.flatMap((figure) => {
@@ -66,10 +72,12 @@ export function count(figures: HTMLElement[]): void {
 	const isSearch = performance.now() - settledAt < COUNT_FOLLOWS_MS
 	if (!isSearch || !canPlay()) return roller.learn(figures)
 	if (changed.length === 0) return
-	// One still rolling has its overlay over the new number already.
-	const held = changed.flatMap(({ figure, was }) => (figure.querySelector(":scope > .roll") ? [] : [hold(figure, was)]))
+	// One still rolling, or still held, has an old number over the new one already.
+	const held = changed.flatMap(({ figure, was }) =>
+		"rolling" in figure.dataset || "held" in figure.dataset ? [] : [hold(figure, was)]
+	)
 	onceAnswered(() => {
-		for (const one of held) one.remove()
-		roller.play([{ figures, delay: 0 }], { duration: SETTLE_MS })
+		for (const release of held) release()
+		roller.play([{ figures, delay: 0, duration: SETTLE_MS }])
 	})
 }

@@ -1,14 +1,14 @@
 // A headless Chrome of its own for the speed gate, over the DevTools protocol.
 // Nothing it opens can write anywhere: only GET and OPTIONS leave the browser,
-// and the ad and analytics scripts are never fetched. What the API answers is
-// kept for the next page, so every page of a run draws from the same data and
-// the API is asked once.
+// the ad and analytics scripts are never fetched, and no page view is counted.
+// What the API answers is kept for the next page, so every page of a run draws
+// from the same data and the API is asked once.
 import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const THIRD_PARTY = /adthrive|raptive|googletagmanager|google-analytics|doubleclick/
+const BLOCKED = /adthrive|raptive|googletagmanager|google-analytics|doubleclick|googlesyndication|\/visit\?/
 const answers = new Map()
 /** An API's answer, asked for once in a run: { status, type, body in base64 }. */
 export const answerOf = (url) => {
@@ -22,6 +22,12 @@ export const answerOf = (url) => {
 	}
 	return answers.get(url)
 }
+/**
+ * For a page that needs an account: `standIn.answer(request)` gives the JSON to
+ * answer with, or undefined to leave the request be. A write answered here
+ * goes no further.
+ */
+export const standIn = { answer: null }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 export async function openChrome({ width = 1440, height = 900, mobile = false, dpr = 1, api } = {}) {
@@ -33,6 +39,17 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
 		"--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
 	], { stdio: ["ignore", "ignore", "pipe"], detached: true })
+	// It runs apart from this script, so it has to be told when the script is stopped halfway.
+	const stop = () => {
+		try {
+			process.kill(-chrome.pid)
+		} catch {
+			// Gone already.
+		}
+	}
+	const cutOff = () => { stop(); process.exit(130) }
+	for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(signal, cutOff)
+	process.once("exit", stop)
 	const port = await new Promise((resolve, reject) => {
 		let log = ""
 		chrome.stderr.on("data", (chunk) => {
@@ -67,14 +84,22 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		if (message.method === "Tracing.tracingComplete") traceOver?.()
 		if (message.method !== "Fetch.requestPaused") return
 		const { requestId, request } = message.params
-		if (api && request.method === "GET" && request.url.startsWith(`${api}/`)) {
+		const made = standIn.answer?.(request)
+		if (made !== undefined) {
+			send("Fetch.fulfillRequest", {
+				requestId, responseCode: 200, body: Buffer.from(JSON.stringify(made)).toString("base64"),
+				responseHeaders: [{ name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "*" }],
+			}).catch(() => {})
+			return
+		}
+		if (api && request.method === "GET" && !BLOCKED.test(request.url) && request.url.startsWith(`${api}/`)) {
 			answerOf(request.url).then(({ status, type, body }) => send("Fetch.fulfillRequest", {
 				requestId, responseCode: status, body,
 				responseHeaders: [{ name: "Content-Type", value: type }, { name: "Access-Control-Allow-Origin", value: "*" }],
 			}), () => send("Fetch.failRequest", { requestId, errorReason: "Failed" })).catch(() => {})
 			return
 		}
-		const allowed = ["GET", "OPTIONS"].includes(request.method) && !THIRD_PARTY.test(request.url)
+		const allowed = ["GET", "OPTIONS"].includes(request.method) && !BLOCKED.test(request.url)
 		send(allowed ? "Fetch.continueRequest" : "Fetch.failRequest", allowed ? { requestId } : { requestId, errorReason: "BlockedByClient" }).catch(() => {})
 	}
 	await send("Page.enable")
@@ -139,7 +164,9 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		async close() {
 			socket.close()
 			const gone = new Promise((resolve) => { chrome.on("exit", resolve) })
-			process.kill(-chrome.pid)
+			for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(signal, cutOff)
+			process.off("exit", stop)
+			stop()
 			await gone
 			await wait(300)
 			rmSync(profile, { recursive: true, force: true })

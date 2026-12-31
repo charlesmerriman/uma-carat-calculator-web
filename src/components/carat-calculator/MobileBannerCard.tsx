@@ -225,6 +225,7 @@ export const MobileBannerCard = ({
 }: MobileBannerCardProps) => {
 	return (
 		<div
+			data-plan-row=""
 			className={`card-panel @banner-table:hidden overflow-hidden ${
 				staged ? "staged-surface border-staging/45" : ""
 			}`}

@@ -46,22 +46,42 @@ function listOf(...rows: string[]) {
 const box = (element: Element, value: string) => { (element as HTMLElement).dataset.box = value }
 
 describe("a search that settles the list", () => {
-	it("moves the rows that stayed, never the one the page is putting back", () => {
+	it("moves the rows that stayed, never the one the page is putting back", async () => {
 		const { list, rows } = listOf("", "", "")
 		const play = beforeSettle(list, "r2")
 		rows[0].remove()
 		box(rows[1], "0,0,800,90")
 		box(rows[2], "0,100,800,90")
 		play()
-		expect(runs.map(({ element }) => element)).toEqual([rows[1]])
+		// The key press is answered first: until then the row waits where it was.
+		expect(runs).toHaveLength(0)
+		expect(rows[1].style.translate).toBe("0px 100px")
+		await vi.waitFor(() => expect(runs.map(({ element }) => element)).toEqual([rows[1]]))
+		expect(rows.map(({ style }) => style.translate)).toEqual(["", "", ""])
 	})
 
-	it("brings a row from far down the list from just outside the window", () => {
+	it("sets off once when another letter comes before it has", async () => {
+		const { list, rows } = listOf("", "")
+		const type = (to: string) => {
+			const play = beforeSettle(list, null)
+			box(rows[1], to)
+			play()
+		}
+		type("0,300,800,90")
+		type("0,500,800,90")
+		await vi.waitFor(() => expect(runs).toHaveLength(1))
+		await new Promise((resolve) => setTimeout(resolve, 60))
+		expect(runs).toHaveLength(1)
+		expect(rows[1].style.translate).toBe("")
+	})
+
+	it("brings a row from far down the list from just outside the window", async () => {
 		const { list, rows } = listOf("", "")
 		box(rows[1], "0,9000,800,90")
 		const play = beforeSettle(list, null)
 		box(rows[1], "0,100,800,90")
 		play()
+		await vi.waitFor(() => expect(runs).toHaveLength(1))
 		expect(runs[0].keyframes[0].transform).toBe(`translate(0px, ${window.innerHeight}px)`)
 	})
 
@@ -79,9 +99,14 @@ describe("a search that settles the list", () => {
 		// The list is on screen first. Until the digits turn, the old number stays over the new one.
 		expect(runs).toHaveLength(0)
 		expect(figure.querySelector(".roll")!.textContent).toBe("90")
+		expect(figure.hasAttribute("data-held")).toBe(true)
 		await vi.waitFor(() => expect(runs.length).toBeGreaterThan(0))
 		await act(async () => runs.forEach(({ end }) => end()))
-		expect(figure.textContent).toBe("14")
+		// The overlay stays, hidden: the number a player sees is the figure's own again.
+		await vi.waitFor(() => expect(figure.hasAttribute("data-rolling")).toBe(false))
+		expect(figure.firstChild?.nodeValue).toBe("14")
+		expect(figure.hasAttribute("data-held")).toBe(false)
+		expect(figure.querySelectorAll(".roll")).toHaveLength(1)
 	})
 })
 

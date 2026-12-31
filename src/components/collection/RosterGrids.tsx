@@ -36,6 +36,8 @@ import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "luci
 import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
+import { GlidingList } from "../../motion/library/GlidingList"
+import { useColourIn } from "../../motion/library/useColourIn"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { LIMIT_BREAKS, STAR_LEVELS, cardSummary, limitBreakLabel, umaSummary, type RosterView } from "../../utils/roster"
 import {
@@ -453,7 +455,7 @@ const UmaTile = memo(function UmaTile({ uma, owned, stars, potential, oshi, vete
 			<button
 				ref={buttonRef}
 				type="button"
-				data-tile=""
+				data-tile={uma.id}
 				aria-label={owned ? `${uma.name}, owned` : uma.name}
 				aria-haspopup={owned ? "dialog" : undefined}
 				aria-expanded={owned ? open : undefined}
@@ -540,7 +542,7 @@ function AddBadge() {
 	)
 }
 
-export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, status, onEdit, onClear }: {
+export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, isImporting, status, onEdit, onClear }: {
 	umas: CatalogueUma[]
 	owned: OwnedUmaRow[]
 	/** First Global banner start per uma, in ms (utils/cardRelease.ts). */
@@ -548,6 +550,8 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	oshiIds: ReadonlySet<number>
 	/** How many veterans the player has of each outfit. */
 	veteranCounts: ReadonlyMap<number, number>
+	/** The import panel is open over the grid. */
+	isImporting: boolean
 	/** The save line (SaveStatus), drawn in the summary. */
 	status: ReactNode
 	onEdit: (changes: RosterChanges) => void
@@ -558,7 +562,9 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 	const [view, setView] = useState<RosterView>("all")
 	const [steps, setSteps] = useState<Array<SortStep<UmaSortKey>>>([{ ...DEFAULT_SORT[0] }])
 	const [editing, onToggle] = useOpenTile()
+	const listRef = useRef<HTMLUListElement>(null)
 	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
+	useColourIn(listRef, byUma, isImporting)
 	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
 	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
 	const summary = useMemo(() => umaSummary(ownedOffered), [ownedOffered])
@@ -607,22 +613,25 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, s
 			>
 				<SortBar steps={steps} options={UMA_SORTS} onChange={setSteps} />
 			</Toolbar>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4">
-				{shown.map((uma) => (
-					<UmaTile
-						key={uma.id}
-						uma={uma}
-						owned={byUma.has(uma.id)}
-						stars={byUma.get(uma.id)?.stars ?? null}
-						potential={byUma.get(uma.id)?.talent_level ?? null}
-						oshi={oshiIds.has(uma.id)}
-						veterans={veteranCounts.get(uma.id) ?? 0}
-						open={editing === uma.id}
-						onToggle={onToggle}
-						onEdit={onEdit}
-					/>
-				))}
-			</ul>
+			{/* The search is left out: only a filter or a sort slides them. */}
+			<GlidingList on={JSON.stringify([asked.view, asked.steps])} list={listRef}>
+				<ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-x-3 gap-y-4">
+					{shown.map((uma) => (
+						<UmaTile
+							key={uma.id}
+							uma={uma}
+							owned={byUma.has(uma.id)}
+							stars={byUma.get(uma.id)?.stars ?? null}
+							potential={byUma.get(uma.id)?.talent_level ?? null}
+							oshi={oshiIds.has(uma.id)}
+							veterans={veteranCounts.get(uma.id) ?? 0}
+							open={editing === uma.id}
+							onToggle={onToggle}
+							onEdit={onEdit}
+						/>
+					))}
+				</ul>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)
@@ -650,7 +659,7 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 			<button
 				ref={buttonRef}
 				type="button"
-				data-tile=""
+				data-tile={card.id}
 				aria-label={`${named}${owned ? ", owned" : ""}`}
 				aria-haspopup={owned ? "dialog" : undefined}
 				aria-expanded={owned ? open : undefined}
@@ -750,11 +759,13 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 	)
 })
 
-export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear }: {
+export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, onEdit, onClear }: {
 	cards: CatalogueSupportCard[]
 	owned: OwnedCardRow[]
 	/** First Global banner start per card, in ms (utils/cardRelease.ts). */
 	releases: ReadonlyMap<number, number>
+	/** The import panel is open over the grid. */
+	isImporting: boolean
 	/** The save line (SaveStatus), drawn in the summary. */
 	status: ReactNode
 	onEdit: (changes: RosterChanges) => void
@@ -767,7 +778,9 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 	const [rarity, setRarity] = useState<number | null>(null)
 	const [steps, setSteps] = useState<Array<SortStep<CardSortKey>>>([{ ...DEFAULT_SORT[0] }])
 	const [editing, onToggle] = useOpenTile()
+	const listRef = useRef<HTMLUListElement>(null)
 	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
+	useColourIn(listRef, byCard, isImporting)
 	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
 	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
 	const asked = useDeferredValue(
@@ -854,19 +867,22 @@ export function OwnedCardsGrid({ cards, owned, releases, status, onEdit, onClear
 				</div>
 				<SortBar steps={steps} options={CARD_SORTS} onChange={setSteps} />
 			</Toolbar>
-			<ul className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4">
-				{shown.map((card) => (
-					<CardTile
-						key={card.id}
-						card={card}
-						limitBreak={byCard.get(card.id)?.limit_break ?? null}
-						spares={byCard.get(card.id)?.spare_copies ?? 0}
-						open={editing === card.id}
-						onToggle={onToggle}
-						onEdit={onEdit}
-					/>
-				))}
-			</ul>
+			{/* The search is left out: only a filter or a sort slides them. */}
+			<GlidingList on={JSON.stringify([asked.view, asked.cardType, asked.rarity, asked.steps])} list={listRef}>
+				<ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-x-3 gap-y-4">
+					{shown.map((card) => (
+						<CardTile
+							key={card.id}
+							card={card}
+							limitBreak={byCard.get(card.id)?.limit_break ?? null}
+							spares={byCard.get(card.id)?.spare_copies ?? 0}
+							open={editing === card.id}
+							onToggle={onToggle}
+							onEdit={onEdit}
+						/>
+					))}
+				</ul>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing matches.</EmptyBox>}
 		</section>
 	)

@@ -24,7 +24,7 @@
  * Inside the /app loading gate, so it may read the clock during render.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
@@ -43,6 +43,7 @@ import type { PullsTab } from "./pulls/PullsTab"
 import { OwnedCardsGrid, OwnedUmasGrid } from "./RosterGrids"
 import { VeteransTab, type Editing } from "./VeteransTab"
 import { CmHistoryTab } from "./CmHistoryTab"
+import { useRollingFigure } from "../../motion/useRollingFigure"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
 import { usePullRecords } from "../../services/pullRecordQueries"
 import { SaveStatus } from "../pvp/SaveStatus"
@@ -166,7 +167,7 @@ function SignedInCollection() {
 				) : tab === "pulls" ? (
 					<PullsChunk />
 				) : (
-					<RosterTab tab={tab} />
+					<RosterTab tab={tab} isImporting={importing !== null} />
 				)}
 			</div>
 		</div>
@@ -268,7 +269,7 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 				<span className="hidden text-xs text-gray-400 xl:inline">{hint}</span>
 			</span>
 			<span className="font-display whitespace-nowrap text-xl font-bold leading-none text-gray-100 sm:text-2xl">
-				{count ?? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" />}
+				{count === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" /> : total === undefined ? count : <OwnedCount count={count} />}
 				{total !== undefined && <span className="ml-1 text-xs font-medium text-gray-400 sm:ml-1.5 sm:text-sm">of {total}</span>}
 			</span>
 			{total !== undefined ? (
@@ -280,6 +281,13 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 			)}
 		</button>
 	)
+}
+
+/** How many the player owns. It rolls as one is added, on Full; the bar under it doesn't grow. */
+function OwnedCount({ count }: { count: number }) {
+	const ref = useRef<HTMLSpanElement>(null)
+	useRollingFigure(ref, count)
+	return <span ref={ref} data-figure="">{count}{null}</span>
 }
 
 /**
@@ -310,7 +318,7 @@ function PullsChunk() {
 }
 
 /** The Umas or Support cards grid, with the roster's save line. */
-function RosterTab({ tab }: { tab: "umas" | "cards" }) {
+function RosterTab({ tab, isImporting }: { tab: "umas" | "cards"; isImporting: boolean }) {
 	const roster = useRoster(true)
 	const catalogue = usePvpCatalogue()
 	const oshiIds = useOshiIds()
@@ -357,6 +365,7 @@ function RosterTab({ tab }: { tab: "umas" | "cards" }) {
 					releases={releases.umas}
 					oshiIds={oshiIds}
 					veteranCounts={veteranCounts}
+					isImporting={isImporting}
 					status={status}
 					onEdit={onEdit}
 					onClear={() => clear.mutate("umas", { onError: (error) => toast.error(failureText(error, "That list wasn't cleared.")) })}
@@ -366,6 +375,7 @@ function RosterTab({ tab }: { tab: "umas" | "cards" }) {
 					cards={catalogue.catalogue.support_cards}
 					owned={roster.data.support_cards}
 					releases={releases.supports}
+					isImporting={isImporting}
 					status={status}
 					onEdit={onEdit}
 					onClear={() => clear.mutate("support_cards", { onError: (error) => toast.error(failureText(error, "That list wasn't cleared.")) })}
