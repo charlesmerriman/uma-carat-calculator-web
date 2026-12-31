@@ -62,6 +62,10 @@ import { NAV_BUTTON, NAV_PROFILE_TRIGGER } from "./navStyles"
  * span is omitted rather than left empty while loading, so the pill widens
  * once instead of jumping from a placeholder.
  *
+ * A LIST OF LINKS AND BUTTONS, not an ARIA menu, since 2026-12-30: a menu is
+ * moved through with the arrow keys and may hold nothing but its items, and
+ * this one holds the theme picker and switches and is moved through with Tab.
+ *
  * Closes on outside click, Escape (focus goes back to the trigger) and
  * choosing a link. Always the LAST control in the bar, so a right-anchored
  * panel never runs off a narrow screen; it scrolls inside itself when the
@@ -170,7 +174,6 @@ export const SiteMenu = () => {
 					type="button"
 					onClick={toggle}
 					aria-label="Account menu"
-					aria-haspopup="menu"
 					aria-expanded={open}
 					title={name ? `Signed in as ${name}` : "Account menu"}
 					className={`${NAV_PROFILE_TRIGGER} ${
@@ -194,7 +197,6 @@ export const SiteMenu = () => {
 					type="button"
 					onClick={toggle}
 					aria-label="Menu"
-					aria-haspopup="menu"
 					aria-expanded={open}
 					title="Menu"
 					className={`${NAV_BUTTON} px-2.5 ${open ? "border-brand/70 text-brand" : ""}`}
@@ -205,8 +207,7 @@ export const SiteMenu = () => {
 			)}
 
 			{open && (
-				<div
-					role="menu"
+				<nav
 					aria-label={isLoggedIn ? "Account" : "Menu"}
 					className="popup absolute right-0 top-full z-50 mt-1.5 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto p-1.5"
 				>
@@ -231,17 +232,17 @@ export const SiteMenu = () => {
 								</div>
 							</div>
 							<div className="my-1 border-t border-gray-700" />
-							<Link role="menuitem" to="/account" onClick={close} className={MENU_ITEM}>
+							<Link to="/account" onClick={close} className={MENU_ITEM}>
 								<UserRound className="h-4 w-4" />
 								Account
 							</Link>
 							{/* The player's game collection (veterans): off the navbar on purpose. */}
-							<Link role="menuitem" to="/app/collection" onClick={close} className={MENU_ITEM}>
+							<Link to="/app/collection" onClick={close} className={MENU_ITEM}>
 								<Library className="h-4 w-4" />
 								Collection
 							</Link>
 							{/* What they posted, saved and upvoted in the galleries. */}
-							<Link role="menuitem" to="/app/posts" onClick={close} className={MENU_ITEM}>
+							<Link to="/app/posts" onClick={close} className={MENU_ITEM}>
 								<Files className="h-4 w-4" />
 								Your Posts
 							</Link>
@@ -250,7 +251,6 @@ export const SiteMenu = () => {
 						</>
 					) : (
 						<Link
-							role="menuitem"
 							to="/login"
 							onClick={close}
 							className="flex items-start gap-2.5 rounded-md border border-brand/40 bg-brand/10 px-2.5 py-2 text-left transition hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -275,7 +275,7 @@ export const SiteMenu = () => {
 								<ToggleSwitch checked={adminMode} onChange={(on) => void switchAdminMode(on)} ariaLabel="Admin Mode" />
 							</div>
 							{adminMode && (
-								<Link role="menuitem" to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>
+								<Link to={ADMIN_PANEL_PATH} onClick={close} className={`${MENU_ITEM} desktop-nav:hidden`}>
 									<LayoutDashboard className="h-4 w-4" aria-hidden="true" />
 									Admin Panel
 								</Link>
@@ -289,7 +289,6 @@ export const SiteMenu = () => {
 					    tried and changed again without reopening the menu. */}
 					<button
 						type="button"
-						role="menuitem"
 						aria-expanded={themeOpen}
 						onClick={() => setThemeOpen((prev) => !prev)}
 						className={MENU_ITEM}
@@ -311,7 +310,7 @@ export const SiteMenu = () => {
 
 					<div className="my-1 border-t border-gray-700" />
 					{INFO_LINKS.map(({ to, label, icon: Icon }) => (
-						<Link key={to} role="menuitem" to={to} onClick={close} className={MENU_ITEM}>
+						<Link key={to} to={to} onClick={close} className={MENU_ITEM}>
 							<Icon className="h-4 w-4" aria-hidden="true" />
 							{label}
 						</Link>
@@ -320,13 +319,13 @@ export const SiteMenu = () => {
 					{isLoggedIn && (
 						<>
 							<div className="my-1 border-t border-gray-700" />
-							<button role="menuitem" type="button" onClick={() => void handleSignOut()} className={MENU_ITEM}>
+							<button type="button" onClick={() => void handleSignOut()} className={MENU_ITEM}>
 								<LogOut className="h-4 w-4" />
 								Sign out
 							</button>
 						</>
 					)}
-				</div>
+				</nav>
 			)}
 		</div>
 	)

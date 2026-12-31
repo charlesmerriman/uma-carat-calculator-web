@@ -6,7 +6,7 @@
  * except `interactive`, below.
  */
 
-import { createContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 import {
 	autoUpdate,
 	flip,
@@ -43,9 +43,36 @@ export const InsideHoverContext = createContext(false)
  * True only inside the drawn popup, never in the screen reader's copy. The
  * popup is `aria-hidden` (its words are already in that copy), so a link
  * inside it takes clicks but stays out of the Tab order: the copy's own link
- * is the one a keyboard reaches.
+ * is the one a keyboard reaches (and the popup's is marked while it does,
+ * usePopupLink).
  */
 export const InsidePopupContext = createContext(false)
+
+/** The address of the copy's link that has the keyboard's focus, inside a drawn popup; null without one. */
+const FocusedLinkContext = createContext<string | null>(null)
+
+/**
+ * What a link to a page takes when it can be drawn in both a popup and the
+ * screen reader's copy: spread it on the <Link>.
+ *
+ * ONE LINK PER CARD, for a keyboard and a screen reader alike: the copy's.
+ * But the copy is out of sight, so Tab used to go from a skill to nothing
+ * anyone could see (58 of a guide's 192 stops). The card open beside it has
+ * the same link drawn, and that one wears the focus ring while the real one
+ * has the focus. Not a second focusable link in the popup: it is
+ * `aria-hidden`, where a focus would land on nothing for a screen reader.
+ */
+export function usePopupLink(href: string | null) {
+	const inPopup = useContext(InsidePopupContext)
+	const focusedLink = useContext(FocusedLinkContext)
+	const marked = inPopup && focusedLink !== null && focusedLink === href
+	const ref = useRef<HTMLAnchorElement>(null)
+	// A tall card scrolls inside itself, and this link is at its foot.
+	useEffect(() => {
+		if (marked) ref.current?.scrollIntoView?.({ block: "nearest" })
+	}, [marked])
+	return { ref, tabIndex: inPopup ? -1 : undefined, "data-focus-shown": marked ? "" : undefined }
+}
 
 /**
  * Inside a drawn popup: HOLDS it. The popup stays on the side and at the
@@ -407,6 +434,8 @@ export function useHoverPopup(
 	// itself, and a box that ignores the pointer can't be swiped (the team,
 	// 2026-12-15: "unscrollable"). A touch screen has no hover for it to block.
 	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
+	// The copy's link under the keyboard's focus, which the popup's twin of it shows (usePopupLink).
+	const [focusedLink, setFocusedLink] = useState<string | null>(null)
 	const noMotion = useNoMotion()
 	const edges = overPicker ? popupEdgesOverPicker : popupEdges
 	const { refs, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
@@ -522,6 +551,14 @@ export function useHoverPopup(
 	const referenceProps = {
 		ref: refs.setReference,
 		...getReferenceProps({
+			// A link INSIDE the tile: only the screen reader's copy has one. A tile that is a link itself shows its own focus.
+			onFocus(event) {
+				const link = event.target !== event.currentTarget && event.currentTarget.contains(event.target) ? event.target.closest("a") : null
+				setFocusedLink(link?.getAttribute("href") ?? null)
+			},
+			onBlur() {
+				setFocusedLink(null)
+			},
 			onPointerDown(event) {
 				setPressedWith(event.pointerType)
 			},
@@ -575,9 +612,11 @@ export function useHoverPopup(
 					} ${pinned ? CARD_POPUP_BOX : `max-w-[80vw] overflow-y-auto ${widthClassName}`}`}
 				>
 					<InsidePopupContext.Provider value={true}>
-						<PopupHoldContext.Provider value={hold}>
-							<InsideHoverContext.Provider value={true}>{content}</InsideHoverContext.Provider>
-						</PopupHoldContext.Provider>
+						<FocusedLinkContext.Provider value={focusedLink}>
+							<PopupHoldContext.Provider value={hold}>
+								<InsideHoverContext.Provider value={true}>{content}</InsideHoverContext.Provider>
+							</PopupHoldContext.Provider>
+						</FocusedLinkContext.Provider>
 					</InsidePopupContext.Provider>
 				</div>
 			</FloatingPortal>

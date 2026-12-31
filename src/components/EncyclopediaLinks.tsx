@@ -7,10 +7,10 @@
  * useEncyclopediaHrefs (or the payload's game_id); a null href draws nothing.
  */
 
-import { useContext, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight, BookOpen } from "lucide-react"
-import { InsidePopupContext } from "./pvp/hoverPopup"
+import { usePopupLink } from "./pvp/hoverPopup"
 import { cardHref, umaHref } from "../utils/encyclopediaRoutes"
 import { CARD_LINK_TITLE, hoverCardProps, type HoverCardKind } from "../utils/hoverCards"
 
@@ -115,12 +115,12 @@ export function EncyclopediaName({ href, name, className }: { href: string | nul
  * screen reader's copy has the same link (hoverPopup.tsx).
  */
 export function OpenPageLink({ href, className = "" }: { href: string | null; className?: string }) {
-	const inPopup = useContext(InsidePopupContext)
+	const popupLink = usePopupLink(href)
 	if (!href) return null
 	return (
 		<Link
 			to={href}
-			tabIndex={inPopup ? -1 : undefined}
+			{...popupLink}
 			className={`inline-flex items-center gap-1 text-xs font-semibold text-brand transition hover:opacity-80 ${className}`}
 		>
 			Open Encyclopedia

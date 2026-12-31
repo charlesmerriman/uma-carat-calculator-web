@@ -1168,6 +1168,8 @@ and FAQ left it on 2026-12-29 (owner); the footer and site search have all four.
 gets it too**, behind a plain menu button ("Menu" beside the icon from `desktop-nav:` up) next
 to the Sign in button: its first row is "Sign in to sync" with the sentence the bar's button
 keeps in its tooltip, so a phone can read it. A new non-place (a setting, a link) goes in this menu, never back in the bar.
+It is a `<nav>` of links and buttons that opens, not an ARIA menu (2026-12-30): it holds the theme picker and
+switches and is moved through with Tab, so no `role="menu"`, no `menuitem`. A test finds a row as a `link` or `button`.
 
 Signed in, its trigger is unchanged: a
 pill (`NAV_PROFILE_TRIGGER` in `navStyles.ts`) with the account's avatar as its
@@ -3617,7 +3619,8 @@ on a guide too (owner, 2026-12-28).
   popup (Floating UI's `safePolygon`) and click its link; it is on only when the card holds that
   link, "Open Encyclopedia" (a skill mention's: a `game_id`). The popup is
   `aria-hidden` (its words are in the caller's `sr-only` copy), so that link is `tabIndex={-1}`
-  there (`InsidePopupContext`). **A click or tap on an Encyclopedia skill row pins the card open
+  there (`InsidePopupContext`), and wears the focus ring while the copy's link has the keyboard's focus. Spread
+  `usePopupLink(href)` on any page link a popup can draw. **A click or tap on an Encyclopedia skill row pins the card open
   instead of following the link** (`pin`, since 2026-11-18); a new-tab click and Enter still go to
   the page. In a drawn popup a source's name is a button that turns the popup into that uma's or
   card's card, with a row back (`PopupHoldContext`).
@@ -3796,6 +3799,14 @@ page, although only the calculator reads these settings.
   edge; off is the plain tile, never a dimmed one.
 - A guest's "Clear plan and start over" lives under the tiles, two presses, as it did in
   the popover.
+
+## Skip to Content
+
+Every page with the navbar has one `<main id="content" tabIndex={-1}>`, and `navbar/SkipLink.tsx` is the first thing Tab
+reaches: it moves the focus there without touching the address. Under `/app` the main area is `AppShell`'s page wrapper,
+below the screen's header and above the footer. **A new page outside `/app` gives its `<main>` that id.** Raptive finds
+its in-content places by CSS selectors on the children of `<main>` and on `.page-container`, so never put the link, or
+anything else new, among those.
 
 ## Screen bars (`components/ScreenHeader.tsx`) and the navbar's places
 

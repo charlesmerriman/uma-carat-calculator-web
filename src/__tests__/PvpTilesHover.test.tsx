@@ -113,6 +113,28 @@ describe("hover details in a guide", () => {
 		}
 	})
 
+	it("shows a keyboard where it is on the copy's link, with one link to stop at per card", async () => {
+		const gold = skill({ id: 6, name: "Top Runner", game_id: 201271 })
+		render(<MemoryRouter><SkillChip skill={gold} note="" /><button type="button">Next</button></MemoryRouter>)
+		const user = userEvent.setup()
+		const drawn = () => document.querySelectorAll('[aria-hidden="true"] a')
+
+		await user.tab()
+		expect(screen.getByRole("group", { name: "Top Runner" })).toHaveFocus()
+		expect(drawn()).toHaveLength(1)
+		expect(drawn()[0]).not.toHaveAttribute("data-focus-shown")
+
+		// The focus is on the link a screen reader knows; the drawn one wears the ring.
+		await user.tab()
+		expect(screen.getByRole("link", { name: "Open Encyclopedia" })).toHaveFocus()
+		expect(drawn()[0]).toHaveAttribute("data-focus-shown")
+		expect(drawn()[0]).toHaveAttribute("tabindex", "-1")
+
+		await user.tab()
+		expect(screen.getByRole("button", { name: "Next" })).toHaveFocus()
+		expect(document.querySelector("[data-focus-shown]")).toBeNull()
+	})
+
 	it("leaves out the skill a chip is about when its note names itself", () => {
 		render(inGuide(<SkillChip skill={MOXIE} note="Take [[Moxie]] early" />))
 		expect(screen.getByRole("tooltip").textContent?.match(/Slightly reduce fatigue/g)).toHaveLength(1)

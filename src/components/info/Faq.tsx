@@ -94,7 +94,7 @@ export const Faq: React.FC = () => {
 			    the navbar, so the arrow returns to the very top of the page. */}
 			<div ref={topRef} aria-hidden="true" />
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				{/* 48rem of reading column, and from lg a 64rem page: the section list
 				    becomes a sticky rail in the margin that was empty canvas (design
 				    polish item 23). The answers keep their 48rem measure either way. */}

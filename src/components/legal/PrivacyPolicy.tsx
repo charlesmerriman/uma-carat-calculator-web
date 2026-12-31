@@ -42,7 +42,7 @@ export const PrivacyPolicy: React.FC = () => {
 		// rather than a nested region, which is what kept the footer permanently visible.
 		<div className="flex min-h-dvh flex-col bg-gray-900">
 			<Navbar />
-			<main className="flex-1">
+			<main id="content" tabIndex={-1} className="flex-1 outline-none">
 				<div className="mx-auto max-w-read px-4 py-8">
 					<h1 className="page-title">Privacy Policy</h1>
 					<p className="mt-2 text-sm text-gray-500">Last updated: December 29, 2026</p>

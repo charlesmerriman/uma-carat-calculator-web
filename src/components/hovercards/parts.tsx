@@ -12,7 +12,7 @@
 import { useContext, type CSSProperties, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight } from "lucide-react"
-import { InsidePopupContext } from "../pvp/hoverPopup"
+import { InsidePopupContext, usePopupLink } from "../pvp/hoverPopup"
 import type { PageSkill } from "../../types/encyclopedia"
 import { skillHref } from "../../utils/skillSearch"
 import { nameLang } from "../../utils/skillList"
@@ -98,14 +98,14 @@ export function Loading({ what }: { what: string }) {
 
 /** The foot: UmaTL's credit when the page uses its words, and the way to the page. */
 export function CardFoot({ href, credit }: { href: string | null; credit: boolean }) {
-	const inPopup = useContext(InsidePopupContext)
+	const popupLink = usePopupLink(href)
 	if (!href && !credit) return null
 	return (
 		<div className="skill-card__foot">
 			{credit ? <span>English text: UmaTL fan translation.</span> : <span />}
 			{href && (
 				// Never wraps: beside the UmaTL credit it would break to "Open / Encyclopedia".
-				<Link to={href} tabIndex={inPopup ? -1 : undefined} className="skill-card__open inline-flex shrink-0 items-center gap-1 whitespace-nowrap transition hover:opacity-80">
+				<Link to={href} {...popupLink} className="skill-card__open inline-flex shrink-0 items-center gap-1 whitespace-nowrap transition hover:opacity-80">
 					Open Encyclopedia
 					<ArrowRight className="h-3 w-3" aria-hidden="true" />
 				</Link>

@@ -29,7 +29,7 @@ import type { PvpSkillRef, PvpSkillSources, SkillCondition, SkillPhrase, SkillRe
 import { skillColour } from "../../utils/pvpGuide"
 import { cooldownWords, durationWords, hasCondition, slotLabel } from "../../utils/skillWords"
 import { nameLang } from "../../utils/skillList"
-import { InsidePopupContext, PopupHoldContext } from "./hoverPopup"
+import { InsidePopupContext, PopupHoldContext, usePopupLink } from "./hoverPopup"
 import { HoverCardContent } from "../hovercards/HoverCardContent"
 import { Loading } from "../hovercards/parts"
 
@@ -265,7 +265,6 @@ export function SkillDetail({ skill, note, link = true }: {
 	note?: ReactNode
 	link?: boolean
 }) {
-	// The drawn popup is aria-hidden, so its link is for the pointer only (hoverPopup.tsx).
 	const inPopup = useContext(InsidePopupContext)
 	// A name clicked in the drawn popup: the popup holds still and shows her
 	// card, with a row back to the skill. The screen reader's copy keeps plain names.
@@ -282,7 +281,8 @@ export function SkillDetail({ skill, note, link = true }: {
 		skill.unique_of,
 	].filter(Boolean).join(" · ")
 	const credit = skill.uses_translation
-	const page = link && skill.game_id != null
+	const page = link && skill.game_id != null ? skillHref(skill.game_id) : null
+	const popupLink = usePopupLink(page)
 	if (viewing) {
 		return (
 			<span className="skill-card-stack">
@@ -336,8 +336,8 @@ export function SkillDetail({ skill, note, link = true }: {
 					{credit && <span>English text: UmaTL fan translation.</span>}
 					{page && (
 						<Link
-							to={skillHref(skill.game_id as number)}
-							tabIndex={inPopup ? -1 : undefined}
+							to={page}
+							{...popupLink}
 							className="skill-card__open inline-flex items-center gap-1 transition hover:opacity-80"
 						>
 							Open Encyclopedia
