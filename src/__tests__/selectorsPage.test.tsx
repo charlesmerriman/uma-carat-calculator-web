@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { CampaignCard } from "../components/selectors/CampaignCard"
+import { AD_PLACES_CLASS } from "../services/adPlaces"
 import { DEFAULT_GUEST_STATS } from "../services/guestMigration"
 import { TestQueryProvider } from "../test/TestQueryProvider"
 import type { AnniversaryEvent, BannerSupport, BannerUma, UserPlannedPurchase } from "../types"
@@ -58,6 +59,14 @@ beforeEach(() => {
 })
 
 describe("the list", () => {
+	it("keeps its cards where Raptive's rule finds them, one ad place each", () => {
+		campaigns = [...campaigns, campaign(2, "Second Fest", "2098-09-01T22:00:00Z", { products: [product(20, "$21 Uma Selector")] })]
+		const { container } = page()
+		const places = container.querySelectorAll(`div[class="${AD_PLACES_CLASS.selectors}"] > .card-panel`)
+		// The year's ribbon sits in the same box and must not count as a place.
+		expect([...places].map((place) => place.querySelector("h2, h3")?.textContent)).toEqual(["First Fest", "Second Fest"])
+	})
+
 	it("has a ribbon where the year changes, and one for the campaigns with no dates", () => {
 		campaigns = [
 			campaign(4, "Someday Fest", null),

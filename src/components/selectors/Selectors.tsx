@@ -21,6 +21,7 @@ import { ShareSelectorsButton } from "./share/ShareSelectorsButton"
 import { pictureCampaigns } from "./share/selectorsPictureLayout"
 import type { PastCampaign, PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { UserPlannedPurchase } from "../../types"
+import { AD_PLACES_CLASS } from "../../services/adPlaces"
 
 /** A stat tile in the summary strip. `note` is an optional second line. */
 const Total = ({
@@ -275,30 +276,33 @@ export const Selectors = () => {
 				<EmptyBox>{plan.pastCampaigns.length > 0 ? "No upcoming campaigns." : "No campaigns have been added yet."}</EmptyBox>
 			) : (
 				<div className="sel-list">
-					{shown.map((campaign, index) => (
-						<Fragment key={campaign.event.id}>
-							{(index === 0 || yearOf(shown[index - 1]) !== yearOf(campaign)) && (
-								<TimelineMonthHeading label={yearOf(campaign)} />
-							)}
-							<CampaignCard
-								campaign={campaign}
-								art={artOf(campaign.event)}
-								focusRef={index === focusIndex ? focusCardRef : undefined}
-								// The first campaign and a deep link's start open at
-								// every width; see CampaignCard for the rest.
-								defaultOpen={index === 0 || index === focusIndex}
-								umaBannerData={umaBannerData}
-								supportBannerData={supportBannerData}
-								stepUpBannerData={stepUpBannerData}
-								stepUpSelections={userStepUpSelectionData}
-								onQuantityChange={handleQuantityChange}
-								onTargetChange={handleTargetChange}
-								onStepUpSelectionChange={setUserStepUpSelectionData}
-								note={noteOf.get(campaign.event.id) ?? ""}
-								onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
-							/>
-						</Fragment>
-					))}
+					{/* Raptive's ad places: this box's class text is on file with them. */}
+					<div className={AD_PLACES_CLASS.selectors}>
+						{shown.map((campaign, index) => (
+							<Fragment key={campaign.event.id}>
+								{(index === 0 || yearOf(shown[index - 1]) !== yearOf(campaign)) && (
+									<TimelineMonthHeading label={yearOf(campaign)} />
+								)}
+								<CampaignCard
+									campaign={campaign}
+									art={artOf(campaign.event)}
+									focusRef={index === focusIndex ? focusCardRef : undefined}
+									// The first campaign and a deep link's start open at
+									// every width; see CampaignCard for the rest.
+									defaultOpen={index === 0 || index === focusIndex}
+									umaBannerData={umaBannerData}
+									supportBannerData={supportBannerData}
+									stepUpBannerData={stepUpBannerData}
+									stepUpSelections={userStepUpSelectionData}
+									onQuantityChange={handleQuantityChange}
+									onTargetChange={handleTargetChange}
+									onStepUpSelectionChange={setUserStepUpSelectionData}
+									note={noteOf.get(campaign.event.id) ?? ""}
+									onNoteChange={userCampaignNoteData ? (note) => handleNoteChange(campaign.event.id, note) : null}
+								/>
+							</Fragment>
+						))}
+					</div>
 				</div>
 			)}
 

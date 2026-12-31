@@ -17,4 +17,6 @@ export const AD_PLACES_CLASS = {
 	home: "mx-auto w-full max-w-[80rem] px-4 py-5 sm:px-6 lg:px-8 lg:py-5",
 	/** The Legend Races page's sections. */
 	legendRaces: "mx-auto my-3 flex w-[calc(100%-1rem)] max-w-5xl flex-col gap-4 sm:w-[calc(100%-2rem)]",
+	/** The Selectors page's campaign cards: this rule counts only its `.card-panel` children. */
+	selectors: "flex flex-col gap-4",
 } as const
