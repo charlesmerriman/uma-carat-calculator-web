@@ -43,6 +43,29 @@ export const SourceLinks = ({ links }: { links: SourceLink[] }) => {
 	)
 }
 
+/** A JP article on umapyoi.net as its Global one: the site numbers both alike. */
+function globalArticle(jp: WireValue): string | null {
+	const article = typeof jp === "string" && /^https?:\/\/(?:www\.)?umapyoi\.net\/news\/(\d+)\/?(?:\?lang=\w+)?$/i.exec(jp.trim())
+	return article ? `https://umapyoi.net/en/news/${article[1]}` : null
+}
+
+/**
+ * Under an empty Global source: the address its JP source points to, in one
+ * press. Global may not have announced it yet, or not under that number, so once
+ * filled in it is a link to look at before saving. Nothing is saved here.
+ */
+export const GlobalLinkFill = ({ jp, value, onFill }: { jp: WireValue; value: WireValue; onFill: (url: string) => void }) => {
+	const url = globalArticle(jp)
+	if (!url) return null
+	if (value === url) return <div className="flex"><SourceButton link={{ label: "Open the Global link", url }} short="Open the Global link" /></div>
+	if (value) return null
+	return (
+		<button type="button" onClick={() => onFill(url)} className={`${ADMIN_BUTTON} ${ADMIN_SMALL} self-start`}>
+			Fill in the Global link
+		</button>
+	)
+}
+
 /** The wire value as rows, whatever its keys' order (Postgres reorders them). */
 function asLinks(value: WireValue): SourceLink[] {
 	if (!Array.isArray(value)) return []
