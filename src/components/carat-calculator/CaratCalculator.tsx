@@ -1,5 +1,5 @@
 import type React from "react"
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight } from "lucide-react"
@@ -81,7 +81,7 @@ const ADD_BANNER_BUTTONS: {
 	},
 ]
 
-const loadRowsMove = () => import("../../motion/planner/rowsMove")
+const loadRowsMove = () => import("../../motion/planner")
 
 export const CaratCalculator: React.FC = () => {
 	const {
@@ -191,17 +191,27 @@ export const CaratCalculator: React.FC = () => {
 		[plannerRows, stagedIds, forecastPosition.position, plannedGone]
 	)
 
-	// On Full the rows glide and an added banner flies to its place (motion/planner/rowsMove.ts),
+	// On Full the rows glide and an added banner flies to its place (motion/planner/),
 	// in the place of Framer Motion's `layout`: two of them would fight over a row.
 	const rowsMove = useFullOnly(loadRowsMove)
 	/** The staged banner just added: what the flight finds its card and its row by. */
 	const added = useRef<{ tempId: number; key: string | null } | null>(null)
+	const planShown = useRef(activePlanId)
 	const beforeMove = rowsMove && (() => {
 		const adding = added.current
 		added.current = null
+		// Another plan's rows are other rows, whatever banners the two share.
+		if (planShown.current !== null && planShown.current !== activePlanId) return rowsMove.beforeSwitch()
 		const play = rowsMove.beforeMove(adding?.tempId ?? null)
 		return () => play(adding?.key ?? null)
 	})
+	// So a plan opened on Full has a list of its own: the old rows are gone at once instead of
+	// fading over the new ones. The key is the same before and after the animations' code arrives.
+	const [firstPlan] = useState(activePlanId)
+	const rowsOf = rowsMove && activePlanId !== firstPlan ? activePlanId : "first"
+	useLayoutEffect(() => {
+		planShown.current = activePlanId
+	}, [activePlanId])
 
 	// The row wearing .row-arrival, a one-off brand flash, by its index in
 	// userPlannedBannerData. Two things flash a row: confirming it from staging
@@ -615,7 +625,7 @@ export const CaratCalculator: React.FC = () => {
 											</EmptyBox>
 										)}
 										<div data-plan-rows="" className="space-y-3 @banner-table:space-y-0 @banner-table:divide-y @banner-table:divide-gray-700">
-											<AnimatePresence initial={false} onExitComplete={() => setPlannedGone((count) => count + 1)}>
+											<AnimatePresence key={rowsOf} initial={false} onExitComplete={() => setPlannedGone((count) => count + 1)}>
 												{plannerRows.map((plannerRow) => {
 													if (plannerRow.kind === "band") {
 														return (

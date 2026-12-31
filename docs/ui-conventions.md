@@ -1166,7 +1166,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan).
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
+   `plans.mjs` (another plan opened, with a made-up account).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
@@ -1200,6 +1201,11 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
   (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
   A row past the window's edge is flown to the edge and no further.
+- Another plan opened: a banner both plans have goes to its new place and its figures roll, the rest leave and arrive,
+  and the line over the open tab slides (`motion/planner/planSwitch.ts`, `planTab.ts`). React has other rows by then,
+  so the old ones are put back for the frame that answers, and their pictures lie over the new ones until those load.
+- Hide or mark a row by an attribute on the row, never by a rule from its list (`[data-x] > *`): that one had the
+  browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
 - The forecast bends after an edit (below).
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
@@ -1210,7 +1216,7 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   the field, and it compares what they say with what they said before.
 - A layout, not the row around it, is what the `IntersectionObserver` watches, so the one the
   stylesheet hides is never on screen and never read.
-- A new row, a switched plan and a page opened on a pity count play nothing: only a change to
+- A new row, a switched plan (`planSwitch.ts` has that) and a page opened on a pity count play nothing here: only a change to
   something already on screen does.
 - The answering frame only stands the old figure over the new one. The digits are built once the
   page's own redraw after it is over, three figures to a frame, because in the middle of the
