@@ -57,7 +57,7 @@ export function clearTheWay(svg: SVGSVGElement): void {
 }
 
 /** Standing at the gate, before she goes. */
-const GATE_MS = 350
+const GATE_MS = 150
 const HOPS = 13
 /** Past this share of the way her count is on her other side, or it would leave the chart. */
 const TURNS_AT = 0.72
