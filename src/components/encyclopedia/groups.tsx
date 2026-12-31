@@ -16,6 +16,7 @@
 
 import type { ReactNode, Ref } from "react"
 import { firstRows, groupId, indexEntries, rowsBefore, type ListGroup } from "../../utils/encyclopediaGroups"
+import { useTilesDrawn } from "../../hooks/useEncyclopediaMotion"
 import { scrollBehavior } from "../../services/motionStore"
 
 /**
@@ -36,6 +37,7 @@ export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, li
 	onReveal?: (rows: number) => void
 }) {
 	const drawn = groups && limit !== undefined ? firstRows(groups, limit) : groups
+	useTilesDrawn()
 	const reveal = groups && onReveal ? (key: string) => onReveal(rowsBefore(groups, key)) : undefined
 	return (
 		<div className="enc-listwrap">
