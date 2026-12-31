@@ -1159,7 +1159,8 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
 5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
    modes, repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`.
+   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
+   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`.
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 
@@ -1172,7 +1173,37 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   `useOguriLeaves`). She is a copy over a page that already works.
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
   (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
+- What joins the Collection turns from grey to colour, from the finger or, after an import, one after
+  another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
+- A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
+  the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
 - The forecast bends after an edit, and an uma runs it once a session (below).
+
+**The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
+to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
+the press: a ring on arriving at a pity threshold, a shake on going past the budget, a nudge otherwise.
+- `usePlanRipple` runs it in a layout effect on what the rows are drawn from. The rows know nothing
+  of it: they carry `data-plan-row` on each layout, `data-figure` on each figure and `pull-count` on
+  the field, and it compares what they say with what they said before.
+- A layout, not the row around it, is what the `IntersectionObserver` watches, so the one the
+  stylesheet hides is never on screen and never read.
+- A new row, a switched plan and a page opened on a pity count play nothing: only a change to
+  something already on screen does.
+- The answering frame only stands the old figure over the new one. The digits are built once the
+  page's own redraw after it is over, three figures to a frame, because in the middle of the
+  forecast's redraw they shared its longest task (`createRoller({ afterRedraw: true })`: the browser
+  is idle, draws a frame and is idle again, or 450 ms have passed). On a slow phone the old figures
+  stand that much longer. Safari can't say when it is idle, so there they don't wait.
+- A figure that has rolled keeps its overlay, hidden, so showing it again costs no layout. A hidden
+  overlay in every figure was tried: the browser looks over each box in each frame, and the answer
+  came later for it.
+- Under someone's typing and for a press on the pad the figures change at once, and only the field
+  answers and the shakes play. Arrows, a paste and leaving the field roll. Holding the old figures
+  costs the answering frame about 1.7 ms (13 slowed six times), and the pad didn't pass the gate
+  reliably with it.
+- The ring closes in with `transform` and `opacity` alone. A line that draws itself round the field
+  (`stroke-dashoffset`) is painted again by the page in every frame, and stood still through the forecast's
+  redraw.
 
 **The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes

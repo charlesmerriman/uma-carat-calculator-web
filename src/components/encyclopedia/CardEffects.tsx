@@ -22,9 +22,10 @@
  * when they own the card, else at the top level.
  */
 
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { Lock, Minus, Plus } from "lucide-react"
 import type { CardEffect, CardUniqueEffect } from "../../types/encyclopedia"
+import { useLimitBreak } from "../../motion/library/useLimitBreak"
 import { effectValue, unlockLevel } from "../../utils/encyclopedia"
 
 /**
@@ -41,7 +42,7 @@ function uniqueAmounts(unique: CardUniqueEffect): string | null {
 	if (parts.length === 0 || unique.from_amounts) return null
 	return parts.map((part) => part.line ?? `${part.name} ${effectValue(part.value, part.format)}`).join(", ")
 }
-import { Section, Switch } from "./pieces"
+import { Figure, Section, Switch } from "./pieces"
 
 /** The limit break switch's words, by index: 0 to 3, then the game's "MLB" for all four. */
 const LIMIT_BREAK_WORDS = ["0", "1", "2", "3", "MLB"]
@@ -70,7 +71,15 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 	const breaksNeeded = caps.filter((cap) => cap < level).length
 	const unlock = unique && unlockLevel(unique)
 	const uniqueLocked = unlock !== null && level < unlock
-	const step = (by: number) => setPicked(Math.min(top, Math.max(1, level + by)))
+	const rootRef = useRef<HTMLDivElement>(null)
+	const beforePick = useLimitBreak(rootRef, ".enc-section", level)
+	/** A press. The slider sets the level itself: its numbers follow the thumb, with nothing to play. */
+	const pick = (next: number) => {
+		if (next === level) return
+		beforePick()
+		setPicked(next)
+	}
+	const step = (by: number) => pick(Math.min(top, Math.max(1, level + by)))
 	// Where a level sits along the track, 0 to 1 (level 1 is the left end).
 	const portion = (at: number) => (top > 1 ? (at - 1) / (top - 1) : 1)
 
@@ -86,19 +95,19 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 						label="Limit break"
 						options={caps.map((cap, index) => ({ value: cap, label: LIMIT_BREAK_WORDS[index] ?? String(index) }))}
 						value={level}
-						onChange={setPicked}
+						onChange={pick}
 					/>
 				</div>
 			}
 		>
 			{/* The effects are the card's TYPE at work, so they take its colour (the
 			    page's own is the character's). `display: contents`: only the variable. */}
-			<div className="enc-fx" style={accent ? ({ "--fx": accent } as CSSProperties) : undefined}>
+			<div ref={rootRef} className="enc-fx" style={accent ? ({ "--fx": accent } as CSSProperties) : undefined}>
 			{/* The level three ways: read it, drag it along a track that marks each
 			    limit break's cap, or step it. The arrow keys move the track by one. */}
 			<div className="enc-level">
 				<p className="enc-level__now" aria-live="polite">
-					<span>Level <b>{level}</b></span>
+					<span>Level <b data-figure="">{level}{null}</b></span>
 					<span className="enc-level__breaks">
 						{breaksNeeded === 0 ? "No limit break needed" : breaksNeeded === caps.length - 1 ? "Needs max limit break" : `Needs limit break ${breaksNeeded}`}
 					</span>
@@ -145,7 +154,7 @@ export function CardEffects({ id, accent, effects, caps, unique, limitBreak, act
 					const value = effect.values[level - 1] ?? null
 					return (
 						<li key={effect.type} className="enc-effect" data-locked={value === null}>
-							<b className="enc-effect__value">{value === null ? <Lock aria-label="Locked" /> : effectValue(value, effect.format)}</b>
+							<b className="enc-effect__value">{value === null ? <Lock aria-label="Locked" /> : <Figure>{effectValue(value, effect.format)}</Figure>}</b>
 							<span className="enc-effect__text">
 								<span className="enc-effect__name">{effect.name}</span>
 								<span className="enc-effect__help">{value === null ? `Unlocks at level ${effect.unlock}` : effect.help}</span>
