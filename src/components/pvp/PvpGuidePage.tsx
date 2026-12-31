@@ -493,7 +493,8 @@ const PvpGuide = ({ locked }: { locked: boolean }) => {
 							<ViewTabs view={view} reader={reader} league={event.event_type !== "champions_meeting"} onChange={(next) => setParam(VIEW_PARAM, next === "recommendations" ? null : next)} />
 						</div>
 
-						<div role="tabpanel" aria-label={viewLabel(VIEWS.find((entry) => entry.id === view) ?? VIEWS[0], event.event_type !== "champions_meeting")}>
+						{/* data-oguri-below: a loader in here is in the middle of the empty part, never over the event's card. */}
+						<div role="tabpanel" data-oguri-below="" aria-label={viewLabel(VIEWS.find((entry) => entry.id === view) ?? VIEWS[0], event.event_type !== "champions_meeting")}>
 							{/* Community guides are open to everyone, on every event,
 							    a Supporters site guide's included (2026-12-03). */}
 							{community && (

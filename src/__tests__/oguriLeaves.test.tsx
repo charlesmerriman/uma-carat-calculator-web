@@ -95,6 +95,15 @@ describe("the loader leaving", () => {
 		expect(mayLeave("planner")).toBe(true)
 	})
 
+	it("doesn't from under the screen, where PvP's part begins on a phone, and keeps the place's hop", async () => {
+		setMotionMode("full")
+		vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(100, window.innerHeight + 40, 80, 80))
+		const page = await load()
+		page.rerender(<Page loading={false} ready />)
+		expect(leaving()).toHaveLength(0)
+		expect(mayLeave("planner")).toBe(true)
+	})
+
 	it("doesn't for an error, nor for the page after one the reader left while it loaded", async () => {
 		setMotionMode("full")
 		const page = await load()

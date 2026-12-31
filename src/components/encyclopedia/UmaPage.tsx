@@ -28,7 +28,7 @@ import { firstMeetingFor } from "../../utils/cardRelease"
 import { UMA_LIST_PATH, parseGameId } from "../../utils/encyclopediaRoutes"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
 import {
-	Crumbs, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, Page, PageSkeleton, Section, Stars,
+	Crumbs, DetailLoading, EmptyNote, Hero, JapaneseName, JumpBar, NotFound, OwnedLine, Page, Section, Stars,
 	SubHeading, Switch, Tag, TranslationCredit, WhereTag, type JumpItem,
 } from "./pieces"
 import { AptitudeGrid, BannerLinks, CardList, OutfitList, ReleaseFacts, StatsSection } from "./facts"
@@ -173,8 +173,12 @@ const UmaPageBody = () => {
 
 	if (gameId === null || page.data === null) return <NotFound />
 	if (page.isError) return <EmptyNote>This page didn't load. Reload to try again.</EmptyNote>
-	if (!page.data) return <PageSkeleton label="Loading" />
-	return <UmaDetail uma={page.data} />
+	return (
+		<>
+			<DetailLoading kind="uma" ready={page.data !== undefined}>Loading the uma…</DetailLoading>
+			{page.data && <UmaDetail uma={page.data} />}
+		</>
+	)
 }
 
 /**

@@ -14,6 +14,8 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
 import { Check, ChevronRight } from "lucide-react"
 import { EmptyBox } from "../EmptyBox"
+import { OguriLoading } from "../OguriLoading"
+import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { RARITY_TAG_CLASS, RARITY_WORDS, colourStyle } from "../../utils/encyclopedia"
 import { UMA_LIST_PATH } from "../../utils/encyclopediaRoutes"
@@ -327,7 +329,18 @@ export function Switch<T extends string | number>({ label, options, value, onCha
 
 // ── States ──────────────────────────────────────────────────────────────────
 
-/** The page's shape while its data loads: a hero and two cards, shimmering. */
+/**
+ * A detail page's wait (an uma, a card, a skill): Oguri, who hops off on Full once
+ * `ready`. It stays beside the page with nothing in it, never a hook in the page's own
+ * body: her code landing draws what holds the hook again, and that would be the whole
+ * page, a second time, just as it opens (hooks/useEncyclopediaMotion.ts).
+ */
+export function DetailLoading({ kind, ready, children }: { kind: "uma" | "card" | "skill"; ready: boolean; children: ReactNode }) {
+	const oguri = useOguriLeaves(`encyclopedia/${kind}`, ready)
+	return ready ? null : <OguriLoading in="page" ref={oguri}>{children}</OguriLoading>
+}
+
+/** Compare's shape while its data loads, shimmering. */
 export function PageSkeleton({ label }: { label: string }) {
 	return (
 		<div role="status" aria-label={label} className="flex flex-col gap-4">

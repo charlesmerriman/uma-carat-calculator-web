@@ -1320,10 +1320,14 @@ lucide's `Loader2` for a new loading state.
   nothing moves when the page lands. `oguri-page--no-bar` is for a page without the navbar (the sign-in's way back).
 - **A page that waits twice** (the app's data, then its own) shows two loaders one after the other. The second goes on
   with the first one's turn, so they look like one, and she stays until the last of them is done.
+- **On PvP she is under the tabs** (owner, 2026-12-31), never over the event's card: a `page` inside a `data-oguri-below`
+  is halfway between what stands right above that part and the bottom of the window, `keepBelow` in the component. On a
+  phone the part starts below the screen, so she shows once the reader scrolls to it, and doesn't hop unseen.
 - **She hops off on Full** when a page's loader is handed `useOguriLeaves(place, ready)`: "Animation" above. Its `place`
   is any name of its own, `rankings/guides`. She stands still on None.
 - **Still plain**: icons inside a button or a field that is busy ("Load more", "Save"), and lists that hold their
-  shape with grey boxes (the Encyclopedia's `.enc-skeleton`, the gallery's feed).
+  shape with grey boxes (the Encyclopedia's lists and Compare, `.enc-skeleton`; the gallery's feed). An uma's, a
+  card's or a skill's own page is a `page` (`DetailLoading` in `encyclopedia/pieces.tsx`).
 
 `OguriSpinner.tsx` is the picture alone, for a place that already has its own `role="status"`: the navbar's
 pending-save button, the Timeline's "loading more" row. She turns once in 2 s (`animate-spin-slow`).
@@ -3832,7 +3836,8 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   The grouping and its evidence are the API's (`skill_types.py`). Its Filters button opens five
   more rows (When, Race, Strategy, Does, and Match: all or any), read from the API's
   tags (`skill_tags.py`).
-- **Loading is a skeleton** (`PageSkeleton`, `GridSkeleton`, `.enc-skeleton`), and "nothing
+- **A list loads as a skeleton** (`GridSkeleton`, Compare's `PageSkeleton`, `.enc-skeleton`), a detail page as
+  Oguri (`DetailLoading`; owner, 2026-12-31), and "nothing
   matched" or "didn't load" is `EmptyNote`, a dashed box.
 
 ### The skill card (`components/pvp/SkillDetail.tsx`, `.skill-card`)

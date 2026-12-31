@@ -1,5 +1,5 @@
 import { onceASession } from "./onceASession"
-import { canPlay } from "./play"
+import { canPlay, inWindow } from "./play"
 import "./oguriLeaves.css"
 
 /**
@@ -31,7 +31,8 @@ const SEEN_MS = 400
 export function lookAt(spinner: HTMLImageElement): LastSeen | null {
 	// The middle of the box is the one point her turning doesn't move.
 	const box = spinner.getBoundingClientRect()
-	if (box.width === 0) return null
+	// Under a phone's screen, on PvP: nobody saw her, so she keeps the place's hop too.
+	if (!inWindow(box)) return null
 	const spin = spinner.getAnimations()[0]
 	const turn = Number(spin?.effect?.getComputedTiming().duration)
 	// By the clock, not the animation's own time, which stood still while the page was being drawn.

@@ -7,6 +7,8 @@ import { OguriSpinner } from "./OguriSpinner"
  *
  *  - "page"  a page, or a whole tab of one. She is in the middle of the screen
  *            under the navbar, wherever on the page this is (index.css, "LOADING").
+ *            Inside a `data-oguri-below` she is in the middle of what is empty
+ *            under it instead (PvP, whose event card fills the middle of the screen).
  *  - "panel" a window, a panel or a section that has nothing else in it yet. She
  *            is in the middle of the box; give it the content's height where that
  *            is known, so nothing moves when it lands.
@@ -49,13 +51,43 @@ function keepTurning(spinner: HTMLImageElement | null): () => void {
 	}
 }
 
+/**
+ * Inside a `data-oguri-below` (PvP's part under the tabs): how far down her own box
+ * she starts, so she is halfway between the bottom of what is right above that part
+ * (the tabs) and the bottom of the window. From the tabs and not from her box: a
+ * tab's code and its data each have a loader, and only one of the two has a row of
+ * switches over it. On a phone the part starts under the screen's edge, and she waits
+ * near its top. Scrolling is the stylesheet's (`[data-oguri-below]`, index.css).
+ */
+const LEAST_GAP = 24
+function keepBelow(spinner: HTMLImageElement | null): () => void {
+	const part = spinner?.closest<HTMLElement>("[data-oguri-below]")
+	const her = spinner?.parentElement
+	const box = her?.parentElement
+	if (!part || !her || !box) return () => {}
+	const place = () => {
+		const tabs = part.previousElementSibling?.getBoundingClientRect().bottom ?? 0
+		const top = (tabs + window.innerHeight - her.offsetHeight) / 2
+		// Her box may start under the pinned tabs, on a page scrolled down.
+		const from = Math.max(box.getBoundingClientRect().top, tabs)
+		her.style.setProperty("--her-down", `${Math.max(top - from, LEAST_GAP)}px`)
+	}
+	place()
+	// What is above can still grow (a guide's course map, the page's first words). The test DOM has no ResizeObserver.
+	const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place)
+	if (part.parentElement) observer?.observe(part.parentElement)
+	return () => observer?.disconnect()
+}
+
 export function OguriLoading({ in: where, children, said = false, className, ref }: OguriLoadingProps) {
 	const attach = useCallback<RefCallback<HTMLImageElement>>((spinner) => {
+		const stopPlacing = keepBelow(spinner)
 		const letGo = keepTurning(spinner)
 		const gone = ref?.(spinner)
 		return () => {
 			gone?.()
 			letGo()
+			stopPlacing()
 		}
 	}, [ref])
 
