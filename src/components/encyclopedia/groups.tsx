@@ -14,7 +14,7 @@
  * gained or lost its headings, or a tile changed group.
  */
 
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 import { firstRows, groupId, indexEntries, rowsBefore, type ListGroup } from "../../utils/encyclopediaGroups"
 import { scrollBehavior } from "../../services/motionStore"
 
@@ -23,7 +23,7 @@ import { scrollBehavior } from "../../services/motionStore"
  * index still lists every group, and a jump to one not drawn yet asks
  * `onReveal` for enough rows to reach it, then scrolls once it is drawn.
  */
-export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, limit, onReveal }: {
+export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, listRef, limit, onReveal }: {
 	scope: string
 	items: T[]
 	groups: ListGroup<T>[] | null
@@ -31,6 +31,7 @@ export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, li
 	tile: (item: T) => ReactNode
 	noun: [string, string]
 	className: string
+	listRef?: Ref<HTMLUListElement>
 	limit?: number
 	onReveal?: (rows: number) => void
 }) {
@@ -39,7 +40,7 @@ export function GroupedGrid<T>({ scope, items, groups, tile, noun, className, li
 	return (
 		<div className="enc-listwrap">
 			{groups && <GroupIndex scope={scope} groups={groups} reveal={reveal} />}
-			<ul className={className}>
+			<ul ref={listRef} className={className}>
 				{drawn
 					? drawn.flatMap((group) => [
 						// A tile's key is its row's id, so a heading's says it is one.

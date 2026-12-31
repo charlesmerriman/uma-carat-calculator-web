@@ -1,14 +1,14 @@
 // A headless Chrome of its own for the speed gate, over the DevTools protocol.
 // Nothing it opens can write anywhere: only GET and OPTIONS leave the browser,
-// and the ad and analytics scripts are never fetched. What the API answers is
-// kept for the next page, so every page of a run draws from the same data and
-// the API is asked once.
+// the ad and analytics scripts are never fetched, and no page view is counted.
+// What the API answers is kept for the next page, so every page of a run draws
+// from the same data and the API is asked once.
 import { spawn } from "node:child_process"
 import { mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 
-const THIRD_PARTY = /adthrive|raptive|googletagmanager|google-analytics|doubleclick/
+const BLOCKED = /adthrive|raptive|googletagmanager|google-analytics|doubleclick|googlesyndication|\/visit\?/
 const answers = new Map()
 /** An API's answer, asked for once in a run: { status, type, body in base64 }. */
 export const answerOf = (url) => {
@@ -67,14 +67,14 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 		if (message.method === "Tracing.tracingComplete") traceOver?.()
 		if (message.method !== "Fetch.requestPaused") return
 		const { requestId, request } = message.params
-		if (api && request.method === "GET" && request.url.startsWith(`${api}/`)) {
+		if (api && request.method === "GET" && !BLOCKED.test(request.url) && request.url.startsWith(`${api}/`)) {
 			answerOf(request.url).then(({ status, type, body }) => send("Fetch.fulfillRequest", {
 				requestId, responseCode: status, body,
 				responseHeaders: [{ name: "Content-Type", value: type }, { name: "Access-Control-Allow-Origin", value: "*" }],
 			}), () => send("Fetch.failRequest", { requestId, errorReason: "Failed" })).catch(() => {})
 			return
 		}
-		const allowed = ["GET", "OPTIONS"].includes(request.method) && !THIRD_PARTY.test(request.url)
+		const allowed = ["GET", "OPTIONS"].includes(request.method) && !BLOCKED.test(request.url)
 		send(allowed ? "Fetch.continueRequest" : "Fetch.failRequest", allowed ? { requestId } : { requestId, errorReason: "BlockedByClient" }).catch(() => {})
 	}
 	await send("Page.enable")

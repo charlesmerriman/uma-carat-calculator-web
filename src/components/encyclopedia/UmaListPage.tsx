@@ -12,12 +12,13 @@
  * cards list does.
  */
 
-import { memo, useDeferredValue, useMemo } from "react"
+import { memo, useDeferredValue, useMemo, useRef } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
+import { GlidingList } from "../../motion/library/GlidingList"
 import { umaHref } from "../../utils/encyclopediaRoutes"
 import { splitOutfit } from "../../utils/umaName"
 import { EncyclopediaFrame } from "./EncyclopediaTabs"
@@ -127,20 +128,24 @@ const UmaListBody = () => {
 
 	// What every tile reads besides its own uma: the same object until one of these changes.
 	const look = useMemo<UmaLook>(() => ({ sort, picked, dates }), [sort, picked, dates])
+	// Everything asked of the list but the search: what the tiles slide for (GlidingList).
+	const asked = JSON.stringify([where, ownedFilter, stars, sort, reversed, aptitudes.picks, growth, growthMatch, years])
 	// Everything under the controls, as one answer (CardListPage.tsx).
 	const answer = useMemo(
 		() => ({
-			state: catalogue.status, umas, groups, uneven, look,
+			state: catalogue.status, asked, umas, groups, uneven, look,
 			ownedUmas: showOwned ? owned.umas : null, colours: all?.character_colours,
 		}),
-		[catalogue.status, umas, groups, uneven, look, showOwned, owned, all]
+		[catalogue.status, asked, umas, groups, uneven, look, showOwned, owned, all]
 	)
 	const drawn = useDeferredValue(answer)
+	const listRef = useRef<HTMLUListElement>(null)
 
 	// One element while its answer is the same, so a letter doesn't walk every tile to find none changed.
 	const grid = useMemo(() => (
 		<GroupedGrid
 			scope="umas"
+			listRef={listRef}
 			items={drawn.umas}
 			groups={drawn.groups}
 			tile={(uma) => (
@@ -206,7 +211,7 @@ const UmaListBody = () => {
 				<EmptyNote>The uma list didn't load. Reload the page to try again.</EmptyNote>
 			) : drawn.umas.length === 0 ? (
 				<EmptyNote>No uma matches that.</EmptyNote>
-			) : grid}
+			) : <GlidingList on={drawn.asked} list={listRef}>{grid}</GlidingList>}
 		</div>
 	)
 }

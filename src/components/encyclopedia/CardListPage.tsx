@@ -20,11 +20,12 @@
  * however many tiles its answer brings back.
  */
 
-import { memo, useDeferredValue, useMemo } from "react"
+import { memo, useDeferredValue, useMemo, useRef } from "react"
 import { useRememberedFilter, useRememberedPicks } from "../../hooks/useRememberedFilter"
 import { useCollectionFilter, useSharedWhere } from "../../hooks/useSharedFilters"
 import { FramedCard } from "../FramedCard"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
+import { GlidingList } from "../../motion/library/GlidingList"
 import { CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { cardHref } from "../../utils/encyclopediaRoutes"
 import { TYPE_FILTERS } from "../../utils/skillSearch"
@@ -166,21 +167,26 @@ const CardListBody = () => {
 		() => ({ picked, sort, dates, golds: goldPicks, effects: allEffects, sortedEffect: effectType }),
 		[picked, sort, dates, goldPicks, allEffects, effectType]
 	)
+	// Everything asked of the list but the search: what the tiles slide for (GlidingList).
+	// An effect sort is in place once its numbers have landed.
+	const asked = JSON.stringify([where, ownedFilter, types, rarities, sort, reversed, effectPicks, effectMatch, golds, years, effectAtPick, effectType?.type])
 	// Everything under the controls, as one answer: the skeleton, the note and the
 	// grid then change together, never a new list under the last one's headings.
 	const answer = useMemo(
 		() => ({
-			state: waiting ? "waiting" as const : catalogue.status, shown, groups, uneven, look,
+			state: waiting ? "waiting" as const : catalogue.status, asked, shown, groups, uneven, look,
 			ownedCards: showOwned ? owned.cards : null, limitBreakOf,
 		}),
-		[waiting, catalogue.status, shown, groups, uneven, look, showOwned, owned, limitBreakOf]
+		[waiting, catalogue.status, asked, shown, groups, uneven, look, showOwned, owned, limitBreakOf]
 	)
 	const drawn = useDeferredValue(answer)
+	const listRef = useRef<HTMLUListElement>(null)
 
 	// One element while its answer is the same, so a letter doesn't walk every tile to find none changed.
 	const grid = useMemo(() => (
 		<GroupedGrid
 			scope="cards"
+			listRef={listRef}
 			items={drawn.shown}
 			groups={drawn.groups}
 			tile={(card) => (
@@ -243,7 +249,7 @@ const CardListBody = () => {
 				<EmptyNote>The card list didn't load. Reload the page to try again.</EmptyNote>
 			) : drawn.shown.length === 0 ? (
 				<EmptyNote>No card matches that.</EmptyNote>
-			) : grid}
+			) : <GlidingList on={drawn.asked} list={listRef}>{grid}</GlidingList>}
 			{/* A JP-only card's title is UmaTL's until Global (or an editor) names it. */}
 			{drawn.shown.some((card) => !card.on_global && card.title) && <TranslationCredit what="Some JP only titles are" />}
 		</div>
