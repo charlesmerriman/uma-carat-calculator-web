@@ -106,10 +106,9 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	let run: Run | null = null
 	let running = false
 	let due = willRun()
-	/** The browser has said how much of the chart is on screen. */
-	let looked = false
 	let near = false
-	let seen = 0
+	/** How much of the chart is on screen, once the browser has said. */
+	let seen: number | null = null
 	let ride: { animation: Animation; from: number; to: number; frame: number } | null = null
 
 	// One text node for good: a new one each time has the browser look at far more than the figure.
@@ -210,12 +209,15 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 		}, () => {})
 	}
 
+	/** No line has been on screen yet, so none is taken away for her. */
+	const isClear = () => svg.dataset.runner === "readying"
 	// Laid out as the chart comes near the window, and gone from once enough of it is in.
-	// Never while a little of it shows: that would take a finished line away.
+	// A chart that has shown its line keeps it: she runs the next time it opens or comes by.
 	let ready: (() => void) | null = null
 	const consider = () => {
-		if (!due || !near || !shape || running) return
-		if (seen === 0 || seen >= SEEN) ready ??= toTheGate(shape)
+		if (!due || !shape || running || seen === null) return
+		if (seen === 0 && !run) svg.dataset.runner = "readying"
+		if (near && isClear()) ready ??= toTheGate(shape)
 		if (seen < SEEN || !ready || !run) return
 		const set = ready
 		ready = null
@@ -226,16 +228,14 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 	}
 	const watchers = [
 		new IntersectionObserver((entries) => {
+			seen = entries[entries.length - 1].intersectionRatio
+			consider()
+		}, { threshold: [0, SEEN] }),
+		// After the one above: a chart jumped to is near and on screen in one go, its line with it.
+		new IntersectionObserver((entries) => {
 			near = entries[entries.length - 1].isIntersecting
 			consider()
 		}, { rootMargin: NEAR }),
-		new IntersectionObserver((entries) => {
-			seen = entries[entries.length - 1].intersectionRatio
-			const first = !looked
-			looked = true
-			consider()
-			if (first && !run) stand()
-		}, { threshold: [0, SEEN] }),
 	]
 	for (const watcher of watchers) watcher.observe(chart)
 
@@ -290,10 +290,11 @@ export function createRunner({ chart, point, uma, count }: RunnerParts) {
 			pointed = at
 			if (due) {
 				// Still waiting to be seen: the gate is laid out again for the new plan.
+				const clear = isClear() || Boolean(run)
 				ready = null
-				if (run) stopRun()
+				stopRun()
 				stand()
-				if (!looked) svg.dataset.runner = "readying"
+				if (clear) svg.dataset.runner = "readying"
 				consider()
 				return
 			}

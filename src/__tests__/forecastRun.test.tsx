@@ -143,6 +143,20 @@ describe("the run", () => {
 		expect(sessionStorage.getItem("uma-planner-forecast-ran")).not.toBeNull()
 	})
 
+	it("never takes a line away that was on screen", async () => {
+		// Her picture comes after the chart has stopped waiting for her.
+		HTMLImageElement.prototype.decode = () => new Promise((resolve) => setTimeout(resolve, 1_300))
+		await open("full")
+		expect(doing()).toBe("readying")
+		await act(() => new Promise((resolve) => setTimeout(resolve, 800)))
+		expect(doing()).toBeUndefined()
+		await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
+		expect(doing()).toBe("end")
+		expect(laid()).toBeNull()
+		expect(sessionStorage.getItem("uma-planner-forecast-ran")).toBeNull()
+		Reflect.deleteProperty(HTMLImageElement.prototype, "decode")
+	})
+
 	it("has nobody to run it without a favorite or an uma banner", async () => {
 		await open("full", null)
 		expect(document.querySelector(".forecast-runner")).toBeNull()
