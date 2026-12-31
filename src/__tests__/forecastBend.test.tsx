@@ -88,10 +88,8 @@ beforeEach(() => {
 		else clock = run
 		return run as unknown as Animation
 	}
-	vi.stubGlobal("IntersectionObserver", class {
-		constructor(private readonly tell: (entries: Array<{ isIntersecting: boolean }>) => void) {}
-		observe() { this.tell([{ isIntersecting: onScreen }]) }
-		disconnect() {}
+	vi.stubGlobal("IntersectionObserver", function (tell: (entries: Array<{ isIntersecting: boolean }>) => void) {
+		return { observe: () => tell([{ isIntersecting: onScreen }]), disconnect: () => {} }
 	})
 })
 afterEach(() => {
