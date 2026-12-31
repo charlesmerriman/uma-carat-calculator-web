@@ -1,0 +1,342 @@
+import { canPlay } from "../play"
+import { between } from "./bendLine"
+import { RUN_MS, caratsOn, reaches, runSteps, type RunStep } from "./runPath"
+import { create, createLine, dates, heights, paintDot, samePlot, tenth, type ForecastShape } from "./shape"
+import "./runner.css"
+
+/**
+ * YOUR UMA RUNS THE FORECAST (Full). Once a session she runs from today to the end
+ * of the plan with the carats counting beside her, laying the line down behind her
+ * and dropping at each banner to what is left after its pulls. From then on she is
+ * the chart's pointer: she stands on the day the readout is about, and at the end
+ * of the line when there is none.
+ *
+ * THE RUN COSTS THE PAGE NOTHING BUT THE COUNT. Her way is worked out before she
+ * sets off and handed to the browser as `transform`s, and so is the line's: it
+ * isn't redrawn, a window over a copy of it opens to the right (two boxes that
+ * slide against each other, so the line stands still). Recharts' own line is
+ * hidden under it, finished, and stopping the run is taking the copy away.
+ *
+ * It starts when the chart comes on screen, which on most plans is a scroll away.
+ */
+
+/** Set once she has run in this tab. */
+const RAN_KEY = "uma-planner-forecast-ran"
+/** Where storage is blocked: once per page. */
+let ranHere = false
+
+export function hasRun(): boolean {
+	try {
+		return ranHere || sessionStorage.getItem(RAN_KEY) !== null
+	} catch {
+		return ranHere
+	}
+}
+
+function noteRun(): void {
+	ranHere = true
+	try {
+		sessionStorage.setItem(RAN_KEY, "1")
+	} catch {
+		// Storage blocked: `ranHere` holds for this page.
+	}
+}
+
+/** Tests only. */
+export function forgetRun(): void {
+	ranHere = false
+}
+
+/** Standing at the gate, before she goes. */
+const GATE_MS = 350
+const HOPS = 13
+/** Between two counts: the figure is read, not watched. */
+const COUNT_MS = 50
+/** Past this share of the way her count is on her other side, or it would leave the chart. */
+const TURNS_AT = 0.72
+/** The chart is this much on screen before she goes. */
+const SEEN = 0.35
+/** This close to the window, everything is laid out for her. */
+const NEAR = "300px 0px"
+/** She rides the line's end as it bends (bend.ts): the last point to set off, and the same curve. */
+const RIDE = { duration: 650 * 0.79, delay: 650 * 0.21, easing: "cubic-bezier(0.3333, 1, 0.6667, 1)", fill: "backwards" } as const
+
+const CROUCH = "scale(0.95, 0.94)"
+
+export interface RunnerParts {
+	/** Recharts' box: the chart's own SVG is in it, and hers go beside it. */
+	chart: HTMLElement
+	/** The point she stands on, and in it her picture and her count. */
+	point: HTMLElement
+	uma: HTMLElement
+	count: HTMLElement
+}
+
+/** The day the readout is about, and the height it reads there. */
+export interface PointedAt {
+	t: number
+	value: number
+}
+
+interface Run {
+	laid: HTMLElement
+	animations: Animation[]
+	timer: number
+	frame: number
+}
+
+export function createRunner({ chart, point, uma, count }: RunnerParts) {
+	const svg = chart.querySelector<SVGSVGElement>("svg.recharts-surface")!
+	let shape: ForecastShape | null = null
+	let pointed: PointedAt | null = null
+	/** Laid out at the gate, or on her way. */
+	let run: Run | null = null
+	let running = false
+	let due = !hasRun() && canPlay()
+	let near = false
+	let seen = 0
+	let ride: { animation: Animation; from: number; to: number; frame: number } | null = null
+
+	const say = (value: number) => {
+		count.textContent = shape!.say(value)
+	}
+	const placeOf = (now: ForecastShape, t: number, value: number) => `translate(${tenth(dates(now)(t))}px, ${tenth(heights(now, now.low, now.high)(value))}px)`
+	const side = (now: ForecastShape, t: number) => {
+		point.dataset.side = (t - now.start) / (now.end - now.start) > TURNS_AT ? "left" : "right"
+	}
+
+	const stopRiding = () => {
+		if (!ride) return
+		cancelAnimationFrame(ride.frame)
+		ride.animation.cancel()
+		ride = null
+	}
+
+	/** Where she belongs with nothing playing. */
+	const stand = () => {
+		if (!shape) return
+		const at = pointed ?? { t: shape.end, value: caratsOn(shape.line, shape.end) }
+		svg.dataset.runner = pointed ? "pointing" : "end"
+		point.toggleAttribute("data-pointing", Boolean(pointed))
+		point.style.transform = placeOf(shape, at.t, at.value)
+		side(shape, at.t)
+		say(at.value)
+	}
+
+	const stopRun = () => {
+		if (!run) return
+		window.clearTimeout(run.timer)
+		cancelAnimationFrame(run.frame)
+		for (const animation of run.animations) animation.cancel()
+		run.laid.remove()
+		run = null
+		running = false
+	}
+
+	/** She stands at today with nothing drawn; `go` sets everything off. */
+	const toTheGate = (now: ForecastShape) => {
+		stopRun()
+		stopRiding()
+		const steps = runSteps(now.line, now.start, now.end)
+		const { laid, open, dots } = lay(now, steps)
+		chart.insertBefore(laid, point)
+		svg.dataset.runner = "running"
+		point.removeAttribute("data-pointing")
+		point.style.transform = placeOf(now, now.start, steps[0].ground)
+		side(now, now.start)
+		say(steps[0].ground)
+		uma.style.transform = CROUCH
+		run = { laid, animations: [], timer: 0, frame: 0 }
+		return () => go(now, steps, open, dots)
+	}
+
+	const go = (now: ForecastShape, steps: RunStep[], open: () => Animation[], dots: () => Animation[]) => {
+		const mine = run
+		if (!mine) return
+		uma.style.transform = ""
+		const along = point.animate(steps.map(({ at, t, ground }) => ({ offset: at, transform: placeOf(now, t, ground) })), { duration: RUN_MS, fill: "forwards" })
+		const hops = uma.animate(
+			[
+				{ transform: CROUCH, easing: "cubic-bezier(0.61, 1, 0.88, 1)" },
+				{ transform: "translateY(-7px)", easing: "cubic-bezier(0.12, 0, 0.39, 0)" },
+				{ transform: CROUCH },
+			],
+			{ duration: RUN_MS / HOPS, iterations: HOPS }
+		)
+		mine.animations = [along, hops, ...open(), ...dots()]
+		let last = 0
+		const tick = (time: number) => {
+			mine.frame = requestAnimationFrame(tick)
+			if (time - last < COUNT_MS) return
+			last = time
+			const at = Math.min(1, Number(along.currentTime ?? 0) / RUN_MS)
+			const step = steps[Math.min(steps.length - 1, Math.floor(at * (steps.length - 1)))]
+			say(caratsOn(now.line, step.t))
+			side(now, step.t)
+		}
+		mine.frame = requestAnimationFrame(tick)
+		along.finished.then(() => {
+			if (run !== mine) return
+			stopRun()
+			stand()
+			uma.animate({ transform: ["none", "translateY(-16px) scale(1.04)", "scale(1.04, 0.94)", "none"] }, { duration: 480, easing: "ease-out" })
+		}, () => {})
+	}
+
+	// Laid out as the chart comes near the window, and gone from once enough of it is in.
+	// Never while a little of it shows: that would take a finished line away.
+	let ready: (() => void) | null = null
+	const consider = () => {
+		if (!due || !near || !shape || running) return
+		if (seen === 0 || seen >= SEEN) ready ??= toTheGate(shape)
+		if (seen < SEEN || !ready || !run) return
+		const set = ready
+		ready = null
+		running = true
+		due = false
+		noteRun()
+		run.timer = window.setTimeout(set, GATE_MS)
+	}
+	const watchers = !due ? [] : [
+		new IntersectionObserver((entries) => {
+			near = entries[entries.length - 1].isIntersecting
+			consider()
+		}, { rootMargin: NEAR }),
+		new IntersectionObserver((entries) => {
+			seen = entries[entries.length - 1].intersectionRatio
+			consider()
+		}, { threshold: [0, SEEN] }),
+	]
+	for (const watcher of watchers) watcher.observe(chart)
+
+	/** Whatever is left of the run is over: she is the pointer from here. */
+	const end = () => {
+		if (!running) return
+		stopRun()
+		stand()
+	}
+
+	// A press on the chart, or a pointer moved by hand: a page scrolled under one
+	// that lies still moves nothing.
+	const moved = (event: PointerEvent) => {
+		if (event.pointerType === "mouse" && Math.abs(event.movementX) + Math.abs(event.movementY) > 2) end()
+	}
+	chart.addEventListener("pointerdown", end)
+	chart.addEventListener("pointermove", moved)
+	chart.addEventListener("keydown", end)
+
+	/** An edit moved the line's end: up or down with it, counting. */
+	const follow = (was: ForecastShape, now: ForecastShape) => {
+		const [t, from, to] = [now.end, ride ? riding() : caratsOn(was.line, was.end), caratsOn(now.line, now.end)]
+		stopRiding()
+		stand()
+		if (from === to || !canPlay()) return
+		say(from)
+		const animation = point.animate({ transform: [placeOf(was, t, from), placeOf(now, t, to)] }, RIDE)
+		const mine = { animation, from, to, frame: 0 }
+		ride = mine
+		const tick = () => {
+			say(riding())
+			mine.frame = requestAnimationFrame(tick)
+		}
+		mine.frame = requestAnimationFrame(tick)
+		animation.finished.then(() => {
+			if (ride !== mine) return
+			stopRiding()
+			stand()
+		}, () => {})
+	}
+	const riding = () => between(ride!.from, ride!.to, ride!.animation.effect?.getComputedTiming().progress ?? 0)
+
+	return {
+		/** What the chart shows now, and the day its readout is about. `bends` is false while an edit lands at once. */
+		show(now: ForecastShape, at: PointedAt | null, bends: boolean): void {
+			const was = shape
+			const edited = Boolean(was && was.line !== now.line)
+			shape = now
+			pointed = at
+			if (due) {
+				// Still waiting to be seen: the gate is laid out again for the new plan.
+				ready = null
+				if (run) stopRun()
+				stand()
+				consider()
+				return
+			}
+			if (running) {
+				// The readout waits for her, unless the plan itself changed.
+				if (!edited && was && samePlot(was, now)) return
+				stopRun()
+			}
+			if (edited && was && bends && !at && samePlot(was, now)) follow(was, now)
+			else if (edited || !ride || at) {
+				stopRiding()
+				stand()
+			}
+		},
+		stop(): void {
+			for (const watcher of watchers) watcher.disconnect()
+			chart.removeEventListener("pointerdown", end)
+			chart.removeEventListener("pointermove", moved)
+			chart.removeEventListener("keydown", end)
+			stopRun()
+			stopRiding()
+			delete svg.dataset.runner
+		},
+	}
+}
+
+/**
+ * The finished line under a window that opens to the right, and the dots over it,
+ * each waiting for her to come past.
+ */
+function lay(shape: ForecastShape, steps: RunStep[]) {
+	const { area } = shape
+	const x = dates(shape)
+	const y = heights(shape, shape.low, shape.high)
+	const laid = document.createElement("div")
+	laid.className = "forecast-laid"
+	laid.setAttribute("aria-hidden", "true")
+	const opening = document.createElement("div")
+	const standing = document.createElement("div")
+	const right = area.x + area.width
+	const size = { width: right, height: area.y + area.height + 8 }
+
+	const under = create("svg", size)
+	const line = createLine(area, shape.band)
+	line.draw(shape.line.map((corner) => [tenth(x(corner.t)), tenth(y(corner.value)), tenth(y(corner.top))]), tenth(y(0)))
+	under.append(...line.parts)
+	standing.append(under)
+	opening.append(standing)
+
+	const over = create("svg", size)
+	const dots = shape.dots.map((dot) => {
+		const group = create("g", { transform: `translate(${tenth(x(dot.t))} ${tenth(y(dot.value))})` })
+		const circle = create("circle", { r: 4.5, "stroke-width": 2 })
+		paintDot(circle, dot)
+		circle.style.transform = "scale(0)"
+		group.append(circle)
+		over.append(group)
+		return { circle, at: reaches(steps, dot.t) }
+	})
+	laid.append(opening, over)
+
+	// The window's right edge is where she is. What is in it slides the other way as far.
+	const shut = (step: RunStep) => tenth(right - x(step.t))
+	opening.style.width = standing.style.width = `${right}px`
+	opening.style.transform = `translateX(${-shut(steps[0])}px)`
+	standing.style.transform = `translateX(${shut(steps[0])}px)`
+	const slide = (way: 1 | -1): Keyframe[] => steps.map((step) => ({ offset: step.at, transform: `translateX(${way * shut(step)}px)` }))
+	return {
+		laid,
+		open: () => [
+			opening.animate(slide(-1), { duration: RUN_MS, fill: "forwards" }),
+			standing.animate(slide(1), { duration: RUN_MS, fill: "forwards" }),
+		],
+		dots: () => dots.map(({ circle, at }) =>
+			circle.animate({ transform: ["scale(0)", "scale(1.7)", "scale(1)"] }, { duration: 300, delay: at * RUN_MS, easing: "ease-out", fill: "forwards" })
+		),
+	}
+}
+
+export type ForecastRunnerMotion = ReturnType<typeof createRunner>

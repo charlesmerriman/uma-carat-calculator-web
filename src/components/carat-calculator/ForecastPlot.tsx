@@ -1,5 +1,5 @@
 import type React from "react"
-import { memo, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
 	Area,
 	ComposedChart,
@@ -13,6 +13,8 @@ import {
 	XAxis,
 	YAxis,
 	ZIndexLayer,
+	useActiveTooltipDataPoints,
+	useIsTooltipActive,
 	usePlotArea,
 	useXAxisScale,
 	useYAxisScale,
@@ -38,7 +40,9 @@ import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 import { useNoMotion } from "../../services/motionStore"
 import { useFullOnly } from "../../motion/play"
-import type { ForecastBend, ForecastDot, ForecastShape } from "../../motion/forecast/bend"
+import type { ForecastBend } from "../../motion/forecast/bend"
+import { loadForecastMotion } from "./loadForecastPlot"
+import type { ForecastDot, ForecastShape } from "../../motion/forecast/shape"
 
 /**
  * THE FORECAST PLOT, drawn with Recharts. Loaded lazily (loadForecastPlot):
@@ -68,9 +72,6 @@ import type { ForecastBend, ForecastDot, ForecastShape } from "../../motion/fore
  * The first two draw the 200-pull pity line. The first three send a click on a
  * banner back to the page, which scrolls to that row and flashes it.
  */
-
-/** Full's own: the line bends from the shape it had to the one an edit gives it. */
-const loadBend = () => import("../../motion/forecast/bend")
 
 /** 12,345 → "12.3K". Axis ticks only; readouts use full numbers. */
 function compactCarats(value: number): string {
@@ -428,10 +429,10 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const pityLabel = `${pityPulls} pulls (pity)`
 	const [scaleLow, scaleHigh] = [Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high)]
 	const caratTicks = niceTicks(scaleLow, scaleHigh, 4)
-	// What the bend draws, once its code is here.
-	const bend = useFullOnly(loadBend)
+	// What Full's animations are told of the chart, once their code is here.
+	const motion = useFullOnly(loadForecastMotion)
 	const drawn = useMemo<DrawnShape | null>(() => {
-		if (!bend) return null
+		if (!motion) return null
 		const ticks = niceTicks(scaleLow, scaleHigh, 4)
 		return {
 			start, end,
@@ -447,7 +448,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			dots: bendingDots(lineData, hasPaid),
 			say: formatCarats,
 		}
-	}, [bend, start, end, scaleLow, scaleHigh, showCaratPity, pityCarats, pityLabel, lineData, hasPaid])
+	}, [motion, start, end, scaleLow, scaleHigh, showCaratPity, pityCarats, pityLabel, lineData, hasPaid])
 	const pullHigh = Math.max(
 		pityPulls,
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
@@ -486,6 +487,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			// Pinned near the top of the plot, so it never covers the mark it
 			// describes or runs into the heading above the chart.
 			position={{ y: 8 }}
+			// Clear of the uma who stands at the pointer on Full.
+			offset={motion && unit === "carats" ? 30 : 10}
 			isAnimationActive={false}
 		/>
 	)
@@ -649,7 +652,12 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							/>
 							{/* The one direct label: where the line ends up. */}
 							<EndFigure {...endFigure} />
-							{bend && drawn && <BendingLine createBend={bend.createBend} drawn={drawn} figure={endFigure} entered={!animate} />}
+							{motion && drawn && (
+								<MovingForecast
+									motion={motion} drawn={drawn} figure={endFigure} entered={!animate}
+									hovered={hovered && "value" in hovered ? hovered : null} markers={markers}
+								/>
+							)}
 							{showCounts && (
 								<CaratCountLabels
 									{...endFigure}
@@ -1027,20 +1035,41 @@ function bendingDots(rows: readonly LineDatum[], paidBand: boolean): ForecastDot
 }
 
 /**
- * Hands each new shape of the chart to the bend (motion/forecast/bend.ts), which
- * draws in this <g> by itself. In a layout effect, so the new line is never
- * painted before it bends.
+ * Hands each new shape of the chart to what plays on Full (motion/forecast): the
+ * bend, which draws in this <g> by itself, and the uma who runs the line and then
+ * stands where the readout is. The bend in a layout effect, so the new line is
+ * never painted before it bends.
  */
-const BendingLine: React.FC<{
-	createBend: (host: SVGGElement) => ForecastBend
+const MovingForecast: React.FC<{
+	motion: Awaited<ReturnType<typeof loadForecastMotion>>
 	drawn: DrawnShape
 	figure: EndFigureProps
 	/** The chart has drawn itself in; until then an edit lands at once. */
 	entered: boolean
-}> = ({ createBend, drawn, figure, entered }) => {
+	/** The dot the pointer is on, whose own row the readout shows. */
+	hovered: LineDatum | null
+	markers: readonly ForecastMarker[]
+}> = ({ motion: { createBend, ForecastRunner }, drawn, figure, entered, hovered, markers }) => {
 	const pixels = usePlotPixels(figure)
+	const shape = useMemo<ForecastShape | null>(
+		() => (pixels ? { ...drawn, area: pixels.plot, figure: pixels.endLabel } : null),
+		[drawn, pixels]
+	)
+	const reading = useIsTooltipActive()
+	const row = useActiveTooltipDataPoints<LineDatum>()?.[0]
+	const at = useMemo(() => {
+		const datum = hovered ?? row
+		if (!reading || !datum) return null
+		return { t: datum.t, value: hovered?.marker ? dotValue(hovered, hovered.marker, drawn.band) : datum.value }
+	}, [reading, row, hovered, drawn.band])
+
 	// State, not a ref: a layer's children are on the page a moment after its first effects run.
 	const [host, setHost] = useState<SVGGElement | null>(null)
+	const [chart, setChart] = useState<HTMLElement | null>(null)
+	const onHost = useCallback((group: SVGGElement | null) => {
+		setHost(group)
+		setChart(group?.closest<HTMLElement>(".recharts-wrapper") ?? null)
+	}, [])
 	const bend = useRef<ForecastBend | null>(null)
 	useLayoutEffect(() => {
 		if (!host) return
@@ -1052,11 +1081,12 @@ const BendingLine: React.FC<{
 		}
 	}, [createBend, host])
 	useLayoutEffect(() => {
-		if (host && pixels) bend.current?.to({ ...drawn, area: pixels.plot, figure: pixels.endLabel }, entered)
-	}, [host, drawn, pixels, entered])
+		if (host && shape) bend.current?.to(shape, entered)
+	}, [host, shape, entered])
 	return (
 		<ZIndexLayer zIndex={DefaultZIndexes.label}>
-			<g ref={setHost} className="pointer-events-none" aria-hidden="true" />
+			<g ref={onHost} className="pointer-events-none" aria-hidden="true" />
+			{chart && shape && <ForecastRunner chart={chart} shape={shape} at={at} bends={entered} markers={markers} />}
 		</ZIndexLayer>
 	)
 }

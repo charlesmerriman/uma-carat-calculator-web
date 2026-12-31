@@ -1,5 +1,6 @@
 import { canPlay } from "../play"
-import { between, firstChange, heightAt, pairLines, reached, type Corner, type PairedCorner } from "./bendLine"
+import { between, firstChange, heightAt, pairLines, reached, type PairedCorner } from "./bendLine"
+import { createLine, create, dates, heights, paintDot, samePlot, tenth, writeFigure, type ForecastDot, type ForecastMark, type ForecastShape } from "./shape"
 import "./bend.css"
 
 /**
@@ -18,42 +19,6 @@ import "./bend.css"
  * frame, no layout is read, and it never plays with the chart off screen.
  */
 
-export interface ForecastDot {
-	key: string
-	t: number
-	value: number
-	fill: string
-	ring: string
-	/** Its banner can't be paid for. */
-	short: boolean
-}
-
-/** One height across the plot: a gridline with its number, zero, or the pity line. */
-export interface ForecastMark {
-	value: number
-	label: string
-	kind: "grid" | "zero" | "pity"
-}
-
-/** The chart as it is drawn at one moment. */
-export interface ForecastShape {
-	start: number
-	end: number
-	/** The plot, in pixels. */
-	area: { x: number; y: number; width: number; height: number }
-	/** The foot and the top of its scale. */
-	low: number
-	high: number
-	marks: readonly ForecastMark[]
-	line: readonly Corner[]
-	/** The paid band is on. */
-	band: boolean
-	dots: readonly ForecastDot[]
-	/** Where the figure at the line's end is written; it says the line's last value. */
-	figure: { x: number; y: number }
-	say: (value: number) => string
-}
-
 const BEND_MS = 650
 const POP_MS = 300
 /** Between one dot's pop and the next one's. */
@@ -62,23 +27,6 @@ const POP_STEP_MS = 80
 const MOST_POPS = 10
 /** A change the eye can't see, in pixels. */
 const LEAST_MOVE = 0.5
-
-const SVG = "http://www.w3.org/2000/svg"
-const create = <Tag extends keyof SVGElementTagNameMap>(tag: Tag, attributes: Record<string, string | number>, style = "") => {
-	const element = document.createElementNS(SVG, tag)
-	for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value))
-	if (style) element.style.cssText = style
-	return element
-}
-const tenth = (pixels: number) => Math.round(pixels * 10) / 10
-
-/** Which way a height or a date falls on the plot. */
-const heights = ({ area }: ForecastShape, low: number, high: number) => (value: number) => area.y + (1 - (value - low) / (high - low)) * area.height
-const dates = ({ area, start, end }: ForecastShape) => (t: number) => area.x + ((t - start) / (end - start)) * area.width
-
-const samePlot = (one: ForecastShape, other: ForecastShape) =>
-	one.start === other.start && one.end === other.end && one.band === other.band &&
-	one.area.x === other.area.x && one.area.y === other.area.y && one.area.width === other.area.width && one.area.height === other.area.height
 
 const sameScale = (one: ForecastShape, other: ForecastShape) =>
 	one.low === other.low && one.high === other.high && one.marks.length === other.marks.length &&
@@ -196,8 +144,6 @@ export function createBend(host: SVGGElement) {
 const dotBefore = (from: ForecastShape, dot: ForecastDot): ForecastDot =>
 	from.dots.find(({ key }) => key === dot.key) ?? { ...dot, value: heightAt(from.line, dot.t).value }
 
-let gradients = 0
-
 /** Everything the bend draws, made once; `draw` then only moves it. */
 function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs: PairedCorner[], edited: number) {
 	const { area, end, band } = to
@@ -228,42 +174,25 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 		return { group, value: mark.value, way }
 	})
 
-	// Green above zero, red below it, cut where zero is on the plot and not on the shape.
-	const id = `forecast-bend-${++gradients}`
-	const ink = create("linearGradient", { id, x1: 0, x2: 0, y1: area.y, y2: foot, gradientUnits: "userSpaceOnUse" })
-	const stops = [
-		create("stop", {}, "stop-color: var(--color-brand)"),
-		create("stop", {}, "stop-color: var(--color-pull-over)"),
-	]
-	ink.append(...stops)
-	const wash = create("path", { fill: `url(#${id})`, "fill-opacity": 0.06 })
-	const line = create("path", { fill: "none", stroke: `url(#${id})`, "stroke-width": 2 })
-	root.append(ink, wash, line)
-	const paidWash = create("path", { fill: "var(--color-gray-400)", "fill-opacity": 0.16 })
-	const paidLine = create("path", { fill: "none", stroke: "var(--color-gray-400)", "stroke-width": 1.5 })
-	if (band) root.append(paidWash, paidLine)
+	const line = createLine(area, band)
+	root.append(...line.parts)
 
-	const paint = (circle: SVGCircleElement, { fill, ring }: ForecastDot) => { circle.style.cssText = `fill: ${fill}; stroke: ${ring}` }
 	const dots = to.dots.map((dot) => {
 		const was = dotBefore(from, dot)
 		const group = create("g", {})
 		const circle = create("circle", { r: 4.5, "stroke-width": 2 })
-		paint(circle, was)
+		paintDot(circle, was)
 		group.append(circle)
 		root.append(group)
 		return { dot, was, group, circle, left: x(dot.t), turned: was.fill === dot.fill && was.ring === dot.ring }
 	})
 
-	const figure = create("text", { class: "forecast-bend__figure", "text-anchor": "end", "font-size": 11, "font-weight": 600 })
-	figure.style.cssText = "fill: var(--color-gray-200); stroke: var(--card-fill); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; font-variant-numeric: tabular-nums"
-	const said = document.createTextNode("")
-	figure.append(said)
+	const figure = writeFigure()
 	root.append(figure)
 
 	const across = pairs.map(({ t }) => tenth(x(t)))
 	const span = end - edited || 1
 	const after = pairs.map(({ t }) => (t - edited) / span)
-	const [left, right] = [across[0], across[across.length - 1]]
 	const last = pairs[pairs.length - 1]
 	host.replaceChildren(root)
 
@@ -276,28 +205,10 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 			const y = heights(to, between(from.low, to.low, all), between(from.high, to.high, all))
 			const zero = tenth(y(0))
 
-			let free = ""
-			let paid = ""
-			let under = ""
-			for (let i = 0; i < pairs.length; i++) {
-				const pair = pairs[i]
-				const share = reached(now, after[i])
-				const at = `${across[i]},${tenth(y(between(pair.from.value, pair.to.value, share)))}`
-				free += (i ? "L" : "M") + at
-				if (!band) continue
-				paid += `${i ? "L" : "M"}${across[i]},${tenth(y(between(pair.from.top, pair.to.top, share)))}`
-				under = `L${at}${under}`
-			}
-			line.setAttribute("d", free)
-			wash.setAttribute("d", `${free}L${right},${Math.min(zero, foot)}L${left},${Math.min(zero, foot)}Z`)
-			if (band) {
-				paidLine.setAttribute("d", paid)
-				paidWash.setAttribute("d", `${paid}${under}Z`)
-			}
-			if (now === 0 || scale) {
-				const cut = Math.min(1, Math.max(0, (zero - area.y) / area.height))
-				for (const stop of stops) stop.setAttribute("offset", String(cut))
-			}
+			line.draw(pairs.map((pair, index) => {
+				const share = reached(now, after[index])
+				return [across[index], tenth(y(between(pair.from.value, pair.to.value, share))), tenth(y(between(pair.from.top, pair.to.top, share)))]
+			}), zero)
 			for (const { group, value, way } of marks) {
 				const top = tenth(y(value))
 				group.setAttribute("transform", `translate(0 ${top})`)
@@ -310,10 +221,10 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 				group.setAttribute("transform", `translate(${tenth(across)} ${tenth(y(between(was.value, dot.value, share)))})`)
 				if (part.turned || share <= 0.5) continue
 				part.turned = true
-				paint(circle, dot)
+				paintDot(circle, dot)
 			}
 			const share = reached(now, 1)
-			said.nodeValue = to.say(between(last.from.value, last.to.value, share))
+			figure.firstChild!.nodeValue = to.say(between(last.from.value, last.to.value, share))
 			figure.setAttribute("x", String(tenth(between(from.figure.x, place.x, share))))
 			figure.setAttribute("y", String(tenth(between(from.figure.y, place.y, share))))
 		},

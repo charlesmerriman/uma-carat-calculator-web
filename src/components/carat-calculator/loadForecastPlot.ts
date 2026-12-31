@@ -1,3 +1,5 @@
+import { motionMode } from "../../services/motionStore"
+
 /**
  * The one dynamic import of the forecast plot, shared by the `lazy()` in
  * CaratForecastChart and the early start in AppShell.
@@ -18,4 +20,11 @@
  * time the rows appear, the plot is usually already in memory. Both callers
  * share one module specifier, so the browser fetches it once.
  */
-export const loadForecastPlot = () => import("./ForecastPlot")
+export const loadForecastPlot = () => {
+	// Beside it, not after it: the run takes the place of the line drawing itself in.
+	if (motionMode() === "full") loadForecastMotion().catch(() => {})
+	return import("./ForecastPlot")
+}
+
+/** What the chart plays on Full (motion/forecast), in a file nobody else downloads. */
+export const loadForecastMotion = () => import("../../motion/forecast")
