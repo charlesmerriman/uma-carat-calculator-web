@@ -1217,6 +1217,7 @@ and Max's if it doesn't:
    `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
+   `favorites.mjs` `--how pick|front` (the Account page, with an account it makes up),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
@@ -1286,6 +1287,9 @@ and Max's if it doesn't:
 - A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
   `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
   press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
+- A favorite just picked on the Account page is there in the silver frame, and the rainbow is drawn round it once
+  (`motion/library/favorites.ts`, `MovingFavorites`). Her real frame is the rainbow one all along: what goes is a silver
+  one over it. One made the picture goes to the front and the ones before her move back a place. Never both for one change.
 - An Encyclopedia tile's picture flies into its page's header, and home to its tile again
   (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
   that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
