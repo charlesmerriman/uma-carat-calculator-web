@@ -1,0 +1,134 @@
+/* ==========================================================================
+   THE HOME PAGE (components/home/): what utilities can't say. Its cards and
+   tiles are homeStyles.ts.
+
+   What moves here plays once a session, while `data-unplayed` on <html> names it.
+   index.html writes that before the first paint, so nothing is shown, taken
+   away and shown again: the page comes prerendered, long before its code
+   (components/home/firstLook.ts takes each name off once it has played).
+   ========================================================================== */
+
+@layer components {
+	/* ---- How It Works --------------------------------------------------------
+	   A thread runs from number to number. Each step draws its own half above and
+	   below, for rows that aren't all as tall. */
+	.home-step {
+		--chip: 2rem;
+		--thread: 2px;
+		position: relative;
+	}
+	.home-step:not(:first-child)::before,
+	.home-step:not(:last-child)::after {
+		position: absolute;
+		left: calc((var(--chip) - var(--thread)) / 2);
+		width: var(--thread);
+		background: color-mix(in srgb, var(--color-brand) 45%, transparent);
+		transform-origin: 50% 0;
+		content: "";
+	}
+	/* Over the rule between two rows. */
+	.home-step:not(:first-child)::before {
+		top: -1px;
+		bottom: calc(50% + var(--chip) / 2);
+	}
+	.home-step:not(:last-child)::after {
+		top: calc(50% + var(--chip) / 2);
+		bottom: 0;
+	}
+	.home-step__icon {
+		position: relative;
+		flex: none;
+		color: var(--color-brand);
+	}
+}
+
+:is([data-motion="normal"], [data-motion="max"])[data-unplayed~="steps"] {
+	.home-step__icon {
+		color: var(--color-gray-400);
+	}
+	.home-step::before,
+	.home-step::after {
+		transform: scaleY(0);
+	}
+	/* Once the list is in view. The line runs evenly, and where it arrives the
+	   number hops and its picture is drawn. */
+	[data-plays] > .home-step {
+		--at: calc(var(--step) * 0.14s);
+		&::after {
+			animation: home-thread 0.07s linear var(--at) forwards;
+		}
+		&::before {
+			animation: home-thread 0.07s linear calc(var(--at) - 0.07s) forwards;
+		}
+		.home-step__chip {
+			animation: home-chip-hops 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) var(--at);
+		}
+		/* In grey, for the green one to be drawn over (firstLook.ts). */
+		.home-step__grey {
+			position: absolute;
+			inset: 0;
+		}
+		svg:not(.home-step__grey) {
+			position: relative;
+			color: var(--color-brand);
+			visibility: hidden;
+			animation: home-picture-shows 0.01s linear var(--at) forwards;
+		}
+		/* Each line of it counts as 1 long. */
+		svg:not(.home-step__grey) > * {
+			animation: home-picture-draws 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) both;
+		}
+	}
+}
+@keyframes home-thread {
+	to { transform: none; }
+}
+@keyframes home-chip-hops {
+	35% { scale: 1.12; }
+}
+@keyframes home-picture-shows {
+	to { visibility: visible; }
+}
+@keyframes home-picture-draws {
+	from { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; }
+	to { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; }
+}
+
+/* ---- The headline's carat ---------------------------------------------------
+   On Max it falls out from under the bar, lands on its full stop and bounces
+   once, and the word beside it gives a little. The headline stands from the
+   first frame. */
+[data-motion="max"][data-unplayed~="carat-waits"] .hero-carat {
+	visibility: hidden;
+}
+[data-motion="max"][data-unplayed~="carat"] {
+	.hero-carat {
+		--drop: 6.875rem;
+		transform-origin: 50% 100%;
+		animation: hero-carat-falls 1s 0.25s backwards;
+		@media (min-width: 40rem) {
+			--drop: 11.5rem;
+		}
+		@media (min-width: 64rem) {
+			--drop: 7.25rem;
+		}
+	}
+	.hero-word {
+		display: inline-block;
+		animation: hero-word-gives 0.26s 0.61s;
+	}
+}
+/* Its place in the line is 0.08em up. */
+@keyframes hero-carat-falls {
+	0% { translate: 0 calc(-0.08em - var(--drop)); scale: 0.96 1.05; animation-timing-function: cubic-bezier(0.45, 0, 0.9, 0.55); }
+	36% { translate: 0 -0.08em; scale: 0.96 1.06; animation-timing-function: ease-out; }
+	41.5% { translate: 0 -0.08em; scale: 1.09 0.87; animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+	60.5% { translate: 0 -0.48em; scale: 0.98 1.03; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+	79.5% { translate: 0 -0.08em; scale: 1; animation-timing-function: ease-out; }
+	84.5% { translate: 0 -0.08em; scale: 1.05 0.93; animation-timing-function: ease-in-out; }
+	100% { translate: 0 -0.08em; scale: 1; }
+}
+@keyframes hero-word-gives {
+	22% { translate: 0 3px; animation-timing-function: ease-out; }
+	60% { translate: 0 -1px; }
+}

@@ -5,6 +5,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react"
 import { AnimatePresence, animate, motion } from "framer-motion"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FIRST_LOOK_KEYS } from "../components/home/firstLook"
 import html from "../../index.html?raw"
 import {
 	DEFAULT_MOTION, MOTION_MODES, MOTION_STORAGE_KEY, applyMotion, forgetMotionMode, motionMode, scrollBehavior, setMotionMode, useMaxMotion, useMotionMode,
@@ -90,21 +91,37 @@ describe("index.html's script", () => {
 	const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, body]) => body).find((body) => body.includes("data-motion")) ?? ""
 
 	/** The script on its own, with only what it reads. */
-	function runScript(stored: string | null, device: boolean, blocked = false) {
+	function run(stored: string | null, device: boolean, blocked = false, played: string[] = [], pathname = "/") {
 		const attributes: Record<string, string> = {}
-		new Function("localStorage", "document", "window", script)(
+		new Function("localStorage", "document", "window", "sessionStorage", "location", script)(
 			{ getItem: (key: string) => {
 				if (blocked) throw new Error("blocked")
 				return key === MOTION_STORAGE_KEY ? stored : null
 			} },
 			{ documentElement: { setAttribute: (name: string, value: string) => { attributes[name] = value } } },
-			{ matchMedia: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" && device }) }
+			{ matchMedia: (query: string) => ({ matches: query === "(prefers-reduced-motion: reduce)" && device }) },
+			{ getItem: (key: string) => {
+				if (blocked) throw new Error("blocked")
+				return played.includes(key) ? "1" : null
+			} },
+			{ pathname }
 		)
-		return attributes["data-motion"]
+		return attributes
 	}
+	const runScript = (stored: string | null, device: boolean, blocked = false) => run(stored, device, blocked)["data-motion"]
 
 	it.each(CASES)("agrees with the store: stored $stored, device $device", ({ stored, device, expected }) => {
 		expect(runScript(stored, device)).toBe(expected)
+	})
+
+	it("names what the home page hasn't played this session, by the keys firstLook.ts writes", () => {
+		expect(run("max", false)["data-unplayed"]).toBe("steps carat")
+		expect(run("max", false, false, [], "/faq")["data-unplayed"]).toBe("steps carat-waits")
+		expect(run("normal", false)["data-unplayed"]).toBe("steps")
+		expect(run("none", false)["data-unplayed"]).toBeUndefined()
+		expect(run("max", false, true)["data-unplayed"]).toBeUndefined()
+		expect(run("max", false, false, [FIRST_LOOK_KEYS.steps])["data-unplayed"]).toBe("carat")
+		expect(run("max", false, false, Object.values(FIRST_LOOK_KEYS))["data-unplayed"]).toBeUndefined()
 	})
 
 	it("still answers with storage blocked, and runs before the page's title", () => {
