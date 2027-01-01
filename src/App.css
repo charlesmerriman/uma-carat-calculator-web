@@ -328,6 +328,21 @@
 	color: var(--color-type-step-up-ink);
 }
 
+/* A step-up badge's staircase (BannerTypeBadge.tsx): a stair fills for each step
+   planned, and the sixth walks the staircase on to its next flight. */
+.stairs__step {
+	transform-box: fill-box;
+	transform-origin: 50% 100%;
+}
+:is([data-motion="normal"], [data-motion="max"]) {
+	.stairs {
+		transition: transform 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	.stairs__step {
+		transition: transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1);
+	}
+}
+
 /* The row options drawer (RowOptionsPanel) under a desktop planner row. It
    opened as a plain full-width strip with nothing tying it to its row, so it
    read as a loose panel between two rows. A bar in the row's type colour (the

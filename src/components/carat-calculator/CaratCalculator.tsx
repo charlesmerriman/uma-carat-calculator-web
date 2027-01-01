@@ -30,7 +30,7 @@ import { useSheetLayouts } from "../../hooks/useSheetLayouts"
 import { usePlanRipple } from "./usePlanRipple"
 import { BeforeChange } from "../../motion/BeforeChange"
 import { useMotionCode } from "../../motion/play"
-import { loadRowsMove } from "./plannerMotion"
+import { loadRowsMove, opensCopied } from "./plannerMotion"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
 import { BREAKDOWN_SHEET_BELOW, RowBreakdown } from "./RowBreakdown"
@@ -218,6 +218,22 @@ export const CaratCalculator: React.FC = () => {
 	useLayoutEffect(() => {
 		planShown.current = activePlanId
 	}, [activePlanId])
+
+	// The sheet opens on a plan that was just copied. Its code was fetched with the copy;
+	// late, the rows are simply there.
+	const dealPlan = useRef(rowsMove?.dealPlan)
+	useLayoutEffect(() => {
+		if (!opensCopied()) return
+		let end: (() => void) | undefined
+		let isGone = false
+		// Once this drawing's other layout effects have run, and still before it is painted: until
+		// then the page is scrolled to where the post was (useScrollReset), and no row is in the window.
+		queueMicrotask(() => { if (!isGone) end = dealPlan.current?.() })
+		return () => {
+			isGone = true
+			end?.()
+		}
+	}, [])
 
 	// The row wearing .row-arrival, a one-off brand flash, by its index in
 	// userPlannedBannerData. Two things flash a row: confirming it from staging

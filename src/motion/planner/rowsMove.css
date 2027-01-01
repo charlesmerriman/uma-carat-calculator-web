@@ -26,6 +26,8 @@
 /* Another plan opening (planSwitch.ts): its rows wait, unseen, under the old plan's. */
 [data-behind] {
 	opacity: 0 !important;
+	/* A plan's tab would fade to it. */
+	transition: none !important;
 }
 /* The old plan's rows, over where the new ones are, and taking no room. */
 .plan-left {

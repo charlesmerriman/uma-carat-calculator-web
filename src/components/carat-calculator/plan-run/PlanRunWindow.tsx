@@ -9,6 +9,7 @@ import { plannedBannerTimeline } from "../../../utils/bannerHelpers"
 import { formatDate } from "../../../utils/dateFormat"
 import { cardsOf, percentText, planOdds, readRun, type PlanOdds } from "../../../utils/planLuck"
 import { copiesCame, freeCaratsAtEnd, isScoutRow, planRows, plannedAsPlayed, playRow, type PlanRow } from "../../../utils/planRun"
+import { useMotionCode } from "../../../motion/play"
 import { GalleryModal } from "../../pvp/gallery/GalleryModal"
 import { Ceremony } from "../sim-show/Ceremony"
 import { CountUp } from "../sim-show/CountUp"
@@ -25,8 +26,10 @@ import { ResultArt, RunCards, ScoutArt } from "./RunCards"
 import { RunLine } from "./RunLine"
 import { RunParade } from "./RunParade"
 import { SharePlanRunButton } from "./SharePlanRunButton"
-import { extremesOf, faceOf, isUmaRow, type FinishedRun } from "./planRunView"
+import { PAST_HELD, extremesOf, faceOf, isUmaRow, runTotals, type FinishedRun } from "./planRunView"
 import { PRIZED, RAREST, weatherOf } from "./resultWeather"
+
+const loadRunLines = () => import("../../../motion/planner/runLines")
 
 /**
  * "Simulate" on the planner: the whole plan run once, and how lucky that was
@@ -70,6 +73,9 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 	const simple = useSimple()
 	const [odds, setOdds] = useState<PlanOdds | null>(null)
 	const [run, setRun] = useState<FinishedRun | null>(null)
+	/** The line of every run before this one, for as long as the window is open. */
+	const [past, setPast] = useState<number[][]>([])
+	const runLines = useMotionCode(loadRunLines)
 	const [turnsShown, setShown] = useState(0)
 	/** Which run this is, so a new one's line and cards start clean and never run backwards. */
 	const [turn, setTurn] = useState(0)
@@ -101,6 +107,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 	const topRef = useRef<HTMLDivElement>(null)
 
 	const runAgain = (withOdds: PlanOdds) => {
+		if (run) setPast([...past, runTotals(run.plays)].slice(-PAST_HELD))
 		setRun(play(rows, withOdds))
 		setShown(simple || wantsNoMotion() ? rows.length : 0)
 		setFinale(null)
@@ -199,7 +206,7 @@ export function PlanRunWindow({ resources, now, ownedCopies, planName, onClose }
 				)}
 				{run && odds && extremes ? (
 					<>
-						<RunLine key={turn} plays={run.plays} odds={odds} extremes={extremes} shown={shown} glide={finished ? 250 : times[shown]} />
+						<RunLine key={turn} plays={run.plays} odds={odds} extremes={extremes} shown={shown} past={past} lines={runLines} glide={finished ? 250 : times[shown]} />
 						{/* Counting along with the run, so the boxes are there from the start and nothing under them moves at the end. */}
 						<div className="grid grid-cols-3 gap-2 sm:gap-3">
 							<Fact label="Cards" value={`${cameBy(run, shown)} of ${odds.cardCount}`} note={`${odds.averageCards.toFixed(1)} average`} />

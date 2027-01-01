@@ -10,6 +10,7 @@ import { PLAN_NAME_MAX_LENGTH } from "../../types"
 import type { SharedPlanSummary } from "../../types"
 import { formatDate } from "../../utils/dateFormat"
 import { planTotalsLine, plural } from "../../utils/planTotals"
+import { fetchPlannerMotion, openCopied } from "../carat-calculator/plannerMotion"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { MakeRoom, PlanRows } from "./PlanRows"
 
@@ -167,11 +168,14 @@ export const SharedPlanLanding = ({ publicId }: { publicId: string }) => {
 			(includeStats && (statsAreDirty(userStatsData) || userPlannedPurchaseData.length > 0)))
 
 	const copy = async (): Promise<void> => {
+		fetchPlannerMotion()
 		const worked = await copySharedPlan(
 			summary.public_id,
 			isAccount ? { name: name.trim() } : { includeStats }
 		)
-		if (worked) navigate("/app")
+		if (!worked) return
+		openCopied()
+		navigate("/app")
 	}
 
 	const handleSubmit = (e: FormEvent): void => {

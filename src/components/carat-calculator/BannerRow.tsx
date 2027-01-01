@@ -59,6 +59,7 @@ import {
 	paidCountHint,
 	plannedBannerTarget,
 	plannedPaidPool,
+	plannedSteps,
 	comparePlannedBanners,
 	plannedBannerTimeline,
 	plannedCountDate,
@@ -1269,6 +1270,7 @@ export const BannerRow = ({
 			onRemove={handleDeleteBannerClick}
 			removeLabel="Delete banner"
 			paid={paid}
+			steps={plannedSteps(plannedBanner)}
 			unpicked={!hasBanner}
 		/>
 		)}
@@ -1278,7 +1280,7 @@ export const BannerRow = ({
 		{layouts.table && (
 		<div data-plan-row="" className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
-			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} steps={plannedSteps(plannedBanner)} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">
