@@ -785,3 +785,34 @@
 	translate: 0 1px;
 	transition-duration: 0s;
 }
+
+/* ===== MESSAGES =====
+
+   The ones in the corner (sonner, App.tsx's ThemedToaster). They come in and go
+   out at the site's own times: sonner gives a message 400 ms either way and takes
+   it out of the page after 200 of them. Its stylesheet goes into the page after
+   this one, and the switch in front outranks it. One that is swiped away stays
+   sonner's: that one goes where the finger sent it. */
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast]:not([data-swiping="true"]) {
+	transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-removed="true"]:not([data-swiping="true"]) {
+	transition: transform 0.12s ease-in, opacity 0.12s ease-in;
+}
+
+/* An error's mark shakes its head once as the message lands. With two at once only
+   the newer does, the first in the list. The older one's is over at once and not
+   taken away: an animation given back would play again when the newer one leaves. */
+@keyframes message-shake {
+	20% { transform: translateX(-3px); }
+	40% { transform: translateX(3px); }
+	60% { transform: translateX(-2px); }
+	80% { transform: translateX(1px); }
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-type="error"] [data-icon] > svg {
+	animation: message-shake 0.34s ease-out 0.17s;
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-type="error"] ~ [data-sonner-toast][data-type="error"] [data-icon] > svg {
+	animation-duration: 0s;
+	animation-delay: 0s;
+}
