@@ -14,6 +14,7 @@ import { AdminViewButton } from "./AdminViewButton"
 import { useAdminMode } from "../../services/adminModeStore"
 import { isSiteAdmin } from "../admin/adminRoutes"
 import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
+import { PageLine } from "./PageLine"
 import { SkipLink } from "./SkipLink"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
 import { useSiteSearch } from "../../hooks/useSiteSearch"
@@ -373,6 +374,8 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 				)}
 			</nav>
 			</div>
+			{/* Outside the measured box, and over the page: it moves nothing. */}
+			<PageLine />
 		</div>
 	)
 }
