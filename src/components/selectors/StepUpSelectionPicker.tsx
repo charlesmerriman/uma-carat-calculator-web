@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { Search, Star, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
@@ -28,6 +28,7 @@ import type {
 } from "../../types"
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useLandPick } from "../../motion/useLandPick"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { Link } from "react-router-dom"
 import { FramedCard } from "../FramedCard"
@@ -70,6 +71,9 @@ export const StepUpSelectionPicker = ({
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
 	const hrefs = useEncyclopediaHrefs()
+	// The window stays open, so what flies to a slot flies in it.
+	const host = useRef<HTMLDivElement>(null)
+	const lift = useLandPick()
 
 	const options = useEligibleCardCatalogue({
 		pool: poolFor(stepUp),
@@ -148,6 +152,7 @@ export const StepUpSelectionPicker = ({
 					{isTargetSlot && !severalRounds && <Star className="h-3 w-3 fill-brand text-brand" />}
 				</span>
 				<div
+					data-slot-card={card?.value}
 					// A framed uma or card draws its own corners, and clipping would
 					// cut the card's type icon in its corner.
 					className={`flex ${slotSizeClass} items-center justify-center ${card?.portrait || card?.frame ? "" : "overflow-hidden"} rounded border ${
@@ -237,7 +242,10 @@ export const StepUpSelectionPicker = ({
 						? "cursor-not-allowed border-gray-700 bg-gray-800"
 						: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
 				}`}
-				onClick={() => onChange(toggleCard(selections, stepUp, option.value))}
+				onClick={(event) => {
+					lift(event.currentTarget, () => host.current?.querySelector<HTMLElement>(`[data-slot-card="${option.value}"]`) ?? null, () => host.current)
+					onChange(toggleCard(selections, stepUp, option.value))
+				}}
 			>
 				{option.portrait ? (
 					<FramedUma src={option.portrait} layers={option.portrait_layers} small={option.portrait_layers_small} oshi={oshiIds.has(option.value)} className={`w-24 ${grayed}`} />
@@ -262,6 +270,7 @@ export const StepUpSelectionPicker = ({
 
 	return createPortal(
 		<div
+			ref={host}
 			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(event) => {
 				if (event.target === event.currentTarget) onClose()
