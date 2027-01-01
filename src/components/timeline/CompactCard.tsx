@@ -172,8 +172,8 @@ export function CompactWhen({ tags, start, end = null, isPredicted, today, jpRow
 			</p>
 			{jpRows && <JpDates place="line" rows={jpRows} />}
 			<div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs leading-snug text-gray-300 empty:hidden">
-				{state === "open" || state === "closing"
-					? <TimelineCountdown size="xs" label={label} state={state} />
+				{end && today && (state === "open" || state === "closing")
+					? <TimelineCountdown size="xs" start={start} end={end} today={today} />
 					: label && <span>{label}</span>}
 				{isPredicted && <PredictedBadge plain />}
 			</div>
