@@ -99,11 +99,25 @@ const NOTHING: PropertyIndexedKeyframes = {
 	backgroundColor: ["transparent", "transparent"], backgroundImage: ["none", "none"],
 	borderColor: ["transparent", "transparent"], boxShadow: ["none", "none"],
 }
-/** A tab without its mark. It ends at once and holds, so it costs no frames, and taking it back starts no transition. */
-const bare = (tab: HTMLElement): Animation[] => [
-	tab.animate(NOTHING, { duration: 0, fill: "forwards" }),
-	tab.animate({ opacity: [0, 0] }, { duration: 0, fill: "forwards", pseudoElement: "::after" }),
-]
+/** What is taken back when the mark has landed. */
+interface Hidden {
+	cancel: () => void
+}
+/**
+ * A tab without its mark. The animation ends at once and holds, so it costs no frames, and taking it back starts no
+ * transition. A line that is its `::after` goes by an attribute (marks.css): animating a pseudo-element lays the page
+ * out on the spot, in the very frame that answers the press.
+ */
+const bare = (tab: HTMLElement): Hidden => {
+	const ground = tab.animate(NOTHING, { duration: 0, fill: "forwards" })
+	tab.dataset.markAway = ""
+	return {
+		cancel: () => {
+			ground.cancel()
+			delete tab.dataset.markAway
+		},
+	}
+}
 
 /** The open tab's own mark with nothing in it. A tray's and the game's are drawn by their row (marks.css, teamTrials.css). */
 function markOf(row: HTMLElement, tab: HTMLElement): HTMLElement {
@@ -120,7 +134,7 @@ interface How {
 	/** What travels, in place of the open tab's own mark. */
 	mark?: HTMLElement
 	/** Which tabs go without theirs meanwhile. */
-	hide?: (was: HTMLElement | null, is: HTMLElement) => Animation[]
+	hide?: (was: HTMLElement | null, is: HTMLElement) => Hidden[]
 	/** When it sets off: in the frame after the one that answers the press, unless the page behind is being built. */
 	start?: (go: () => void) => unknown
 }
@@ -144,7 +158,7 @@ export function slideMark(before: Row, is: HTMLElement, { mark = markOf(before.r
 	mark.setAttribute("aria-hidden", "true")
 	Object.assign(mark.style, { left: `${to.left}px`, top: `${top}px`, width: `${to.width}px`, height: `${to.height}px`, transform: sets })
 	row.append(mark)
-	const hidden = hide ? hide(lit, is) : [lit, is].flatMap((tab) => (tab ? bare(tab) : []))
+	const hidden = hide ? hide(lit, is) : [lit, is].flatMap((tab) => (tab ? [bare(tab)] : []))
 	const slide: Slide = {
 		from,
 		to,

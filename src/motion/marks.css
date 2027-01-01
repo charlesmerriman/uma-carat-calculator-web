@@ -25,3 +25,7 @@
 	background-color: var(--card-fill);
 	box-shadow: 0 0 0 1px var(--color-gray-600);
 }
+/* A tab whose line is on its way to another. Not its opacity, which the jump bar fades by itself (encyclopedia.css). */
+[data-mark-away]::after {
+	visibility: hidden;
+}
