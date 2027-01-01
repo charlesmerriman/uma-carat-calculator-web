@@ -30,15 +30,17 @@ export const answerOf = (url) => {
 export const standIn = { answer: null }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-export async function openChrome({ width = 1440, height = 900, mobile = false, dpr = 1, api } = {}) {
+export async function openChrome({ width = 1440, height = 900, mobile = false, finger = false, dpr = 1, api } = {}) {
 	const profile = mkdtempSync(join(tmpdir(), "motion-gate-"))
 	// --disable-web-security: a build on another port may read a deployed API.
-	// The --blink-settings say a mouse is there, or no hover style applies.
+	// The --blink-settings say a mouse is there, or no hover style applies; with `finger`, only a finger.
 	// --min-semi-space-size: room enough that the browser doesn't stop to clear up its memory in the middle of a press.
 	// It did on some presses and not on others, 20 to 100 ms on a slow device, whatever was being compared.
 	const chrome = spawn("google-chrome", [
 		"--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--hide-scrollbars", "--disable-web-security",
-		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+		finger
+			? "--blink-settings=primaryHoverType=1,availableHoverTypes=1,primaryPointerType=2,availablePointerTypes=2"
+			: "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
 		"--js-flags=--min-semi-space-size=32", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
 	], { stdio: ["ignore", "ignore", "pipe"], detached: true })
 	// It runs apart from this script, so it has to be told when the script is stopped halfway.

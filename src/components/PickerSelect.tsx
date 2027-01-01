@@ -21,6 +21,7 @@ import Select, { createFilter } from "react-select"
 import type { CSSObjectWithLabel, GroupBase, Props } from "react-select"
 import { ChevronDown } from "lucide-react"
 import { useCoarsePointer } from "../hooks/useCoarsePointer"
+import { useSheetMotion } from "../hooks/useSheetPull"
 import { PickerSheet } from "./PickerSheet"
 import type { PickerGroup } from "./PickerSheet"
 
@@ -89,6 +90,7 @@ function TouchSelect<Option extends PickerOption>({
 }: PickerSelectProps<Option>) {
 	// The tapped button while the sheet is open, null while it is closed.
 	const [opener, setOpener] = useState<HTMLElement | null>(null)
+	useSheetMotion()
 
 	const label = (option: Option, context: "menu" | "value"): ReactNode =>
 		formatOptionLabel

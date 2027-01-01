@@ -125,6 +125,33 @@ describe('PickerSelect on a touch screen', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['let go far down', 300, true],
+    ['let go too soon', 60, false],
+  ])('pulled down by its head and %s', (_how, far, closes) => {
+    vi.stubGlobal('DOMMatrixReadOnly', class { m42 = 0 })
+    Object.assign(HTMLElement.prototype, { getAnimations: () => [], setPointerCapture: () => {} })
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(600)
+    const onChange = renderFruit()
+    fireEvent.click(trigger())
+    const head = screen.getByRole('button', { name: 'Close' }).parentElement!
+    const sheet = head.parentElement!
+    const finger = { pointerId: 1, isPrimary: true, button: 0, pointerType: 'touch' }
+    fireEvent.pointerDown(head, { ...finger, clientY: 100 })
+    fireEvent.pointerMove(head, { ...finger, clientY: 110 })
+    fireEvent.pointerMove(head, { ...finger, clientY: 110 + far })
+    expect(sheet.style.transform).toBe(`translateY(${far}px)`)
+    // Held there a moment: how far it is counts, not how quick it went.
+    const later = new PointerEvent('pointerup', { ...finger, bubbles: true, clientY: 110 + far })
+    Object.defineProperty(later, 'timeStamp', { value: performance.now() + 5000 })
+    fireEvent(head, later)
+
+    expect(screen.queryByRole('dialog') === null).toBe(closes)
+    if (!closes) expect(sheet.style.transform).toBe('')
+    expect(onChange).not.toHaveBeenCalled()
+    vi.restoreAllMocks()
+  })
+
   it('stays open on a tap inside it', () => {
     renderFruit()
     fireEvent.click(trigger())
@@ -191,7 +218,7 @@ describe('PickerSelect over the visible part of the page', () => {
       viewport.dispatchEvent(new Event('resize'))
     }
   }
-  const frame = () => screen.getByRole('dialog').firstElementChild as HTMLElement
+  const frame = () => screen.getByRole('dialog').lastElementChild as HTMLElement
 
   it('ends above the keyboard', () => {
     const change = stubViewport({ width: 402, height: 874, offsetLeft: 0, offsetTop: 0, scale: 1 })
