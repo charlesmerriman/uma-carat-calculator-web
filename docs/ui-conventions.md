@@ -1226,7 +1226,8 @@ and Max's if it doesn't:
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
    `plans.mjs` (another plan opened, with a made-up account), `save.mjs` (a waiting save sent off),
-   `bell.mjs` (the bell's ring), `oguri.mjs` `--how planner|guides` (the loader leaving).
+   `bell.mjs` (the bell's ring), `landing.mjs` `--how card|row|jump` (the line round what a link or a jump went to),
+   `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
    Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
    and lands on any press it likes.
@@ -1267,7 +1268,11 @@ and Max's if it doesn't:
   same slide themselves.
 - A press that goes somewhere on the page glides there (`scrollBehavior()` in `motionStore.ts`): the jump bars, a guide's Jump
   to, the event row in Rankings, a veteran on a phone. What a link opens is there at once. While it glides, the word that was
-  pressed is the one lit, not every one the page passes.
+  pressed is the one lit, not every one the page passes. Once it is there a ring is drawn round the heading's words and goes again.
+- What a link opened has its green edge drawn round it, from one corner both ways (`motion/landing.ts`, `hooks/useLanding.ts`):
+  a Timeline card or row, and a batch on Legend Races. It waits until the page rests on it. The code is fetched ahead, and a page
+  that was opened by the link itself, before the code was here, shows the edge as it always did. The line is a picture of its own over the
+  page, under whatever is pinned, and the real edge takes its place when it is done.
 - The Timeline opens from today: the first heading's line, then the cards of the first screen (docs/timeline.md, "What the
   animations move").
 - The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
@@ -1952,7 +1957,7 @@ marked have their Star Pieces. Plans and decisions, in the workspace's notes rep
 - **A far-off countdown is rounded** (`arrivalCountdown`): days up to 90, then "in
   about 6 months", then years to the nearest half. Nearly every far date is an
   estimate, and "in 720 days" claimed a precision it does not have.
-- **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline, drawn inside
+- **The arrival highlight is the Timeline's outline** (`TIMELINE_FOCUS_HIGHLIGHT`), but drawn inside
   the row because the panel clips. It was a `ring-*` until 2026-10-05, which the gold and gilded
   themes' own `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
 - **On the Timeline a batch is a button, not a card.** `LegendRaceNote` sits in the header of

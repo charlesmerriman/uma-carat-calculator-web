@@ -63,6 +63,7 @@ import {
 } from "./timelineFilter"
 import { TimelineFilterMenu } from "./TimelineFilterMenu"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
+import { useLanding } from "../../hooks/useLanding"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
 import type { TimelineRowFocus } from "../../utils/timelineFocus"
@@ -1077,6 +1078,7 @@ export const Timeline = () => {
 		anchorRowIndex >= 0 ? `${focusParam ?? `${anchorRowKey}~${anchorRun}`}#${anchorRowIndex}` : null,
 		anchorOffsetRef
 	)
+	useLanding(focusCardRef, anchorRowIndex >= 0 ? focusParam : null)
 	// After the scroll above, which may have put a row back where it was.
 	useLayoutEffect(afterDraw)
 	useArrival(listRef, anchorRowIndex >= 0)

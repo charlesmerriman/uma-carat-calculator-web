@@ -3,7 +3,6 @@ import { Link } from "react-router-dom"
 import { CalendarDays, Flag } from "lucide-react"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
-import { TIMELINE_FOCUS_HIGHLIGHT } from "../timeline/timelineShared"
 import { timelineFocusHref } from "../../utils/timelineFocus"
 import { hoverCardProps } from "../../utils/hoverCards"
 import type { RaceBatch } from "../../utils/dailyLegendRaces"
@@ -123,7 +122,7 @@ export function BatchRows({ batches, marked, onMark, oshiIds, now, focusId = nul
 						key={release.id}
 						ref={isFocused ? focusRef : undefined}
 						aria-label={release.name}
-						className={`grid border-t border-edge first:border-t-0 ${start === null ? "border-dashed" : ""} ${layout.row} ${FOCUS_SCROLL_MARGIN} ${isFocused ? `${TIMELINE_FOCUS_HIGHLIGHT} -outline-offset-2` : ""}`}
+						className={`grid border-t border-edge first:border-t-0 ${start === null ? "border-dashed" : ""} ${layout.row} ${FOCUS_SCROLL_MARGIN} ${isFocused ? "outline-2 -outline-offset-2 outline-brand" : ""}`}
 					>
 						<div className={`flex gap-x-2 px-3 pt-2.5 ${layout.head}`}>
 							<h3 className="card-heading text-[0.9375rem]! whitespace-nowrap">{release.name}</h3>
