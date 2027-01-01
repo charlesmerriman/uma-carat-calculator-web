@@ -138,4 +138,23 @@ describe("the loader leaving", () => {
 		page.rerender(<div id="second" key="second"><OguriLoading in="page">Two</OguriLoading></div>)
 		expect(next.startTime).toBe(spin.startTime)
 	})
+
+	it("has a carrot after some seconds on Max only, and takes it along", async () => {
+		up = 4200
+		setMotionMode("max")
+		await import("../motion/max/oguriEats")
+		const page = await load()
+		// The code is drawn with as that wait ends, and her own begins.
+		await settled()
+		expect(document.querySelector("[data-oguri-page] .oguri-eats")).toBeTruthy()
+		page.rerender(<Page loading={false} ready />)
+		expect(leaving()).toHaveLength(1)
+		expect(document.querySelector(".oguri-leaves .oguri-eats")).toBeTruthy()
+		page.unmount()
+
+		setMotionMode("normal")
+		await load()
+		await settled()
+		expect(document.querySelector("[data-oguri-page] .oguri-eats")).toBeNull()
+	})
 })

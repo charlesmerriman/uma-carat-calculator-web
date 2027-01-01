@@ -1334,6 +1334,9 @@ them and what they came to do.
   another (`eventTurn.ts`, `useEventTurn`).
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
+- A page that takes more than four seconds: its loader stops turning and has carrots, one after another, until it lands, and
+  hops off with the one she is at (`oguriEats.ts`, in `OguriLoading`). It lies over her picture, which goes on turning
+  unseen: her time on screen is read from that turn.
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
 - **A marked uma has her Star Pieces**: a card on the first visit to Legend Races after the day she is ready
   (`StarPiecesReady.tsx`). Not on a page a link opened at a batch, and not for somebody who pressed something before it was up.

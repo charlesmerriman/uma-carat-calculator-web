@@ -1,4 +1,5 @@
-import { useCallback, type ReactNode, type RefCallback } from "react"
+import { useCallback, useEffect, useRef, type ReactNode, type RefCallback, type RefObject } from "react"
+import { useMaxCode } from "../motion/play"
 import { pageLoaderUp } from "../services/pageWait"
 import { OguriSpinner } from "./OguriSpinner"
 
@@ -80,8 +81,32 @@ function keepBelow(spinner: HTMLImageElement | null): () => void {
 	return () => observer?.disconnect()
 }
 
+const loadOguriEats = () => import("../motion/max/oguriEats")
+
+/** On Max she stops turning after a few seconds and has a carrot (motion/max/oguriEats.ts). */
+function useLongWait(where: OguriLoadingProps["in"], herRef: RefObject<HTMLImageElement | null>) {
+	const eats = useMaxCode(loadOguriEats)
+	useEffect(() => {
+		if (!eats || where !== "page") return
+		let clear = () => {}
+		// A wait after another wait is one long one: she goes on with the turn of the last (keepTurning).
+		const startTime = herRef.current?.getAnimations?.()[0]?.startTime
+		const up = typeof startTime === "number" ? performance.now() - startTime : 0
+		const timer = window.setTimeout(() => {
+			if (herRef.current) clear = eats.oguriEats(herRef.current)
+		}, Math.max(0, eats.LONG_WAIT_MS - up))
+		return () => {
+			window.clearTimeout(timer)
+			clear()
+		}
+	}, [eats, where, herRef])
+}
+
 export function OguriLoading({ in: where, children, said = false, className, ref }: OguriLoadingProps) {
+	const herRef = useRef<HTMLImageElement | null>(null)
+	useLongWait(where, herRef)
 	const attach = useCallback<RefCallback<HTMLImageElement>>((spinner) => {
+		herRef.current = spinner
 		const stopPlacing = keepBelow(spinner)
 		const letGo = keepTurning(spinner)
 		const gone = ref?.(spinner)

@@ -20,5 +20,6 @@
 /* The crouch is from the feet, the turn about the middle: one box each. */
 .oguri-leaves b {
 	display: block;
+	height: 100%;
 	transform-origin: 50% 100%;
 }
