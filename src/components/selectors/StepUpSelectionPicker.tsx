@@ -229,7 +229,7 @@ export const StepUpSelectionPicker = ({
 						? `All ${SELECTION_SLOTS} slots are taken. Clear one to pick ${option.label}`
 						: undefined
 				}
-				className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+				className={`press group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 					isChosen
 						? "border-brand bg-brand/10"
 						: isOff

@@ -413,7 +413,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					// 2026-11-25). A ring, so the tile keeps its size and the
 					// book button's 7px inset (below) still lands on the art;
 					// gold, so it reads apart from a selected tile's green border.
-					className={`flex w-full min-w-0 flex-col items-center text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${face.base} ${
+					className={`press flex w-full min-w-0 flex-col items-center text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${face.base} ${
 						isSelected ? face.selected : face.idle
 					} ${isRecommended ? face.recommended : ""}`}
 				>

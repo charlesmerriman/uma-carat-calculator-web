@@ -85,7 +85,7 @@
 		justify-content: center;
 		font-weight: 600;
 		color: var(--color-gray-300);
-		transition: color 0.15s;
+		transition: color 0.15s, translate 0.15s;
 	}
 	/* A tab's icon. */
 	.enc-tab b {
@@ -1023,7 +1023,7 @@
 		align-items: flex-start;
 		gap: 0.15rem;
 		text-align: left;
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-tile__art {
 		width: 100%;
@@ -2086,7 +2086,7 @@
 			color-mix(in oklab, #8fc6ff 14%, var(--color-gray-900)) 55%,
 			color-mix(in oklab, #b8ffd9 10%, var(--color-gray-900))
 		);
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-uniq::before {
 		position: absolute;
@@ -2362,7 +2362,7 @@
 		background:
 			linear-gradient(90deg, var(--kind-wash), transparent 75%),
 			var(--enc-inset, color-mix(in srgb, var(--color-gray-900) 45%, transparent));
-		transition: box-shadow 0.15s, transform 0.15s;
+		transition: box-shadow 0.15s, transform 0.15s, translate 0.15s;
 	}
 	.enc-skill::before {
 		position: absolute;
@@ -3491,7 +3491,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 0.15rem;
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-pic--card {
 		width: 4.5rem;

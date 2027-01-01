@@ -26,7 +26,7 @@ export const NAV_ICON_BUTTON =
  * "un-border" utility — the recipe has to be written without it.
  */
 export const NAV_SAVE_BUTTON =
-	"flex h-9 w-9 items-center justify-center rounded-md transition hover:bg-gray-700"
+	"press flex h-9 w-9 items-center justify-center rounded-md transition hover:bg-gray-700"
 
 /**
  * The signed-in trigger: the avatar as the left cap of a pill, with the name
@@ -41,7 +41,7 @@ export const NAV_SAVE_BUTTON =
  * SiteMenu.tsx for why the pill is desktop-only).
  */
 export const NAV_PROFILE_TRIGGER =
-	"flex h-10 items-center rounded-lg border p-px transition desktop-nav:gap-2 desktop-nav:pr-2.5"
+	"press flex h-10 items-center rounded-lg border p-px transition desktop-nav:gap-2 desktop-nav:pr-2.5"
 
 /** A popover panel anchored under one of the buttons above. */
 export const NAV_POPOVER = "rounded-xl border border-edge bg-gray-800 shadow-lg"

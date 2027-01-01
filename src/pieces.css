@@ -143,7 +143,7 @@
 		white-space: nowrap;
 		color: var(--color-gray-100);
 		cursor: pointer;
-		transition: background-color 0.15s, border-color 0.15s, filter 0.15s;
+		transition: background-color 0.15s, border-color 0.15s, filter 0.15s, box-shadow 0.15s, transform 0.15s;
 	}
 	.btn svg {
 		width: 1rem;
@@ -157,6 +157,8 @@
 	.btn:active {
 		box-shadow: var(--btn-seat-down);
 		transform: translateY(1px);
+		/* Down at once, and softly back. */
+		transition-duration: 0s;
 	}
 	.btn:focus-visible {
 		outline: 2px solid var(--color-brand);
@@ -294,7 +296,7 @@
 		line-height: 1.25rem;
 		white-space: nowrap;
 		color: var(--color-gray-300);
-		transition: background-color 0.15s, color 0.15s;
+		transition: background-color 0.15s, color 0.15s, translate 0.15s;
 	}
 	.switch-tray > button:hover {
 		color: var(--color-gray-100);
@@ -327,6 +329,17 @@
 		}
 	}
 
+	/* An on/off switch's track, whatever its size. Its knob is its ::after (beside
+	   a hidden checkbox) or the one thing in it, and moves by `translate` alone. The
+	   colour comes up as the knob sets off, and is there before it lands. */
+	.switch-track {
+		transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	.switch-track::after,
+	.switch-track > * {
+		transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s;
+	}
+
 	/* ===== 4. TABS INSIDE A PAGE ===== */
 
 	/* PageTabs draws these. The line under the open tab is the brand's, the same
@@ -349,7 +362,7 @@
 		font-weight: 600;
 		white-space: nowrap;
 		color: var(--color-gray-300);
-		transition: color 0.15s;
+		transition: color 0.15s, translate 0.15s;
 	}
 	.page-tab svg {
 		width: 1rem;
@@ -513,7 +526,7 @@
 		font-size: var(--label-size);
 		line-height: 1.25rem;
 		color: var(--color-gray-300);
-		transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+		transition: border-color 0.15s, background-color 0.15s, color 0.15s, translate 0.15s;
 	}
 	.chip {
 		background-color: var(--card-fill);
@@ -756,4 +769,19 @@
 	:root[data-motion="none"] .btn:active {
 		transform: none;
 	}
+}
+
+/* ===== PRESSED =====
+
+   Whatever is pressed gives a pixel at once, as a .btn does, and comes back
+   softly: under a thumb there is no pointer, and a change of colour is hidden by
+   the thumb itself. By `translate`, which leaves a tile its own lift and a tab its
+   `transform`; each piece has it in its own transition, for the way back. A key or
+   a tile built from utilities (with `transition`) takes `.press`. Not the game's
+   own screen, whose buttons have the game's press. Unlayered, to outrank the
+   duration in Tailwind's `transition`. */
+:is([data-motion="normal"], [data-motion="max"])
+	:is(.press, .nav-control, .nav-tab, .switch-tray > button, .page-tab, .enc-tab, .chip, .enc-chip, .enc-tile, [data-tile], a.enc-pic, a.enc-skill, a.enc-uniq):active:not(:disabled, .tt-game *) {
+	translate: 0 1px;
+	transition-duration: 0s;
 }

@@ -194,7 +194,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							disabled={saving !== null || isTaken || isLocked}
 							title={lockedReason}
 							onClick={() => void choose(option)}
-							className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+							className={`press group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 								isTaken || isLocked
 									? "cursor-not-allowed border-gray-700 bg-gray-800"
 									: isCurrent

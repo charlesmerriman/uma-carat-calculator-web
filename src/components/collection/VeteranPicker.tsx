@@ -211,7 +211,7 @@ function Choices({ uma, options, value, oshi, onPick, sparksOf }: ChoiceList & {
 	sparksOf?: (veteran: TrainedUma) => ReactNode
 }) {
 	const choice = (selected: boolean) =>
-		`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
+		`press flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
 			selected ? "border-brand bg-brand/10" : "border-gray-600 bg-gray-700/40 hover:border-gray-500 hover:bg-gray-700"
 		}`
 
