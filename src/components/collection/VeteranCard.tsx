@@ -189,7 +189,7 @@ export function VeteranCard({ veteran, index, byGameId, oshiIds, onBack, onEdit,
 
 export function Stats({ veteran }: { veteran: Pick<TrainedUma, StatKey> }) {
 	return (
-		<div className="grid grid-cols-5 gap-1.5 px-4 sm:px-5">
+		<div data-veteran-stats="" className="grid grid-cols-5 gap-1.5 px-4 sm:px-5">
 			{STAT_KEYS.map((key) => (
 				<div key={key} className={`min-w-0 overflow-hidden rounded-xl border-t-2 ${INSET}`} style={{ borderTopColor: STAT_COLORS[key] }}>
 					<div className="truncate pt-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-gray-400">{STAT_LABELS[key]}</div>

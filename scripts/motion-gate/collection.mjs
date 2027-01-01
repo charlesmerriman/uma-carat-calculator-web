@@ -1,9 +1,9 @@
 // The Collection's Support cards: a card added by hand, an import that brings
 // cards the player didn't have, a filter, and a limit break set in a card's panel.
-// Its Veterans, three hundred of them: a sort, a filter, and an import that brings
-// three more. Its Pulls: a filter.
+// Its Veterans, three hundred of them: a sort, a filter, an import that brings
+// three more, and one opened. Its Pulls: a filter.
 //
-//   node scripts/motion-gate.mjs --action collection --how tap|import|filter|break|sort|favorites|veterans|pulls
+//   node scripts/motion-gate.mjs --action collection --how tap|import|filter|break|sort|favorites|veterans|open|pulls
 //
 // The Collection is for an account, so the page is told it has one: every
 // account route is answered here, in the page, and nothing is ever sent.
@@ -115,7 +115,7 @@ const VETERANS_FILE = { text: "__veterans", name: "trained_chara_data.json" }
 // Which tab to open depends on it, and the gate asks for that before it says.
 const asked = process.argv[process.argv.indexOf("--how") + 1]
 const TABS = {
-	sort: ["veterans", VETERANS], favorites: ["veterans", VETERANS], veterans: ["veterans", VETERANS],
+	sort: ["veterans", VETERANS], favorites: ["veterans", VETERANS], veterans: ["veterans", VETERANS], open: ["veterans", "main article"],
 	pulls: ["pulls", '[aria-label="Your pulls"] [data-view]'],
 }
 const [tab, watch] = TABS[asked] ?? ["cards", GRID]
@@ -159,6 +159,15 @@ export default {
 			await page.run(`document.querySelector('[data-gate="pulls-1"]').click()`)
 			await page.wait(900)
 			return page.press('[data-gate="pulls-0"]')
+		}
+		if (how === "open") {
+			// A grade is stamped once a session, and on a phone her card stands where the list was.
+			await page.run(`{ for (const key of Object.keys(sessionStorage)) if (key.startsWith("veteran-stamp/")) sessionStorage.removeItem(key); ${button("All veterans")}?.click() }`)
+			await page.wait(500)
+			const tile = `#veteran-${3 + (Math.abs(turn) % 2)}`
+			await page.run(`document.querySelector("${tile}").scrollIntoView({ block: "center" })`)
+			await page.wait(300)
+			return page.press(tile)
 		}
 		if (how === "veterans") {
 			// Without the three again, and nothing of that measured.
