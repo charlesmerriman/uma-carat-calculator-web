@@ -1547,8 +1547,8 @@ function PlacesSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
 			className="flex shrink-0 items-center gap-2.5 rounded-lg py-0.5 text-left"
 		>
 			{/* The track and knob. A white knob on brand: the grey scale flips on the light themes, so grey-50 went dark there. */}
-			<span className={`relative h-5.5 w-10 shrink-0 rounded-full border transition ${on ? "border-brand bg-brand" : "border-gray-600 bg-gray-700"}`} aria-hidden="true">
-				<span className={`absolute top-0.5 size-4 rounded-full transition-all ${on ? "left-5 bg-white" : "left-0.5 bg-gray-300"}`} />
+			<span className={`switch-track relative h-5.5 w-10 shrink-0 rounded-full border ${on ? "border-brand bg-brand" : "border-gray-600 bg-gray-700"}`} aria-hidden="true">
+				<span className={`absolute top-0.5 left-0.5 size-4 rounded-full ${on ? "translate-x-4.5 bg-white" : "bg-gray-300"}`} />
 			</span>
 			<span className="flex flex-col" aria-hidden="true">
 				<span className="text-xs font-bold text-gray-50 sm:text-[13px]">Log places</span>

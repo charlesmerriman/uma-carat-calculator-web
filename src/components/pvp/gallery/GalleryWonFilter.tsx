@@ -29,8 +29,8 @@ export function GalleryWonFilter({ won, onFilter, className = "" }: {
 				<Trophy className="h-4 w-4" aria-hidden="true" />
 			</span>
 			<span className="min-w-0 truncate">Won the Finals</span>
-			<span aria-hidden="true" className={`relative ml-auto h-5 w-9 shrink-0 rounded-full border transition ${won ? "border-brand bg-brand" : "border-gray-600 bg-gray-700"}`}>
-				<span className={`absolute top-px size-4 rounded-full transition-all ${won ? "left-4.25 bg-white" : "left-px bg-gray-300"}`} />
+			<span aria-hidden="true" className={`switch-track relative ml-auto h-5 w-9 shrink-0 rounded-full border ${won ? "border-brand bg-brand" : "border-gray-600 bg-gray-700"}`}>
+				<span className={`absolute top-px left-px size-4 rounded-full ${won ? "translate-x-4 bg-white" : "bg-gray-300"}`} />
 			</span>
 		</button>
 	)

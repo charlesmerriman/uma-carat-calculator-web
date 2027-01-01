@@ -18,7 +18,7 @@ export const HOME_CARD = "card-panel"
  * and the hover lift that every clickable tile on the page shares.
  */
 export const HOME_TILE =
-	"rounded-lg border border-gray-700 bg-(--card-fill) transition hover:border-gray-500 hover:bg-gray-700"
+	"press rounded-lg border border-gray-700 bg-(--card-fill) transition hover:border-gray-500 hover:bg-gray-700"
 
 /**
  * The square icon chip that leads a tile or a step. Brand-tinted through a

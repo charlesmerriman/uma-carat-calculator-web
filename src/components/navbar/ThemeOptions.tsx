@@ -127,8 +127,8 @@ export const ThemeOptions = ({ onPicked }: { onPicked?: () => void }) => {
 				className="flex w-full items-center justify-between gap-3 rounded-md px-2 py-2 text-left text-xs text-gray-300 transition hover:bg-gray-700 hover:text-gray-100"
 			>
 				<span className="font-medium">Colorblind mode</span>
-				<span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${colorblindMode ? "bg-brand" : "bg-gray-600"}`}>
-					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${colorblindMode ? "translate-x-4" : "translate-x-0.5"}`} />
+				<span aria-hidden="true" className={`switch-track relative h-5 w-9 rounded-full ${colorblindMode ? "bg-brand" : "bg-gray-600"}`}>
+					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm ${colorblindMode ? "translate-x-4" : "translate-x-0.5"}`} />
 				</span>
 			</button>
 		</div>

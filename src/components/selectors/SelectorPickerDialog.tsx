@@ -100,7 +100,7 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 										key={option.value}
 										type="button"
 										aria-pressed={isSelected}
-										className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+										className={`press group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 											isSelected
 												? "border-brand bg-brand/10"
 												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
