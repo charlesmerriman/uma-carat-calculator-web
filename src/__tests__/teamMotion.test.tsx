@@ -31,7 +31,10 @@ beforeEach(() => {
 	Element.prototype.animate = function (keyframes) {
 		const run = { element: this as HTMLElement, from: String((keyframes as Keyframe[])[0].transform), cancelled: false }
 		runs.push(run)
-		return { cancel: () => { run.cancelled = true }, finished: new Promise(() => {}) } as unknown as Animation
+		let fail = () => {}
+		const finished = new Promise((_, reject) => { fail = () => reject(new Error("cancelled")) })
+		finished.catch(() => {})
+		return { cancel: () => { run.cancelled = true; fail() }, finished } as unknown as Animation
 	}
 	Element.prototype.getBoundingClientRect = function () {
 		const team = this.closest(".pvp-team")
@@ -156,5 +159,56 @@ describe("TeamGrid order", () => {
 		expect(onMoveUma).toHaveBeenCalledWith(0, 1)
 		// The deck's types, counted beside her name (no cards yet: none).
 		expect(screen.queryByRole("list", { name: "Card types in this deck" })).toBeNull()
+	})
+})
+
+describe("one of the guide's picks", () => {
+	/** Its tile in Guide Picks, with its tick once it is on the team. */
+	const pick = () => {
+		const tile = document.createElement("li")
+		tile.dataset.pick = "card-305"
+		tile.innerHTML = '<span class="card-frame"></span>'
+		tile.firstElementChild!.getBoundingClientRect = () => new DOMRect(10, 10, 20, 25)
+		document.body.append(tile)
+		return tile
+	}
+	const WITH = [member(0, 1, 304, 305), member(1, 2, 302)]
+	const slot = () => document.querySelector<HTMLElement>('[data-card="305"]')
+	afterEach(() => { for (const tile of document.querySelectorAll("[data-pick]")) tile.remove() })
+	const inTheAir = () => document.querySelectorAll('body > .card-frame[aria-hidden="true"]')
+
+	it("flies from its tile to its slot, which stands as it was until then", async () => {
+		const change = await open("normal", TWO)
+		const tile = pick()
+		motion.before({ kind: "pick", tile, position: 0, slot: 2 })
+		tile.append(Object.assign(document.createElement("i"), { title: "On your team" }))
+		tile.lastElementChild!.setAttribute("data-tick", "")
+		change(WITH)
+		// Its picture first.
+		await act(async () => {})
+		expect(inTheAir()).toHaveLength(1)
+		expect((slot()!.firstElementChild as HTMLElement).style.opacity).toBe("0")
+		expect(runs.map(({ element }) => element)).toContain(tile.lastElementChild)
+		// Another edit halfway: the card is in its slot at once.
+		change(TWO)
+		change(WITH)
+		await act(async () => {})
+		expect(inTheAir()).toHaveLength(0)
+		expect((slot()!.firstElementChild as HTMLElement).style.opacity).toBe("")
+	})
+
+	it("doesn't fly behind the drawer, and settles once it is gone", async () => {
+		const change = await open("normal", TWO)
+		const tile = pick()
+		motion.before({ kind: "pick", tile, position: 0, slot: 2, isCovered: true })
+		change(WITH)
+		expect(inTheAir()).toHaveLength(0)
+		const card = slot()!.querySelector(".card-frame")
+		expect(runs.map(({ element }) => element)).not.toContain(card)
+		act(() => {
+			motion.uncovered()
+			vi.advanceTimersByTime(100)
+		})
+		expect(runs.map(({ element }) => element)).toContain(card)
 	})
 })

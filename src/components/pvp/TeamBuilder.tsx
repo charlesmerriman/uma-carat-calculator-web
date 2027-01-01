@@ -52,7 +52,7 @@ import {
 	type UmaDrag,
 	type UmaDropTarget,
 } from "../../utils/pvpTeams"
-import { STYLE_LABELS } from "../../utils/pvpGuide"
+import { STYLE_LABELS, familySources, guideSkillsByCategory } from "../../utils/pvpGuide"
 import { DECK_STAT_LABELS, noteOnlyType } from "../../utils/deckNotes"
 import { plainNoteText } from "../../utils/remarkHighlight"
 import { UseDeckBanner, type DeckSpot } from "./UseDeckBanner"
@@ -67,6 +67,7 @@ import { PvpCardPicker } from "./PvpCardPicker"
 import { TeamEditor } from "./TeamEditor"
 import { CompareTeams, type ComparedTeam } from "./CompareTeams"
 import { useTeamMotion } from "./useTeamMotion"
+import { useSeenTicks } from "./useSkillTicks"
 import { TeamNotes } from "./TeamNotes"
 import { ShareTeamButton } from "./share/ShareTeamButton"
 import type { RaceEvent } from "../../types"
@@ -192,7 +193,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 	const [skillsDocked, setSkillsDocked] = useState(() => readPanelOpen(SKILLS_STORAGE_KEY))
 	const [picksDrawer, setPicksDrawer] = useState(false)
 	const [skillsDrawer, setSkillsDrawer] = useState(false)
-	const closePicks = useCallback(() => setPicksDrawer(false), [])
 	const closeSkills = useCallback(() => setSkillsDrawer(false), [])
 	const dockPicks = (open: boolean) => {
 		setPicksDocked(open)
@@ -208,6 +208,11 @@ function ReadyBuilder({ event, teamsState, index }: {
 	const team = eventTeams.find((candidate) => candidate.key === selectedKey) ?? preferredTeam(eventTeams)
 	const members = team?.members ?? NO_MEMBERS
 	const motion = useTeamMotion(members)
+	const { uncovered } = motion
+	const closePicks = useCallback(() => {
+		setPicksDrawer(false)
+		uncovered()
+	}, [uncovered])
 
 	// "Compare teams": the selected team against another that has an uma,
 	// starting on the one edited last.
@@ -295,6 +300,11 @@ function ReadyBuilder({ event, teamsState, index }: {
 	// The deck's own style, else (a deck with none) every style's picks, grouped.
 	const deckPicks = recommendedForPlace(guide, deckStyle ?? null)
 
+	const addCard = (tile: HTMLElement | null, position: number, slot: number, cardId: number) => {
+		motion.before({ kind: "pick", tile, position, slot, isCovered: picksDrawer })
+		applyMembers(setCard(members, position, slot, cardId))
+	}
+
 	// What Guide picks offers for a clicked uma or card. Same rules as the
 	// picker (utils/pvpTeams.ts), shown as disabled buttons with a reason.
 	const pickActions: GuidePickActions = {
@@ -317,7 +327,11 @@ function ReadyBuilder({ event, teamsState, index }: {
 						{
 							label: current ? "Replace" : "Add",
 							disabledReason: reason,
-							run: () => candidate && applyMembers(setMemberUma(members, position, candidate, style)),
+							run: (tile) => {
+								if (!candidate) return
+								motion.before({ kind: "pick", tile, position })
+								applyMembers(setMemberUma(members, position, candidate, style))
+							},
 						},
 					],
 				}
@@ -343,7 +357,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 								known ??
 								cardBlockReason(member, null, cardId, index) ??
 								(open === null ? "Cards 1 to 5 are full" : null),
-							run: () => open !== null && applyMembers(setCard(members, member.position, open, cardId)),
+							run: (tile) => open !== null && addCard(tile, member.position, open, cardId),
 						},
 						{
 							label: "Borrow",
@@ -352,7 +366,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 								(inDeck?.slot === PVP_BORROW_SLOT
 									? "Already the borrowed card"
 									: cardBlockReason(member, PVP_BORROW_SLOT, cardId, index)),
-							run: () => applyMembers(setCard(members, member.position, PVP_BORROW_SLOT, cardId)),
+							run: (tile) => addCard(tile, member.position, PVP_BORROW_SLOT, cardId),
 						},
 					],
 				}
@@ -367,12 +381,20 @@ function ReadyBuilder({ event, teamsState, index }: {
 	// Skill id -> where the selected team gets it, for the skills panel's ticks.
 	// A few dozen links, so worked out on every render.
 	const skillSources = teamSkillSources(members, index.umasById, index.cardsById)
+	const seenTicks = useSeenTicks(team?.key ?? null, guide !== null, () =>
+		guide ? guideSkillsByCategory(guide, null).flatMap(({ skills }) => skills.flatMap(({ skill }) => (familySources(skillSources, skill) ? [skill.id] : []))) : []
+	)
 
 	const picksBody = (draggable: boolean) => <GuidePicksBody guideState={guideState} members={members} actions={pickActions} draggable={draggable} />
 	const dropCardOnSlot = (drag: CardDrag, target: CardDropTarget, held: HTMLElement | null) => {
 		const late = drag.from === "pick" ? releaseBlockReason(releaseFor("support", drag.cardId)) : null
 		const dropped = late ? { reason: late } : dropCard(members, drag, target, index)
-		if ("reason" in dropped) return void toast(dropped.reason)
+		if ("reason" in dropped) {
+			motion.refuse(held, drag.from === "pick"
+				? document.querySelector<HTMLElement>(`[data-pick="card-${drag.cardId}"]`)
+				: motion.team.current?.children[drag.position]?.querySelector<HTMLElement>(`[data-slot="${drag.slot}"]`))
+			return void toast(dropped.reason)
+		}
 		if (dropped.members === members) return
 		motion.before({ kind: "drop", ...target, held })
 		applyMembers(dropped.members)
@@ -382,15 +404,21 @@ function ReadyBuilder({ event, teamsState, index }: {
 		const late = releaseBlockReason(releaseFor("uma", drag.umaId))
 		const dropped = late ? { reason: late } : dropUma(members, drag, target, index)
 		if ("reason" in dropped) toast(dropped.reason)
-		else if (dropped.members !== members) applyMembers(dropped.members)
+		else if (dropped.members !== members) {
+			motion.before({ kind: "pick", tile: null, position: target.position })
+			applyMembers(dropped.members)
+		}
 	}
 	const skillSpots = [0, 1, 2].map((position) => {
 		const member = memberAt(members, position)
 		const name = member ? (index.umasById.get(member.uma)?.name ?? "an uma") : "empty"
 		return { position, label: `Spot ${position + 1} · ${name}` }
 	})
-	const skillsBody = (
+	const skillsBody = (isDocked: boolean) => (
 		<GuideSkillsBody
+			team={team?.key ?? null}
+			seenTicks={seenTicks}
+			isDocked={isDocked}
 			guideState={guideState}
 			course={event.course ?? null}
 			teamSkillSources={skillSources}
@@ -420,7 +448,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 					{picksBody(false)}
 				</SideDrawer>
 				<SideDrawer side="right" title="Recommended Skills" open={skillsDrawer} onClose={closeSkills}>
-					{skillsBody}
+					{skillsBody(false)}
 				</SideDrawer>
 
 				<div className="flex min-w-0 flex-col gap-3">
@@ -583,7 +611,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 
 				{skillsDocked && (
 					<DockedPanel side="right" title="Recommended Skills" onCollapse={() => dockSkills(false)}>
-						{skillsBody}
+						{skillsBody(true)}
 					</DockedPanel>
 				)}
 

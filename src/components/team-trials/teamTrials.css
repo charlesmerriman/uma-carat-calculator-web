@@ -605,7 +605,7 @@ button.g-slot:hover .g-por { transform: translateY(-2px) scale(1.03); }
 
 /* ---------- Train next ---------- */
 .g-match { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.7rem 1rem; border-radius: 14px; border: 2px solid var(--cream-line); background: var(--tt-card, linear-gradient(118deg, #fff6d6 0 46%, #ffeeb5 46% 60%, #fff6d6 60%)); }
-.g-match__sum { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+.g-match__sum { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
 .g-match__sum small { font-size: 0.8rem; font-weight: 900; }
 .g-match__sum .g-num { font-size: 2.4rem; -webkit-text-stroke-width: 6px; }
 .g-match__sum span { font-size: 0.82rem; font-weight: 800; color: var(--ink-2); }

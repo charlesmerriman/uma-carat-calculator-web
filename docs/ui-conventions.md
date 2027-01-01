@@ -1216,7 +1216,7 @@ and Max's if it doesn't:
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
@@ -1349,6 +1349,13 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   that was there goes the other way (`motion/pvp/teamMoves.ts`, `useTeamMotion`). The real panels and cards move, no
   copies. Their pictures are set to `decoding="sync"` first: an `<img>` handed another file keeps showing the old one
   for a frame otherwise, and that one would travel.
+- A card added from Guide Picks flies from its tile to its slot and settles there, its tile's tick pops and the rows
+  under the closed action row come up; a dragged card the team can't take goes back to its tile and shakes
+  (`motion/pvp/pickLands.ts`, through `useTeamMotion`). In the drawer nothing flies: the card settles when it closes.
+- The skills a card or an uma brought get their ticks in Recommended Skills one after another, and the section's count
+  rolls (`motion/pvp/skillTicks.ts`, `useSkillTicks`): beside the team once the card has landed, in the drawer once it has
+  come in. New means since the panel was last looked at, this visit (`useSeenTicks`, held by `TeamBuilder`). **A tick that is
+  drawn is `motion/tick.ts`**, for any that says something is done.
 - Two that trade places share one time and one way, `GLIDE_MS` and `passing()` (`motion/glide.ts`): My Team, Make Ace, marked umas.
 - Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
@@ -1356,6 +1363,9 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   (`motion/pvp/logRace.ts`, `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops. A number on
   that page is a `Figure` (`RunsView.tsx`), which is what the roll looks for. Which run changed is told by what it
   says: a save hands the page every run as a new object.
+- A race that came in by itself, from the folder watch or another device, turns its square over from the number to the
+  winner, and the figures follow (`motion/pvp/racesArrive.ts`). `tapped()` of `useLogRaceMotion` is what tells it from one the
+  player logged. What came in while the tab was hidden turns when they are back, in the order it was run.
 - The race that finishes a CM day pays it out: once the day's total is in view, each ticket's carats go up into it and it
   counts up (`motion/pvp/dayPays.ts`). Once a day per visit, and any press ends it.
 - A vote makes its arrow jump the way it points and rolls the score, on a post and on a comment alike; taking one back
@@ -1408,6 +1418,9 @@ them and what they came to do.
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
 - A foldout is uncovered from under its head, and the card or menu it sits in grows with it (`uncover.ts`).
+- A Team Trials match that was just read adds up in Train Next's banner (`matchAddsUp.ts`, `useAddsUp`): each race's points
+  jump into the total, Sprint to Dirt, then the Victory points. Once, and never for a match opened again (`isJustRead`).
+  What counts is a second figure over the real total, so a press, a key or the wheel ends it by taking that away.
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
 - **A marked uma has her Star Pieces**: a card on the first visit to Legend Races after the day she is ready
   (`StarPiecesReady.tsx`). Not on a page a link opened at a batch, and not for somebody who pressed something before it was up.

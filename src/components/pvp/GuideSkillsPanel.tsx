@@ -19,7 +19,7 @@
  * (components/pvp/SidePanel.tsx has both placements).
  */
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState, type RefObject } from "react"
 import { Check, ChevronDown, Map as MapIcon, Search } from "lucide-react"
 import { Fold } from "../Fold"
 import {
@@ -41,6 +41,7 @@ import { verdictLines } from "../../utils/courseLayers"
 import { nameLang } from "../../utils/skillList"
 import { skillHref } from "../../utils/skillSearch"
 import { OpenPageLink } from "../EncyclopediaLinks"
+import { useSkillTicks, type SeenTicks } from "./useSkillTicks"
 
 /** One team spot a skill can be searched for: "Spot 1 · Daiwa Scarlet". */
 export interface SkillSearchSpot {
@@ -58,9 +59,14 @@ interface GuideSkillsProps {
 	onSearch: (position: number, skillName: string) => void
 	/** The event's course, for an open row's verdict (notes/course-map-plan-2.md, section 8). */
 	course?: RaceCourse | null
+	/** The team's key, and the ticks it had when this was last looked at. */
+	team: string | null
+	seenTicks: RefObject<SeenTicks>
+	/** Beside the team, and not in the drawer. */
+	isDocked?: boolean
 }
 
-export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch, course = null }: GuideSkillsProps) {
+export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch, course = null, team, seenTicks, isDocked = false }: GuideSkillsProps) {
 	const guide = guideState.status === "ready" ? guideState.guide : null
 	// Position on top, category under it. "all" for either shows everything.
 	const [position, setPosition] = useState<PvpStyle | "all">("all")
@@ -71,6 +77,7 @@ export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch,
 		[guide, position]
 	)
 	const [openId, setOpenId] = useState<number | null>(null)
+	const panel = useSkillTicks(seenTicks, team, isDocked)
 	// The map lights the open row; leaving the panel closes it there too.
 	useEffect(() => () => setCourseFocus(null), [])
 	// The open row says its own verdict, so the answer never needs the map in
@@ -119,7 +126,7 @@ export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch,
 	}
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div ref={panel} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-2">
 				{positions.length > 1 && (
 					<FilterChips
@@ -158,7 +165,7 @@ export function GuideSkillsBody({ guideState, teamSkillSources, spots, onSearch,
 								className="shrink-0 font-sans text-xs font-normal text-gray-400"
 								title="Skills your team can already get"
 							>
-								{covered} of {group.skills.length} on your team
+								<span data-figure="">{covered}{null}</span> of {group.skills.length} on your team
 							</span>
 						</h3>
 						<ul className="flex flex-col gap-1">
@@ -246,7 +253,7 @@ function SkillRow({ pick, sources, open, onToggle, spots, onSearch, verdict }: {
 	// (SkillDetail): any skill that has a game id.
 	const page = skill.game_id != null ? skillHref(skill.game_id) : null
 	return (
-		<li className={`rounded-lg border bg-gray-900/50 ${rarityClass(skill.rarity)}`}>
+		<li data-skill={skill.id} className={`rounded-lg border bg-gray-900/50 ${rarityClass(skill.rarity)}`}>
 			<button
 				type="button"
 				aria-expanded={open}
@@ -263,7 +270,7 @@ function SkillRow({ pick, sources, open, onToggle, spots, onSearch, verdict }: {
 					{skill.unique_of && <span className="block truncate text-[11px] text-gray-500">{skill.unique_of}</span>}
 				</span>
 				{sources && (
-					<span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand text-black" title="Your team can get this">
+					<span data-team-tick="" className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand text-black" title="Your team can get this">
 						<Check className="h-3 w-3" aria-label="Your team can get this" />
 					</span>
 				)}

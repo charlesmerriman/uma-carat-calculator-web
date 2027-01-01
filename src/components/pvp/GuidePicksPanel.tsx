@@ -37,7 +37,8 @@ import type { PortraitLayers } from "../../types/portraitLayers"
 export interface PickButton {
 	label: string
 	disabledReason: string | null
-	run: () => void
+	/** With the pick's tile, for what leaves it. */
+	run: (tile: HTMLElement | null) => void
 }
 
 /** One line of a pick's action row: "Spot 2 · Gold Ship" [Replace]. */
@@ -234,7 +235,7 @@ function PickTile({ item, shape, open, onClick }: {
 	// picker's "recommended" edge (the team, 2026-11-25).
 	const ring = open ? "ring-2 ring-brand" : ""
 	return (
-		<li className="min-w-0">
+		<li className="min-w-0" data-pick={item.key}>
 			<PickDrag item={item}>
 				<button
 					type="button"
@@ -262,7 +263,7 @@ function PickTile({ item, shape, open, onClick }: {
 							<span className={`${aspect} block w-full`} aria-hidden="true" />
 						)}
 						{item.onTeam && (
-							<span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-black" title="On your team">
+							<span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-black" title="On your team" data-tick="">
 								<Check className="h-3 w-3" aria-label="On your team" />
 							</span>
 						)}
@@ -303,7 +304,7 @@ function PickDrag({ item, children }: { item: PickItem; children: ReactNode }) {
 function ActionRow({ item, onDone }: { item: PickItem; onDone: () => void }) {
 	const rows = item.actions()
 	return (
-		<li className="col-span-4 rounded-lg border border-brand/40 bg-gray-900/80 p-2" aria-label={`Add ${item.name}`}>
+		<li data-adds="" className="col-span-4 rounded-lg border border-brand/40 bg-gray-900/80 p-2" aria-label={`Add ${item.name}`}>
 			<div className="mb-1.5 flex items-baseline gap-2">
 				<p className="min-w-0 flex-1 truncate text-xs font-semibold text-gray-100">Add {item.name}</p>
 				<OpenPageLink href={item.page} className="shrink-0" />
@@ -325,8 +326,8 @@ function ActionRow({ item, onDone }: { item: PickItem; onDone: () => void }) {
 									disabled={button.disabledReason !== null}
 									title={button.disabledReason ?? undefined}
 									aria-label={`${button.label}: ${row.label}`}
-									onClick={() => {
-										button.run()
+									onClick={(event) => {
+										button.run(event.currentTarget.closest("[data-adds]")!.parentElement!.querySelector<HTMLElement>(`[data-pick="${item.key}"]`))
 										onDone()
 									}}
 									className="btn btn-sm"

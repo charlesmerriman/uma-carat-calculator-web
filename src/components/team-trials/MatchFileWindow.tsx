@@ -45,6 +45,7 @@ import { TRIALS_RACES, formatPoints } from "../../utils/teamTrialsRating"
 import { RACES_PER_MATCH, weekStart } from "../../utils/teamTrialsWeeks"
 import { Chip, GameButton, GameWindow } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
+import { useAddsUpCode } from "./useAddsUp"
 
 /** What the player ticked, with the match it is about. */
 export interface MatchChoice {
@@ -110,6 +111,7 @@ export function MatchFileWindow({ rules, book, log, logged, stored, saving, onSa
 	onClose: () => void
 }) {
 	const client = useQueryClient()
+	useAddsUpCode()
 	const [file, setFile] = useState<ReadFile | null>(null)
 	const [batch, setBatch] = useState<Batch | null>(null)
 	const [reading, setReading] = useState(false)

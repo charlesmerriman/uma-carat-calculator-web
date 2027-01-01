@@ -18,6 +18,8 @@
 // vote      the Gallery's first team voted up and the vote taken back in turn
 // parent    My Team: another second parent picked for the first uma, two in turn
 // post      a team of the Gallery opened on a phone, and closed again for nothing (--size 402x874)
+// pick      My Team: a card of Guide Picks added with its button (a drawer on a phone)
+// skills    My Team: Recommended Skills opened in its drawer with a card's skills new in it (pick at --size 1680x900 has them beside the team)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
 import { answerOf, standIn } from "./chrome.mjs"
 
@@ -157,6 +159,22 @@ const GALLERY = "/app/pvp?event=cm-24&view=gallery"
 const sortButton = (word) => `[...document.querySelectorAll(".switch-tray button")].find((one) => one.getClientRects().length && one.textContent.trim() === "${word}")`
 const OPEN_TEAM = `document.querySelector('a[id^="gallery-row-"]').click()`
 const CLOSE_TEAM = `[...document.querySelectorAll("button")].find((one) => one.getClientRects().length && one.textContent.trim() === "All teams")`
+
+/** Guide Picks' cards, in the panel or the drawer, whichever shows, and the one that is added. */
+const PICKS = `[...document.querySelectorAll('section[aria-labelledby="guide-picks-cards"]')].find((one) => one.getClientRects().length)`
+let picked = ""
+const PICKS_BUTTON = `[...document.querySelectorAll("button[aria-expanded]")].find((one) => one.getClientRects().length && one.textContent.trim() === "Guide Picks")`
+const SKILLS = PICKS_BUTTON.replace("Guide Picks", "Skills")
+const removePicked = async (page) => {
+	await page.run(`{ const name = ${JSON.stringify(picked)}.split(": ")[0]; document.querySelector(\`.pvp-member [aria-label="Remove \${name}"]\`)?.click() }`)
+	await page.wait(300)
+}
+const addPicked = async (page) => {
+	await page.run(`[...${PICKS}.querySelectorAll("li button[title]")].find((one) => one.title === ${JSON.stringify(picked)}).click()`)
+	await page.wait(300)
+	await page.run(`[...${PICKS}.querySelectorAll("li.col-span-4 button")].find((one) => one.textContent.trim() === "Add" && !one.disabled)?.click()`)
+	await page.wait(300)
+}
 
 const PAGES = {
 	ace: {
@@ -407,6 +425,70 @@ const PAGES = {
 			await page.wait(300)
 			await page.run(`__gate.input = __gate.answered = 0; addEventListener("pointerup", ({ timeStamp }) => __gate.begin(timeStamp), { capture: true, once: true }); addEventListener("mouseup", ({ timeStamp }) => __gate.begin(timeStamp), { capture: true, once: true })`)
 			await mouse("mouseReleased", { x: from.x + (to.x - from.x) * 0.8, y: from.y })
+		},
+	},
+	pick: {
+		path: "/app/pvp?event=cm-24&view=team",
+		watch: ".pvp-team, aside, [role=dialog]",
+		storage: ({ api }) => guestTeam(api),
+		async ready(page) {
+			await PAGES.team.ready(page)
+			// Room for one. On a phone the picks are a drawer.
+			await page.run(`document.querySelector('.pvp-member [aria-label^="Remove "]:not([aria-label$="from the team"])').click()`)
+			await page.run(`if (innerWidth < 1280) ${PICKS_BUTTON}.click()`)
+			await page.until(`${PICKS}`, "the guide's picks")
+			await page.wait(1500)
+			picked = await page.run(`{ const tile = [...${PICKS}.querySelectorAll("li button[title]")].find((one) => !one.querySelector('[title="On your team"]')); tile.scrollIntoView({ block: "center", behavior: "instant" }); tile.title }`)
+		},
+		async act(page) {
+			// Off the team again and its row opened, for nothing: the press that counts is Add.
+			const count = await page.run("__gate.turn")
+			await page.run(`__gate.reset("open"); { const name = ${JSON.stringify(picked)}.split(": ")[0]; document.querySelector(\`.pvp-member [aria-label="Remove \${name}"]\`)?.click() }`)
+			await page.wait(400)
+			await page.run(`[...${PICKS}.querySelectorAll("li button[title]")].find((one) => one.title === ${JSON.stringify(picked)}).click()`)
+			await page.wait(900)
+			await page.run(`for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; [...${PICKS}.querySelectorAll("li.col-span-4 button")].find((one) => one.textContent.trim() === "Add" && !one.disabled).dataset.gate = ""; document.querySelector("[data-gate]").scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(300)
+			await page.run(`__gate.reset(${JSON.stringify(count)})`)
+			await page.press("[data-gate]")
+		},
+	},
+	skills: {
+		path: "/app/pvp?event=cm-24&view=team",
+		// The drawer hangs in the page's own body.
+		watch: "body",
+		storage: ({ api }) => guestTeam(api),
+		async ready(page) {
+			await PAGES.pick.ready(page)
+			// A card that brings a skill of the first ten, which a drawer shows when it opens: by the docked panel, which is there out of sight.
+			const ticks = () => page.run(`[...document.querySelector('aside [title="Skills your team can already get"]').closest("section").querySelectorAll("li")].slice(0, 10).filter((one) => one.querySelector('[title="Your team can get this"]')).length`)
+			const names = await page.run(`[...${PICKS}.querySelectorAll("li button[title]")].filter((one) => !one.querySelector('[title="On your team"]')).map((one) => one.title)`)
+			for (const name of names) {
+				picked = name
+				const was = await ticks()
+				await addPicked(page)
+				if (await ticks() > was) break
+				await removePicked(page)
+			}
+			await page.run(`document.querySelector('[aria-label="Close guide picks"]')?.click()`)
+		},
+		async act(page) {
+			// Off the team and the skills looked at without it, then on again, for nothing: the press that counts opens them.
+			const count = await page.run("__gate.turn")
+			await page.run(`__gate.reset("open"); document.querySelector('[aria-label="Close recommended skills"]')?.click()`)
+			await page.wait(300)
+			await removePicked(page)
+			await page.run(`${SKILLS}.click()`)
+			await page.wait(900)
+			await page.run(`document.querySelector('[aria-label="Close recommended skills"]').click()`)
+			await page.wait(300)
+			await page.run(`if (innerWidth < 1280) ${PICKS_BUTTON}.click()`)
+			await page.wait(500)
+			await addPicked(page)
+			await page.run(`document.querySelector('[aria-label="Close guide picks"]')?.click()`)
+			await page.wait(900)
+			await page.run(`for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; ${SKILLS}.dataset.gate = ""; __gate.reset(${JSON.stringify(count)})`)
+			await page.press("[data-gate]")
 		},
 	},
 	deck: {

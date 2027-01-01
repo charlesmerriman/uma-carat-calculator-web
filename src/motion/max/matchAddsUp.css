@@ -1,0 +1,27 @@
+/* The total while the match adds up (matchAddsUp.ts): a figure of its own over the
+   real one, which waits out of sight and keeps its room. */
+.adds-up {
+	position: absolute;
+	transform-origin: 0 60%;
+	white-space: nowrap;
+	pointer-events: none;
+}
+/* The team pages' figures have a light edge, and the one being rolled away has to lose that too. */
+.adds-up[data-rolling] {
+	-webkit-text-stroke-color: transparent;
+}
+.adds-up > .roll {
+	font: inherit;
+	line-height: 1.25;
+	color: inherit;
+	-webkit-text-stroke-color: var(--tt-surface, #fff);
+}
+/* A race's points on their way to it. */
+.adds-up-points {
+	position: fixed;
+	z-index: 40;
+	font-size: 1.05rem;
+	-webkit-text-stroke-width: 4px;
+	white-space: nowrap;
+	pointer-events: none;
+}

@@ -115,12 +115,24 @@ export function rememberTrialsMatch(owner: string, change: { match?: TrialsMatch
 		logged: before.logged,
 	}
 	snapshot = next
+	if (change.match) justRead = change.match
 	try {
 		localStorage.setItem(KEY, JSON.stringify(next))
 	} catch {
 		// Kept in memory for this page's life.
 	}
 	listeners.forEach((listener) => listener())
+}
+
+/**
+ * The match read in this tab that nobody has looked at yet: on Max its review adds it
+ * up once. One remembered from an earlier visit, or opened again, never does.
+ */
+let justRead: TrialsMatch | null = null
+export const isJustRead = (match: TrialsMatch): boolean => match === justRead
+/** It has been looked at. */
+export function matchSeen(match: TrialsMatch): void {
+	if (match === justRead) justRead = null
 }
 
 const NOTHING: TrialsMatchMemory = blank("")
