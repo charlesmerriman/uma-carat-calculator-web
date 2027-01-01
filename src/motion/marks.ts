@@ -1,4 +1,5 @@
 import { EASE_OUT, MOVE_MS, afterAnswer, canPlay, inWindow } from "./play"
+import { motionMode } from "../services/motionStore"
 import "./marks.css"
 
 /**
@@ -23,6 +24,9 @@ import "./marks.css"
 const ROWS = ".switch-tray, .page-tabs, .enc-tabs, .enc-pin, .g-seg"
 const STATES = ["aria-pressed", "aria-checked", "aria-selected", "aria-current"]
 const LIT = STATES.map((state) => `[${state}]:not([${state}="false"])`).join(", ")
+/** A row whose press builds so much that on a phone its mark only slides on Max: `data-mark-heavy`. */
+const HEAVY = "[data-mark-heavy]"
+const PHONE = "(max-width: 39.99rem)"
 /** The keys that open the next tab without a click. */
 const MOVES = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"])
 
@@ -199,7 +203,7 @@ export function watchMarks(): () => void {
 	const press = ({ target }: Event) => {
 		for (const row of [...waiting.keys()]) forget(row)
 		const row = target instanceof Element ? target.closest<HTMLElement>(ROWS) : null
-		if (row) noticeRow(row)
+		if (row && !(row.matches(HEAVY) && motionMode() !== "max" && matchMedia(PHONE).matches)) noticeRow(row)
 	}
 	const key = (event: KeyboardEvent) => {
 		if (MOVES.has(event.key)) press(event)
