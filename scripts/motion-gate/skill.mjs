@@ -4,7 +4,7 @@
 //
 // `open` goes from the white skill's page to its gold's, with the session's one
 // play given back each time; the way back isn't measured. By Enter, as a click
-// there opens the gold's popup. `press` is a press on the row. On Some that one
+// there opens the gold's popup. `press` is a press on the row. On None that one
 // does nothing at all, so what answers it on both sides is a mark the press makes.
 //
 // The light waits before its first step, and a browser draws no frame when nothing

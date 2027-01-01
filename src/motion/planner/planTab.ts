@@ -2,7 +2,7 @@ import { EASE_OUT, canPlay } from "../play"
 import { onceAnswered } from "../timeline/onceAnswered"
 
 /**
- * THE LINE OVER THE OPEN PLAN'S TAB slides to the tab that was opened (Full only).
+ * THE LINE OVER THE OPEN PLAN'S TAB slides to the tab that was opened.
  * The tabs are right already: a line of its own travels over them, and the open
  * tab's stays out of sight until it lands.
  */

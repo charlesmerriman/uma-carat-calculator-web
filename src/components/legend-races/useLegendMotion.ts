@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
-import { useFullOnly, whenIdle } from "../../motion/play"
+import { useMotionCode, whenIdle } from "../../motion/play"
 
 const loadMarkUma = () => import("../../motion/legend/markUma")
 const loadOrderUmas = () => import("../../motion/legend/orderUmas")
@@ -8,12 +8,12 @@ const loadOrderUmas = () => import("../../motion/legend/orderUmas")
 export type BeforeMark = (button: HTMLElement, uma: number) => (() => void) | undefined
 
 /**
- * With Animations on Full, a marked uma's picture flies to her place at the top
+ * A marked uma's picture flies to her place at the top
  * (motion/legend/markUma.ts). Always the same function, since every tile on the
  * page is handed it and none is drawn again for it.
  */
 export function useMarkMotion(): BeforeMark {
-	const motion = useFullOnly(loadMarkUma)
+	const motion = useMotionCode(loadMarkUma)
 	const latest = useRef(motion)
 	useLayoutEffect(() => { latest.current = motion }, [motion])
 	useEffect(() => () => motion?.cutOff(), [motion])
@@ -22,8 +22,8 @@ export function useMarkMotion(): BeforeMark {
 	return useCallback((button, uma) => latest.current?.beforeMark(button, uma), [])
 }
 
-/** With Animations on Full, two marked umas slide past each other and their days turn over (motion/legend/orderUmas.ts). */
+/** Two marked umas slide past each other and their days turn over (motion/legend/orderUmas.ts). */
 export function useOrderMotion(): (arrow: HTMLElement) => (() => void) | undefined {
-	const motion = useFullOnly(loadOrderUmas)
+	const motion = useMotionCode(loadOrderUmas)
 	return (arrow) => motion?.beforeOrder(arrow)
 }

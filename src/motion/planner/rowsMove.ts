@@ -4,7 +4,7 @@ import { onceAnswered } from "../timeline/onceAnswered"
 import "./rowsMove.css"
 
 /**
- * THE PLANNER'S ROWS CHANGE PLACES (Full only; Some leaves it to Framer Motion).
+ * THE PLANNER'S ROWS CHANGE PLACES. Framer Motion only does it until this file is here.
  *
  * Whatever moves the rows, each glides from where it was to where it is, and the
  * lines and headings round them with it. A staged banner that is added flies to

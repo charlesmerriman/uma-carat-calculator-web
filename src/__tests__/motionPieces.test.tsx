@@ -8,7 +8,7 @@ import { act, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fly } from "../motion/fly"
 import { beforeGlide } from "../motion/glide"
-import { useFullOnly } from "../motion/play"
+import { useMotionCode } from "../motion/play"
 import { createRoller } from "../motion/roll"
 import { rollPlan } from "../motion/rollPlan"
 import { setMotionMode } from "../services/motionStore"
@@ -325,26 +325,26 @@ describe("fly", () => {
 	})
 })
 
-describe("useFullOnly", () => {
+describe("useMotionCode", () => {
 	const load = vi.fn(() => Promise.resolve({ name: "here" }))
-	const Asks = () => <p>{useFullOnly(load)?.name ?? "nothing"}</p>
+	const Asks = () => <p>{useMotionCode(load)?.name ?? "nothing"}</p>
 
-	it("fetches an animation's code under Full, and only then", async () => {
+	it("fetches an animation's code, and not under None", async () => {
 		render(<Asks />)
 		act(() => setMotionMode("none"))
 		expect(load).not.toHaveBeenCalled()
-		act(() => setMotionMode("full"))
+		act(() => setMotionMode("normal"))
 		expect(await screen.findByText("here")).toBeInTheDocument()
-		act(() => setMotionMode("some"))
+		act(() => setMotionMode("none"))
 		expect(screen.getByText("nothing")).toBeInTheDocument()
 	})
 
 	it("has the code at once on a page opened again", async () => {
-		act(() => setMotionMode("full"))
+		act(() => setMotionMode("normal"))
 		const kept = vi.fn(() => Promise.resolve({ name: "here" }))
 		const drawn: string[] = []
 		const Page = () => {
-			drawn.push(useFullOnly(kept)?.name ?? "nothing")
+			drawn.push(useMotionCode(kept)?.name ?? "nothing")
 			return null
 		}
 		const first = render(<Page />)

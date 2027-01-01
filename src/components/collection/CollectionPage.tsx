@@ -285,7 +285,7 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 	)
 }
 
-/** How many the player owns. It rolls as one is added, on Full; the bar under it doesn't grow. */
+/** How many the player owns. It rolls as one is added; the bar under it doesn't grow. */
 function OwnedCount({ count }: { count: number }) {
 	const ref = useRef<HTMLSpanElement>(null)
 	useRollingFigure(ref, count)

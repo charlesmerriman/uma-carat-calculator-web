@@ -1,9 +1,10 @@
 import { afterAnswer, canPlay } from "../../motion/play"
 import { createRoller, type RollGroup } from "../../motion/roll"
+import { motionMode } from "../../services/motionStore"
 import "./planRipple.css"
 
 /**
- * A CHANGE RUNS DOWN THE PLAN, and the pulls field answers it (Full only).
+ * A CHANGE RUNS DOWN THE PLAN, and the pulls field answers it.
  *
  * Every figure that moved rolls to its new value, each row a beat after the one
  * above, so it is hard to miss that more pulls in January broke March. The rows
@@ -13,6 +14,7 @@ import "./planRipple.css"
  * Under someone's typing, and for a press on the pad, the figures change at once
  * and only the field and the budget answer: holding the old figures costs the
  * answering frame a little, and the speed gate would not have it reliably there.
+ * Max, which the gate's limit isn't for, rolls them for the pad too.
  *
  * Only layouts in the window are ever read. A layout the stylesheet hides (the
  * card on a wide sheet) is never in the window, so it is left out without asking.
@@ -169,7 +171,7 @@ export function createPlanRipple() {
 		changed(): void {
 			const plays = canPlay()
 			const byHand = from === "typing"
-			const atOnce = from !== null
+			const atOnce = byHand || (from === "pad" && motionMode() !== "max")
 			const groups: RollGroup[] = []
 			const starts: Array<() => void> = []
 			let place = 0

@@ -7,7 +7,7 @@
 // name opens the list at its top.
 // `rise` opens an uma from a skill's page, where there is no tile to fly from, with
 // her one play a session given back each time. The way back is never measured.
-// `duck` presses her picture. On Some that does nothing at all, so what answers it
+// `duck` presses her picture. On None that does nothing at all, so what answers it
 // on both sides is a mark the press makes.
 //
 // Home, she waits where she is until the list is drawn, and a browser draws no frame

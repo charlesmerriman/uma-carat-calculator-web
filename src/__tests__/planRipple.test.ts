@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createPlanRipple } from "../components/carat-calculator/planRipple"
+import { setMotionMode } from "../services/motionStore"
 
 interface Run { element: Element; row: Element | null; at: number; keyframes: Keyframe[]; timing: KeyframeAnimationOptions; cancelled: boolean }
 let runs: Run[] = []
@@ -68,6 +69,7 @@ beforeEach(() => {
 })
 afterEach(() => {
 	ripple.stop()
+	setMotionMode("normal")
 	Reflect.deleteProperty(Element.prototype, "animate")
 	vi.unstubAllGlobals()
 	vi.restoreAllMocks()
@@ -137,20 +139,39 @@ describe("a change runs down the plan", () => {
 		expect(document.querySelectorAll("[data-rolling]")).toHaveLength(1)
 	})
 
-	it("changes at once for a press on the pad, which the field still answers, and rolls for the next arrow", () => {
-		const row = makeRow("100", "10", "neutral")
+	/** A press on the pad that adds ten to the row. */
+	const pressPad = (row: HTMLElement) => {
 		const pad = document.createElement("div")
 		pad.dataset.countPad = ""
 		pad.innerHTML = "<button><span>+10</span></button>"
 		document.body.append(pad)
-		ripple = createPlanRipple()
-		see(row)
 		pad.querySelector("span")!.click()
 		change(row, "200", "20", "neutral")
 		land()
+	}
+
+	it("changes at once for a press on the pad, which the field still answers, and rolls for the next arrow", () => {
+		const row = makeRow("100", "10", "neutral")
+		ripple = createPlanRipple()
+		see(row)
+		pressPad(row)
 		expect(rolls(row)).toHaveLength(0)
 		expect(answers(row).map(({ keyframes }) => keyframes[1].transform)).toEqual(["translateY(-3px)"])
 		row.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }))
+		change(row, "300", "30", "neutral")
+		land()
+		expect(rolls(row)).toHaveLength(1)
+	})
+
+	it("rolls for the pad too on Max, and still not under someone's typing", () => {
+		setMotionMode("max")
+		const row = makeRow("100", "10", "neutral")
+		ripple = createPlanRipple()
+		see(row)
+		pressPad(row)
+		expect(rolls(row)).toHaveLength(1)
+		expect(answers(row).map(({ keyframes }) => keyframes[1].transform)).toEqual(["translateY(-3px)"])
+		row.querySelector("input")!.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }))
 		change(row, "300", "30", "neutral")
 		land()
 		expect(rolls(row)).toHaveLength(1)

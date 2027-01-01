@@ -1,12 +1,12 @@
 /**
  * When the Encyclopedia's and the Collection's tiles slide (motion/library/):
- * for a filter or a sort, on Full, and never for a letter typed.
+ * for a filter or a sort, and never for a letter typed.
  */
 import { act, render, screen, waitFor } from "@testing-library/react"
 import { useRef } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { GlidingList } from "../motion/library/GlidingList"
-import { setMotionMode } from "../services/motionStore"
+import { setMotionMode, type MotionMode } from "../services/motionStore"
 
 let runs: Array<{ element: Element; keyframes: Keyframe[] }> = []
 let measured = 0
@@ -28,7 +28,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "animate")
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 function List({ on, tiles }: { on: string; tiles: string[] }) {
@@ -46,7 +46,7 @@ const moved = () => runs.map(({ element, keyframes }) => `${element.textContent}
 const waits = () => screen.getAllByRole("listitem").map(({ textContent, style }) => `${textContent} ${style.translate || "in place"}`)
 const nextFrame = () => act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()) }))
 
-async function open(mode: "none" | "some" | "full", tiles = ["A", "B", "C"]) {
+async function open(mode: MotionMode, tiles = ["A", "B", "C"]) {
 	setMotionMode(mode)
 	const page = render(<List on="all" tiles={tiles} />)
 	await act(async () => { await import("../motion/library/filterGlide") })
@@ -55,7 +55,7 @@ async function open(mode: "none" | "some" | "full", tiles = ["A", "B", "C"]) {
 
 describe("a list's tiles", () => {
 	it("slide from where they were for a filter, and a new one comes up in its place", async () => {
-		const { rerender } = await open("full")
+		const { rerender } = await open("normal")
 		expect(runs).toEqual([])
 		rerender(<List on="dirt" tiles={["heading", "C", "A", "D"]} />)
 		// B is gone, D is new, and the new heading is in place at once.
@@ -63,7 +63,7 @@ describe("a list's tiles", () => {
 	})
 
 	it("wait where they were in the frame that answers a sort, and set off in the next", async () => {
-		const { rerender } = await open("full")
+		const { rerender } = await open("normal")
 		rerender(<List on="name" tiles={["C", "A", "B"]} />)
 		await nextFrame()
 		expect(waits()).toEqual(["C 0px 200px", "A 0px -100px", "B 0px -100px"])
@@ -73,13 +73,13 @@ describe("a list's tiles", () => {
 	})
 
 	it("set off at once for a filter", async () => {
-		const { rerender } = await open("full")
+		const { rerender } = await open("normal")
 		rerender(<List on="dirt" tiles={["C", "A", "D"]} />)
 		expect(moved()).toEqual(["C translate(0px, 200px)", "A translate(0px, -100px)", "D scale(0.85)"])
 	})
 
 	it("set off from where the first of two sorts showed them, when no frame was drawn between", async () => {
-		const { rerender } = await open("full")
+		const { rerender } = await open("normal")
 		rerender(<List on="name" tiles={["C", "A", "B"]} />)
 		rerender(<List on="newest" tiles={["A", "C", "B"]} />)
 		// The first sort's three are called off in the frame they would have started in.
@@ -92,7 +92,7 @@ describe("a list's tiles", () => {
 	it("are measured only near the window, and one that leaves it for far down the list doesn't travel", async () => {
 		const many = Array.from({ length: 400 }, (_, place) => String.fromCodePoint(0x4e00 + place))
 		vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100)
-		const { rerender } = await open("full", many)
+		const { rerender } = await open("normal", many)
 		measured = 0
 		rerender(<List on="dirt" tiles={[...many].reverse()} />)
 		await waitFor(() => expect(runs.length).toBeGreaterThan(0))
@@ -103,13 +103,13 @@ describe("a list's tiles", () => {
 	})
 
 	it("stay put for a letter typed", async () => {
-		const { rerender } = await open("full")
+		const { rerender } = await open("normal")
 		rerender(<List on="all" tiles={["C"]} />)
 		expect(runs).toEqual([])
 	})
 
-	it.each(["none", "some"] as const)("never slide on %s", async (mode) => {
-		const { rerender } = await open(mode)
+	it("never slide on None", async () => {
+		const { rerender } = await open("none")
 		rerender(<List on="dirt" tiles={["C", "A"]} />)
 		expect(runs).toEqual([])
 	})

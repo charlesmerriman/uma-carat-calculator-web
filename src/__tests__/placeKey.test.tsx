@@ -64,8 +64,8 @@ describe("the navbar's key", () => {
 	const keys = () => document.querySelectorAll(".place-key")
 	const slides = () => runs.filter(({ element }) => element.classList.contains("place-key"))
 
-	it("slides on Full from the place that was open, and is gone once it lands", async () => {
-		setMotionMode("full")
+	it("slides from the place that was open, and is gone once it lands", async () => {
+		setMotionMode("normal")
 		const { rerender } = render(<Bar open="calculator" />)
 		await settled()
 		expect(runs).toHaveLength(0)
@@ -78,7 +78,7 @@ describe("the navbar's key", () => {
 	})
 
 	it("sets off from where it is when another place is opened halfway", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		const { rerender } = render(<Bar open="calculator" />)
 		await settled()
 		rerender(<Bar open="pvp" />)
@@ -90,11 +90,11 @@ describe("the navbar's key", () => {
 		expect(slides()[1].keyframes[0]).toEqual({ transform: "translateX(-50px) scaleX(1)" })
 	})
 
-	it("stays still on Some, and on arriving from a page that is no place", async () => {
+	it("stays still on None, and on arriving from a page that is no place", async () => {
 		const { rerender } = render(<Bar open="calculator" />)
 		rerender(<Bar open="pvp" />)
 		await settled()
-		setMotionMode("full")
+		setMotionMode("normal")
 		rerender(<Bar />)
 		await settled()
 		rerender(<Bar open="timeline" />)

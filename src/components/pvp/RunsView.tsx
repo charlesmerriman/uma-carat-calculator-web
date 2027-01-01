@@ -154,6 +154,10 @@ import type { CatalogueSkill, CatalogueUma, MemberStyle, PvpTeam } from "../../t
 import type { PvpFinalsGroup, PvpFinalsLeague, PvpRun, PvpRunContent, PvpRunRace, PvpRunRunner, PvpRunSlot } from "../../types/pvpRun"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { useLogRaceMotion } from "./useLogRaceMotion"
+import { afterAnswer, useMaxCode } from "../../motion/play"
+import type { FinalsWon } from "../../motion/max/finalsWon"
+
+const loadFinalsWin = () => import("../../motion/max/finalsWin")
 
 /** What a state leads with, and the choices beside it: a thumb's 44px on a phone. */
 const TALL_BUTTON = "btn max-sm:min-h-11"
@@ -277,6 +281,9 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const { calculationConstants, championsMeetingRankData } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
 	const page = useLogRaceMotion(`${ref.kind} ${ref.id}`, runsQuery.data)
+	// On Max, the card for a won Finals (motion/max/FinalsWin.tsx).
+	const finalsWin = useMaxCode(loadFinalsWin)
+	const [won, setWon] = useState<FinalsWon | null>(null)
 	// Asked for here and not under the Finals, where it is drawn: a second reader
 	// of the runs mounting mid-save could fetch the ones from before it.
 	const loggedWin = useFinalsWin(event, true)
@@ -397,6 +404,12 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 			setOpenByDay((open) => (slot.day in open ? open : { ...open, [slot.day]: pinned }))
 		}
 		save(slot, change)
+		if (finalsWin && slot.stage === "final") {
+			const before = findRun(runs, slot)
+			const after = change(before ? contentOf(before) : emptyContent())
+			const now = after && finalsWin.wonNow(event, before, after)
+			if (now) afterAnswer(() => setWon(now))
+		}
 	}
 	// One change on many unraced tickets (EveryTicketLeft, DayBulk). The slots
 	// go out together as ONE request through the event's save queue, and so
@@ -426,6 +439,17 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 
 	return (
 		<div ref={page} className="flex flex-col gap-3.5 sm:gap-5">
+			{finalsWin && won && (
+				<finalsWin.FinalsWin
+					event={event} won={won} umasById={shared.umasById} oshiIds={oshiIds}
+					onShare={() => {
+						const share = page.current?.querySelector<HTMLElement>('button[title="Share picture"]')
+						share?.scrollIntoView({ block: "center" })
+						share?.click()
+					}}
+					onGone={() => setWon(null)}
+				/>
+			)}
 			<WinRateStrip event={event} runs={runs} today={today} shape={shape} carats={carats} />
 
 			<div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">

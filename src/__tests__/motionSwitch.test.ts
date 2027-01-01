@@ -30,9 +30,9 @@ describe("nothing moves behind the Animations setting's back", () => {
 	})
 
 	it("knows every scripted animation and every loop of frames that draws", () => {
-		// A new entry says how None leaves it out. Those under motion/ run on Full alone.
+		// A new entry says how None leaves it out. Those under motion/ are never fetched under it.
 		expect(filesWith(/\.animate\(/).filter((path) => !path.startsWith("motion/"))).toEqual([
-			"components/carat-calculator/planRipple.ts", // Full alone, through usePlanRipple
+			"components/carat-calculator/planRipple.ts", // never fetched under None (usePlanRipple)
 			"components/collection/pulls/stretch.ts", // its caller passes false
 		])
 		expect(filesWith(/getContext\??\.?\("2d"\)/).filter((path) => path.includes("sim-show/"))).toEqual([

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type RefObject } from "react"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 import type { Board } from "../../motion/pvp/rankUp"
 import type { TrialsLineupKind, TrialsRaces } from "../../types/teamTrials"
 import { type TrialsBook } from "../../utils/teamTrialsLineup"
@@ -8,7 +8,7 @@ import { TRIALS_RACES } from "../../utils/teamTrialsRating"
 const loadRankUp = () => import("../../motion/pvp/rankUp")
 
 /**
- * With Animations on Full, an edit plays on the board's Team Rank and slots
+ * Unless Animations are on None, an edit plays on the board's Team Rank and slots
  * (motion/pvp/rankUp.ts): at once, or when the board is back from the race's
  * page the edit was made on. Only an edit: not the other lineup, and not the
  * umas, the veterans or a plan's letters arriving. The ref goes on the page's box.
@@ -22,7 +22,7 @@ export function useRankUpMotion({ which, races, book, perRace, drawn }: {
 	drawn: boolean
 }): RefObject<HTMLDivElement | null> {
 	const page = useRef<HTMLDivElement>(null)
-	const motion = useFullOnly(loadRankUp)
+	const motion = useMotionCode(loadRankUp)
 	const seen = useRef<{ board: Board; which: TrialsLineupKind; races: TrialsRaces; book: TrialsBook } | null>(null)
 	useLayoutEffect(() => {
 		const board = drawn && page.current ? motion?.readBoard(page.current) : null

@@ -1,5 +1,5 @@
 /**
- * When the Timeline's animations play (src/motion/timeline/, Full alone), what
+ * When the Timeline's animations play (src/motion/timeline/), what
  * they leave behind (nothing), and when the Calculator's icon counts a staged
  * banner. Never how any of it looks. The test DOM can't animate, so `animate`
  * is a stand-in and an element is where its `data-box` says.

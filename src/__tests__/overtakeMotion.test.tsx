@@ -1,11 +1,11 @@
-/** When a Rankings list opens in its week-old order (motion/pvp/overtake.ts): once a session, on Full, once it is seen. */
+/** When a Rankings list opens in its week-old order (motion/pvp/overtake.ts): once a session, once it is seen. */
 import { act, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { OvertakeContext, useOvertakeCode } from "../components/rankings/kit/useOvertake"
 import { RankedList } from "../components/rankings/kit/RankedList"
 import { RankRow } from "../components/rankings/kit/RankRow"
 import type { MovementValue } from "../components/rankings/kit/Movement"
-import { setMotionMode } from "../services/motionStore"
+import { setMotionMode, type MotionMode } from "../services/motionStore"
 
 let runs: Element[] = []
 const delays = new Map<Element, number | undefined>()
@@ -50,7 +50,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	localStorage.clear()
 	sessionStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 const MOVES = new Map<string | number, MovementValue>([["King Halo", 1], ["Sakura Bakushin O", -1], ["Curren Chan", "new"]])
@@ -72,7 +72,7 @@ function Page({ label = "Most Run in Sprint", moves = MOVES, umas = UMAS }: { la
 	)
 }
 
-async function open(mode: "none" | "some" | "full") {
+async function open(mode: MotionMode) {
 	setMotionMode(mode)
 	const page = render(<Page label={null} />)
 	await act(async () => { await import("../motion/pvp/overtake") })
@@ -87,7 +87,7 @@ const lanes = () => [...document.querySelectorAll("ol > li")].map((item, index) 
 
 describe("a list that knows its order a week ago", () => {
 	it("opens in it, and sets off at once when it is on screen", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		expect(row("King Halo").style.translate).toBe("0 50px")
 		expect(row("Sakura Bakushin O").style.translate).toBe("0 -50px")
@@ -100,7 +100,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("plays once a session, and each list has its own turn", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		await show(page, <Page label="Most Run in Mile" />)
@@ -110,7 +110,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("doesn't end the next list as the one before it, cut off, is over", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		await show(page, <Page label="Most Run in Mile" />)
@@ -120,7 +120,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("is in today's order at once when a row is pressed", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		act(() => row("Air Groove").click())
 		expect(row("King Halo").style.translate).toBe("")
@@ -128,7 +128,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("starts with the first row that moved, and the rows she passes go with her", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		expect(delays.get(row("King Halo"))).toBe(0)
@@ -136,7 +136,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("stays in today's order when a row is pressed before the old one is drawn", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		page.rerender(<Page />)
 		act(() => row("Air Groove").click())
 		await act(async () => {})
@@ -146,7 +146,7 @@ describe("a list that knows its order a week ago", () => {
 	it("isn't left in the old order low in the window", async () => {
 		// Three rows of it are on screen, all in the window's last third.
 		top = 610
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		expect(runs).toContain(row("King Halo"))
@@ -155,7 +155,7 @@ describe("a list that knows its order a week ago", () => {
 
 	it("is in today's order when only a sliver of it is on screen, and keeps its turn", async () => {
 		top = 740
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		expect(lanes()).toEqual([0, 1, 2, 3])
@@ -169,7 +169,7 @@ describe("a list that knows its order a week ago", () => {
 
 	it("waits in the old order off screen, and plays as it comes in", async () => {
 		top = 1000
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		expect(lanes()).toEqual([1, 0, 2, 3])
@@ -182,7 +182,7 @@ describe("a list that knows its order a week ago", () => {
 
 	it("uses each lane once when the next list has some of the umas the last one was still holding", async () => {
 		top = 1000
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page)
 		play()
 		for (const name of ["King Halo", "Sakura Bakushin O"]) gliding.set(row(name), parseInt(row(name).style.translate.split(" ")[1]))
@@ -196,7 +196,7 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("never puts two rows in one lane when only one of them knows where she was", async () => {
-		const page = await open("full")
+		const page = await open("normal")
 		await show(page, <Page moves={new Map([["King Halo", 1]])} />)
 		expect(lanes()).toEqual([0, 1, 2, 3])
 		const [art, name] = [...row("King Halo").children].slice(1) as HTMLElement[]
@@ -204,15 +204,15 @@ describe("a list that knows its order a week ago", () => {
 	})
 
 	it("never goes back to an older order once it was read in today's", async () => {
-		const page = await open("some")
+		const page = await open("none")
 		await show(page)
 		// The code gets here with the list already on the page.
-		await act(async () => { setMotionMode("full"); await import("../motion/pvp/overtake") })
+		await act(async () => { setMotionMode("normal"); await import("../motion/pvp/overtake") })
 		expect(row("King Halo").style.translate).toBe("")
 	})
 
-	it.each(["none", "some"] as const)("is in today's order on %s", async (mode) => {
-		const page = await open(mode)
+	it("is in today's order on None", async () => {
+		const page = await open("none")
 		await show(page)
 		expect(row("King Halo").style.translate).toBe("")
 		expect(runs).toEqual([])

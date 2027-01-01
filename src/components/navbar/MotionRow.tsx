@@ -1,7 +1,7 @@
 import { Film } from "lucide-react"
 import { MOTION_MODES, setMotionMode, useMotionMode, type MotionMode } from "../../services/motionStore"
 
-const LABEL: Record<MotionMode, string> = { none: "None", some: "Some", full: "Full" }
+const LABEL: Record<MotionMode, string> = { none: "None", normal: "Normal", max: "Max" }
 
 /** How much of the site moves, picked in the menu beside the theme (services/motionStore.ts). The menu stays open, as after a theme. */
 export const MotionRow = () => {

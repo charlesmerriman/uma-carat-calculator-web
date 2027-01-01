@@ -2,7 +2,7 @@ import { Moon, Sun } from "lucide-react"
 import { useTheme } from "../../services/ThemeContext"
 import type { ThemeConfig } from "../../services/ThemeContext"
 import { DEFAULT_DARK_THEME, DEFAULT_LIGHT_THEME } from "../../services/themeStore"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 
 const loadThemeSpread = () => import("../../motion/themeSpread")
 
@@ -54,9 +54,9 @@ const Swatch = ({ theme, large = false }: { theme: Theme; large?: boolean }) => 
  */
 export const ThemeOptions = ({ onPicked }: { onPicked?: () => void }) => {
 	const { activeTheme, themes, setTheme, colorblindMode, setColorblindMode } = useTheme()
-	const spread = useFullOnly(loadThemeSpread)
+	const spread = useMotionCode(loadThemeSpread)
 
-	/** On Full the new colours spread from the disc that was pressed. */
+	/** The new colours spread from the disc that was pressed. */
 	const pick = (id: string, button: HTMLElement) => {
 		const change = () => { setTheme(id); onPicked?.() }
 		if (spread && id !== activeTheme) spread.spreadTheme(button.firstElementChild ?? button, change)

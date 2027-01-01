@@ -1,6 +1,6 @@
 /**
  * When a skill's How It Works row plays (motion/library/skillFires.ts): once a
- * session by itself, then on a press, on Full alone.
+ * session by itself, then on a press.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useRef } from "react"
@@ -66,20 +66,20 @@ const lit = () => runs.filter(({ element }) => element.className === "skill-lit"
 
 describe("a skill's row", () => {
 	it("plays by itself once a session, row after row, and clears up", async () => {
-		const first = await open("full")
+		const first = await open("normal")
 		act(() => seen[0]())
 		expect(lit()).toEqual([400, 820, 1440, 1860])
 		await act(async () => ends.forEach((end) => end()))
 		expect(document.querySelectorAll(".skill-lit, .skill-streak")).toHaveLength(0)
 		first.unmount()
 		runs = []
-		await open("full")
+		await open("normal")
 		act(() => seen.at(-1)?.())
 		expect(runs).toEqual([])
 	})
 
 	it("plays again on a press, that row alone, and not for a button in it", async () => {
-		await open("full")
+		await open("normal")
 		fireEvent.click(screen.getAllByText("Values")[0])
 		expect(runs).toEqual([])
 		fireEvent.click(screen.getByText("two when"))
@@ -87,8 +87,8 @@ describe("a skill's row", () => {
 		expect(runs[0].element.parentElement?.textContent).toBe("two when")
 	})
 
-	it.each(["none", "some"] as const)("stands still on %s", async (mode) => {
-		await open(mode)
+	it("stands still on None", async () => {
+		await open("none")
 		fireEvent.click(screen.getByText("one when"))
 		expect(seen).toEqual([])
 		expect(runs).toEqual([])

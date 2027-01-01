@@ -4,7 +4,7 @@ import { COUNT_MS, createLine, create, dates, heights, paintDot, samePlot, tenth
 import "./bend.css"
 
 /**
- * THE FORECAST BENDS TO ITS NEW SHAPE (Full). After an edit the line goes from
+ * THE FORECAST BENDS TO ITS NEW SHAPE. After an edit the line goes from
  * the shape it had to the new one, from the banner that was changed on to the
  * right, and the dots of banners that are covered again turn from red to green
  * as it passes them, then each gives one small pop.
@@ -116,8 +116,8 @@ export function createBend(host: SVGGElement) {
 	}
 
 	return {
-		/** The chart shows this now. */
-		to(shape: ForecastShape): void {
+		/** The chart shows this now. `plays` is false while it is drawing itself in. */
+		to(shape: ForecastShape, plays = true): void {
 			if (playing && samePlot(playing.to, shape) && playing.to.line === shape.line && playing.to.dots === shape.dots) {
 				shown = playing.to = shape
 				return
@@ -125,7 +125,7 @@ export function createBend(host: SVGGElement) {
 			const was = playing ? halfway(playing) : shown
 			land()
 			shown = shape
-			if (!was || !onScreen || !canPlay() || !samePlot(was, shape) || was.line === shape.line) return
+			if (!plays || !was || !onScreen || !canPlay() || !samePlot(was, shape) || was.line === shape.line) return
 			const pairs = pairLines(was.line, shape.line)
 			const edited = firstChange(pairs)
 			if (edited === null) return
@@ -193,6 +193,7 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 	const span = end - edited || 1
 	const after = pairs.map(({ t }) => (t - edited) / span)
 	const last = pairs[pairs.length - 1]
+	const chart = host.ownerSVGElement!
 	let written = 0
 	host.replaceChildren(root)
 
@@ -223,6 +224,8 @@ function build(host: SVGGElement, from: ForecastShape, to: ForecastShape, pairs:
 				part.turned = true
 				paintDot(circle, dot)
 			}
+			// On Max her own count stands in for it (motion/max/runner.ts).
+			if (chart.dataset.runner === "end") return
 			if (now < 1 && now > 0 && (now - written) * BEND_MS < COUNT_MS) return
 			written = now
 			const share = reached(now, 1)

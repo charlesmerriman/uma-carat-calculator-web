@@ -8,6 +8,7 @@
 // event     Next and Previous in turn, between two events with a course
 // rank      back to the board after a race's page, where a higher target passed a Team Rank step
 // log       CM Runs: who won a ticket's fifth race, all five won
+// finals    CM Runs, the Finals: the player's placement tapped 1st (Max)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
 import { answerOf, standIn } from "./chrome.mjs"
 
@@ -52,7 +53,7 @@ function standInAccount(api, own) {
 
 const catalogue = async (api) => JSON.parse(Buffer.from((await answerOf(`${api}/pvp-catalogue`)).body, "base64"))
 
-/** A ticket of four races, won by three umas of the player's. */
+/** A ticket of four races, won by three umas of the player's, and the Finals one of them won. */
 async function runsAccount(api) {
 	const { umas } = await catalogue(api)
 	const runners = umas.filter(({ game_id, portrait }) => game_id && portrait).slice(0, 3).map(({ id }, position) => ({ position, uma: id, style: ["front", "pace", "end"][position], trained_uma: null }))
@@ -60,6 +61,7 @@ async function runsAccount(api) {
 		kind: "cm", event: 24, stage: "day", day: 1, ticket: 1, runners, races: [0, 1, 0, 2].map((winner, index) => ({ race: index + 1, winner })),
 		finals_group: "", placement: null, note: "", skipped: false, updated_at: "",
 	}]
+	runs.push({ ...runs[0], stage: "final", day: 0, ticket: 0, races: [{ race: 1, winner: 1 }], finals_group: "A", placement: 2 })
 	return standInAccount(api, (path, { method }) => (method === "GET" && path.startsWith("/pvp-runs") ? runs : undefined))
 }
 
@@ -85,6 +87,8 @@ async function veteransAccount(api) {
 		return undefined
 	})
 }
+
+const PLACES = '[role="radiogroup"][aria-label="Your placement"]'
 
 const raceButton = (race) => `[...document.querySelectorAll('[aria-label="Race"] button')].find((one) => one.textContent.trim() === "${race}")`
 
@@ -175,6 +179,25 @@ const PAGES = {
 		},
 		// Another of the three each time: every press is a win, and the fifth of five.
 		act: (page, turn) => page.press(`[data-race="5"] button:nth-of-type(${(turn % 2) + 1})`),
+	},
+	finals: {
+		path: "/app/pvp?event=cm-24&view=runs",
+		watch: "main",
+		storage: ({ api }) => runsAccount(api),
+		async ready(page) {
+			const tab = `[...document.querySelectorAll('[role="tab"]')].find((one) => one.textContent.startsWith("Finals"))`
+			await page.until(tab, "the Finals' tab")
+			await page.run(`${tab}.click()`)
+			await page.until(`document.querySelector('${PLACES}')`, "the placement")
+			await page.run(`document.querySelector('${PLACES}').scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(3000)
+		},
+		async act(page) {
+			// The last card sent away by a scroll, which isn't a press; 2nd again by script, and the card forgotten: every press is a win, and the first one.
+			await page.run(`window.dispatchEvent(new WheelEvent("wheel")); document.querySelector('${PLACES} button:nth-of-type(2)[aria-checked="false"]')?.click(); localStorage.removeItem("uma-planner-finals-cards")`)
+			await page.wait(900)
+			await page.press(`${PLACES} button:nth-of-type(1)`)
+		},
 	},
 	laps: {
 		path: "/app/pvp?event=cm-24",

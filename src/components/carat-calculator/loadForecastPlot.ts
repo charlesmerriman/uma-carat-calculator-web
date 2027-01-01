@@ -1,4 +1,4 @@
-import { fetchFull } from "../../motion/play"
+import { fetchMotionCode } from "../../motion/play"
 import { motionMode } from "../../services/motionStore"
 
 /**
@@ -23,11 +23,16 @@ import { motionMode } from "../../services/motionStore"
  */
 export const loadForecastPlot = () => {
 	const plot = import("./ForecastPlot")
-	if (motionMode() !== "full") return plot
+	if (motionMode() === "none") return plot
 	// Both before the first draw: a small file that comes a moment later has the whole
 	// chart drawn twice.
-	return fetchFull(loadForecastMotion).then(() => plot, () => plot)
+	// On Max the run is there too: it takes the place of the line drawing itself in.
+	const pieces = [fetchMotionCode(loadForecastMotion), ...(motionMode() === "max" ? [fetchMotionCode(loadForecastRun)] : [])]
+	return Promise.allSettled(pieces).then(() => plot)
 }
 
-/** What the chart plays on Full (motion/forecast), in a file nobody else downloads. */
+/** What the chart plays (motion/forecast), in a file None never downloads. */
 export const loadForecastMotion = () => import("../../motion/forecast")
+
+/** The uma who runs it, for Max alone. */
+export const loadForecastRun = () => import("../../motion/max/forecastRun")

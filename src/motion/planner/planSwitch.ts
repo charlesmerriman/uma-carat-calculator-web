@@ -5,7 +5,7 @@ import { onceAnswered } from "../timeline/onceAnswered"
 import { CARD, LIST, landRow, lift, pageTop, piecesRound, undo } from "./rowsMove"
 
 /**
- * ANOTHER PLAN OPENS (Full only). A banner both plans have glides from its place in
+ * ANOTHER PLAN OPENS. A banner both plans have glides from its place in
  * the one to its place in the other, and its figures roll over. What only the old
  * plan has slides out to the left, and what only the new one has is dealt in from
  * the right.

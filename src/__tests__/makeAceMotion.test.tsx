@@ -1,9 +1,9 @@
-/** When Make Ace passes the two runners (motion/pvp/makeAce.ts): on that press, on Full, and for nothing else. */
+/** When Make Ace passes the two runners (motion/pvp/makeAce.ts): on that press, and for nothing else. */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useRef, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useMakeAceMotion } from "../components/team-trials/useMakeAceMotion"
-import { setMotionMode } from "../services/motionStore"
+import { setMotionMode, type MotionMode } from "../services/motionStore"
 
 let runs: Element[] = []
 
@@ -25,7 +25,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "animate")
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 function Race() {
@@ -50,7 +50,7 @@ function Race() {
 	)
 }
 
-async function open(mode: "none" | "some" | "full") {
+async function open(mode: MotionMode) {
 	setMotionMode(mode)
 	render(<Race />)
 	await act(async () => { await import("../motion/pvp/makeAce") })
@@ -63,7 +63,7 @@ const copies = () => runs.filter((element) => element.hasAttribute("aria-hidden"
 
 describe("Make Ace", () => {
 	it("passes the two that change places, the new Ace in front, and stamps the tag", async () => {
-		await open("full")
+		await open("normal")
 		press("Make Ace")
 		expect(copies()).toEqual(["Oguri Cap", "Smart Falcon"])
 		// The copy going to the first slot doesn't carry the tag there.
@@ -72,7 +72,7 @@ describe("Make Ace", () => {
 	})
 
 	it("has them standing where they stood in the frame that answers the press", async () => {
-		await open("full")
+		await open("normal")
 		fireEvent.click(screen.getByRole("button", { name: "Make Ace" }))
 		expect(runs).toEqual([])
 		expect([...document.querySelectorAll<HTMLElement>("[aria-hidden]")].map((copy) => [copy.textContent, copy.style.left])).toEqual([["Oguri Cap", "0px"], ["Smart Falcon", "600px"]])
@@ -80,7 +80,7 @@ describe("Make Ace", () => {
 	})
 
 	it("leaves nothing behind when the next press comes halfway", async () => {
-		await open("full")
+		await open("normal")
 		press("Make Ace")
 		press("Make Ace")
 		expect(document.querySelectorAll("[aria-hidden]")).toHaveLength(2)
@@ -90,13 +90,13 @@ describe("Make Ace", () => {
 	})
 
 	it("is the only edit that plays", async () => {
-		await open("full")
+		await open("normal")
 		press("Change")
 		expect(runs).toEqual([])
 	})
 
-	it.each(["none", "some"] as const)("changes at once on %s", async (mode) => {
-		await open(mode)
+	it("changes at once on None", async () => {
+		await open("none")
 		press("Make Ace")
 		expect(runs).toEqual([])
 		expect(document.querySelector("section")).toHaveTextContent("Smart Falcon")
