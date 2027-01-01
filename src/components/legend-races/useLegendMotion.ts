@@ -18,7 +18,7 @@ export function useMarkMotion(): BeforeMark {
 	useLayoutEffect(() => { latest.current = motion }, [motion])
 	useEffect(() => () => motion?.cutOff(), [motion])
 	// After every draw, for whoever was marked since. A new card's picture must not be fetched inside the press itself.
-	useEffect(() => { if (motion) whenIdle(motion.fetchPictures) })
+	useEffect(() => motion ? whenIdle(motion.fetchPictures) : undefined)
 	return useCallback((button, uma) => latest.current?.beforeMark(button, uma), [])
 }
 

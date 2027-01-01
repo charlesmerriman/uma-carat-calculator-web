@@ -30,10 +30,14 @@ export function afterAnswer(start: (now: number) => void): () => void {
 	return () => cancelAnimationFrame(frame)
 }
 
-/** Safari has no idle callback; a moment later does there. */
-export const whenIdle = (work: () => void): void => {
-	if (typeof requestIdleCallback === "function") requestIdleCallback(work)
-	else setTimeout(work, 200)
+/** Safari has no idle callback; a moment later does there. Returns how to call it off. */
+export const whenIdle = (work: () => void): (() => void) => {
+	if (typeof requestIdleCallback === "function") {
+		const waiting = requestIdleCallback(work)
+		return () => cancelIdleCallback(waiting)
+	}
+	const waiting = setTimeout(work, 200)
+	return () => clearTimeout(waiting)
 }
 
 /**
