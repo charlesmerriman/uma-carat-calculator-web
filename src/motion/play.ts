@@ -78,6 +78,14 @@ export async function fetchMotionCode<Module>(load: () => Promise<Module>): Prom
 	return loaded
 }
 
+/**
+ * The same code for something there are dozens of on a page, which a hook that
+ * draws each of them again when it arrives would be too dear for: what is here
+ * by the time of a press, or null (and always null under None).
+ */
+export const motionCodeNow = <Module>(load: () => Promise<Module>): Module | null =>
+	motionMode() === "none" ? null : ((arrived.get(load) as Module | undefined) ?? null)
+
 function useCodeWhile<Module>(plays: boolean, asked: (mode: MotionMode) => boolean, load: () => Promise<Module>): Module | null {
 	const [module, setModule] = useState<Module | null>(() => (arrived.get(load) as Module | undefined) ?? null)
 	useEffect(() => {

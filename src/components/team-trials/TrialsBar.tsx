@@ -12,6 +12,7 @@
  * scroll padding keyed off `data-trials-band` lands a scrolled-to row below it.
  */
 
+import { useRootMark } from "../../hooks/useRootMark"
 import type { TrialsSaveMode } from "../../hooks/useTrialsLineups"
 import type { PvpTeamsSaveState } from "../../services/PvpTeamsContext"
 import type { TrialsLineupKind } from "../../types/teamTrials"
@@ -50,6 +51,7 @@ export function TrialsBar({ which, onWhich, className, runners, saveState, saveM
 	saveMode?: TrialsSaveMode
 	hasLineup?: boolean
 }) {
+	useRootMark("data-has-trials-band", true)
 	return (
 		// Where it sticks: under the navbar's pinned row (and the phone layout's
 		// wordmark row while that is back) where the document scrolls, at the

@@ -1156,7 +1156,7 @@ A new library that animates on its own gets its switch wired to `useNoMotion()` 
 What None can't stop: ads and embedded videos, which are other people's pages. One gap the other
 way: Sonner's own stylesheet stills its messages on a device that asks for less motion, whatever is picked.
 
-What was there before `src/motion/`: Framer Motion for folds, drawers, the staging area and rows that change places
+What was there before `src/motion/`: Framer Motion for drawers, the staging area and rows that change places
 (`layout`), number-flow on the five income tiles, Recharts drawing its line, CSS for the rest.
 
 **Adding an animation** (the list is the notes repo's `motion-plan.md`). It is Normal's if it passes the speed gate (5),
@@ -1188,6 +1188,10 @@ and Max's if it doesn't:
    - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
    - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
+     `max/uncover.ts` is the exception (its clip starts and ends at the whole box).
+   - `components/Fold.tsx` for the part a small arrow opens, never a growing `height`, which lays the page out again in
+     every frame. `<Fold isOpen>` is the whole of it, `fold-arrow` turns the arrow, `isKept` keeps a dear form on the page while
+     shut, and `pressDetails` (`foldCode.ts`) does the same for a `<details>`.
    - `setOff(moves)` (`motion/setOff.ts`) for many things at once, each from a place of its own: held there by inline style until
      the answer is on the screen, then off. It hands back how to end it.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
@@ -1213,8 +1217,12 @@ and Max's if it doesn't:
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
+   **Never `html:has(…)` or `:root:has(…)` in the stylesheet**: with one such rule the browser styles the whole page again
+   whenever anything is added or taken away, 28 ms on a planner of 30 banners and in the very frame that answers the press.
+   `useRootMark` (`hooks/`) puts an attribute on `<html>` instead, and `motionSwitch.test.ts` holds the line.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
    at a chosen moment shows none of the frames where something is missing.
@@ -1224,6 +1232,11 @@ and Max's if it doesn't:
 - A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
   transition, at once where it has none. The new colours show about 11 ms later than without it, over the
   gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
+- A foldout's part clears while what is below it slides down to make room, 240 ms. Shut, it is gone at once and what was below slides
+  up in 120, unless that would hang out of the card they share: then the part clears away as the rest slides, and the card closes after
+  (`motion/fold.ts`, `components/Fold.tsx`). Nothing moves when its own head would (the end of a page that gets shorter), when more
+  than 40 things are below it in the window, or when one of them holds the course map. Left at once: a guide's course map
+  fold, whose pinned line may not move, and the guide's deck groups.
 - The mark of the open tab slides to the one pressed, 240 ms, the same on every row: the navbar's key, a screen's tabs,
   tabs inside a page, every `.switch-tray`, Team Trials' `.g-seg` and the line over the open plan (`motion/marks.ts`).
   **A new row gets it for nothing** when it wears one of those classes and marks its open tab with an aria attribute:
@@ -1380,6 +1393,7 @@ them and what they came to do.
   needed. On Normal it is there at once on a phone, and slides on a computer (86 to 89%).
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
+- A foldout is uncovered from under its head, and the card or menu it sits in grows with it (`uncover.ts`).
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
 - **A marked uma has her Star Pieces**: a card on the first visit to Legend Races after the day she is ready
   (`StarPiecesReady.tsx`). Not on a page a link opened at a batch, and not for somebody who pressed something before it was up.
@@ -4288,7 +4302,7 @@ could name, and two of them were icons without a word below 1536px on a desktop.
 - **Its height is one variable, `--screen-tabs-h` (`index.css`: 2.75rem below 64rem, 2.375rem
   from there), and whatever sits under the bar reads it.** The compact bar's own height and
   shadow are `--screen-pin-h` and `--screen-pin-shadow`, since PvP's band draws the same tabs
-  from 48rem. The scroll padding (`html:has([data-screen-tabs])` where the document
+  from 48rem. The scroll padding (`html[data-has-screen-tabs]`, put there by `useRootMark` where the document
   scrolls, `[data-app-scroller]:has([data-screen-tabs])` in the desktop shell) is what
   lands a deep link below the bar: without it a planner row's link to its Timeline card, or a
   campaign strip's link to Selectors, parks its target under the bar. A band a page pins

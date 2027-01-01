@@ -10,7 +10,7 @@ beforeEach(() => {
 })
 afterEach(() => {
 	cleanup()
-	Reflect.deleteProperty(Element.prototype, "animate")
+	// `animate` stays: a roll's own frame can still be on its way when a test is over.
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 })
 

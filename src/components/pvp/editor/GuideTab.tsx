@@ -7,6 +7,7 @@
 
 import { useState } from "react"
 import { ChevronDown, Lock } from "lucide-react"
+import { Fold } from "../../Fold"
 import { useCalculatorData } from "../../../services/CalculatorContext"
 import { useFieldErrors, useGuideEditor } from "./GuideEditorContext"
 import { MentionField } from "./MentionField"
@@ -105,20 +106,20 @@ export function GuideTab() {
 
 			{!community && <section className={SECTION} aria-label="Notes for editors">
 				<button type="button" aria-expanded={notesOpen} onClick={() => setNotesOpen(!notesOpen)} className="flex items-center gap-1.5 text-sm font-semibold text-gray-300 transition hover:text-brand">
-					<ChevronDown className={`h-4 w-4 transition-transform ${notesOpen ? "" : "-rotate-90"}`} aria-hidden="true" />
+					<ChevronDown className={`h-4 w-4 fold-arrow ${notesOpen ? "" : "-rotate-90"}`} aria-hidden="true" />
 					<Lock className="h-3.5 w-3.5" aria-hidden="true" />
 					Notes for editors
 					<span className="font-normal text-gray-500">(never shown on the site)</span>
 				</button>
-				{notesOpen && (
+				<Fold isOpen={notesOpen}>
 					<textarea
 						aria-label="Notes for editors"
 						value={document.admin_comments}
 						rows={3}
 						onChange={(change) => update((doc) => setField(doc, "admin_comments", change.target.value))}
-						className="field mt-2 w-full resize-y"
+						className="field mt-2 block w-full resize-y"
 					/>
-				)}
+				</Fold>
 				{notesErrors.map((message) => (
 					<p key={message} className="mt-0.5 text-xs text-highlight" role="alert">
 						{message}

@@ -54,6 +54,7 @@ import { Fragment, useEffect, useMemo, useState, useSyncExternalStore, type CSSP
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { ArrowLeftRight, Check, ChevronDown, Crown, Medal, Repeat, Trash2, Users, X } from "lucide-react"
+import { Fold } from "../Fold"
 import { OguriLoading } from "../OguriLoading"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
@@ -1164,31 +1165,29 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 						</>
 					)}
 				</span>
-				<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			</button>
 			{!open && run.note && <p className="-mt-1 truncate px-2.5 pb-2 text-xs text-gray-400 sm:px-3.5">{run.note}</p>}
-			{open && (
-				<div className="flex flex-col gap-3.5 px-2.5 pb-3.5 pt-1 sm:gap-4.5 sm:px-3.5 sm:pb-4.5 sm:pt-1.5">
-					<LineupBlock title={title} eyebrow={eyebrow} run={run} choices={choices} shared={shared} onWrite={onWrite} />
-					<RaceGrid title={title} run={run} shared={shared} onWrite={onWrite} />
-					<div className="flex flex-col gap-2 empty:hidden sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
-						{state === "started" && (
-							<button type="button" className="btn self-start max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: true }))}>
-								{raced ? "Skip the rest" : "Skip this ticket"}
+			<Fold isOpen={open} className="flex flex-col gap-3.5 px-2.5 pb-3.5 pt-1 sm:gap-4.5 sm:px-3.5 sm:pb-4.5 sm:pt-1.5">
+				<LineupBlock title={title} eyebrow={eyebrow} run={run} choices={choices} shared={shared} onWrite={onWrite} />
+				<RaceGrid title={title} run={run} shared={shared} onWrite={onWrite} />
+				<div className="flex flex-col gap-2 empty:hidden sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2.5">
+					{state === "started" && (
+						<button type="button" className="btn self-start max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: true }))}>
+							{raced ? "Skip the rest" : "Skip this ticket"}
+						</button>
+					)}
+					{state === "stopped" && (
+						<span className="flex items-center justify-between gap-2.5 text-xs text-gray-300 sm:text-[13px]">
+							Stopped after {raced === 1 ? "1 race" : `${raced} races`}
+							<button type="button" className="btn max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: false }))}>
+								Undo
 							</button>
-						)}
-						{state === "stopped" && (
-							<span className="flex items-center justify-between gap-2.5 text-xs text-gray-300 sm:text-[13px]">
-								Stopped after {raced === 1 ? "1 race" : `${raced} races`}
-								<button type="button" className="btn max-sm:min-h-10" onClick={() => onWrite((current) => ({ ...current, skipped: false }))}>
-									Undo
-								</button>
-							</span>
-						)}
-					</div>
-					<NoteField note={run.note} label={`Note for ${title}`} onWrite={onWrite} />
+						</span>
+					)}
 				</div>
-			)}
+				<NoteField note={run.note} label={`Note for ${title}`} onWrite={onWrite} />
+			</Fold>
 		</section>
 	)
 }

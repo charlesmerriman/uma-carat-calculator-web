@@ -1287,10 +1287,10 @@ label.g-btn, label.g-link { cursor: pointer; }
    on the way up. It is all in the padding because a scroll margin inside .g-screen does
    nothing: that box clips (overflow: hidden), so it is the scroller a margin counts against. */
 @media (width >= 48rem) {
-	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.5rem + 3.25rem + 0.75rem); }
+	html[data-has-trials-band] { scroll-padding-top: calc(4.125rem + 3.5rem + 3.25rem + 0.75rem); }
 }
 @media (width >= 64rem) {
-	html:has([data-trials-band]) { scroll-padding-top: calc(4.125rem + 3.25rem + 0.75rem); }
+	html[data-has-trials-band] { scroll-padding-top: calc(4.125rem + 3.25rem + 0.75rem); }
 }
 @media (width >= 64rem) and (height >= 32rem) {
 	[data-app-scroller]:has([data-trials-band]) { scroll-padding-top: calc(3.25rem + 0.75rem); }

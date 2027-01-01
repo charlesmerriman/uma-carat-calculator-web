@@ -20,6 +20,7 @@
 
 import { useId, useState, type ReactNode } from "react"
 import { ArrowLeftRight, ChevronDown, Pencil, Plus } from "lucide-react"
+import { Fold } from "../Fold"
 import type { MemberFamily } from "../../hooks/useMemberFamily"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useTeamTrialsSparks } from "../../services/teamTrialsQueries"
@@ -125,60 +126,58 @@ export function MemberParents({ uma, family, book, byGameId, edit }: {
 						<AffinityFigure key={uma.id} affinity={affinity} classes={AFFINITY_CLASSES} named pair={pairOf(planned)} />
 					</span>
 				)}
-				<ChevronDown className="pvp-kin-row__chevron" aria-hidden="true" />
+				<ChevronDown className="pvp-kin-row__chevron fold-arrow" aria-hidden="true" />
 			</button>
 
-			{open && (
-				<div id={panelId} className="pvp-kin-open">
-					{sides.some((side) => side.sparks || side.grandparents.some((each) => each.relative.sparks.length > 0)) && (
-						<div className="flex flex-wrap justify-end gap-1.5">
-							<GroupRacesSwitch />
-							<AllSparksSwitch />
-						</div>
-					)}
-					<div className="pvp-kin-cards">
-						{PLACES.map((place) => {
-							const side = sides.find((each) => each.place === place)
-							if (!side) return linked || !edit ? null : <EmptyPlace key={place} label={`Parent ${place}`} of={uma} onClick={() => setPicking({ kind: "parent", position: place })} />
-							const parent = parentAt(planned, place)
-							const theirs = linked || bringsHerParents(parent, book)
-							return (
-								<LineageCard
-									key={place}
-									uma={side.uma}
-									line={side.line}
-									sparks={side.sparks}
-									grandparents={theirs ? side.grandparents.map((each) => each.relative) : []}
-									byGameId={byGameId}
-									oshiIds={oshiIds}
-									action={parent && edit && <PlaceButtons parent={parent} name={side.uma?.name ?? "Unknown uma"} onOpen={setPicking} />}
-								>
-									{!theirs && (edit || side.grandparents.length > 0) && (
-										<div className="border-t border-edge pt-2">
-											{edit && <h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her Parents</h4>}
-											<ul className="flex flex-col gap-1.5">
-												{GRANDPARENTS[place].map((position, index) => (
-													<PlannedGrandparent
-														key={position}
-														position={position}
-														label={`Parent ${index + 1}`}
-														of={side.uma}
-														grandparent={parentAt(planned, position)}
-														family={family}
-														book={book}
-														oshiIds={oshiIds}
-														onOpen={edit && setPicking}
-													/>
-												))}
-											</ul>
-										</div>
-									)}
-								</LineageCard>
-							)
-						})}
+			<Fold isOpen={open} id={panelId} className="pvp-kin-open">
+				{sides.some((side) => side.sparks || side.grandparents.some((each) => each.relative.sparks.length > 0)) && (
+					<div className="flex flex-wrap justify-end gap-1.5">
+						<GroupRacesSwitch />
+						<AllSparksSwitch />
 					</div>
+				)}
+				<div className="pvp-kin-cards">
+					{PLACES.map((place) => {
+						const side = sides.find((each) => each.place === place)
+						if (!side) return linked || !edit ? null : <EmptyPlace key={place} label={`Parent ${place}`} of={uma} onClick={() => setPicking({ kind: "parent", position: place })} />
+						const parent = parentAt(planned, place)
+						const theirs = linked || bringsHerParents(parent, book)
+						return (
+							<LineageCard
+								key={place}
+								uma={side.uma}
+								line={side.line}
+								sparks={side.sparks}
+								grandparents={theirs ? side.grandparents.map((each) => each.relative) : []}
+								byGameId={byGameId}
+								oshiIds={oshiIds}
+								action={parent && edit && <PlaceButtons parent={parent} name={side.uma?.name ?? "Unknown uma"} onOpen={setPicking} />}
+							>
+								{!theirs && (edit || side.grandparents.length > 0) && (
+									<div className="border-t border-edge pt-2">
+										{edit && <h4 className="mb-1.5 text-[11px] font-semibold text-gray-400">Her Parents</h4>}
+										<ul className="flex flex-col gap-1.5">
+											{GRANDPARENTS[place].map((position, index) => (
+												<PlannedGrandparent
+													key={position}
+													position={position}
+													label={`Parent ${index + 1}`}
+													of={side.uma}
+													grandparent={parentAt(planned, position)}
+													family={family}
+													book={book}
+													oshiIds={oshiIds}
+													onOpen={edit && setPicking}
+												/>
+											))}
+										</ul>
+									</div>
+								)}
+							</LineageCard>
+						)
+					})}
 				</div>
-			)}
+			</Fold>
 
 			{picking && edit && !linked && (
 				<PlaceWindow

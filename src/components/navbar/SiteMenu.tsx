@@ -4,6 +4,7 @@ import {
 	ChevronDown, Files, LayoutDashboard, Library, LogIn, LogOut, Menu, MessageSquare, Palette, ScrollText,
 	UserRound, Wrench, type LucideIcon,
 } from "lucide-react"
+import { Fold } from "../Fold"
 import { useAccount } from "../../services/AuthContext"
 import { setAdminMode, useAdminMode } from "../../services/adminModeStore"
 import { waitForAdminCode } from "../../services/adminUnlock"
@@ -297,15 +298,13 @@ export const SiteMenu = () => {
 						<span className="flex-1">Theme</span>
 						<span className="text-xs text-gray-400">{themeLabel}</span>
 						<ChevronDown
-							className={`h-4 w-4 shrink-0 text-gray-400 transition ${themeOpen ? "rotate-180" : ""}`}
+							className={`h-4 w-4 shrink-0 text-gray-400 fold-arrow ${themeOpen ? "rotate-180" : ""}`}
 							aria-hidden="true"
 						/>
 					</button>
-					{themeOpen && (
-						<div className="mx-1 mb-1 flex flex-col gap-1 rounded-lg border border-gray-700 bg-gray-900 p-1.5">
-							<ThemeOptions />
-						</div>
-					)}
+					<Fold isOpen={themeOpen} className="mx-1 mb-1 flex flex-col gap-1 rounded-lg border border-gray-700 bg-gray-900 p-1.5">
+						<ThemeOptions />
+					</Fold>
 					<MotionRow />
 
 					<div className="my-1 border-t border-gray-700" />

@@ -61,9 +61,10 @@ describe("TimelineTabs", () => {
 	})
 
 	it("carries the hook the scroll padding keys off at rest, so a deep link lands below the bar", () => {
-		// index.css: html:has([data-screen-tabs]) and [data-app-scroller]:has([data-screen-tabs]).
+		// index.css: html[data-has-screen-tabs] and [data-app-scroller]:has([data-screen-tabs]).
 		renderTabs("/app/timeline")
 		expect(document.querySelector("[data-screen-tabs]")).not.toBeNull()
+		expect(document.documentElement).toHaveAttribute("data-has-screen-tabs")
 	})
 
 	it("gives the Timeline the masthead's heading, and leaves Legend Races its own", () => {

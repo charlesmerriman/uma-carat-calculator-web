@@ -19,6 +19,7 @@ import { Link } from "react-router-dom"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
+import { pressDetails } from "../foldCode"
 import { MarkdownContent } from "../info/MarkdownContent"
 import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
@@ -790,18 +791,20 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 	const generalSection = generalSkills.length > 0 ? (
 		<section className={SECTION} aria-labelledby="pvp-general-skills">
 			<details open={!narrow || generalOpen} onToggle={(toggle) => narrow && setGeneralOpen(toggle.currentTarget.open)} className="group/general">
-				<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+				<summary onClick={pressDetails} className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
 					<h3 id="pvp-general-skills" className={CHAPTER}>General Skills</h3>
 					<span className="ml-auto text-xs text-gray-400 xl:hidden">
 						{generalSkills.length} {generalSkills.length === 1 ? "skill" : "skills"} · <span className="group-open/general:hidden">Show</span>
 						<span className="hidden group-open/general:inline">Hide</span>
 					</span>
 				</summary>
-				<p className="mt-1 text-xs text-gray-400">
-					Recommended for every position. Look any skill up on the{" "}
-					<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
-				</p>
-				<SkillCategories rows={generalSkills} />
+				<div data-fold-body="">
+					<p className="mt-1 text-xs text-gray-400">
+						Recommended for every position. Look any skill up on the{" "}
+						<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
+					</p>
+					<SkillCategories rows={generalSkills} />
+				</div>
 			</details>
 		</section>
 	) : null

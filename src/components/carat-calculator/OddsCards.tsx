@@ -74,7 +74,7 @@ export const OddsCaption = ({
 			<span className="truncate">{text}</span>
 			<ChevronDown
 				aria-hidden="true"
-				className={`h-3 w-3 shrink-0 transition-transform ${open ? "rotate-180" : ""}`}
+				className={`h-3 w-3 shrink-0 fold-arrow ${open ? "rotate-180" : ""}`}
 			/>
 		</button>
 	)

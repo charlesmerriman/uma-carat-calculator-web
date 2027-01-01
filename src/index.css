@@ -118,7 +118,8 @@ html {
 	}
 }
 
-html:has([data-screen-tabs]) {
+/* On the root by ScreenHeader (hooks/useRootMark.ts says why never `html:has`). */
+html[data-has-screen-tabs] {
 	scroll-padding-top: calc(4.125rem + var(--screen-tabs-h));
 }
 
