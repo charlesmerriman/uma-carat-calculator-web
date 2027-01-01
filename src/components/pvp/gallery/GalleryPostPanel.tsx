@@ -15,7 +15,7 @@
  * so, the same way for all three.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, Flag, Link2, Loader2, MessageSquare, Trash2, X } from "lucide-react"
 import { toast } from "sonner"
 import { OguriLoading } from "../../OguriLoading"
@@ -44,7 +44,7 @@ import { canShowWin, canShowWinRates, teamMemberOf } from "../../../utils/galler
 import type { RaceEvent } from "../../../types"
 import type { GalleryCopy, GalleryPost, GalleryTeamMember } from "../../../types/gallery"
 
-export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPost, onClose, onOpenMyTeam }: {
+export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPost, onClose, onDrawn, onOpenMyTeam }: {
 	publicId: string
 	event: RaceEvent
 	index: PvpCatalogueIndex
@@ -52,6 +52,8 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 	neighbours: { previous: string | null; next: string | null }
 	onOpenPost: (publicId: string) => void
 	onClose: () => void
+	/** The team itself is on the page, before the browser paints it. */
+	onDrawn?: (panel: HTMLElement) => void
 	onOpenMyTeam: () => void
 }) {
 	const post = useGalleryPost(publicId)
@@ -73,11 +75,21 @@ export function GalleryPostPanel({ publicId, event, index, neighbours, onOpenPos
 		if (ready) galleryView(publicId)
 	}, [ready, publicId])
 
+	const panelRef = useRef<HTMLElement>(null)
+	const drawn = useEffectEvent(() => {
+		if (panelRef.current) onDrawn?.(panelRef.current)
+	})
+	useLayoutEffect(() => {
+		if (ready) drawn()
+	}, [ready])
+
 	const missing = post.error instanceof HttpError && post.error.status === 404
 	const title = post.data ? teamTitle(post.data.poster) : "Team"
 
 	return (
 		<section
+			ref={panelRef}
+			data-post={publicId}
 			aria-labelledby={headingId}
 			onKeyDown={(key) => {
 				if (key.key === "Escape") onClose()

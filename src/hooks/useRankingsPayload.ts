@@ -13,7 +13,9 @@
  * Fetched when the tab mounts, never on /app load, and not cached here: the
  * server builds each payload at most once every half day and keeps it, so a refetch
  * on the next visit is cheap and picks up the newer build. A new `path` (the
- * PvP page's next event) shows loading, never the last path's numbers.
+ * PvP page's next event) shows loading, never the last path's numbers. With `keeps`
+ * it is the same list under other filters, and the last answer stays until the new one
+ * is here, its own `path` beside it.
  */
 
 import { useContext, useEffect, useState } from "react"
@@ -26,10 +28,11 @@ export type RankingsState<T> =
 	| { status: "loading" }
 	| { status: "refused" }
 	| { status: "error" }
-	| { status: "ready"; payload: T }
+	/** `path`: what it is the answer to. */
+	| { status: "ready"; payload: T; path: string }
 
 /** `path` after the API root, e.g. "/rankings/guides". */
-export function useRankingsPayload<T>(path: string): RankingsState<T> {
+export function useRankingsPayload<T>(path: string, { keeps = false }: { keeps?: boolean } = {}): RankingsState<T> {
 	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
 	// The answer belongs to the path AND who asked for it.
 	const key = `${earlyAccess ? "full" : "limited"} ${path}`
@@ -44,7 +47,7 @@ export function useRankingsPayload<T>(path: string): RankingsState<T> {
 			.then(async (response) => {
 				if (response.status === 401 || response.status === 403) done({ status: "refused" })
 				else if (!response.ok) done({ status: "error" })
-				else done({ status: "ready", payload: (await response.json()) as T })
+				else done({ status: "ready", payload: (await response.json()) as T, path })
 			})
 			.catch((error: unknown) => {
 				console.error(error)
@@ -55,5 +58,6 @@ export function useRankingsPayload<T>(path: string): RankingsState<T> {
 		}
 	}, [path, key])
 
-	return state.key === key ? state.value : { status: "loading" }
+	const isSameReader = state.key.split(" ")[0] === key.split(" ")[0]
+	return state.key === key || (keeps && isSameReader && state.value.status === "ready") ? state.value : { status: "loading" }
 }

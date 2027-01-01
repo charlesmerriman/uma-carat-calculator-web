@@ -1207,7 +1207,7 @@ and Max's if it doesn't:
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter|break`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck|pays`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
@@ -1237,7 +1237,10 @@ and Max's if it doesn't:
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
-  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
+  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search). The Rankings' lists
+  (`RankedList`'s `asked`) do the same, and on Max the Gallery's teams; `of="rows"` is for lines across the page, which get
+  the list's colour behind them while they pass each other, `of="cards"` for the teams. A list that waits for the server stays as it was until the answer
+  is here (`useRankingsPayload`'s `keeps`), and `on` is what it is showing. A Team Trials list that is about to overtake doesn't slide.
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides
@@ -1353,6 +1356,10 @@ them and what they came to do.
 - "Share picture" prints the paper out of a slot while the picture is made (`PicturePrint.tsx`).
 - Next and Previous on PvP bring the event's name and course in from that side, and the schedule's dots land one after
   another (`eventTurn.ts`, `useEventTurn`).
+- The Gallery's teams slide to their places in another order (`GlidingList`).
+- On a phone a Gallery team opens from its card: her three umas travel to their places in the post, and home again on
+  Back (`postFlight.ts`). They stand in the air while the server answers, for 0.7 s at most. On Normal, and beside the
+  list on a computer, the post slides in.
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
@@ -2969,7 +2976,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   (`layoutDependency`); the post slides in and out (`AnimatePresence mode="popLayout"`, which
   lifts a closing post out of the grid so the feed widens under it). Below two panes the
   feed is `hidden` while a post is open, and a hidden element measures as an empty box, so
-  the rows don't animate there.
+  the rows don't animate there. On Max the post is simply there, and the team's three umas travel ("What plays on Max").
 - **`KeepRowInPlace` holds the opened (or closed) row still on screen** through the morph:
   the narrower feed holds fewer cards a row, so without it the card you clicked lands lower. It
   scrolls the app scroller on the same curve and timing as the morph (`MORPH`), which cancels the

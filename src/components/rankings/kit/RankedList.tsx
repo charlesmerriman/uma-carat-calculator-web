@@ -15,8 +15,9 @@ import { useRankingsLimited } from "./limited"
 import { SupporterLink } from "./SupporterLink"
 import type { MovementValue } from "./Movement"
 import { useOvertake } from "./useOvertake"
+import { GlidingList } from "../../../motion/library/GlidingList"
 
-export function RankedList<T>({ label, title, hint, items, render, itemKey, empty, start = 10, footnote, after, moves }: {
+export function RankedList<T>({ label, title, hint, items, render, itemKey, empty, start = 10, footnote, after, moves, asked }: {
 	/** The list's accessible name ("Overall", "Umas"); also the drawn title when `title` is true. */
 	label: string
 	title?: boolean
@@ -38,8 +39,12 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 	after?: ReactNode[]
 	/** Each row's movement over the week, by its key: the list opens in the week's first order (useOvertake.ts). */
 	moves?: ReadonlyMap<string | number, MovementValue>
+	/** What the list on screen was asked for. Its rows slide to their places when that changes (GlidingList.tsx). */
+	asked?: unknown
 }) {
-	const [all, setAll] = useState(false)
+	// Opened whole for one list and not for the next one drawn in its place.
+	const [allOf, setAllOf] = useState<string | null>(null)
+	const all = allOf === label
 	// A free reader's list was cut by the server at `start` (kit/limited.ts):
 	// the supporter link takes "Show all"'s place, wherever the cut fell.
 	const limited = useRankingsLimited()
@@ -51,26 +56,28 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 	// The server sends at most `start` rows to a free reader, so a full list may go on.
 	const more = limited ? total >= start : total > start
 	const list = useRef<HTMLOListElement>(null)
-	useOvertake(list, label, moves && items.slice(0, start).map((item) => moves.get(itemKey(item)) ?? 0))
+	const overtakes = useOvertake(list, label, moves && items.slice(0, start).map((item) => moves.get(itemKey(item)) ?? 0))
 	return (
 		<section className={`${PANEL} gap-2`} aria-label={label}>
 			{title && <PanelHead title={label} hint={hint} />}
 			{total === 0 ? (
 				<EmptyBox>{empty}</EmptyBox>
 			) : (
-				<ol ref={list} className="flex flex-col divide-y divide-edge">
-					{shown.map((item, index) => (
-						<li key={itemKey(item)}>{render(item, index)}</li>
-					))}
-					{shownAfter}
-				</ol>
+				<GlidingList on={asked} list={list} of="rows" unless={overtakes}>
+					<ol ref={list} className="flex flex-col divide-y divide-edge">
+						{shown.map((item, index) => (
+							<li key={itemKey(item)}>{render(item, index)}</li>
+						))}
+						{shownAfter}
+					</ol>
+				</GlidingList>
 			)}
 			{(footnote || more) && (
 				<div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-2 text-[13px]">
 					{footnote ?? <span className="text-gray-400">{all ? `Showing all ${total}` : `Showing the top ${start}`}</span>}
 					{more && limited && <SupporterLink className="ml-auto" />}
 					{more && !limited && (
-						<button type="button" onClick={() => setAll(!all)} className="ml-auto font-semibold text-brand transition hover:text-brand/75">
+						<button type="button" onClick={() => setAllOf(all ? null : label)} className="ml-auto font-semibold text-brand transition hover:text-brand/75">
 							{all ? `Show the top ${start}` : `Show all ${total}`}
 						</button>
 					)}

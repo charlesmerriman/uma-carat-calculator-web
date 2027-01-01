@@ -1,4 +1,5 @@
 import { EASE_OUT, GLIDE_MS, canPlay, inWindow } from "./play"
+import "./glide.css"
 
 /**
  * A LIST THAT REARRANGES. Everything in it is already where it belongs; each
@@ -31,6 +32,8 @@ export interface GlideOptions {
 	reach?: number
 	/** What a piece that wasn't there before does. Still, when left out. It never waits for `start`. */
 	arrive?: Keyframe[]
+	/** Instead of `arrive`: a new one comes up from this many pixels lower, and waits there for `start`. */
+	lift?: number
 	/**
 	 * When to set off, if not at once: it is handed the start. Until then each
 	 * piece waits where it was, by a plain `translate`. That looks the same as
@@ -45,6 +48,11 @@ export interface GlideOptions {
 	 * have to be items of a flex box or a grid, where `z-index` needs no `position`.
 	 */
 	over?: string
+	/**
+	 * Rows of one list, which pass over each other with nothing behind their words: each has the
+	 * list's own colour behind it while it travels, and one going up passes over one going down.
+	 */
+	rows?: boolean
 	/** With `over`: how much larger it gets halfway, and the ones under it smaller. */
 	swell?: number
 	/** For a piece that was another size where it came from: it grows or shrinks on its way. */
@@ -107,7 +115,7 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 	const [first, last] = near !== undefined && !before.some(([, element]) => stops.has(element)) ? nearWindow(before, near) : [0, before.length]
 	before.forEach(([key, element], index) => from.set(key, index < first ? "above" : index >= last ? "below" : element.getBoundingClientRect()))
 
-	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, start, delay: wait = 0, over, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
+	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, lift, start, delay: wait = 0, over, rows = false, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
 		if (!canPlay()) return () => {}
 		const now = [...after]
 		for (const [, element] of now) {
@@ -126,7 +134,7 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 			const was = from.get(key)
 			const is = to[index]
 			if (!is || started >= most || !(inWindow(is) || isSeen(was))) return
-			let keyframes = arrive
+			let keyframes = lift === undefined ? arrive : [{ transform: `translateY(${lift}px)` }, { transform: "none" }]
 			let letGo = () => {}
 			if (was) {
 				// One that was in the window sets off from where it was seen, if it isn't off to somewhere far below.
@@ -146,10 +154,15 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 						: [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
 				if (start) writes.push(() => { letGo = holdAt(element, x, y, size) })
 				if (over !== undefined) writes.push(() => { element.style.zIndex = key === over ? "2" : "1" })
+				if (rows) writes.push(() => { element.dataset.passes = y > 0 ? "over" : "under" })
 			}
 			if (!keyframes) return
+			if (start && !was && lift !== undefined) writes.push(() => { letGo = holdAt(element, 0, lift, 1) })
 			const delay = wait + Math.min(started * step, maxDelay)
-			const land = () => { if (over !== undefined) element.style.zIndex = "" }
+			const land = () => {
+				if (over !== undefined) element.style.zIndex = ""
+				delete element.dataset.passes
+			}
 			const travel = () => {
 				letGo()
 				const animation = element.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "backwards" })
@@ -163,8 +176,8 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 				animation.finished.then(isOver, isOver)
 			}
 			started += 1
-			// One that is new sets off at once: held small, its picture would be drawn at that size and then again.
-			if (!start || !was) return void writes.push(travel)
+			// A new tile sets off at once: held small, its picture would be drawn at that size and then again.
+			if (!start || (!was && lift === undefined)) return void writes.push(travel)
 			// Stopped before it set off (another press): it must not set off later.
 			let stopped = false
 			stops.set(element, () => { stopped = true; letGo(); land() })

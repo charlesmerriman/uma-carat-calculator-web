@@ -48,7 +48,7 @@ const keyOf = (list: string) => `overtaken:${list}`
 /** For a browser that refuses to keep it: once for this page's life. */
 const overtaken = new Set<string>()
 
-function hasPlayed(list: string): boolean {
+export function hasPlayed(list: string): boolean {
 	try {
 		return sessionStorage.getItem(keyOf(list)) !== null
 	} catch {
