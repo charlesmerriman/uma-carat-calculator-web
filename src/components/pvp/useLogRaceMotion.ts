@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { useMotionCode } from "../../motion/play"
 import type { PvpRun } from "../../types/pvpRun"
 
@@ -6,7 +6,7 @@ const loadLogRace = () => import("../../motion/pvp/logRace")
 
 /**
  * Unless Animations are on None, a logged race plays on its ticket and the figures it
- * changes (motion/pvp/logRace.ts). `event` names whose runs these are: another
+ * changes (motion/pvp/logRace.ts), and a finished day pays out. `event` names whose runs these are: another
  * event's are never a change to these. The ref goes on the view's box.
  */
 export function useLogRaceMotion(event: string, runs: readonly PvpRun[] | undefined): RefObject<HTMLDivElement | null> {
@@ -20,5 +20,6 @@ export function useLogRaceMotion(event: string, runs: readonly PvpRun[] | undefi
 		last.current = { event, runs }
 		motion.runsDrawn(page.current, was, runs)
 	})
+	useEffect(() => () => motion?.runsGone(), [motion])
 	return page
 }

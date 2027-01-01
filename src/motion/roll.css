@@ -26,6 +26,14 @@
 [data-rolling] > .roll {
 	visibility: visible;
 }
+/* A figure that stands on one side of its box and not in the middle: what it said
+   was wider or narrower, and stands on that side too. */
+[data-figure="start"] > .roll {
+	justify-content: flex-start;
+}
+[data-figure="end"] > .roll {
+	justify-content: flex-end;
+}
 /* One digit's window on its strip. */
 .roll > i {
 	height: 1.25em;

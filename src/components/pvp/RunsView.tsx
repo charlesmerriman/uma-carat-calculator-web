@@ -497,7 +497,8 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 			)}
 
 			<div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:gap-5">
-				<section className="card-panel min-w-0" aria-label={tab === "final" ? (shape.rounds ? "Finals" : "Placement") : dayLabel(tab, shape)}>
+				{/* `relative` and the day are for what a finished day pays (motion/pvp/dayPays.ts). */}
+				<section className="card-panel relative min-w-0" data-day={tab} aria-label={tab === "final" ? (shape.rounds ? "Finals" : "Placement") : dayLabel(tab, shape)}>
 					{tab !== "final" ? (
 						<DayHeader event={event} day={tab} today={today} runs={runs} shape={shape} carats={carats} />
 					) : shape.rounds ? (
@@ -861,13 +862,13 @@ function DayTabButton({ day, today, runs, shape, active, onPick, row }: {
 				{shape.points ? (
 					// A LoH: the tickets' points (utils/pvpRuns.ts, "A LoH race is scored").
 					<>
-						<span className="sm:hidden">{points.scored ? formatPoints(points.points) : "–"}</span>
-						<span className="max-sm:hidden">{points.scored ? `${formatPoints(points.points)} points` : tally.raced ? "No places yet" : "Not started"}</span>
+						<Figure className="sm:hidden" text={points.scored ? formatPoints(points.points) : "–"} />
+						<Figure className="max-sm:hidden" text={points.scored ? `${formatPoints(points.points)} points` : tally.raced ? "No places yet" : "Not started"} />
 					</>
 				) : (
 					<>
-						<span className="sm:hidden">{tally.raced ? `${tally.wins}/${tally.raced}` : "–"}</span>
-						<span className="max-sm:hidden">{tally.raced ? `${tally.wins} of ${tally.raced} won` : "Not started"}</span>
+						<Figure className="sm:hidden" text={tally.raced ? `${tally.wins}/${tally.raced}` : "–"} />
+						<Figure className="max-sm:hidden" text={tally.raced ? `${tally.wins} of ${tally.raced} won` : "Not started"} />
 					</>
 				)}
 			</span>
@@ -902,9 +903,9 @@ function CardHeader({ eyebrow, title, score, detail, carats, tickets }: {
 				<h2 className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]">{title}</h2>
 			</div>
 			<div className="text-right">
-				<div className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]">{score}</div>
-				<div className="text-xs text-gray-400 sm:text-[13px]">{detail}</div>
-				{carats && <div className="mt-0.5 text-[13px] font-bold text-gray-100 sm:text-sm">{carats}</div>}
+				<div className="font-display text-[22px] font-bold leading-tight text-gray-50 sm:text-[28px]"><Figure from="end" text={score} /></div>
+				<div className="text-xs text-gray-400 sm:text-[13px]"><Figure from="end" text={detail} /></div>
+				{carats && <div className="mt-0.5 text-[13px] font-bold text-gray-100 sm:text-sm" data-day-pay=""><Figure from="end" text={carats} /></div>}
 				{tickets && <div className="text-xs text-gray-400 sm:text-[13px]">{tickets}</div>}
 			</div>
 		</header>
@@ -1148,18 +1149,18 @@ function TicketRow({ title, eyebrow, run, earned, choices, open, onOpen, shared,
 							<Pip key={race} race={race} run={run} shared={shared} />
 						))}
 					</span>
-					{earned && <span className="text-[11px] font-semibold whitespace-nowrap text-gray-200 sm:text-[13px]">{ticketCaratsText(earned)}</span>}
+					{earned && <span className="text-[11px] font-semibold whitespace-nowrap text-gray-200 sm:text-[13px]" data-pay={earned.carats - earned.cost}>{ticketCaratsText(earned)}</span>}
 				</span>
 				<span className="min-w-10 text-right font-display text-xl leading-tight font-bold text-gray-50 sm:min-w-12 sm:text-2xl">
 					{ticketPoints ? (
 						<>
-							{pointsText(ticketPoints)}
-							{ticketPoints.scored > 0 && <span className="text-[13px] font-medium text-gray-400 sm:text-[15px]"> pts</span>}
+							<Figure text={pointsText(ticketPoints)} />
+							{ticketPoints.scored > 0 && <span data-beside="" className="text-[13px] font-medium text-gray-400 sm:text-[15px]"> pts</span>}
 						</>
 					) : (
 						<>
-							<span data-figure="">{raced ? wins : "–"}{null}</span>
-							{raced > 0 && <span className="text-[13px] font-medium text-gray-400 sm:text-[15px]">/{raced}</span>}
+							<Figure text={raced ? `${wins}` : "–"} />
+							{raced > 0 && <span data-beside="" className="text-[13px] font-medium text-gray-400 sm:text-[15px]">/{raced}</span>}
 						</>
 					)}
 				</span>
@@ -1645,9 +1646,11 @@ function RaceGrid({ title, run, shared, onWrite }: {
 		gridTemplateColumns: `var(--label) repeat(${columns.length}, minmax(0, 1fr))${shared.points ? " var(--points)" : ""}`,
 	}
 	const pointsCell = (value: number | null, strong = false) => (
-		<span className={`text-right font-display font-bold tabular-nums ${strong ? "text-base sm:text-lg" : "text-sm sm:text-base"} ${value === null ? "text-gray-500" : "text-gray-50"}`}>
-			{value === null ? "–" : formatPoints(value)}
-		</span>
+		<Figure
+			from="end"
+			className={`text-right font-display font-bold tabular-nums ${strong ? "text-base sm:text-lg" : "text-sm sm:text-base"} ${value === null ? "text-gray-500" : "text-gray-50"}`}
+			text={value === null ? "–" : formatPoints(value)}
+		/>
 	)
 	return (
 		<div className="flex flex-col gap-1.5" role="group" aria-label="Who won each race">
@@ -1790,14 +1793,13 @@ function RaceGrid({ title, run, shared, onWrite }: {
 				{columns.map((column) => {
 					const count = run.races.filter((race) => race.winner === column).length
 					return (
-						<span
+						<Figure
 							key={column ?? "loss"}
 							className={`text-center font-display text-base font-bold sm:text-lg ${
 								count === 0 ? "text-gray-400" : column === null ? "text-highlight" : "text-gray-50"
 							}`}
-						>
-							{count}
-						</span>
+							text={`${count}`}
+						/>
 					)
 				})}
 				{shared.points && pointsCell(tallyPoints([run]).scored ? tallyPoints([run]).points : null, true)}
@@ -2530,20 +2532,20 @@ function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent;
 				{shape.points ? (
 					<div>
 						<dt className="num-label">Points</dt>
-						<dd className="num-value">{formatPoints(eventPoints(points))}</dd>
-						<dd className="mt-1 text-[11px] text-gray-400">{perTicketText(points) ?? "Log places to count"}</dd>
+						<dd className="num-value"><Figure from="start" text={formatPoints(eventPoints(points))} /></dd>
+						<dd className="mt-1 text-[11px] text-gray-400"><Figure from="start" text={perTicketText(points) ?? "Log places to count"} /></dd>
 					</div>
 				) : (
 					<div>
 						<dt className="num-label">Win rate</dt>
-						<dd className="num-value"><span data-figure="">{formatRate(total)}{null}</span></dd>
-						<dd className="mt-1 text-[11px] text-gray-400">{`${total.wins} of ${total.raced} races`}</dd>
+						<dd className="num-value"><Figure from="start" text={formatRate(total)} /></dd>
+						<dd className="mt-1 text-[11px] text-gray-400"><Figure from="start" text={`${total.wins} of ${total.raced} races`} /></dd>
 					</div>
 				)}
 				{day ? (
 					<div className={cell}>
 						<dt className="num-label">{today === CM_NOT_STARTED ? "Day 1" : "Today"}</dt>
-						<dd className="num-value">{day.raced ? `${day.wins}/${day.raced}` : "–"}</dd>
+						<dd className="num-value"><Figure from="start" text={day.raced ? `${day.wins}/${day.raced}` : "–"} /></dd>
 						<dd className="mt-0.5 text-[11px] text-gray-400">races won</dd>
 					</div>
 				) : (
@@ -2555,13 +2557,13 @@ function WinRateStrip({ event, runs, today, shape, carats }: { event: RaceEvent;
 				)}
 				<div className={cell}>
 					<dt className="num-label">{shape.rounds ? `Round ${round} best` : "Best"}</dt>
-					<dd className="num-value">{shape.points ? bestPointsText(runs) : bestText(runs, shape.rounds ? round : undefined)}</dd>
+					<dd className="num-value"><Figure from="start" text={shape.points ? bestPointsText(runs) : bestText(runs, shape.rounds ? round : undefined)} /></dd>
 					<dd className="mt-0.5 text-[11px] text-gray-400">{shape.points ? "points, one ticket" : "one ticket"}</dd>
 				</div>
 			</dl>
 			<p className="flex flex-wrap justify-between gap-x-3 text-[11px] text-gray-400">
-				<span>{ticketsText(ticketCounts(runs))}</span>
-				{earned !== null && <span className="font-semibold text-gray-200">{caratsText(earned)} earned</span>}
+				<Figure from="start" text={ticketsText(ticketCounts(runs))} />
+				{earned !== null && <Figure from="end" className="font-semibold text-gray-200" text={`${caratsText(earned)} earned`} />}
 			</p>
 		</section>
 	)
@@ -2607,20 +2609,20 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 				<h2 className="section-heading">{splitEventName(event).title} So Far</h2>
 				{shape.points ? (
 					<div className="flex items-end gap-3">
-						<span className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatPoints(eventPoints(points))}</span>
+						<Figure className="font-display text-[56px] font-bold leading-[0.9] text-gray-50" text={formatPoints(eventPoints(points))} />
 						<span className="flex flex-col gap-0.5 pb-0.5">
 							<span className="text-sm font-semibold text-gray-200">points</span>
-							<span className="text-[13px] text-gray-400">{perTicketText(points) ?? "Log places to count them"}</span>
-							<span className="text-[13px] text-gray-400">{ticketsText(ticketCounts(runs))}</span>
+							<Figure from="start" className="text-[13px] text-gray-400" text={perTicketText(points) ?? "Log places to count them"} />
+							<Figure from="start" className="text-[13px] text-gray-400" text={ticketsText(ticketCounts(runs))} />
 						</span>
 					</div>
 				) : (
 					<div className="flex items-end gap-3">
-						<span data-figure="" className="font-display text-[56px] font-bold leading-[0.9] text-gray-50">{formatRate(total)}{null}</span>
+						<Figure className="font-display text-[56px] font-bold leading-[0.9] text-gray-50" text={formatRate(total)} />
 						<span className="flex flex-col gap-0.5 pb-0.5">
 							<span className="text-sm font-semibold text-gray-200">win rate</span>
-							<span className="text-[13px] text-gray-400">{`${total.wins} of ${total.raced} races`}</span>
-							<span className="text-[13px] text-gray-400">{ticketsText(ticketCounts(runs))}</span>
+							<Figure from="start" className="text-[13px] text-gray-400" text={`${total.wins} of ${total.raced} races`} />
+							<Figure from="start" className="text-[13px] text-gray-400" text={ticketsText(ticketCounts(runs))} />
 						</span>
 					</div>
 				)}
@@ -2677,10 +2679,10 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 											<span className="truncate text-[13px] font-semibold text-gray-100 sm:text-sm" title={uma?.name}>
 												{uma?.name ?? "Unknown uma"}
 											</span>
-											<span data-figure="" className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]">
-												{shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : umaRate(tally)}
-												{null}
-											</span>
+											<Figure
+												className="shrink-0 font-display text-base font-bold whitespace-nowrap text-gray-50 sm:text-[17px]"
+												text={shape.points ? (placed ? `${formatPoints(placed.points)} pts` : "–") : umaRate(tally)}
+											/>
 										</div>
 										<div className="flex justify-between gap-2 text-[11px] text-gray-400 sm:text-xs">
 											<span className="flex min-w-0 items-center gap-1.5">
@@ -2691,13 +2693,11 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 													hasVeterans={veteransOf(veterans, tally.uma).length > 0}
 												/>
 											</span>
-											<span className="shrink-0">
-												{shape.points
-													? placed
-														? perRaceText(placed)
-														: "No places yet"
-													: umaWins(tally)}
-											</span>
+											<Figure
+												from="end"
+												className="shrink-0"
+												text={shape.points ? (placed ? perRaceText(placed) : "No places yet") : umaWins(tally)}
+											/>
 										</div>
 										{placed && (
 											<div className="text-[11px] text-gray-400 sm:text-xs">
@@ -2725,12 +2725,9 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 								<div className="flex min-w-0 flex-1 flex-col gap-1.25 sm:gap-1.5">
 									<div className="flex items-baseline justify-between gap-2">
 										<span className="text-[13px] font-semibold text-gray-100 sm:text-sm">Not sure who</span>
-										<span data-figure="" className="shrink-0 font-display text-base font-bold text-gray-50 sm:text-[17px]">
-											{formatRate(unnamed)}
-											{null}
-										</span>
+										<Figure className="shrink-0 font-display text-base font-bold text-gray-50 sm:text-[17px]" text={formatRate(unnamed)} />
 									</div>
-									<span className="self-end text-[11px] text-gray-400 sm:text-xs">{`${unnamed.wins} of ${unnamed.raced} won`}</span>
+									<Figure from="end" className="self-end text-[11px] text-gray-400 sm:text-xs" text={`${unnamed.wins} of ${unnamed.raced} won`} />
 								</div>
 							</li>
 						)}
@@ -2770,13 +2767,13 @@ function Summary({ runs, event, shape, carats, umasById, oshiIds, veterans }: {
 								<div className="num-label">{shape.rounds ? `Day ${day}` : ticketRange(day, shape)}</div>
 								{shape.points ? (
 									<>
-										<div className={`num-value ${dayPoints.scored ? "" : "text-gray-400"}`}>{pointsText(dayPoints)}</div>
+										<div className={`num-value ${dayPoints.scored ? "" : "text-gray-400"}`}><Figure from="start" text={pointsText(dayPoints)} /></div>
 										<div className="text-[11px] text-gray-400">{dayPoints.scored ? "points" : tally.raced ? "No places yet" : "Not started"}</div>
 									</>
 								) : (
 									<>
-										<div className={`num-value ${tally.raced ? "" : "text-gray-400"}`}>{formatRate(tally)}</div>
-										<div className="text-[11px] text-gray-400">{tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"}</div>
+										<div className={`num-value ${tally.raced ? "" : "text-gray-400"}`}><Figure from="start" text={formatRate(tally)} /></div>
+										<div className="text-[11px] text-gray-400"><Figure from="start" text={tally.raced ? `${tally.wins} of ${tally.raced}` : "Not started"} /></div>
 										{tally.raced > 0 && earned && earned.payouts[index] !== null && (
 											<div className="text-[11px] font-semibold text-gray-200">{caratsText(earned.payouts[index])}</div>
 										)}
@@ -2813,11 +2810,20 @@ function VeteranLink({ veteran, linked, hasVeterans }: { veteran: TrainedUma | u
 	)
 }
 
+/**
+ * A number a race changes: it rolls then, with every other one in view
+ * (motion/pvp/logRace.ts). `from`: the side it stands on, for the old number to
+ * stand there too until it turns. The `{null}` is the number roller's (motion/roll.ts).
+ */
+function Figure({ text, from, className }: { text: string; from?: "start" | "end"; className?: string }) {
+	return <span data-figure={from ?? ""} className={className}>{text}{null}</span>
+}
+
 function Stat({ label, value, detail, className = "" }: { label: string; value: string; detail?: string; className?: string }) {
 	return (
 		<div className={`num-tile px-2.5 py-2 ${className}`}>
 			<dt className="num-label">{label}</dt>
-			<dd className="num-value">{value}</dd>
+			<dd className="num-value"><Figure from="start" text={value} /></dd>
 			{detail && <dd className="text-[11px] text-gray-400">{detail}</dd>}
 		</div>
 	)
