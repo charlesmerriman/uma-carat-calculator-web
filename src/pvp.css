@@ -2192,7 +2192,7 @@
 	}
 
 	.pvp-kin-row[aria-expanded="true"] .pvp-kin-row__chevron {
-		transform: rotate(180deg);
+		rotate: 180deg;
 	}
 
 	/* The affinity: its number, then the game's mark in a thin ring. */

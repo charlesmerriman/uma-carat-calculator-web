@@ -1,5 +1,6 @@
 import type React from "react"
 import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react"
+import { Fold } from "../Fold"
 import { OguriLoading } from "../OguriLoading"
 import { useXrayOn } from "../../hooks/useAdminTarget"
 import { selectAdminTarget } from "../admin/adminSelection"
@@ -648,7 +649,7 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					className="flex min-w-0 flex-1 items-start gap-2 py-3 pl-4 text-left"
 				>
 					<ChevronDown
-						className={`mt-1 h-4 w-4 shrink-0 text-gray-400 transition-transform ${open ? "" : "-rotate-90"}`}
+						className={`mt-1 h-4 w-4 shrink-0 text-gray-400 fold-arrow ${open ? "" : "-rotate-90"}`}
 						aria-hidden="true"
 					/>
 					<div className="min-w-0 flex-1">
@@ -681,80 +682,78 @@ export const CaratForecastChart: React.FC<CaratForecastChartProps> = ({
 					</span>
 				</button>
 			</div>
-			{open && (
-				<>
-					{/* The view switch. Its own row under the heading, so on a phone
-					    it never fights the headline for room. The legend drops below
-					    it there, where the ticks need the whole width. */}
-					<div className="flex flex-col items-start gap-x-3 gap-y-1.5 px-4 pb-1 sm:flex-row sm:items-center">
-						<div role="group" aria-label="Chart shows" className="switch-tray shrink-0">
-							{UNITS.map((option) => (
-								<button
-									key={option.value}
-									type="button"
-									aria-pressed={unit === option.value}
-									onClick={() => chooseUnit(option.value)}
-								>
-									{option.label}
-								</button>
-							))}
-						</div>
-						{/* The legend, and the optional layers as checkboxes in it: a
-						    layer's key doubles as its switch, so what is drawn and what
-						    can be drawn read as one row. Line keys and no boxes, like the
-						    marks. Wraps on a phone, never cut short. */}
-						<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
-							{LINE_KEYS[unit].map(({ label, color }) => (
-								<span key={label} className="inline-flex items-center gap-1.5">
-									<span className={`h-0.5 w-3 rounded-full ${color}`} aria-hidden="true" />
-									{label}
-								</span>
-							))}
-							{unit === "pulls" && <span className="text-gray-500">Free pulls not counted</span>}
-							{layerTicks}
-						</div>
+			<Fold isOpen={open}>
+				{/* The view switch. Its own row under the heading, so on a phone
+				    it never fights the headline for room. The legend drops below
+				    it there, where the ticks need the whole width. */}
+				<div className="flex flex-col items-start gap-x-3 gap-y-1.5 px-4 pb-1 sm:flex-row sm:items-center">
+					<div role="group" aria-label="Chart shows" className="switch-tray shrink-0">
+						{UNITS.map((option) => (
+							<button
+								key={option.value}
+								type="button"
+								aria-pressed={unit === option.value}
+								onClick={() => chooseUnit(option.value)}
+							>
+								{option.label}
+							</button>
+						))}
 					</div>
-					{/* While the plot's chunk is still on its way, a box of the charts'
-					    own height holds their place, so nothing below the chart jumps
-					    when it lands. Usually it is already loaded (see loadForecastPlot). */}
-					<Suspense
-						fallback={<OguriLoading in="panel" className={LOADING_HEIGHT[unit]}>Loading the chart</OguriLoading>}
-					>
-						<ForecastPlot
-							forecast={forecast}
-							unit={unit}
-							pullSeries={pullSeries}
-							shardSeries={shardSeries}
-							bookSeries={bookSeries}
-							shardsPerCrystal={calculationConstants.shards_per_crystal}
-							showPaid={showPaid}
-							showCounts={layers.counts}
-							showTickets={layers.tickets}
-							skipMarkers={skipMarkers}
-							events={events}
-							pityPulls={PULLS_PER_PITY_COPY}
-							pullCost={calculationConstants.pull_cost_carats}
-							bannerName={bannerName}
-							endDateOf={endDateOf}
-							isCounted={isCounted}
-							onSelectMarker={selectMarker}
-							onPickDay={xrayOn ? traceDay : layers.days ? pickDay : undefined}
-							pickedDay={day ? shownDay : null}
-							zoomed={forecast !== wholePlan}
-						/>
-					</Suspense>
-					{canZoom && layers.zoom && (
-						<ForecastRange start={new Date(planStart)} days={planDays} from={range.from} to={range.to} onChange={changeRange} />
-					)}
-					{day && (
-						<ForecastDay
-							day={day}
-							onPrevious={shownDay > firstDay ? () => stepDay(-1) : undefined}
-							onNext={shownDay < lastDay ? () => stepDay(1) : undefined}
-						/>
-					)}
-				</>
-			)}
+					{/* The legend, and the optional layers as checkboxes in it: a
+					    layer's key doubles as its switch, so what is drawn and what
+					    can be drawn read as one row. Line keys and no boxes, like the
+					    marks. Wraps on a phone, never cut short. */}
+					<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400">
+						{LINE_KEYS[unit].map(({ label, color }) => (
+							<span key={label} className="inline-flex items-center gap-1.5">
+								<span className={`h-0.5 w-3 rounded-full ${color}`} aria-hidden="true" />
+								{label}
+							</span>
+						))}
+						{unit === "pulls" && <span className="text-gray-500">Free pulls not counted</span>}
+						{layerTicks}
+					</div>
+				</div>
+				{/* While the plot's chunk is still on its way, a box of the charts'
+				    own height holds their place, so nothing below the chart jumps
+				    when it lands. Usually it is already loaded (see loadForecastPlot). */}
+				<Suspense
+					fallback={<OguriLoading in="panel" className={LOADING_HEIGHT[unit]}>Loading the chart</OguriLoading>}
+				>
+					<ForecastPlot
+						forecast={forecast}
+						unit={unit}
+						pullSeries={pullSeries}
+						shardSeries={shardSeries}
+						bookSeries={bookSeries}
+						shardsPerCrystal={calculationConstants.shards_per_crystal}
+						showPaid={showPaid}
+						showCounts={layers.counts}
+						showTickets={layers.tickets}
+						skipMarkers={skipMarkers}
+						events={events}
+						pityPulls={PULLS_PER_PITY_COPY}
+						pullCost={calculationConstants.pull_cost_carats}
+						bannerName={bannerName}
+						endDateOf={endDateOf}
+						isCounted={isCounted}
+						onSelectMarker={selectMarker}
+						onPickDay={xrayOn ? traceDay : layers.days ? pickDay : undefined}
+						pickedDay={day ? shownDay : null}
+						zoomed={forecast !== wholePlan}
+					/>
+				</Suspense>
+				{canZoom && layers.zoom && (
+					<ForecastRange start={new Date(planStart)} days={planDays} from={range.from} to={range.to} onChange={changeRange} />
+				)}
+				{day && (
+					<ForecastDay
+						day={day}
+						onPrevious={shownDay > firstDay ? () => stepDay(-1) : undefined}
+						onNext={shownDay < lastDay ? () => stepDay(1) : undefined}
+					/>
+				)}
+			</Fold>
 		</section>
 	)
 }

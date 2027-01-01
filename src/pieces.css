@@ -766,6 +766,34 @@
 		background-color: var(--page-dim, rgb(0 0 0 / 60%));
 	}
 
+	/* ===== 11. FOLDOUTS ===== */
+
+	/* The arrow of a foldout (components/Fold.tsx), which turns in the time its
+	   part takes to open, and back in half of it. A turned one wears
+	   `rotate-180`, or `-rotate-90` while shut. */
+	.fold-arrow {
+		transition: rotate 0.12s cubic-bezier(0.4, 0, 1, 1);
+	}
+	[aria-expanded="true"] .fold-arrow,
+	details[open]:not([data-shutting]) > summary .fold-arrow {
+		transition: rotate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	details[open]:not([data-shutting]) > summary .fold-arrow {
+		rotate: 180deg;
+	}
+	/* Shut, but kept on the page (`isKept`). Skipped whole, so nothing in it can
+	   be reached and nothing in it is styled again, as `visibility` would have it. */
+	.fold-shut {
+		height: 0;
+		overflow: hidden;
+		content-visibility: hidden;
+	}
+	@supports not (content-visibility: hidden) {
+		.fold-shut {
+			visibility: hidden;
+		}
+	}
+
 	:root[data-motion="none"] .btn:active {
 		transform: none;
 	}

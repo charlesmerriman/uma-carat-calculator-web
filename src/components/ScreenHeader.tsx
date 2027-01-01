@@ -58,7 +58,8 @@
  *     to top" scrolls (hooks/useBackToTop.ts). Not the header: on a phone the
  *     header is stuck in view already, so scrolling "to" it goes nowhere.
  *   - `data-screen-tabs` is the compact bar's box. The scroll padding
- *     (index.css) keys off it being in the page, so it is there at rest too,
+ *     (index.css) keys off it being in the page (the document's own by
+ *     `data-has-screen-tabs` on <html>), so it is there at rest too,
  *     just zero tall; the hover cards (pvp/hoverPopup.tsx) keep below every
  *     top bar with a height, and at rest the box has none, so it doesn't
  *     count. Its slide-in moves the box's CHILD, so the box's rect never
@@ -110,6 +111,7 @@ import { useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { NavLink, useLocation } from "react-router-dom"
 import type { LucideIcon } from "lucide-react"
+import { useRootMark } from "../hooks/useRootMark"
 import { watchScroll } from "../utils/watchScroll"
 
 interface TabBase {
@@ -227,6 +229,7 @@ export function ScreenHeader<Id extends string>(props: ScreenHeaderProps<Id>) {
 	const { pathname } = useLocation()
 	const { anchorRef, rulerRef, headRef, isBar, past } = useHeaderState(slot)
 	const ownBar = slot === undefined
+	useRootMark("data-has-screen-tabs", ownBar)
 	const width = `mx-auto w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] ${column}`
 
 	// One <h1> a page: a page that draws its own heading gets the title as text.

@@ -23,6 +23,7 @@
 
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
+import { Fold } from "../../Fold"
 import { OpenPageLink } from "../../EncyclopediaLinks"
 import { CARD_LINK_TITLE } from "../../../utils/hoverCards"
 import { ChevronDown } from "lucide-react"
@@ -141,7 +142,7 @@ export function RankRow(props: RankRowProps) {
 			</span>
 			{countCell}
 			{detail ? (
-				<ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				<ChevronDown className={`h-3.5 w-3.5 text-gray-400 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			) : (
 				<span />
 			)}
@@ -168,12 +169,10 @@ export function RankRow(props: RankRowProps) {
 			<button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${grid} transition hover:bg-gray-700`}>
 				{head}
 			</button>
-			{open && (
-				<div className="px-2 pb-4 pt-2 @min-[40rem]:pl-[6.3rem]">
-					{href && <OpenPageLink href={href} className="mb-2" />}
-					{detail}
-				</div>
-			)}
+			<Fold isOpen={open} className="px-2 pb-4 pt-2 @min-[40rem]:pl-[6.3rem]">
+				{href && <OpenPageLink href={href} className="mb-2" />}
+				{detail}
+			</Fold>
 		</div>
 	)
 }

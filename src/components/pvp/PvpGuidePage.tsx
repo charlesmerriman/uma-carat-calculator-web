@@ -64,6 +64,7 @@ import {
 	Users,
 	type LucideIcon,
 } from "lucide-react"
+import { Fold } from "../Fold"
 import { OguriLoading } from "../OguriLoading"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { useAccount } from "../../services/AuthContext"
@@ -1035,31 +1036,29 @@ function NewCardsSection({ event, previous, umaBanners, supportBanners }: {
 					onClick={() => setOpen(!open)}
 					className="flex items-center gap-1.5 text-left transition hover:text-brand"
 				>
-					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
+					<ChevronDown className={`h-4 w-4 shrink-0 fold-arrow ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
 					New Since {previous.name} ({count})
 				</button>
 			</h3>
-			{open && (
-				<div className="mt-3 flex flex-col gap-3">
-					<Link to={pvpEventHref(refForRaceEvent(previous))} className="w-fit text-xs text-brand transition hover:text-brand/75">
-						Open {previous.name}
-					</Link>
-					{cards.umas.length > 0 && (
-						<div className="flex flex-wrap gap-2">
-							{cards.umas.map((uma) => (
-								<UmaTile key={uma.id} uma={uma} stars={0} role="" note={uma.purpose ?? ""} />
-							))}
-						</div>
-					)}
-					{cards.supports.length > 0 && (
-						<div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-							{cards.supports.map((card) => (
-								<SupportTile key={card.id} card={{ ...card, card_type: null, rarity: card.rarity ?? null }} note="" />
-							))}
-						</div>
-					)}
-				</div>
-			)}
+			<Fold isOpen={open} className="mt-3 flex flex-col gap-3">
+				<Link to={pvpEventHref(refForRaceEvent(previous))} className="w-fit text-xs text-brand transition hover:text-brand/75">
+					Open {previous.name}
+				</Link>
+				{cards.umas.length > 0 && (
+					<div className="flex flex-wrap gap-2">
+						{cards.umas.map((uma) => (
+							<UmaTile key={uma.id} uma={uma} stars={0} role="" note={uma.purpose ?? ""} />
+						))}
+					</div>
+				)}
+				{cards.supports.length > 0 && (
+					<div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+						{cards.supports.map((card) => (
+							<SupportTile key={card.id} card={{ ...card, card_type: null, rarity: card.rarity ?? null }} note="" />
+						))}
+					</div>
+				)}
+			</Fold>
 		</section>
 	)
 }

@@ -51,3 +51,10 @@ describe("nothing moves behind the Animations setting's back", () => {
 		])
 	})
 })
+
+describe("an answer is painted at once", () => {
+	it("never asks the whole page what it holds (hooks/useRootMark.ts)", () => {
+		// With one of these, whatever is added or taken away anywhere has the browser style every element again.
+		expect(filesWith(/(html|:root)(\[[^\]]*\])*:has\(/)).toEqual([])
+	})
+})

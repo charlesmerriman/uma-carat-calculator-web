@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
+import { Fold } from "../Fold"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { incomeStartsOpenOnPhone } from "../../utils/incomePanel"
 import { Link } from "react-router-dom"
-import { motion } from "framer-motion"
 import NumberFlow from "@number-flow/react"
 import Select from "react-select"
 import type { SingleValue, CSSObjectWithLabel, StylesConfig } from "react-select"
@@ -516,21 +516,13 @@ export const IncomeForm = () => {
 						{isOpen ? "Hide" : "Show"}
 					</span>
 					<span className="flex h-7 w-7 items-center justify-center rounded-md border border-brand/40 bg-brand/10">
-						<ChevronDown className={`h-4 w-4 shrink-0 text-brand transition-transform ${isOpen ? "rotate-180" : ""}`} />
+						<ChevronDown className={`h-4 w-4 shrink-0 text-brand fold-arrow ${isOpen ? "rotate-180" : ""}`} />
 					</span>
 				</span>
 			</button>
 
-			{/* initial={false} skips the mount animation, so a desktop load paints
-			    the panel already open instead of expanding into view. The rank
-			    selects portal their menus to document.body, so overflow:hidden
-			    here clips the panel without clipping an open dropdown. */}
-			<motion.div
-				initial={false}
-				animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
-				transition={{ duration: 0.2, ease: "easeInOut" }}
-				style={{ overflow: "hidden" }}
-			>
+			{/* Kept on the page while it is shut: a form this size is dear to draw again. */}
+			<Fold isOpen={isOpen} isKept>
 				<div className="fields-on-card bg-gray-800">
 					{/* ── Top row: Income Sources + Current Resources ──
 					    ONE column up to @income-wide, where the three-track desktop
@@ -940,7 +932,7 @@ export const IncomeForm = () => {
 					    because these switches are what those figures are built on. */}
 					<ProjectionSettings />
 				</div>
-			</motion.div>
+			</Fold>
 		</div>
 	)
 }

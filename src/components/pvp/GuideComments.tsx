@@ -18,6 +18,7 @@
 import { Suspense, lazy, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { ChevronDown, MessageSquare } from "lucide-react"
+import { Fold } from "../Fold"
 import { OguriLoading } from "../OguriLoading"
 import { loadGalleryComments } from "./gallery/loadGallery"
 import { useIsCommunityGuide } from "./communityGuideContext"
@@ -77,19 +78,17 @@ export function GuideComments({ guide, section, label, placeholder, className = 
 			>
 				<MessageSquare className="h-4 w-4" aria-hidden="true" />
 				{label} ({count})
-				<ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				<ChevronDown className={`h-4 w-4 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			</button>
-			{open && (
-				<div className="mt-3">
-					<Suspense
-						fallback={
-							<OguriLoading in="row">Loading comments…</OguriLoading>
-						}
-					>
-						<GalleryComments source={guideThread(guideRef(guide), section)} linked={linked} heading={false} placeholder={placeholder} />
-					</Suspense>
-				</div>
-			)}
+			<Fold isOpen={open} className="mt-3">
+				<Suspense
+					fallback={
+						<OguriLoading in="row">Loading comments…</OguriLoading>
+					}
+				>
+					<GalleryComments source={guideThread(guideRef(guide), section)} linked={linked} heading={false} placeholder={placeholder} />
+				</Suspense>
+			</Fold>
 		</section>
 	)
 }

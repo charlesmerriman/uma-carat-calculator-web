@@ -21,6 +21,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import { Check, ChevronDown, Map as MapIcon, Search } from "lucide-react"
+import { Fold } from "../Fold"
 import {
 	SKILL_CATEGORY_LABELS,
 	SKILL_CATEGORY_ORDER,
@@ -271,67 +272,65 @@ function SkillRow({ pick, sources, open, onToggle, spots, onSearch, verdict }: {
 						T{pick.tier}
 					</span>
 				)}
-				<ChevronDown className={`h-3.5 w-3.5 shrink-0 text-gray-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				<ChevronDown className={`h-3.5 w-3.5 shrink-0 text-gray-500 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			</button>
-			{open && (
-				<div className="flex flex-col gap-1 border-t border-gray-700/70 px-2 py-1.5 text-xs leading-snug text-gray-300">
-					{skill.description && <p>{skill.description}</p>}
-					{skill.versions.length > 0 && (
-						<p className="text-gray-400">
-							Also as: {skill.versions.map((version) => `${version.name} (${version.version})`).join(", ")}
-						</p>
-					)}
+			<Fold isOpen={open} className="flex flex-col gap-1 border-t border-gray-700/70 px-2 py-1.5 text-xs leading-snug text-gray-300">
+				{skill.description && <p>{skill.description}</p>}
+				{skill.versions.length > 0 && (
 					<p className="text-gray-400">
-						For: {pick.styles.map((style) => (style === "everyone" ? "every position" : STYLE_LABELS[style])).join(", ")}
+						Also as: {skill.versions.map((version) => `${version.name} (${version.version})`).join(", ")}
 					</p>
-					{pick.notes.map((note) => (
-						<p key={note} className="text-gray-400">
-							{plain(note)}
-						</p>
-					))}
-					{verdict.length > 0 && (
-						<div className="rounded-md bg-gray-800/70 px-2 py-1" aria-label="On this course">
-							{verdict.map((line) => (
-								<p key={line} className="text-gray-200">{line}</p>
-							))}
-							<button
-								type="button"
-								onClick={scrollToCourseMap}
-								className="mt-0.5 flex items-center gap-1 font-medium text-brand transition hover:text-brand/75"
-							>
-								<MapIcon className="h-3 w-3" aria-hidden="true" />
-								See it on the map
-							</button>
-						</div>
-					)}
-					<p className={sources ? "text-brand" : "text-gray-500"}>
-						{sources ? `Your team: ${sources.join(", ")}` : "Not on your team yet."}
+				)}
+				<p className="text-gray-400">
+					For: {pick.styles.map((style) => (style === "everyone" ? "every position" : STYLE_LABELS[style])).join(", ")}
+				</p>
+				{pick.notes.map((note) => (
+					<p key={note} className="text-gray-400">
+						{plain(note)}
 					</p>
-					{/* self-start: a flex-column child would stretch the link to the row's width. */}
-					<OpenPageLink href={page} className="self-start" />
-					<div className="mt-1 border-t border-gray-700/70 pt-1.5">
-						<p className="mb-1 text-[11px] font-medium text-gray-400">Find an uma or card with it for:</p>
-						<ul className="flex flex-col gap-1">
-							{spots.map((spot) => (
-								<li key={spot.position} className="flex items-center gap-1.5">
-									<span className="min-w-0 flex-1 truncate text-gray-300" title={spot.label}>
-										{spot.label}
-									</span>
-									<button
-										type="button"
-										aria-label={`Search for ${skill.name}: ${spot.label}`}
-										onClick={() => onSearch(spot.position)}
-										className="btn btn-sm"
-									>
-										<Search aria-hidden="true" />
-										Search
-									</button>
-								</li>
-							))}
-						</ul>
+				))}
+				{verdict.length > 0 && (
+					<div className="rounded-md bg-gray-800/70 px-2 py-1" aria-label="On this course">
+						{verdict.map((line) => (
+							<p key={line} className="text-gray-200">{line}</p>
+						))}
+						<button
+							type="button"
+							onClick={scrollToCourseMap}
+							className="mt-0.5 flex items-center gap-1 font-medium text-brand transition hover:text-brand/75"
+						>
+							<MapIcon className="h-3 w-3" aria-hidden="true" />
+							See it on the map
+						</button>
 					</div>
+				)}
+				<p className={sources ? "text-brand" : "text-gray-500"}>
+					{sources ? `Your team: ${sources.join(", ")}` : "Not on your team yet."}
+				</p>
+				{/* self-start: a flex-column child would stretch the link to the row's width. */}
+				<OpenPageLink href={page} className="self-start" />
+				<div className="mt-1 border-t border-gray-700/70 pt-1.5">
+					<p className="mb-1 text-[11px] font-medium text-gray-400">Find an uma or card with it for:</p>
+					<ul className="flex flex-col gap-1">
+						{spots.map((spot) => (
+							<li key={spot.position} className="flex items-center gap-1.5">
+								<span className="min-w-0 flex-1 truncate text-gray-300" title={spot.label}>
+									{spot.label}
+								</span>
+								<button
+									type="button"
+									aria-label={`Search for ${skill.name}: ${spot.label}`}
+									onClick={() => onSearch(spot.position)}
+									className="btn btn-sm"
+								>
+									<Search aria-hidden="true" />
+									Search
+								</button>
+							</li>
+						))}
+					</ul>
 				</div>
-			)}
+			</Fold>
 		</li>
 	)
 }

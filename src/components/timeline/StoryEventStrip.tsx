@@ -130,7 +130,7 @@ function StoryEventRow({ event, withoutBanner }: { event: StoryEvent; withoutBan
 						className="mt-1.5 inline-flex items-center gap-1 justify-self-start text-sm font-semibold text-brand md:hidden"
 					>
 						Rewards
-						<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+						<ChevronDown aria-hidden="true" className={`h-4 w-4 fold-arrow ${open ? "rotate-180" : ""}`} />
 					</button>
 				)}
 				{/* Under the thumbnail, the full width of the row. */}

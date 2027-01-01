@@ -1,3 +1,4 @@
+import { Fold } from "../Fold"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { Link } from "react-router-dom"
 import { ChevronDown, Sparkles } from "lucide-react"
@@ -119,7 +120,37 @@ export const PlannerSectionBand = ({ markers }: { markers: PlannerMarker[] }) =>
 	// folded or not.
 	const tones = toneIndices(markers)
 	const folds = markers.length > FOLD_ABOVE
-	const shown = folds && !expanded ? markers.slice(0, 1) : markers
+
+	const lineOf = (marker: PlannerMarker, index: number) => {
+		const style = MARKER_STYLES[marker.kind]
+		const Icon = style.icon
+		const tone = STRIP_TONES[tones[index] % STRIP_TONES.length]
+		return (
+			/*
+			 * The whole strip is the link rather than just the label: the row is
+			 * otherwise empty, so a text-width target in the middle of a
+			 * full-width band would be needlessly hard to hit. `group` lets the
+			 * name underline on hover — the affordance is carried by the text
+			 * and a faint wash, with no arrow glyph, because a scenario line is
+			 * distinguished from an anniversary one by having NO icon.
+			 *
+			 * `hover:` fills only. The alternating tone is the sole bare `bg-`
+			 * class on this element, and adding a second one would change which
+			 * fill a reader (and the band's test) sees as the strip's colour.
+			 */
+			<Link
+				key={marker.key}
+				to={timelineFocusHref({ kind: marker.kind, id: marker.sourceId })}
+				title={`View ${marker.name} on the timeline`}
+				className={`group flex min-h-9 w-full items-center justify-center px-4 py-1.5 transition-colors hover:bg-brand/10 ${index > 0 ? "border-t border-gray-700/80" : ""} ${tone}`}
+			>
+				<div className={`flex shrink-0 items-center gap-2 text-center ${style.text} ${style.textColor}`}>
+					{Icon && <Icon className={`${style.iconSize} ${style.iconShell}`} aria-hidden="true" />}
+					<span className="underline-offset-4 group-hover:underline">{marker.name}</span>
+				</div>
+			</Link>
+		)
+	}
 
 	/*
 	 * role="presentation" so the band doesn't read as a data row to a screen
@@ -136,36 +167,8 @@ export const PlannerSectionBand = ({ markers }: { markers: PlannerMarker[] }) =>
 			role="presentation"
 			className="flex w-full flex-col border-y border-brand/20 bg-gray-900/20"
 		>
-			{shown.map((marker, index) => {
-				const style = MARKER_STYLES[marker.kind]
-				const Icon = style.icon
-				const tone = STRIP_TONES[tones[index] % STRIP_TONES.length]
-				return (
-					/*
-					 * The whole strip is the link rather than just the label: the row is
-					 * otherwise empty, so a text-width target in the middle of a
-					 * full-width band would be needlessly hard to hit. `group` lets the
-					 * name underline on hover — the affordance is carried by the text
-					 * and a faint wash, with no arrow glyph, because a scenario line is
-					 * distinguished from an anniversary one by having NO icon.
-					 *
-					 * `hover:` fills only. The alternating tone is the sole bare `bg-`
-					 * class on this element, and adding a second one would change which
-					 * fill a reader (and the band's test) sees as the strip's colour.
-					 */
-					<Link
-						key={marker.key}
-						to={timelineFocusHref({ kind: marker.kind, id: marker.sourceId })}
-						title={`View ${marker.name} on the timeline`}
-						className={`group flex min-h-9 w-full items-center justify-center px-4 py-1.5 transition-colors hover:bg-brand/10 ${index > 0 ? "border-t border-gray-700/80" : ""} ${tone}`}
-					>
-						<div className={`flex shrink-0 items-center gap-2 text-center ${style.text} ${style.textColor}`}>
-							{Icon && <Icon className={`${style.iconSize} ${style.iconShell}`} aria-hidden="true" />}
-							<span className="underline-offset-4 group-hover:underline">{marker.name}</span>
-						</div>
-					</Link>
-				)
-			})}
+			{markers.slice(0, folds ? 1 : undefined).map(lineOf)}
+			{folds && <Fold isOpen={expanded}>{() => markers.slice(1).map((marker, index) => lineOf(marker, index + 1))}</Fold>}
 			{folds && (
 				/* Quieter than a landmark line (small gray text, no fill of its own)
 				   so it reads as the band's control, not as one more landmark. */
@@ -177,7 +180,7 @@ export const PlannerSectionBand = ({ markers }: { markers: PlannerMarker[] }) =>
 				>
 					{expanded ? "Show fewer" : moreLabel(markers.slice(1))}
 					<ChevronDown
-						className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`}
+						className={`h-3.5 w-3.5 fold-arrow ${expanded ? "rotate-180" : ""}`}
 						aria-hidden="true"
 					/>
 				</button>

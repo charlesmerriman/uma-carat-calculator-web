@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, ChevronDown } from "lucide-react"
+import { Fold } from "./Fold"
 import type { BannerStepUp } from "../types"
 import type { CalculationConstants } from "../types/constants"
 import { useAdminTarget } from "../hooks/useAdminTarget"
@@ -54,8 +55,8 @@ export function PaidPictureShelf({ banners, word = "banner", className = "", hea
 
 	const rows = shelfRows(items, columns)
 	const folds = shelfFolds(rows, columns)
-	const shown = folds && !open ? rows.slice(0, 1) : rows
 	const more = items.length - rows[0].filter(Boolean).length
+	const rowOf = (row: (typeof rows)[number], index: number) => <ShelfRow key={index} row={row} pickedId={pickedId} onPick={setPickedId} panelId={panelId} />
 	const title = `${items.length} Paid ${word === "scout" ? "Scout" : "Banner"}${items.length === 1 ? "" : "s"}`
 	return (
 		<section aria-label={title} className={`px-2 py-3 sm:px-4 ${className}`}>
@@ -64,37 +65,54 @@ export function PaidPictureShelf({ banners, word = "banner", className = "", hea
 				{folds && (
 					<button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(!open)} className="btn btn-sm">
 						{open ? "Show fewer" : `${more} more`}
-						<ChevronDown aria-hidden="true" className={`transition-transform ${open ? "rotate-180" : ""}`} />
+						<ChevronDown aria-hidden="true" className={`fold-arrow ${open ? "rotate-180" : ""}`} />
 					</button>
 				)}
 			</div>
 			<div id={listId} className="flex flex-col gap-2 md:gap-3">
-				{shown.map((row, index) => {
-					const picked = row.find((item) => item?.game.id === pickedId)
-					return (
-						<div key={index}>
-							<ul className="tl-paid-row" data-columns={columns}>
-								{row.map((item, place) =>
-									item ? (
-										<PictureTile
-											key={item.game.id}
-											item={item}
-											picked={item === picked}
-											panelId={panelId}
-											onPick={() => setPickedId(item === picked ? null : item.game.id)}
-										/>
-									) : (
-										// An empty place, so the cards keep to the right half.
-										<li key={`empty-${place}`} role="presentation" />
-									)
-								)}
-							</ul>
-							{picked && <PicturePanel key={picked.game.id} id={panelId} item={picked} />}
-						</div>
-					)
-				})}
+				{rows.slice(0, folds ? 1 : undefined).map(rowOf)}
+				{folds && (
+					<Fold isOpen={open} className="flex flex-col gap-2 md:gap-3">
+						{() => rows.slice(1).map((row, index) => rowOf(row, index + 1))}
+					</Fold>
+				)}
 			</div>
 		</section>
+	)
+}
+
+/** One row of pictures, and under it the part of the pressed one. */
+function ShelfRow({ row, pickedId, onPick, panelId }: {
+	row: Array<ShelfItem | null>
+	pickedId: number | null
+	onPick: (id: number | null) => void
+	panelId: string
+}) {
+	const picked = row.find((item) => item?.game.id === pickedId) ?? null
+	// Folding away, the part still says what it said.
+	const [lastPicked, setLastPicked] = useState(picked)
+	if (picked && picked !== lastPicked) setLastPicked(picked)
+	const shown = picked ?? lastPicked
+	return (
+		<div>
+			<ul className="tl-paid-row" data-columns={row.length}>
+				{row.map((item, place) =>
+					item ? (
+						<PictureTile
+							key={item.game.id}
+							item={item}
+							picked={item === picked}
+							panelId={panelId}
+							onPick={() => onPick(item === picked ? null : item.game.id)}
+						/>
+					) : (
+						// An empty place, so the cards keep to the right half.
+						<li key={`empty-${place}`} role="presentation" />
+					)
+				)}
+			</ul>
+			<Fold isOpen={picked !== null}>{() => shown && <PicturePanel key={shown.game.id} id={panelId} item={shown} />}</Fold>
+		</div>
 	)
 }
 
@@ -150,7 +168,7 @@ function PictureTile({ item, picked, panelId, onPick }: {
 					{count && <span className="ml-auto text-xs font-normal whitespace-nowrap text-gray-400 max-md:hidden">{count}</span>}
 					<ChevronDown
 						aria-hidden="true"
-						className={`h-4 w-4 shrink-0 text-step-up transition-transform ${count ? "max-md:ml-auto" : "ml-auto"} ${picked ? "rotate-180" : ""}`}
+						className={`h-4 w-4 shrink-0 text-step-up fold-arrow ${count ? "max-md:ml-auto" : "ml-auto"} ${picked ? "rotate-180" : ""}`}
 					/>
 				</span>
 			</button>

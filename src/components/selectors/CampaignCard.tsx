@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ChevronDown, NotebookPen } from "lucide-react"
 import type { RefObject } from "react"
+import { Fold } from "../Fold"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import type { PastCampaign, PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
@@ -162,40 +163,38 @@ export const CampaignCard = ({
 					onClick={() => setOpen(!open)}
 					className="btn btn-sm btn-icon self-start"
 				>
-					<ChevronDown aria-hidden="true" className={open ? "rotate-180" : ""} />
+					<ChevronDown aria-hidden="true" className={`fold-arrow ${open ? "rotate-180" : ""}`} />
 				</button>
 			</header>
 
-			{showsBody && (
-				<div className="sel-body" data-both={(packs.length > 0 && tickets.length > 0) || undefined}>
-					<CampaignArt picture={art} sizes={OPEN_SIZES} />
-					{packs.length > 0 && (
-						<div className="min-w-0">
-							<h4 className="card-heading mb-1">Discounted Carat Packs</h4>
-							<CaratPacks packs={packs} firstDay={firstDay} locked={locked} hasEnded={hasEnded} onQuantityChange={onQuantityChange} />
-						</div>
-					)}
-					{tickets.length > 0 && (
-						<div className="min-w-0">
-							<h4 className="card-heading mb-1">Selectors</h4>
-							<ul className="sel-tickets">
-								{tickets.map((line) => (
-									<SelectorTicket
-										key={line.product.id}
-										line={line}
-										umaBannerData={umaBannerData}
-										supportBannerData={supportBannerData}
-										isUndated={isUndated}
-										hasEnded={hasEnded}
-										onQuantityChange={onQuantityChange}
-										onTargetChange={onTargetChange}
-									/>
-								))}
-							</ul>
-						</div>
-					)}
-				</div>
-			)}
+			<Fold isOpen={showsBody} className="sel-body" data-both={(packs.length > 0 && tickets.length > 0) || undefined}>
+				<CampaignArt picture={art} sizes={OPEN_SIZES} />
+				{packs.length > 0 && (
+					<div className="min-w-0">
+						<h4 className="card-heading mb-1">Discounted Carat Packs</h4>
+						<CaratPacks packs={packs} firstDay={firstDay} locked={locked} hasEnded={hasEnded} onQuantityChange={onQuantityChange} />
+					</div>
+				)}
+				{tickets.length > 0 && (
+					<div className="min-w-0">
+						<h4 className="card-heading mb-1">Selectors</h4>
+						<ul className="sel-tickets">
+							{tickets.map((line) => (
+								<SelectorTicket
+									key={line.product.id}
+									line={line}
+									umaBannerData={umaBannerData}
+									supportBannerData={supportBannerData}
+									isUndated={isUndated}
+									hasEnded={hasEnded}
+									onQuantityChange={onQuantityChange}
+									onTargetChange={onTargetChange}
+								/>
+							))}
+						</ul>
+					</div>
+				)}
+			</Fold>
 			{open && lines.length === 0 && paidBanners.length === 0 && (
 				<p className="border-t border-gray-700 px-3 py-3 text-sm text-gray-400 sm:px-4">No packs or selectors recorded for this campaign yet.</p>
 			)}
@@ -213,7 +212,7 @@ export const CampaignCard = ({
 			<ScoutList scouts={scouts} />
 			<StampList stamps={stamps} />
 
-			{open && (onNoteChange || note || !campaign.hasEnded) && (
+			<Fold isOpen={open && Boolean(onNoteChange || note || !campaign.hasEnded)}>
 				<footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-gray-700 px-3 py-2 sm:px-4">
 					{onNoteChange && (
 						<button type="button" aria-expanded={editingNote} onClick={() => setEditingNote((editing) => !editing)} className="btn btn-sm">
@@ -240,7 +239,7 @@ export const CampaignCard = ({
 						)
 					)}
 				</footer>
-			)}
+			</Fold>
 		</section>
 	)
 }

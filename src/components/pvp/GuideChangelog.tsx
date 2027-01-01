@@ -14,6 +14,7 @@
 
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
+import { Fold } from "../Fold"
 import { InlineNote } from "./PvpTiles"
 import { useIsCommunityGuide } from "./communityGuideContext"
 import { SECTION } from "./guideStyles"
@@ -54,7 +55,7 @@ export function GuideChangelog({ guide }: { guide: PvpGuide }) {
 					onClick={() => setOpen(!open)}
 					className="flex w-full items-center gap-1.5 p-3 text-left transition hover:text-brand"
 				>
-					<ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
+					<ChevronDown className={`h-4 w-4 shrink-0 fold-arrow ${open ? "" : "-rotate-90"}`} aria-hidden="true" />
 					<span>
 						What Changed{" "}
 						{/* Open, the same date heads the list right under it. */}
@@ -62,24 +63,22 @@ export function GuideChangelog({ guide }: { guide: PvpGuide }) {
 					</span>
 				</button>
 			</h3>
-			{open && (
-				<div className="mt-3 flex flex-col gap-3 text-sm text-gray-300">
-					{dates.map(({ date, lines }) => (
-						// The date over its lines on a phone, beside them from sm, on the
-						// first line's baseline (an uma's face makes that line taller).
-						<div key={date} className="border-t border-gray-700/70 pt-3 sm:grid sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-baseline">
-							<h4 className="font-semibold tabular-nums text-gray-100">{date}</h4>
-							<ul className="mt-1.5 list-disc space-y-1.5 pl-5 marker:text-gray-500 sm:mt-0">
-								{lines.map((line, index) => (
-									<li key={index}>
-										<InlineNote text={line} umaNames />
-									</li>
-								))}
-							</ul>
-						</div>
-					))}
-				</div>
-			)}
+			<Fold isOpen={open} className="mt-3 flex flex-col gap-3 text-sm text-gray-300">
+				{dates.map(({ date, lines }) => (
+					// The date over its lines on a phone, beside them from sm, on the
+					// first line's baseline (an uma's face makes that line taller).
+					<div key={date} className="border-t border-gray-700/70 pt-3 sm:grid sm:grid-cols-[6rem_minmax(0,1fr)] sm:items-baseline">
+						<h4 className="font-semibold tabular-nums text-gray-100">{date}</h4>
+						<ul className="mt-1.5 list-disc space-y-1.5 pl-5 marker:text-gray-500 sm:mt-0">
+							{lines.map((line, index) => (
+								<li key={index}>
+									<InlineNote text={line} umaNames />
+								</li>
+							))}
+						</ul>
+					</div>
+				))}
+			</Fold>
 		</section>
 	)
 }

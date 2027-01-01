@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState, type DragEvent } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { ChevronDown, FileUp, FolderOpen } from "lucide-react"
+import { Fold } from "../Fold"
 import { OguriLoading } from "../OguriLoading"
 import { failureText } from "../../services/galleryQueries"
 import { knownAccountId } from "../../services/gameAccount"
@@ -167,95 +168,93 @@ export function ReplayImport({ open, onToggle, ctx, runs, folderFiles, onSave, o
 						Fill from Replays
 						{!open && read && <span className="font-sans text-xs font-normal text-gray-400">{plural(read.races.length, "race")} read</span>}
 					</span>
-					<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+					<ChevronDown className={`h-4 w-4 shrink-0 text-gray-400 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 				</button>
 			</h3>
-			{open && (
-				<div id={BODY_ID} className="flex flex-col gap-3">
-					<p className="text-xs leading-relaxed text-gray-400">
-						If you use{" "}
-						<a href={UMADUMP_URL} target="_blank" rel="noreferrer" className="text-brand hover:text-brand/75">
-							umadump
-						</a>{" "}
-						(a community tool we don&apos;t make, for the Steam version), its daemon mode writes a file for each race you run, in{" "}
-						<code className="text-gray-300">race_replays/champions_race</code> inside the folder umadump ran from. Run as administrator,
-						that&apos;s <code className="text-gray-300">C:\Windows\System32</code>. The files are read here, in your browser. Only your own
-						umas&apos; places, running styles and why they lost, and the uma that won each race, are saved. Other players&apos; names and builds stay on your
-						device.
+			<Fold isOpen={open} id={BODY_ID} className="flex flex-col gap-3">
+				<p className="text-xs leading-relaxed text-gray-400">
+					If you use{" "}
+					<a href={UMADUMP_URL} target="_blank" rel="noreferrer" className="text-brand hover:text-brand/75">
+						umadump
+					</a>{" "}
+					(a community tool we don&apos;t make, for the Steam version), its daemon mode writes a file for each race you run, in{" "}
+					<code className="text-gray-300">race_replays/champions_race</code> inside the folder umadump ran from. Run as administrator,
+					that&apos;s <code className="text-gray-300">C:\Windows\System32</code>. The files are read here, in your browser. Only your own
+					umas&apos; places, running styles and why they lost, and the uma that won each race, are saved. Other players&apos; names and builds stay on your
+					device.
+				</p>
+
+				<div
+					onDragOver={(over) => {
+						over.preventDefault()
+						setDragging(true)
+					}}
+					onDragLeave={() => setDragging(false)}
+					onDrop={drop}
+					className={`flex flex-col items-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm ${
+						dragging ? "border-brand text-gray-100" : "border-gray-600 text-gray-300"
+					}`}
+				>
+					Drop the replay files or their folder here, or
+					<span className="flex flex-wrap justify-center gap-2">
+						<label className="btn cursor-pointer">
+							<FileUp aria-hidden="true" />
+							Choose files
+							<input type="file" multiple accept=".json,application/json" className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
+						</label>
+						<label className="btn cursor-pointer">
+							<FolderOpen aria-hidden="true" />
+							Choose the folder
+							<input type="file" {...FOLDER_PICKER} className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
+						</label>
+					</span>
+			</div>
+
+				{reading && <OguriLoading in="row">Reading the files…</OguriLoading>}
+
+				{problem && (
+					<p className="text-sm text-highlight" role="alert">
+						{problem}
 					</p>
+				)}
 
-					<div
-						onDragOver={(over) => {
-							over.preventDefault()
-							setDragging(true)
-						}}
-						onDragLeave={() => setDragging(false)}
-						onDrop={drop}
-						className={`flex flex-col items-center gap-2.5 rounded-xl border-2 border-dashed px-4 py-5 text-center text-sm ${
-							dragging ? "border-brand text-gray-100" : "border-gray-600 text-gray-300"
-						}`}
-					>
-						Drop the replay files or their folder here, or
-						<span className="flex flex-wrap justify-center gap-2">
-							<label className="btn cursor-pointer">
-								<FileUp aria-hidden="true" />
-								Choose files
-								<input type="file" multiple accept=".json,application/json" className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
-							</label>
-							<label className="btn cursor-pointer">
-								<FolderOpen aria-hidden="true" />
-								Choose the folder
-								<input type="file" {...FOLDER_PICKER} className="sr-only" onChange={(change) => void readFiles(change.target.files)} />
-							</label>
-						</span>
-				</div>
-
-					{reading && <OguriLoading in="row">Reading the files…</OguriLoading>}
-
-					{problem && (
-						<p className="text-sm text-highlight" role="alert">
-							{problem}
-						</p>
-					)}
-
-					{read && plan && (
-						<section ref={previewRef} className="flex scroll-mb-20 flex-col gap-2" aria-label="What the replays fill">
-							{read.races.length === 0 && read.otherAccounts > 0 ? null : read.races.length === 0 ? (
-								<p className="text-sm text-highlight" role="alert">
-									None of these files is a Champions Meeting race replay.
-								</p>
-							) : (
-								<p className="text-sm text-gray-300">{plural(read.races.length, "CM race")} in the files.</p>
-							)}
-							<Preview groups={plan.groups} />
-							<ul className="flex flex-col gap-0.5 text-xs text-gray-400">
-								{plan.outside > 0 && <li>{plural(plan.outside, "race isn't", "races aren't")} from this CM&apos;s days, left out.</li>}
-								{read.otherRaces > 0 && <li>{plural(read.otherRaces, "replay is", "replays are")} of another kind of race, left out.</li>}
-								{read.otherAccounts > 0 && <li>{plural(read.otherAccounts, "race is", "races are")} from a different account, left out.</li>}
-								{read.notReplays > 0 && <li>{plural(read.notReplays, "file isn't a race replay", "files aren't race replays")}, skipped.</li>}
-							</ul>
-							<p className="text-xs text-gray-400">
-								Races are grouped by when each file was written: five to a ticket, or a new ticket when your three change. Each group
-								goes to the ticket you logged that matches it, or else the next free one. Anything you already logged stays as you
-								logged it. The replays only add what&apos;s missing.
+				{read && plan && (
+					<section ref={previewRef} className="flex scroll-mb-20 flex-col gap-2" aria-label="What the replays fill">
+						{read.races.length === 0 && read.otherAccounts > 0 ? null : read.races.length === 0 ? (
+							<p className="text-sm text-highlight" role="alert">
+								None of these files is a Champions Meeting race replay.
 							</p>
-						</section>
-					)}
+						) : (
+							<p className="text-sm text-gray-300">{plural(read.races.length, "CM race")} in the files.</p>
+						)}
+						<Preview groups={plan.groups} />
+						<ul className="flex flex-col gap-0.5 text-xs text-gray-400">
+							{plan.outside > 0 && <li>{plural(plan.outside, "race isn't", "races aren't")} from this CM&apos;s days, left out.</li>}
+							{read.otherRaces > 0 && <li>{plural(read.otherRaces, "replay is", "replays are")} of another kind of race, left out.</li>}
+							{read.otherAccounts > 0 && <li>{plural(read.otherAccounts, "race is", "races are")} from a different account, left out.</li>}
+							{read.notReplays > 0 && <li>{plural(read.notReplays, "file isn't a race replay", "files aren't race replays")}, skipped.</li>}
+						</ul>
+						<p className="text-xs text-gray-400">
+							Races are grouped by when each file was written: five to a ticket, or a new ticket when your three change. Each group
+							goes to the ticket you logged that matches it, or else the next free one. Anything you already logged stays as you
+							logged it. The replays only add what&apos;s missing.
+						</p>
+					</section>
+				)}
 
-					{/* Nothing to save or clear until files are read. */}
-					{read && (
-						<div className="btn-row justify-end">
-							<button type="button" className="btn" onClick={onClear}>
-								Clear
-							</button>
-							<button type="button" className="btn btn-main" disabled={saving.length === 0} onClick={save}>
-								{/* Mock 06's label: the races the save writes. */}
-								{savedRaces > 1 ? `Save ${savedRaces} races` : "Save"}
-							</button>
-						</div>
-					)}
-				</div>
-			)}
+				{/* Nothing to save or clear until files are read. */}
+				{read && (
+					<div className="btn-row justify-end">
+						<button type="button" className="btn" onClick={onClear}>
+							Clear
+						</button>
+						<button type="button" className="btn btn-main" disabled={saving.length === 0} onClick={save}>
+							{/* Mock 06's label: the races the save writes. */}
+							{savedRaces > 1 ? `Save ${savedRaces} races` : "Save"}
+						</button>
+					</div>
+				)}
+			</Fold>
 		</section>
 	)
 }
