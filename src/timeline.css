@@ -637,6 +637,14 @@
 		font-size: 11px;
 	}
 
+	/* The last day's clock: two hands on the real time, the long one a mark on each minute. */
+	.tl-clock path {
+		transform-origin: 12px 12px;
+	}
+	:is([data-motion="normal"], [data-motion="max"]) .tl-clock path {
+		transition: rotate 0.26s cubic-bezier(0.3, 1.7, 0.6, 1);
+	}
+
 	/* ── A Legend Race's picture ─────────────────────────────────────────
 	   At the start of each race's bar, in the strip beneath a banner card
 	   (LegendRaceEventRow). Only the height is here: the box declares its own

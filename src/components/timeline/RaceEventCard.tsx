@@ -21,7 +21,6 @@ import PredictedBadge from "../PredictedBadge"
 import { DateTimeRange } from "./DateTimeRange"
 import { JpDates } from "./JpDates"
 import { BannerArtPlaceholder } from "./BannerArtPlaceholder"
-import { getCountdownLabel, getCountdownState } from "./timelineShared"
 import { CourseDetails } from "./CourseDetails"
 import { RaceRewards } from "./RaceRewards"
 import { CopyTimelineLink } from "./CopyTimelineLink"
@@ -55,7 +54,6 @@ export function RaceEventCard({
 	const availableTrackDetails = availableCourseDetails(event)
 	const hasPendingDetails = availableTrackDetails.length !== courseDetails(event).length
 	const hasEventDetails = availableTrackDetails.length > 0
-	const countdownLabel = getCountdownLabel(event.start_date, event.end_date, today)
 	// Null when there's nothing to switch (see the hook), and the switch is
 	// simply not drawn.
 	const participation = useRaceParticipation(event)
@@ -102,8 +100,9 @@ export function RaceEventCard({
 						{/* A race ref is already a TimelineFocus (cm-12 / loh-3). */}
 						<CopyTimelineLink focus={refForRaceEvent(event)} name={event.name} />
 						<TimelineCountdown
-							label={countdownLabel}
-							state={getCountdownState(event.start_date, event.end_date, today)}
+							start={event.start_date}
+							end={event.end_date}
+							today={today}
 						/>
 					</>
 				}
