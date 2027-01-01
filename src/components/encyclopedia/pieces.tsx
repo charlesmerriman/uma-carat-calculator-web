@@ -65,7 +65,11 @@ export function JumpBar({ items }: { items: JumpItem[] }) {
 					aria-current={item.id === reading ? "location" : undefined}
 					onClick={() => {
 						press(item.id)
-						document.getElementById(item.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+						const part = document.getElementById(item.id)
+						if (!part) return
+						// Clear of this bar, which takes two lines on a phone when a page has many parts.
+						if (row.current) part.style.scrollMarginTop = `${row.current.offsetHeight + 16}px`
+						part.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 					}}
 				>
 					{item.label}

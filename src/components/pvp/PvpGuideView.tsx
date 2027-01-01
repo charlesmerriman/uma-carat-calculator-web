@@ -69,6 +69,7 @@ import type {
 	PvpUmaMention,
 	PvpUmaRecommendation,
 } from "../../types/pvpGuide"
+import { markLanding } from "../../hooks/useLanding"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { scrollBehavior, useNoMotion } from "../../services/motionStore"
 import { framedCardPicture } from "../../utils/cardFrame"
@@ -625,7 +626,10 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 			}, 150)
 		}
 		pressed.current()
-		paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
+		const heading = paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)
+		if (!heading) return
+		heading.scrollIntoView({ block: "start", behavior: scrollBehavior() })
+		markLanding(heading)
 	}
 	useEffect(() => {
 		const pane = paneRef.current

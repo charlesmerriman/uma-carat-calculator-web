@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
 import { useMotionCode } from "../motion/play"
+import { markLanding } from "./useLanding"
 
 const loadMarks = () => import("../motion/marks")
 
@@ -90,6 +91,8 @@ export function useReading(row: RefObject<HTMLElement | null>, parts: string[]):
 	return {
 		reading,
 		press: (part) => {
+			const heading = document.getElementById(part)?.querySelector<HTMLElement>("h2, h3")
+			if (heading) markLanding(heading)
 			if (!row.current || !isPinned(row.current)) return
 			pressed.current = { part, isThere: false }
 			show(part)
