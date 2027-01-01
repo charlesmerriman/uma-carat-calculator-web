@@ -1493,6 +1493,9 @@ them and what they came to do.
 - A Team Trials match that was just read adds up in Train Next's banner (`matchAddsUp.ts`, `useAddsUp`): each race's points
   jump into the total, Sprint to Dirt, then the Victory points. Once, and never for a match opened again (`isJustRead`).
   What counts is a second figure over the real total, so a press, a key or the wheel ends it by taking that away.
+- A page that takes more than four seconds: its loader stops turning and has carrots, one after another, until it lands, and
+  hops off with the one she is at (`oguriEats.ts`, in `OguriLoading`). It lies over her picture, which goes on turning
+  unseen: her time on screen is read from that turn.
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
 - **A marked uma has her Star Pieces**: a card on the first visit to Legend Races after the day she is ready
   (`StarPiecesReady.tsx`). Not on a page a link opened at a batch, and not for somebody who pressed something before it was up.

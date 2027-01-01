@@ -1,0 +1,41 @@
+/* The loader's long wait (oguriEats.ts). Over her and as big as she is: 80px. */
+.oguri-eats {
+	position: absolute;
+	inset: 0;
+	transform-origin: 50% 90%;
+}
+.oguri-eats > img {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+/* Where her mouth is on the picture: 47.5% across, 64% down. STAND-IN for a drawing with an open mouth. */
+.oguri-eats > i {
+	position: absolute;
+	left: calc(47.5% - 5.5px);
+	top: calc(64% - 4px);
+	width: 11px;
+	height: 8px;
+	border: 1px solid #5d3b3c;
+	border-radius: 50%;
+	background: #a4545a;
+	opacity: 0;
+}
+/* The carrot is only ever seen from her mouth outwards, and the edge there is a bitten one. */
+.oguri-eats__plate {
+	--bite: radial-gradient(circle 5px at 0 50%, #0000 4.6px, #000 5px);
+	position: absolute;
+	left: 41px;
+	top: 38px;
+	width: 148px;
+	height: 26px;
+	overflow: hidden;
+	-webkit-mask: var(--bite) 0 0 / 100% 13px repeat-y;
+	mask: var(--bite) 0 0 / 100% 13px repeat-y;
+}
+.oguri-eats__plate > svg {
+	position: absolute;
+	left: 0;
+	top: 1px;
+	display: block;
+}
