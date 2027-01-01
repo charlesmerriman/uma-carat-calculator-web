@@ -96,8 +96,19 @@ const reads = () => [...figure().childNodes].filter((node) => !(node instanceof 
 const overlay = () => figure().querySelector(".roll")
 const rolls = (element: Element) => element.hasAttribute("data-rolling")
 
+/** A figure on the page, outside React: one that isn't on it never rolls. */
+const onPage = (value: string) => {
+	const element = document.createElement("span")
+	element.append(value)
+	document.body.append(element)
+	return element
+}
+
 describe("the roller", () => {
-	afterEach(() => roller.stop())
+	afterEach(() => {
+		roller.stop()
+		document.body.replaceChildren()
+	})
 
 	it("plays nothing the first time it sees a figure", () => {
 		render(<Page value="100" />)
@@ -133,12 +144,18 @@ describe("the roller", () => {
 		expect(reads()).toBe("190")
 	})
 
+	it("starts nothing on a figure whose page closed before its frame", () => {
+		const { rerender, unmount } = render(<Page value="100" />)
+		rerender(<Page value="250" />)
+		const gone = figure()
+		unmount()
+		passFrames()
+		expect(runs).toHaveLength(0)
+		expect(rolls(gone)).toBe(false)
+	})
+
 	it("ends a play's other figures when one of them is rolled again", async () => {
-		const [one, two] = ["1", "1"].map((value) => {
-			const element = document.createElement("span")
-			element.append(value)
-			return element
-		})
+		const [one, two] = ["1", "1"].map(onPage)
 		const own = createRoller()
 		own.learn([one, two])
 		one.firstChild!.nodeValue = two.firstChild!.nodeValue = "2"
@@ -153,8 +170,7 @@ describe("the roller", () => {
 	})
 
 	it("starts from what is on screen when a figure changes again before it has set off", () => {
-		const element = document.createElement("span")
-		element.append("1")
+		const element = onPage("1")
 		const own = createRoller()
 		own.learn([element])
 		element.firstChild!.nodeValue = "2"
@@ -168,8 +184,7 @@ describe("the roller", () => {
 	})
 
 	it("lets a roll finish when it is told the same number again, and lands it on a new one", () => {
-		const element = document.createElement("span")
-		element.append("1")
+		const element = onPage("1")
 		const own = createRoller()
 		own.learn([element])
 		element.firstChild!.nodeValue = "2"
@@ -183,8 +198,7 @@ describe("the roller", () => {
 	})
 
 	it("leaves nothing behind when it is stopped", () => {
-		const element = document.createElement("span")
-		element.append("1")
+		const element = onPage("1")
 		const own = createRoller()
 		own.learn([element])
 		element.firstChild!.nodeValue = "2"
@@ -202,8 +216,7 @@ describe("the roller", () => {
 		vi.stubGlobal("requestIdleCallback", (work: () => void) => idles.push(work))
 		vi.stubGlobal("cancelIdleCallback", () => { idles = [] })
 		const change = (roller: ReturnType<typeof createRoller>) => {
-			const element = document.createElement("span")
-			element.append("1")
+			const element = onPage("1")
 			roller.learn([element])
 			element.firstChild!.nodeValue = "2"
 			roller.play([{ figures: [element], delay: 0 }])
@@ -239,11 +252,7 @@ describe("the roller", () => {
 	})
 
 	it("changes at once where nothing can play, past the most it moves, and once forgotten", () => {
-		const figures = Array.from({ length: 80 }, () => {
-			const element = document.createElement("span")
-			element.append("1")
-			return element
-		})
+		const figures = Array.from({ length: 80 }, () => onPage("1"))
 		const own = createRoller()
 		own.learn(figures)
 		const change = (value: string) => figures.forEach((element) => { element.firstChild!.nodeValue = value })

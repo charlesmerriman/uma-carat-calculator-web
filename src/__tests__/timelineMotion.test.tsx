@@ -88,6 +88,8 @@ describe("a search that settles the list", () => {
 	it("rolls the count after a search, and not when more rows load", async () => {
 		const figure = document.createElement("span")
 		figure.append("60")
+		// A figure that isn't on the page never rolls.
+		document.body.append(figure)
 		const change = (value: string) => { figure.firstChild!.nodeValue = value; count([figure]) }
 		// Past the last test's search.
 		await new Promise((resolve) => setTimeout(resolve, 650))
@@ -107,6 +109,7 @@ describe("a search that settles the list", () => {
 		expect(figure.firstChild?.nodeValue).toBe("14")
 		expect(figure.hasAttribute("data-held")).toBe(false)
 		expect(figure.querySelectorAll(".roll")).toHaveLength(1)
+		figure.remove()
 	})
 })
 
