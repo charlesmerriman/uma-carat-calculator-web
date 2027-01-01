@@ -1264,6 +1264,8 @@ and Max's if it doesn't:
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
   place doesn't (`.tile-lift`), because the small panel hangs from it.
+- A message in the corner comes up in 240 ms and goes in 120, and an error shakes its mark once as it lands ("MESSAGES" in
+  `pieces.css`, over sonner's own times).
 - The Changelog's New tags come in one after another (`.new-tag` in `App.css`). Its entries are simply there.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change
