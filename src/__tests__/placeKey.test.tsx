@@ -48,21 +48,20 @@ describe("the navbar's key", () => {
 		usePlaceKey(bar, open)
 		return (
 			<div ref={bar} data-testid="bar">
-				<div>{PLACES.map((place) => <a key={place} data-nav-place={place} className="nav-tab">{place}</a>)}</div>
+				<div data-nav-row="">{PLACES.map((place) => <a key={place} data-nav-place={place} className="nav-tab">{place}</a>)}</div>
 			</div>
 		)
 	}
 	// Each tab 100px wide, one after the other.
 	beforeEach(() => {
 		vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100)
-		vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(() => document.body)
 		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
 			const index = PLACES.indexOf(this.getAttribute("data-nav-place") ?? "")
 			return new DOMRect(index < 0 ? 0 : index * 100, 0, 100, 36)
 		})
 	})
-	const keys = () => document.querySelectorAll(".place-key")
-	const slides = () => runs.filter(({ element }) => element.classList.contains("place-key"))
+	const keys = () => document.querySelectorAll(".mark")
+	const slides = () => runs.filter(({ element }) => element.classList.contains("mark"))
 
 	it("slides from the place that was open, and is gone once it lands", async () => {
 		setMotionMode("normal")

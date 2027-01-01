@@ -277,7 +277,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 			    phone (844px) spread them across the whole width with wide gaps
 			    between small labels; a portrait phone never reaches the cap. */}
 			<nav aria-label="Site" className="site-navbar border-b border-gray-700 bg-gray-900 px-2 py-2 desktop-nav:hidden">
-				<div className="isolate mx-auto flex max-w-[32rem] gap-1">
+				<div data-nav-row="" className="relative isolate mx-auto flex max-w-[32rem] gap-1">
 					{phonePlaces.map((place) => {
 						const isOpen = place.isOpen(location.pathname)
 						return (
@@ -313,8 +313,8 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 						{logo}
 					</div>
 
-					{/* Center: Nav links. `isolate` on both rows: the travelling key (motion/placeKey.ts) lies under the names and over the row. */}
-					<div className="nav-tabs isolate flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
+					{/* Center: Nav links. `relative isolate` on both rows: the travelling key (motion/placeKey.ts) is placed from the row and lies under the names. */}
+					<div data-nav-row="" className="nav-tabs relative isolate flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
 						{places.map((place) => {
 							const isOpen = place.isOpen(location.pathname)
 							return (

@@ -185,7 +185,7 @@
 	   the navbar's own places drop a size): a row of four or more goes by its
 	   names alone there: Rankings' and the Encyclopedia's. */
 	@media (width < 22.5rem) {
-		.enc-tabs:has(> :nth-child(4)) .enc-tab b {
+		.enc-tabs:has(> .enc-tab:nth-of-type(4)) .enc-tab b {
 			display: none;
 		}
 	}
@@ -193,7 +193,7 @@
 	/* Five names and five icons don't fit any phone in the themes whose letters are
 	   wide: Rankings read "Pull pla..." and "P..." at 402px. By name alone they do. */
 	@media (width < 30rem) {
-		.enc-tabs:has(> :nth-child(5)) .enc-tab b {
+		.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab b {
 			display: none;
 		}
 	}
@@ -255,10 +255,10 @@
 		/* Five tabs beside a big title, on a small laptop: the row was wider than the
 		   window in Winning Live, whose title is wide. Closer together, and no chip. */
 		@media (width < 80rem) {
-			.enc-tabs:has(> :nth-child(5)) .enc-tab {
+			.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab {
 				padding-inline: 0.75rem;
 			}
-			.enc-tabs:has(> :nth-child(5)) .enc-tab__chip {
+			.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab__chip {
 				display: none;
 			}
 		}

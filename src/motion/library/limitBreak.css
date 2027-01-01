@@ -9,31 +9,9 @@
 	opacity: 0;
 }
 
-/* The white pick on its way from one button to the next, under their words. The
-   buttons' own white stays away meanwhile, and doesn't fade once it has slid. */
-.switch-tray[data-slides] {
-	position: relative;
-	isolation: isolate;
-}
-.switch-tray[data-slid] > button {
-	transition-property: color;
-}
-.switch-tray[data-slides] > button {
-	background-color: transparent;
-	box-shadow: none;
-}
 .enc-level__track[data-slides] > input {
 	opacity: 0;
 }
-.switch-pick {
-	position: absolute;
-	z-index: -1;
-	border-radius: calc(var(--radius-md) - 3px);
-	background-color: var(--card-fill);
-	box-shadow: 0 0 0 1px var(--color-gray-600);
-	pointer-events: none;
-}
-
 /* The level track's knob and fill while they slide: the slider's own, drawn
    again (encyclopedia.css, .enc-level__track), for a slider's parts can't be moved. */
 .level-slide {
