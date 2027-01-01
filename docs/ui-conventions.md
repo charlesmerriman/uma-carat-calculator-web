@@ -1215,7 +1215,7 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|open|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
+   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|open|sparks|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
    `favorites.mjs` `--how pick|front` (the Account page, with an account it makes up),
@@ -1481,6 +1481,11 @@ them and what they came to do.
 - Under a mouse the letters beside the Encyclopedia's lists swell and push each other aside (`railSwell.ts`, `useRail`). Only
   the glyphs move: what a press hits stays where it is. A press on a swollen letter is answered 4 to 6 ms later than
   without them on a fast computer, where 4 are allowed; the gliding mark alone costs nothing.
+- All Sparks unfolds from the count (`motion/max/allSparks.ts`, asked for by the switch itself, so every lineage on the site has it):
+  the white sparks come out of the line that counted them, eight in turn and the rest with the last, whatever stands under them slides down, and a
+  grandparent's blue spark goes from the end of her line to the front of her row. Shut, it all goes back in half the time.
+  On a wide screen at a sixth of the speed the press was answered 20 to 28 ms later than without it, where 16 are allowed: a lineage is some
+  forty sparks to find a place for.
 - A foldout is uncovered from under its head, and the card or menu it sits in grows with it (`uncover.ts`).
 - A Team Trials match that was just read adds up in Train Next's banner (`matchAddsUp.ts`, `useAddsUp`): each race's points
   jump into the total, Sprint to Dirt, then the Victory points. Once, and never for a match opened again (`isJustRead`).

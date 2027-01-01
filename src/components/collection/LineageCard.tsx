@@ -13,8 +13,10 @@
  */
 
 import { useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import { Check, ChevronDown } from "lucide-react"
 import { FramedUma } from "../FramedUma"
+import { useMaxCode } from "../../motion/play"
 import { setAllSparks, setGroupRaces, useAllSparks, useGroupRaces } from "../../services/lineageSparksStore"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import { hoverCardProps } from "../../utils/hoverCards"
@@ -68,10 +70,19 @@ function Switch({ on, onChange, className, children }: { on: boolean; onChange: 
 	)
 }
 
+const loadAllSparks = () => import("../../motion/max/allSparks")
+
 /** "All sparks", beside the heading over a lineage. */
 export function AllSparksSwitch({ className }: { className?: string }) {
+	const motion = useMaxCode(loadAllSparks)
+	const turn = (all: boolean) => {
+		if (!motion) return setAllSparks(all)
+		const play = motion.beforeSparks(all)
+		flushSync(() => setAllSparks(all))
+		play()
+	}
 	return (
-		<Switch on={useAllSparks()} onChange={setAllSparks} className={className}>
+		<Switch on={useAllSparks()} onChange={turn} className={className}>
 			All sparks
 		</Switch>
 	)
@@ -95,9 +106,9 @@ function SparkRow({ sparks }: { sparks: readonly Spark[] }) {
 	const races = sparks.filter((spark) => spark.kind === "race")
 	const chips = (list: readonly Spark[]) => list.map((spark) => <SparkChip key={spark.id} spark={spark} small />)
 	// A lone race takes no more room than an entry that hides it.
-	if (!group || races.length < 2) return <div className="flex flex-wrap gap-1">{chips(sparks)}</div>
+	if (!group || races.length < 2) return <div className="flex flex-wrap gap-1" data-sparks>{chips(sparks)}</div>
 	return (
-		<div className="flex flex-wrap gap-1">
+		<div className="flex flex-wrap gap-1" data-sparks>
 			{chips(sparks.filter((spark) => spark.kind !== "race"))}
 			{/* z-2: on a plan's parent the whole card is one press (teamTrials.css .g-parent__change), and this lies over it. */}
 			<button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="spark-chip spark-races relative z-2 inline-flex items-center gap-1 rounded-full">
@@ -155,10 +166,10 @@ export function LineageCard({ uma, line, sparks, grandparents, byGameId, oshiIds
 	const all = useAllSparks()
 	const whites = sparks?.filter((spark) => !isColoredSpark(spark)).length ?? 0
 	// With every spark named there is nothing left to count.
-	const whiteCount = whites > 0 && !all ? <span className="text-[11px] text-gray-400">+ {whiteSparkCount(whites)}</span> : null
+	const whiteCount = whites > 0 && !all ? <span className="text-[11px] text-gray-400" data-white-count>+ {whiteSparkCount(whites)}</span> : null
 	const cardOf = (id: number | undefined) => (action ? undefined : hoverCardProps("uma", id))
 	return (
-		<div className={`flex min-w-0 flex-col gap-2 rounded-xl p-2.5 ${INSET}${className && ` ${className}`}`}>
+		<div className={`flex min-w-0 flex-col gap-2 rounded-xl p-2.5 ${INSET}${className && ` ${className}`}`} data-lineage>
 			<div className="flex min-w-0 items-center gap-2.5">
 				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={uma ? oshiIds.has(uma.id) : false} alt="" className="w-11 shrink-0" hover={cardOf(uma?.id)} />
 				<span className="flex min-w-0 flex-col">
@@ -201,12 +212,12 @@ export function GrandparentRow({ uma, sparks, oshi, hover, action }: { uma: Cata
 	const all = useAllSparks()
 	const blue = statSpark({ sparks })
 	return (
-		<li className="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+		<li className="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300" data-kin>
 			<div className="flex min-w-0 items-center gap-2">
 				<FramedUma src={uma?.portrait ?? null} layers={uma?.portrait_layers} small={uma?.portrait_layers_small} oshi={oshi} alt="" className="w-6.5 shrink-0" hover={hover} />
 				<span className="min-w-0 flex-1 truncate">{uma?.name ?? "Unknown uma"}</span>
 				{blue && !all && (
-					<span className="shrink-0 whitespace-nowrap">
+					<span className="shrink-0 whitespace-nowrap" data-kin-blue>
 						{blue.name} <Stars count={blue.stars} />
 					</span>
 				)}

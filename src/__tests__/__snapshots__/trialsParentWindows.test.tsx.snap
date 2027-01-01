@@ -14,7 +14,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </div>
 <div class="g-kin">
 <div class="g-kin__parents">
-<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent">
+<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent" data-lineage="true">
 <div class="flex min-w-0 items-center gap-2.5">
 <span class="uma-frame   w-11 shrink-0">
 </span>
@@ -35,7 +35,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </svg>
 </button>
 </div>
-<div class="flex flex-wrap gap-1">
+<div class="flex flex-wrap gap-1" data-sparks="true">
 <span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="stat">
 <span class="truncate">Speed</span>
 <span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
@@ -47,25 +47,25 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 <span class="sr-only">, 3 stars</span>
 </span>
 </div>
-<span class="text-[11px] text-gray-400">+ 3 white sparks</span>
+<span class="text-[11px] text-gray-400" data-white-count="true">+ 3 white sparks</span>
 <div class="border-t border-edge pt-2">
 <ul class="flex flex-col gap-1.5">
-<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300" data-kin="true">
 <div class="flex min-w-0 items-center gap-2">
 <span class="uma-frame   w-6.5 shrink-0">
 </span>
 <span class="min-w-0 flex-1 truncate">Smart Falcon</span>
-<span class="shrink-0 whitespace-nowrap">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★★</span>
+<span class="shrink-0 whitespace-nowrap" data-kin-blue="true">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★★</span>
 <span class="sr-only">, 2 stars</span>
 </span>
 </div>
 </li>
-<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300">
+<li class="flex min-w-0 flex-col gap-1.5 text-xs text-gray-300" data-kin="true">
 <div class="flex min-w-0 items-center gap-2">
 <span class="uma-frame   w-6.5 shrink-0">
 </span>
 <span class="min-w-0 flex-1 truncate">Agnes Tachyon</span>
-<span class="shrink-0 whitespace-nowrap">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★</span>
+<span class="shrink-0 whitespace-nowrap" data-kin-blue="true">Speed <span class="tracking-tighter text-brand" aria-hidden="true">★</span>
 <span class="sr-only">, 1 star</span>
 </span>
 </div>
@@ -73,7 +73,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </ul>
 </div>
 </div>
-<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent">
+<div class="flex min-w-0 flex-col gap-2 rounded-xl p-2.5 border border-edge bg-gray-900/40 g-parent" data-lineage="true">
 <div class="flex min-w-0 items-center gap-2.5">
 <span class="uma-frame   w-11 shrink-0">
 </span>
@@ -94,7 +94,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </svg>
 </button>
 </div>
-<div class="flex flex-wrap gap-1">
+<div class="flex flex-wrap gap-1" data-sparks="true">
 <span class="spark-chip inline-flex max-w-full items-center gap-1 rounded-full text-gray-100 px-2 py-px text-[11px] leading-4" data-spark="stat">
 <span class="truncate">Speed</span>
 <span class="tracking-tighter text-brand" aria-hidden="true">★★★</span>
@@ -112,7 +112,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 </span>
 </div>
 <div class="flex items-center justify-between gap-2">
-<span class="text-[11px] text-gray-400">+ 2 white sparks</span>
+<span class="text-[11px] text-gray-400" data-white-count="true">+ 2 white sparks</span>
 <button type="button" class="g-parent__sparks" aria-label="Sparks of parent 2">
 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil" aria-hidden="true">
 <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z">

@@ -1,9 +1,9 @@
 // The Collection's Support cards: a card added by hand, an import that brings
 // cards the player didn't have, a filter, and a limit break set in a card's panel.
 // Its Veterans, three hundred of them: a sort, a filter, an import that brings
-// three more, and one opened. Its Pulls: a filter.
+// three more, one opened, and All Sparks on her parents. Its Pulls: a filter.
 //
-//   node scripts/motion-gate.mjs --action collection --how tap|import|filter|break|sort|favorites|veterans|open|pulls
+//   node scripts/motion-gate.mjs --action collection --how tap|import|filter|break|sort|favorites|veterans|open|sparks|pulls
 //
 // The Collection is for an account, so the page is told it has one: every
 // account route is answered here, in the page, and nothing is ever sent.
@@ -29,7 +29,7 @@ export const madeUpVeterans = (umas, count) => Array.from({ length: count }, (_,
 		id: at + 1, uma: umas[(at * 7) % umas.length].id, label: "", speed: stat(17), stamina: stat(23), power: stat(29), guts: stat(37), wit: stat(41),
 		apt: Object.fromEntries(APTITUDES.map((key, place) => [key, 1 + ((at + place) % 8)])), skills: [], note: "", memo: "",
 		rank_score: 9000 + ((at * 131) % 97) * 100, rank_grade: 12 + (at % 9), source: "import", import_key: at + 1, missing_from_import: false, is_locked: at % 3 === 0, favorite_icon: at % 4 === 0 ? 1 : null,
-		spark_upgrades: 0, is_borrowed: false, running_style: 1 + (at % 4), trained_at: new Date(Date.UTC(2026, 11, 30) - at * 7_200_000).toISOString(), has_game_data: false, created_at: "", updated_at: "",
+		spark_upgrades: 0, is_borrowed: false, running_style: 1 + (at % 4), trained_at: new Date(Date.UTC(2026, 11, 30) - at * 7_200_000).toISOString(), has_game_data: at === 0, created_at: "", updated_at: "",
 	}
 })
 
@@ -41,6 +41,23 @@ const trainedBy = (card_id) => ({
 	skill_array: [], create_time: "2026-10-01 12:00:00", succession_chara_array: [],
 })
 
+const SPARKS = [
+	["Speed", "stat"], ["Stamina", "stat"], ["Power", "stat"], ["Guts", "stat"], ["Turf", "aptitude"], ["Mile", "aptitude"], ["Medium", "aptitude"], ["Pace Chaser", "aptitude"],
+	...["Red Shift", "Shooting Star", "Triumphant Pulse", "Certain Victory"].map((name) => [name, "unique"]),
+	...["Right-Handed", "Left-Handed", "Corner Adept", "Straightaway Adept", "Corner Recovery", "Ramp Up", "Firm Conditions", "Wet Conditions", "Focus", "Tail Held High", "Standard Distance", "Lay Low", "Sunny Days", "Pace Strategy", "Up-Tempo", "Hydrate"].map((name) => [name, "skill"]),
+].map(([name, kind], at) => ({ name, kind, stars: 1 + (at % 3) }))
+/** Her own game data: two parents with a dozen white sparks each, and their parents with eight. */
+const withLineage = (veteran, umas) => {
+	const sparks = (at, whites) => [at % 4, 4 + (at % 4), 8 + (at % 4), ...Array.from({ length: whites }, (_, place) => 12 + ((at * 3 + place) % 16))].map((factor_id) => ({ factor_id }))
+	return {
+		...veteran, sparks: Object.fromEntries(SPARKS.map((spark, id) => [id, spark])),
+		game_data: {
+			factor_info_array: sparks(0, 10),
+			succession_chara_array: [10, 11, 12, 20, 21, 22].map((position_id, at) => ({ position_id, card_id: umas[at * 5].game_id, rank: 15, factor_info_array: sparks(at + 1, position_id % 10 ? 8 : 12) })),
+		},
+	}
+}
+
 const row = ({ id }, source) => ({ support_card: id, limit_break: id % 5, spare_copies: 0, source, obtained_at: null })
 
 let everyCard = null
@@ -48,6 +65,7 @@ let everyCard = null
 export const signedIn = (all, { umas = [], veterans = [] } = {}) => `(() => {
 	const umas = ${JSON.stringify(umas.filter(isOwned).map(({ id }) => ({ uma: id, stars: 3 + (id % 3), talent_level: 1 + (id % 5), source: "import", obtained_at: null })))}
 	const veterans = ${JSON.stringify(veterans)}
+	const first = ${JSON.stringify(veterans.length ? withLineage(veterans[0], umas) : null)}
 	// An import brings three trained since: the next one is without them again.
 	const since = veterans.slice(0, 3).map((one, at) => ({ ...one, id: 90001 + at, import_key: 90001 + at, trained_at: new Date(Date.UTC(2026, 11, 31, at)).toISOString() }))
 	let trained = veterans
@@ -76,6 +94,7 @@ export const signedIn = (all, { umas = [], veterans = [] } = {}) => `(() => {
 		"GET /plans": () => [],
 		"GET /pull-records": () => ({ records: [] }),
 		"GET /trained-umas": () => veterans,
+		"GET /trained-umas/1": () => first,
 		"GET /trained-umas/sparks": () => ({ sparks: {}, veterans: {} }),
 	}
 	const real = window.fetch
@@ -115,7 +134,7 @@ const VETERANS_FILE = { text: "__veterans", name: "trained_chara_data.json" }
 // Which tab to open depends on it, and the gate asks for that before it says.
 const asked = process.argv[process.argv.indexOf("--how") + 1]
 const TABS = {
-	sort: ["veterans", VETERANS], favorites: ["veterans", VETERANS], veterans: ["veterans", VETERANS], open: ["veterans", "main article"],
+	sort: ["veterans", VETERANS], favorites: ["veterans", VETERANS], veterans: ["veterans", VETERANS], open: ["veterans", "main article"], sparks: ["veterans", "main article"],
 	pulls: ["pulls", '[aria-label="Your pulls"] [data-view]'],
 }
 const [tab, watch] = TABS[asked] ?? ["cards", GRID]
@@ -168,6 +187,17 @@ export default {
 			await page.run(`document.querySelector("${tile}").scrollIntoView({ block: "center" })`)
 			await page.wait(300)
 			return page.press(tile)
+		}
+		if (how === "sparks") {
+			if (turn === 0) {
+				await page.run(`document.querySelector("#veteran-1").click()`)
+				await page.wait(1200)
+				await page.run(`[...document.querySelectorAll('article [role="tab"]')].find((one) => one.textContent.startsWith("Sparks")).click()`)
+				await page.until(`${button("All sparks")}`, "her lineage")
+				await page.run(`{ const all = ${button("All sparks")}; all.dataset.gate = "sparks"; all.scrollIntoView({ block: "center" }) }`)
+				await page.wait(600)
+			}
+			return page.press('[data-gate="sparks"]')
 		}
 		if (how === "veterans") {
 			// Without the three again, and nothing of that measured.
