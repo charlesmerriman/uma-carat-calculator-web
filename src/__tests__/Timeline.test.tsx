@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, act, within } from '@testing-library/react'
+import { render, screen, fireEvent, act, within, cleanup } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { AuthContext, type AuthContextType } from '../services/AuthContext'
 import { TestQueryProvider } from '../test/TestQueryProvider'
@@ -6,6 +6,7 @@ import { DEFAULT_CONSTANTS } from '../constants/gameConstants'
 import { TIMELINE_FOCUS_HIGHLIGHT } from '../components/timeline/timelineShared'
 import { formatDate, formatTime, localZoneName } from '../utils/dateFormat'
 import { FOCUS_TAILROOM } from '../hooks/useFocusScroll'
+import { setMotionMode } from '../services/motionStore'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import type {
   AnniversaryEvent,
@@ -467,6 +468,44 @@ describe('Timeline infinite scroll', () => {
     // Narrowed to a single match — the stale count must not survive.
     expect(cardCount()).toBe(1)
     expect(screen.getByText(/2099\/1\/7 through/)).toBeInTheDocument()
+  })
+})
+
+describe('the Timeline opens from today', () => {
+  const coming = () => [...document.querySelectorAll<HTMLElement>('[data-arrives]')]
+  const cards = () => coming().filter((one) => one.dataset.arrives === 'card')
+  beforeEach(() => act(() => setMotionMode('normal')))
+  afterEach(() => act(() => setMotionMode('none')))
+
+  it('brings in the first line and the first screen, one card after another', () => {
+    renderTimeline()
+    expect(coming()[0]).toHaveClass('tl-month-rule')
+    expect(cards()).toHaveLength(8)
+    expect(cards().map((card) => card.style.animationDelay).slice(0, 3)).toEqual(['0ms', '40ms', '80ms'])
+  })
+
+  it('takes each mark off as it lands', () => {
+    renderTimeline()
+    for (const one of coming()) fireEvent.animationEnd(one)
+    expect(coming()).toHaveLength(0)
+    expect(document.querySelectorAll('.tl-anchor[style*="delay"]')).toHaveLength(0)
+  })
+
+  it('leaves the rows that load further down alone', () => {
+    renderTimeline()
+    for (const one of coming()) fireEvent.animationEnd(one)
+    scrollToSentinel()
+    expect(cardCount()).toBe(20)
+    expect(coming()).toHaveLength(0)
+  })
+
+  it('moves nothing on a deep link or under None', () => {
+    renderTimeline('/app/timeline?focus=banner-10')
+    expect(coming()).toHaveLength(0)
+    cleanup()
+    act(() => setMotionMode('none'))
+    renderTimeline()
+    expect(coming()).toHaveLength(0)
   })
 })
 

@@ -19,7 +19,7 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | What | Where |
 |---|---|
 | The page: filter, search, paging, infinite scroll, deep-link arrival | `Timeline.tsx` |
-| One row: its month heading, its entrance, which card it draws | `TimelineRowView.tsx` |
+| One row: its month heading, which card it draws | `TimelineRowView.tsx` |
 | Grouping rows, markers, focus matching, the countdown label | `timelineShared.ts` |
 | The checkbox filter: its options, what each shows, storing it | `timelineFilter.ts` |
 | The Filter button and its menu | `TimelineFilterMenu.tsx` |
@@ -595,6 +595,11 @@ Two things on Normal, never fetched on None (`src/motion/timeline/`, handed out 
 
 On Max a third one: a compact row opens out of its line and folds back (`src/motion/max/rowOpens.ts`, asked for in
 `setRowOpen` the moment before React changes the row). The arrow that was pressed never moves.
+
+**The Timeline opens from today** (`useArrival.ts`, CSS alone): the first heading's line runs out from its words and the
+cards of the first screen come up behind it. Only as it opens: a row that loads further down is simply there, and one a
+search brings back comes in with the glide. Not on a deep link, whose card `useFocusScroll` is measuring. The marks are put on
+in a layout effect, so the movement is in the first frame drawn, and each comes off as its piece lands.
 
 They look at the rows by `data-row-key`, never at the list's children, so an ad's box is left alone
 wherever it lands. A row held in place by `useFocusScroll` is never moved: its box is what that

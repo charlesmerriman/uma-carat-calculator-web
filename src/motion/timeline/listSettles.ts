@@ -1,5 +1,5 @@
 import { beforeGlide } from "../glide"
-import { canPlay } from "../play"
+import { GLIDE_MS, canPlay } from "../play"
 import { createRoller } from "../roll"
 import { onceAnswered } from "./onceAnswered"
 import "./listSettles.css"
@@ -7,11 +7,10 @@ import "./listSettles.css"
 /**
  * SEARCHING SETTLES THE LIST.
  * The rows that still match travel to where they are now, and the count beside
- * them rolls. A row that wasn't there arrives as it does without this
- * (TimelineRowView's own entrance).
+ * them rolls. A row that wasn't there comes in with them.
  */
 
-const SETTLE_MS = 360
+const COMES_IN: Keyframe[] = [{ transform: "translateY(6px)", opacity: 0 }, { transform: "none", opacity: 1 }]
 /** How long after a search a change of the count still belongs to it: a short answer is followed by more rows at once. */
 const COUNT_FOLLOWS_MS = 600
 
@@ -35,7 +34,7 @@ export function beforeSettle(list: HTMLElement, held: string | null): () => void
 		settledAt = performance.now()
 		// A row from far down the list sets off from just outside the window, not from there.
 		// All of them a frame after the key press is answered: in the compact view a dozen can move.
-		play(rowsOf(list, held), { duration: SETTLE_MS, reach: window.innerHeight, start: onceAnswered })
+		play(rowsOf(list, held), { reach: window.innerHeight, arrive: COMES_IN, start: onceAnswered })
 	}
 }
 
@@ -78,6 +77,6 @@ export function count(figures: HTMLElement[]): void {
 	)
 	onceAnswered(() => {
 		for (const release of held) release()
-		roller.play([{ figures, delay: 0, duration: SETTLE_MS }])
+		roller.play([{ figures, delay: 0, duration: GLIDE_MS }])
 	})
 }
