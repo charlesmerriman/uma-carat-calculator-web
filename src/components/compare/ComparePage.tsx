@@ -16,6 +16,7 @@ import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { Plus } from "lucide-react"
 import { usePvpCatalogue } from "../../hooks/usePvpCatalogue"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
+import { useColumnsMove } from "../../motion/library/useColumnsMove"
 import { useLimitBreak } from "../../motion/library/useLimitBreak"
 import { useCardEffects, useCardPages } from "../../services/encyclopediaQueries"
 import type { CatalogueSupportCard } from "../../types/pvpTeam"
@@ -57,6 +58,7 @@ const CompareBody = () => {
 	const [picking, setPicking] = useState(false)
 	const rootRef = useRef<HTMLDivElement>(null)
 	const beforePick = useLimitBreak(rootRef, ".enc-page", text)
+	const beforeMove = useColumnsMove(rootRef, text)
 
 	const cards = useMemo(
 		() => (catalogue.status === "ready" ? catalogue.catalogue.support_cards.filter((card) => card.game_id != null && !card.placeholder) : []),
@@ -78,6 +80,12 @@ const CompareBody = () => {
 
 	const save = (next: readonly ComparedCard[]) => setText(writeCompared(next))
 	const change = (index: number, to: Partial<ComparedCard>) => save(compared.map((entry, at) => (at === index ? { ...entry, ...to } : entry)))
+	/** Another set of columns: the ones in both slide to their new places. */
+	const move = (next: readonly ComparedCard[]) => {
+		const places = new Map(compared.map((entry, at): [ComparedCard, number] => [entry, at]))
+		beforeMove(next.map((entry) => places.get(entry) ?? null))
+		save(next)
+	}
 	const full = compared.length >= MAX_COMPARED
 	const columns = compared.map((entry) => ({ ...entry, row: data.cards[String(entry.card.id)] }))
 	const add = full ? null : (
@@ -110,8 +118,8 @@ const CompareBody = () => {
 									}}
 									unique={uniqueCounts(row, limitBreak) ? unique : null}
 									onUnique={(next) => change(index, { unique: next })}
-									onCopy={full ? null : () => save(copyCompared(compared, index))}
-									onRemove={() => save(compared.filter((_, at) => at !== index))}
+									onCopy={full ? null : () => move(copyCompared(compared, index))}
+									onRemove={() => move(compared.filter((_, at) => at !== index))}
 								/>
 							),
 							pin: <CompareCardPin card={card} limitBreak={limitBreak} />,

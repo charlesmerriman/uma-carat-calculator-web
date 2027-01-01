@@ -30,6 +30,23 @@ export function afterAnswer(start: (now: number) => void): () => void {
 	return () => cancelAnimationFrame(frame)
 }
 
+/** The frames until a slow computer has the answer on the screen, its own the first. */
+const SHOWN = 4
+
+/**
+ * Run something once the answer to a press is on the screen, 50 ms after it: for a layer that is
+ * dear to make, or many. In the frame right after the answer a slow computer is still putting that
+ * one up, and waits for what is made then: 20 to 35 ms, slowed six times. Returns how to call it off.
+ */
+export function onceShown(start: () => void): () => void {
+	let frame = 0
+	const wait = (left: number) => {
+		frame = requestAnimationFrame(() => (left > 1 ? wait(left - 1) : start()))
+	}
+	wait(SHOWN)
+	return () => cancelAnimationFrame(frame)
+}
+
 /** Safari has no idle callback; a moment later does there. Returns how to call it off. */
 export const whenIdle = (work: () => void): (() => void) => {
 	if (typeof requestIdleCallback === "function") {
