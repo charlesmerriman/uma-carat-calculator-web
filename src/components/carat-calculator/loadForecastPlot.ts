@@ -36,3 +36,6 @@ export const loadForecastMotion = () => import("../../motion/forecast")
 
 /** The uma who runs it, for Max alone. */
 export const loadForecastRun = () => import("../../motion/max/forecastRun")
+
+/** Carats turning into pulls and back, for Max alone. Not before the first draw: it waits for a press. */
+export const loadForecastTurn = () => import("../../motion/max/forecastTurn")

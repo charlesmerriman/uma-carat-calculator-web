@@ -1223,6 +1223,7 @@ and Max's if it doesn't:
    `sheet.mjs` (a banner's list on a phone), `rail.mjs` (the Encyclopedia's letters),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `forecastTurn.mjs` (the forecast asked for in Pulls or Carats),
    `planLibrary.mjs` `--how order|filter|add` (the Pull Plan Library),
    `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
@@ -1459,6 +1460,10 @@ them and what they came to do.
   counting beside her (`ForecastRunner.tsx`, `runner.ts`, `runPath.ts`); after that she stands on the day the readout is
   about. Her way is worked out before she sets off. Its code is fetched before the chart's first draw, so Recharts never
   draws the line in first.
+- The forecast asked for in the other unit turns from the one line into the other (`forecastTurn.ts`): the marks slide to
+  their new scale and the line parts into the two kinds of pulls, or closes into one. Drawn once a frame: 83% of frames on
+  time at a sixth of the speed on a wide screen, where 85 are needed. On Normal the other view
+  draws itself in the first time and is there at once after that.
 - "Share picture" prints the paper out of a slot while the picture is made (`PicturePrint.tsx`).
 - Next and Previous on PvP bring the event's name and course in from that side, and the schedule's dots land one after
   another (`eventTurn.ts`, `useEventTurn`).

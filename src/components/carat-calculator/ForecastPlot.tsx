@@ -40,9 +40,10 @@ import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 import { useNoMotion } from "../../services/motionStore"
 import { whenIdle } from "../../hooks/usePagesAhead"
+import { BeforeChange } from "../../motion/BeforeChange"
 import { useMaxCode, useMotionCode } from "../../motion/play"
 import type { ForecastBend } from "../../motion/forecast/bend"
-import { loadForecastMotion, loadForecastRun } from "./loadForecastPlot"
+import { loadForecastMotion, loadForecastRun, loadForecastTurn } from "./loadForecastPlot"
 import type { ForecastDot, ForecastShape } from "../../motion/forecast/shape"
 
 /**
@@ -242,6 +243,16 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(() => (unit === "carats" && run?.willRun() ? unit : null))
 	const animate = !noMotion && enteredUnit !== unit
 	const entered = () => setEnteredUnit(unit)
+	const motion = useMotionCode(loadForecastMotion)
+	// On Max carats turn into pulls and back (motion/max/forecastTurn.ts), once the view that is left has
+	// drawn itself in. The other views have nothing in common with them, and draw themselves.
+	const turn = useMaxCode(loadForecastTurn)
+	const [drawnUnit, setDrawnUnit] = useState(unit)
+	if (drawnUnit !== unit) {
+		setDrawnUnit(unit)
+		if (turn && enteredUnit === drawnUnit && isTurn(drawnUnit, unit) && !(unit === "carats" && run?.willRun())) setEnteredUnit(unit)
+	}
+	const plotBox = useRef<HTMLDivElement>(null)
 	const gradientId = useId()
 	const syncId = useId()
 	const { points, markers, start, end } = forecast
@@ -432,7 +443,6 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const pityLabel = `${pityPulls} pulls (pity)`
 	const [scaleLow, scaleHigh] = [Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high)]
 	const caratTicks = niceTicks(scaleLow, scaleHigh, 4)
-	const motion = useMotionCode(loadForecastMotion)
 	// What the animation is told of the chart. Worked out where it is used, which
 	// on a first draw is after the chart is painted.
 	const describe = useCallback((): DrawnShape => {
@@ -457,6 +467,13 @@ const ForecastPlot: React.FC<PlotProps> = ({
 		...pullSeries.map((p) => Math.max(p.uma, p.support, p.floatPulls ?? 0))
 	)
 	const pullTicks = niceTicks(zoomed ? zoomedFloor(Math.min(...pullSeries.map((p) => Math.min(p.uma, p.support))), pullHigh) : 0, pullHigh, 4)
+	const beforeTurn = turn && (() => {
+		if (!plotBox.current || enteredUnit !== unit) return () => {}
+		const inCarats = { low: caratTicks[0], high: caratTicks[caratTicks.length - 1] }
+		const inPulls = { low: pullTicks[0] * pullCost, high: pullTicks[pullTicks.length - 1] * pullCost }
+		return turn.beforeTurn(plotBox.current, unit === "pulls" ? { was: inCarats, now: inPulls } : { was: inPulls, now: inCarats })
+	})
+	useEffect(() => () => turn?.landTurn(), [turn, lineData])
 	// End labels name the two lines where they finish. When the two ends are
 	// within ~14px of each other they would collide, so the legend alone
 	// carries the names (dataviz: never stack colliding end labels).
@@ -526,7 +543,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			}}
 		>
 			{/* ResponsiveContainer fills this box, so its height is the chart's. */}
-			{!bookSeries && <div className="h-[190px] sm:h-[240px]">
+			<BeforeChange on={unit} look={beforeTurn}>
+			{!bookSeries && <div ref={plotBox} className="relative h-[190px] sm:h-[240px]">
 				<ResponsiveContainer width="100%" height="100%">
 					{unit === "carats" ? (
 						<ComposedChart
@@ -772,6 +790,7 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							/>
 							{events && <ForecastEventMarks events={events} />}
 							<ReferenceLine
+								className="forecast-height"
 								y={pityPulls}
 								stroke="var(--color-gray-400)"
 								label={{ value: pityLabel, position: "insideBottomLeft", fill: "var(--color-gray-400)", fontSize: 11 }}
@@ -845,7 +864,10 @@ const ForecastPlot: React.FC<PlotProps> = ({
 						</ComposedChart>
 					)}
 				</ResponsiveContainer>
+				{/* Where carats turn into pulls (motion/max/forecastTurn.ts). Empty otherwise. */}
+				<div aria-hidden="true" className="forecast-turn pointer-events-none absolute inset-0 overflow-hidden" />
 			</div>}
+			</BeforeChange>
 
 			{showTickets && unit === "carats" && (
 				<ForecastStrips
@@ -1191,7 +1213,7 @@ const CaratCountLabels: React.FC<EndFigureProps & {
 		// Over the lines, or a halo that has to cross one is drawn under it.
 		<ZIndexLayer zIndex={DefaultZIndexes.label}>
 			{/* Out of the pointer's way: the dots underneath keep their hover. */}
-			<g className="pointer-events-none" aria-hidden="true">
+			<g className="forecast-counts pointer-events-none" aria-hidden="true">
 				{placed.map((label) => (
 					<text
 						key={label.key}
@@ -1209,6 +1231,8 @@ const CaratCountLabels: React.FC<EndFigureProps & {
 		</ZIndexLayer>
 	)
 }
+
+const isTurn = (from: ForecastUnit, to: ForecastUnit) => (from === "carats" && to === "pulls") || (from === "pulls" && to === "carats")
 
 /** What is held at an instant, of something that comes in whole: the last vertex at or before it. */
 function heldAt<P extends { t: number }>(points: readonly P[], t: number): P {
@@ -1246,7 +1270,8 @@ type OnHover = (datum: HoverDatum | null) => void
  * its row, leaving hands the choice back to Recharts.
  */
 const hoverProps = (datum: HoverDatum, onHover: OnHover) => ({
-	"data-forecast-dot": "",
+	// The same in the carats and the pulls view, where a turn finds it again (motion/max/forecastTurn.ts).
+	"data-forecast-dot": ("marker" in datum ? datum.marker?.index : undefined) ?? ("bar" in datum ? datum.bar?.marker.index : undefined) ?? `skip-${datum.t}`,
 	onMouseEnter: () => onHover(datum),
 	onMouseLeave: () => onHover(null),
 })
