@@ -31,7 +31,10 @@ export const whenIdle = (work: () => void): void => {
 	else setTimeout(work, 200)
 }
 
-/** Whether any of it is in the window. A box that isn't drawn at all has no width. */
+/**
+ * Whether any of it is in the window. A box that isn't drawn at all has no width.
+ * Ask before writing to the page: the window's size is a read that lays it out again.
+ */
 export const inWindow = (box: DOMRect): boolean =>
 	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth
 

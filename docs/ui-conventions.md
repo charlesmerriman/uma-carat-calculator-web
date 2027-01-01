@@ -1201,6 +1201,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
+   `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes some,some` first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
@@ -1244,6 +1245,9 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   so the old ones are put back for the frame that answers, and their pictures lie over the new ones until those load.
 - Hide or mark a row by an attribute on the row, never by a rule from its list (`[data-x] > *`): that one had the
   browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
+- A marked uma's picture flies from her tile to her place at the top of Legend Races (`motion/legend/markUma.ts`,
+  `useMarkMotion`), and two marked umas trade places under the arrows while the parts of a day that changed turn over
+  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
@@ -1841,6 +1845,12 @@ marked have their Star Pieces. Plans and decisions, in the workspace's notes rep
 - **The chart** (`MarkedChart`, from 768px) is two columns side by side, names and fields at the left and
   the line of time at the right, so its row height is a constant they share. Narrower,
   `MarkedCards` is a card each in one row to swipe.
+- **On Full two things move here** (`motion/legend/`), and a press on either ends whatever still plays (`cutOff.ts`).
+  A mark sends a copy of her picture to her place at the top; with that place out of sight, or behind the site's
+  bars, only her flag waves, and taking a mark off plays nothing. Where the row has to move on for her, her empty card slides in with the others. The arrows slide the two umas past each other, bars and all.
+  Each marked uma's rows carry `data-marked`, both of them on the chart. On a phone the row of cards goes to the uma that was
+  marked or moved (`holdRow.ts`). It doesn't snap meanwhile: Safari snaps a frame after the change, which showed as a jump.
+  The pictures of the cards off to the side are fetched ahead (`fetchPictures`), or one slides in as an empty box.
 - **`Share picture`** is the same drawing; see "Share picture", the seventh.
 - **The page's box wears `AD_PLACES_CLASS.legendRaces` and nothing else**, because Raptive finds it by that
   exact text. Its width, gap and scroll anchoring are `[data-ad-places="legend-races"]` in `App.css`. Ads go
