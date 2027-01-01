@@ -1025,10 +1025,6 @@
 		text-align: left;
 		transition: transform 0.15s;
 	}
-	.enc-tile:hover,
-	.enc-tile:focus-visible {
-		transform: translateY(-3px);
-	}
 	.enc-tile__art {
 		width: 100%;
 		height: auto;
@@ -2102,10 +2098,6 @@
 		pointer-events: none;
 		content: "";
 	}
-	a.enc-uniq:hover,
-	a.enc-uniq:focus-visible {
-		transform: translateY(-1px);
-	}
 	.enc-uniq__icon {
 		width: 3.25rem;
 		height: 3.25rem;
@@ -2412,7 +2404,6 @@
 	a.enc-skill:hover,
 	a.enc-skill:focus-visible {
 		box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--color-brand) 60%, transparent);
-		transform: translateX(2px);
 	}
 	.enc-skill__icon {
 		width: 2.25rem;
@@ -2576,7 +2567,6 @@
 		box-shadow:
 			var(--card-shadow),
 			inset 0 0 0 2px color-mix(in oklab, var(--color-brand) 70%, transparent);
-		transform: translateY(-2px);
 	}
 	.enc-skills--plates .enc-skill__icon {
 		width: 2.875rem;
@@ -3506,10 +3496,6 @@
 	.enc-pic--card {
 		width: 4.5rem;
 	}
-	a.enc-pic:hover,
-	a.enc-pic:focus-visible {
-		transform: translateY(-2px);
-	}
 	.enc-pic__art {
 		width: 100%;
 		height: auto;
@@ -3976,9 +3962,20 @@
 		border-radius: 0.25rem;
 	}
 
-	/* The hover lifts, with Animations on None. */
-	:root[data-motion="none"] :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):is(:hover, :focus-visible) {
-		transform: none;
+	/* THE LIFT: what opens an uma, a card or a skill comes up 3px under the pointer, and a list's
+	   tile as much as a small picture in a page. In the Collection only the picture and the name do
+	   (`.tile-lift` round them): the small panel hangs from their place, and hangs still. A thumb
+	   has no pointer, and the last thing it pressed would stay up. */
+	:root:not([data-motion="none"]) :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):focus-visible,
+	:root:not([data-motion="none"]) .tile-lift > button:focus-visible,
+	:root:not([data-motion="none"]) .tile-lift > button:focus-visible ~ * {
+		transform: translateY(-3px);
+	}
+	@media (hover: hover) {
+		:root:not([data-motion="none"]) :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):hover,
+		:root:not([data-motion="none"]) .tile-lift:hover > * {
+			transform: translateY(-3px);
+		}
 	}
 
 }
