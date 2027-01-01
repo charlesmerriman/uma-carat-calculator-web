@@ -9,6 +9,9 @@
 // rank      back to the board after a race's page, where a higher target passed a Team Rank step
 // log       CM Runs: who won a ticket's fifth race, all five won
 // finals    CM Runs, the Finals: the player's placement tapped 1st (Max)
+// team      My Team: the first uma moved down a place, a guest's team of three full decks
+// drop      My Team: a card let go over the one beside it, with the mouse
+// deck      My Team: a guide's deck put on an uma who has some of its cards (on the first guide with one)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
 import { answerOf, standIn } from "./chrome.mjs"
 
@@ -86,6 +89,18 @@ async function veteransAccount(api) {
 		if (method === "PUT" && path.startsWith("/team-trials/lineups/")) return { kind: path.split("/").pop(), updated_at: "", races: JSON.parse(postData).races }
 		return undefined
 	})
+}
+
+/** A guest's team of three, each with six cards: the guide's own for the first, so its deck has some to keep. */
+async function guestTeam(api) {
+	const { umas, support_cards: cards } = await catalogue(api)
+	const some = umas.filter(({ game_id, portrait_layers, on_global }) => game_id && portrait_layers && on_global)
+		.filter(({ character_id }, at, all) => all.findIndex((one) => one.character_id === character_id) === at).slice(0, 3)
+	const taken = new Set(some.map(({ character_id }) => character_id))
+	const deck = cards.filter(({ rarity, on_global, image_borderless, character_id, placeholder }) => rarity === 3 && on_global && image_borderless && !placeholder && !taken.has(character_id))
+		.filter(({ character_id }, at, all) => all.findIndex((one) => one.character_id === character_id) === at)
+	const members = some.map(({ id }, position) => ({ position, uma: id, style: ["front", "pace", "late"][position], cards: deck.slice(position * 6, position * 6 + 6).map((card, at) => ({ slot: at + 1, support_card: card.id })) }))
+	return { "guestPvpTeams.v1": JSON.stringify({ version: 1, savedAt: 0, teams: [{ kind: "cm", event: 24, name: "", focus: true, notes: [], members, updatedAt: 1 }] }) }
 }
 
 const PLACES = '[role="radiogroup"][aria-label="Your placement"]'
@@ -197,6 +212,60 @@ const PAGES = {
 			await page.run(`window.dispatchEvent(new WheelEvent("wheel")); document.querySelector('${PLACES} button:nth-of-type(2)[aria-checked="false"]')?.click(); localStorage.removeItem("uma-planner-finals-cards")`)
 			await page.wait(900)
 			await page.press(`${PLACES} button:nth-of-type(1)`)
+		},
+	},
+	team: {
+		path: "/app/pvp?event=cm-24&view=team",
+		watch: ".pvp-team",
+		storage: ({ api }) => guestTeam(api),
+		async ready(page) {
+			await page.until(`document.querySelectorAll(".pvp-member").length === 3`, "the team")
+			await page.run(`{ const team = document.querySelector(".pvp-team"); team.style.scrollMarginTop = "150px"; team.scrollIntoView({ block: "start", behavior: "instant" }) }`)
+			await page.wait(4000)
+		},
+		act: (page) => page.press('[aria-label^="Move"][aria-label$="down"]'),
+	},
+	drop: {
+		path: "/app/pvp?event=cm-24&view=team",
+		watch: ".pvp-team",
+		storage: ({ api }) => guestTeam(api),
+		ready: (page) => PAGES.team.ready(page),
+		async act(page) {
+			const middle = (slot) => page.run(`{ const { x, y, width, height } = document.querySelector('[data-slot="${slot}"], .pvp-member__cards > :nth-child(${slot})').getBoundingClientRect(); ({ x: x + width / 2, y: y + height / 2 }) }`)
+			const mouse = (type, { x, y }) => page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: 1, clickCount: 1 })
+			const [from, to] = [await middle(1), await middle(2)]
+			// The press that picks it up isn't the one that counts.
+			await page.run(`__gate.input = __gate.answered = -1`)
+			await mouse("mousePressed", from)
+			for (const share of [0.2, 0.5, 0.8]) { await mouse("mouseMoved", { x: from.x + (to.x - from.x) * share, y: from.y }); await page.wait(60) }
+			await page.wait(300)
+			await page.run(`__gate.input = __gate.answered = 0; addEventListener("pointerup", ({ timeStamp }) => __gate.begin(timeStamp), { capture: true, once: true }); addEventListener("mouseup", ({ timeStamp }) => __gate.begin(timeStamp), { capture: true, once: true })`)
+			await mouse("mouseReleased", { x: from.x + (to.x - from.x) * 0.8, y: from.y })
+		},
+	},
+	deck: {
+		path: "/app/pvp?event=cm-24",
+		watch: ".pvp-team",
+		storage: ({ api }) => guestTeam(api),
+		async ready(page) {
+			await page.until(`[...document.querySelectorAll("button")].some((one) => one.textContent.trim() === "Use this deck")`, "the guide's deck")
+			await page.wait(3000)
+		},
+		async act(page) {
+			const click = (words, root = "document") => page.run(`[...${root}.querySelectorAll("button, a")].find((one) => one.getClientRects().length && one.textContent.trim().startsWith("${words}"))?.click()`)
+			// The team as it was, then the deck handed over again.
+			await click("Undo")
+			await page.wait(300)
+			if (!(await page.run(`[...document.querySelectorAll("button")].some((one) => one.textContent.trim() === "Use this deck")`))) await page.run(`[...document.querySelectorAll('[role="tab"]')].find((one) => one.getClientRects().length && /^(Recommendations|Guide)/.test(one.textContent.trim())).click()`)
+			await page.until(`[...document.querySelectorAll("button")].some((one) => one.textContent.trim() === "Use this deck")`, "the guide's deck again")
+			await click("Use this deck")
+			const question = `document.querySelector('section[aria-label="Use a guide deck"]')`
+			await page.until(question, "the question")
+			await click("Spot 1", question)
+			await page.until(`${question}.querySelector(".btn-main")`, "Replace")
+			await page.run(`{ const asks = ${question}; asks.style.scrollMarginTop = "150px"; asks.scrollIntoView({ block: "start", behavior: "instant" }) }`)
+			await page.wait(900)
+			await page.press('section[aria-label="Use a guide deck"] .btn-main')
 		},
 	},
 	laps: {

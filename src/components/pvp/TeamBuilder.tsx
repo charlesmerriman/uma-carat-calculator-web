@@ -66,7 +66,7 @@ import { DockedPanel, SideDrawer } from "./SidePanel"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { TeamEditor } from "./TeamEditor"
 import { CompareTeams, type ComparedTeam } from "./CompareTeams"
-import type { DeckDeal } from "./TeamGrid"
+import { useTeamMotion } from "./useTeamMotion"
 import { TeamNotes } from "./TeamNotes"
 import { ShareTeamButton } from "./share/ShareTeamButton"
 import type { RaceEvent } from "../../types"
@@ -74,9 +74,6 @@ import type { CatalogueUma, MemberStyle, PvpTeam, PvpTeamMember } from "../../ty
 import { FramedUma } from "../FramedUma"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import type { PvpTeamsContextType } from "../../services/PvpTeamsContext"
-
-// Long enough for the six cards to deal in (TeamGrid: about 0.12s apart, 0.4s each).
-const DEAL_SETTLE_MS = 1500
 
 /** One shared empty team, so "no team yet" is the same array on every render. */
 const NO_MEMBERS: PvpTeamMember[] = []
@@ -210,6 +207,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 	// drawer lands on the same team.
 	const team = eventTeams.find((candidate) => candidate.key === selectedKey) ?? preferredTeam(eventTeams)
 	const members = team?.members ?? NO_MEMBERS
+	const motion = useTeamMotion(members)
 
 	// "Compare teams": the selected team against another that has an uma,
 	// starting on the one edited last.
@@ -263,15 +261,6 @@ function ReadyBuilder({ event, teamsState, index }: {
 	}
 	// The spot an uma is being picked for, to take the deck.
 	const [deckUmaSpot, setDeckUmaSpot] = useState<number | null>(null)
-	// The dealing animation (TeamGrid's DeckDeal): a count per spot, bumped by
-	// each deck put on it, and the spot being dealt right now, cleared once
-	// the six cards are in.
-	const [deal, setDeal] = useState<DeckDeal>({ counts: {}, now: null })
-	useEffect(() => {
-		if (deal.now === null) return
-		const done = window.setTimeout(() => setDeal((current) => ({ ...current, now: null })), DEAL_SETTLE_MS)
-		return () => window.clearTimeout(done)
-	}, [deal])
 	const deckStyle = deck ? memberStyleFrom([deck.style]) : undefined
 	const deckName = deck ? `${deck.style === "everyone" ? "" : `${STYLE_LABELS[deck.style]} `}${deck.label ? `${deck.label} ` : ""}deck` : ""
 	const deckSpots: DeckSpot[] = [0, 1, 2].map((position) => {
@@ -289,9 +278,9 @@ function ReadyBuilder({ event, teamsState, index }: {
 		if (!deck || !member) return
 		const fill = deckToMemberCards(deck, member, index, releaseFor)
 		const before = members
+		motion.before({ kind: "deal", position })
 		const key = applyMembers(base.map((each) => (each.position === position ? { ...each, style: deckStyle ?? each.style, cards: fill.cards } : each)))
 		dropDeck()
-		setDeal((current) => ({ counts: { ...current.counts, [position]: (current.counts[position] ?? 0) + 1 }, now: position }))
 		const notes = [
 			...fill.skipped.map((skip) => `Left out ${skip.name}: ${skip.reason}.`),
 			...fill.open.map((open) => `${open.slot === PVP_BORROW_SLOT ? "The borrowed card" : `Card ${open.slot}`} is left ${openSlotWords(open.note)}.`),
@@ -380,11 +369,13 @@ function ReadyBuilder({ event, teamsState, index }: {
 	const skillSources = teamSkillSources(members, index.umasById, index.cardsById)
 
 	const picksBody = (draggable: boolean) => <GuidePicksBody guideState={guideState} members={members} actions={pickActions} draggable={draggable} />
-	const dropCardOnSlot = (drag: CardDrag, target: CardDropTarget) => {
+	const dropCardOnSlot = (drag: CardDrag, target: CardDropTarget, held: HTMLElement | null) => {
 		const late = drag.from === "pick" ? releaseBlockReason(releaseFor("support", drag.cardId)) : null
 		const dropped = late ? { reason: late } : dropCard(members, drag, target, index)
-		if ("reason" in dropped) toast(dropped.reason)
-		else if (dropped.members !== members) applyMembers(dropped.members)
+		if ("reason" in dropped) return void toast(dropped.reason)
+		if (dropped.members === members) return
+		motion.before({ kind: "drop", ...target, held })
+		applyMembers(dropped.members)
 	}
 	// The same checks as Guide picks' Add / Replace: not out yet, then the uma rules.
 	const dropUmaOnSpot = (drag: UmaDrag, target: UmaDropTarget) => {
@@ -531,7 +522,7 @@ function ReadyBuilder({ event, teamsState, index }: {
 						members={members}
 						index={index}
 						guide={guide}
-						deal={deal}
+						motion={motion}
 						veterans={mode === "account" ? veterans : undefined}
 						roster={mode === "account" ? roster : undefined}
 						onChange={applyMembers}

@@ -1,4 +1,5 @@
-import { afterAnswer, canPlay, inWindow } from "../play"
+import { passing as passFrames } from "../glide"
+import { EASE_OUT, GLIDE_MS, afterAnswer, canPlay, inWindow } from "../play"
 import { cutOff, nowPlaying } from "./cutOff"
 import { digitWidth, holdDay, type DayTurn } from "./dayTurn"
 import { holdRow } from "./holdRow"
@@ -16,8 +17,6 @@ import "./orderUmas.css"
  * Pressed again halfway, everything sets off from where it is.
  */
 
-const PASS_MS = 380
-const PASS_EASE = "cubic-bezier(0.4, 0, 0.2, 1)"
 /** How much larger the one on top gets halfway, and how much smaller the one under her. */
 const OVER = 1.04
 const UNDER = 0.96
@@ -81,11 +80,7 @@ export function beforeOrder(arrow: HTMLElement): () => void {
 			const isSeen = was.isSeen || inWindow(box) || inWindow(new DOMRect(box.x + x, box.y + y, box.width, box.height))
 			if ((x !== 0 || y !== 0 || isMoved) && isSeen) {
 				const scale = isCard && trades ? (isMoved ? OVER : UNDER) : 1
-				moves.push({ element: row, keyframes: [
-					{ transform: `translate(${x}px, ${y}px)` },
-					{ transform: `translate(${x / 2}px, ${y / 2}px) scale(${scale})` },
-					{ transform: "none" },
-				] })
+				moves.push({ element: row, keyframes: passFrames(x, y, scale) })
 				passing.push({ row, isCard, isMoved })
 				if (isCard && isMoved) moves.push({ element: row, pseudoElement: "::before", keyframes: [{ opacity: 0 }, { opacity: 1 }, { opacity: 0 }] })
 			}
@@ -132,7 +127,7 @@ export function beforeOrder(arrow: HTMLElement): () => void {
 				else if (isMoved) row.style.zIndex = "1"
 			}
 			playing = [
-				...moves.map(({ element, keyframes, pseudoElement }) => element.animate(keyframes, { duration: PASS_MS, easing: PASS_EASE, pseudoElement })),
+				...moves.map(({ element, keyframes, pseudoElement }) => element.animate(keyframes, { duration: GLIDE_MS, easing: EASE_OUT, pseudoElement })),
 				...[...turns].flatMap(([figure, turn]) => turn.start(textOf(figure), digit)),
 			]
 			void Promise.all(playing.map((one) => one.finished)).then(stop, () => {})

@@ -1,4 +1,4 @@
-import { EASE_OUT, canPlay, inWindow } from "./play"
+import { EASE_OUT, GLIDE_MS, canPlay, inWindow } from "./play"
 
 /**
  * A LIST THAT REARRANGES. Everything in it is already where it belongs; each
@@ -38,7 +38,27 @@ export interface GlideOptions {
 	 * of its own, and a dozen made in the frame that answers a press hold it up.
 	 */
 	start?: (run: () => void) => void
+	/** Before the first piece sets off. */
+	delay?: number
+	/**
+	 * Pieces that pass each other: the one with this key goes over the rest. They
+	 * have to be items of a flex box or a grid, where `z-index` needs no `position`.
+	 */
+	over?: string
+	/** With `over`: how much larger it gets halfway, and the ones under it smaller. */
+	swell?: number
+	/** For a piece that was another size where it came from: it grows or shrinks on its way. */
+	sized?: boolean
+	/** How far the box they all stand in is set back itself, on its own way. They go only the rest. */
+	setBack?: { x: number; y: number }
 }
+
+/** The way of one of two that pass each other: `scale` is its size halfway, `bow` how far off the straight line it is there. */
+export const passing = (x: number, y: number, scale: number, bow = 0): Keyframe[] => [
+	{ transform: `translate(${x}px, ${y}px)` },
+	{ transform: `translate(${x / 2}px, ${y / 2 + bow}px) scale(${scale})` },
+	{ transform: "none" },
+]
 
 type Pieces = Iterable<readonly [key: string, element: HTMLElement]>
 
@@ -46,9 +66,10 @@ type Pieces = Iterable<readonly [key: string, element: HTMLElement]>
 const stops = new WeakMap<HTMLElement, () => void>()
 
 /** Hold a piece away from its place. `translate`, not `transform`: Framer Motion writes that one on the pieces it draws. */
-function holdAt(element: HTMLElement, x: number, y: number): () => void {
+function holdAt(element: HTMLElement, x: number, y: number, size: number): () => void {
 	element.style.translate = `${x}px ${y}px`
-	return () => { element.style.translate = "" }
+	if (size !== 1) Object.assign(element.style, { scale: size, transformOrigin: "0 0" })
+	return () => { element.style.translate = element.style.scale = element.style.transformOrigin = "" }
 }
 
 /** Whether any of the way to its place, from this far beside it, is in the window. */
@@ -77,16 +98,17 @@ function nearWindow(pieces: ReadonlyArray<readonly [string, HTMLElement]>, near:
  * `near` is for a long list, whose pieces are in order down the page: only those
  * within that many pixels of the window are measured, a few dozen of 250, and one
  * nobody would see travel is in place at once. It has to be at least the `reach`.
+ * What it returns gives back how to end that play at once.
  */
-export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (after: Pieces, options?: GlideOptions) => void {
+export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (after: Pieces, options?: GlideOptions) => () => void {
 	const from = new Map<string, Was>()
 	const before = [...pieces]
 	// One still on its way is not where its order says.
 	const [first, last] = near !== undefined && !before.some(([, element]) => stops.has(element)) ? nearWindow(before, near) : [0, before.length]
 	before.forEach(([key, element], index) => from.set(key, index < first ? "above" : index >= last ? "below" : element.getBoundingClientRect()))
 
-	return (after, { duration = 380, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, start } = {}) => {
-		if (!canPlay()) return
+	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, start, delay: wait = 0, over, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
+		if (!canPlay()) return () => {}
 		const now = [...after]
 		for (const [, element] of now) {
 			stops.get(element)?.()
@@ -111,22 +133,33 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 				const isFrom = typeof was === "object" && (reach === Infinity || inWindow(was)) ? was : null
 				const limit = isFrom ? Math.max(reach, window.innerHeight) : reach
 				const top = typeof was === "object" ? was.top : was === "above" ? -Infinity : Infinity
-				const [x, y] = [isFrom ? isFrom.left - is.left : 0, Math.max(-limit, Math.min(limit, top - is.top))]
-				if (x === 0 && y === 0) return
+				const [x, y] = [isFrom ? isFrom.left - is.left - setBack.x : 0, Math.max(-limit, Math.min(limit, top - is.top - setBack.y))]
+				const size = sized && isFrom && is.width > 0 ? isFrom.width / is.width : 1
+				if (x === 0 && y === 0 && size === 1) return
 				// From the window to far down the list: nobody sees any of it, and a sort sends half of them there.
 				// It still counts, or the ones after it would set off sooner.
 				if (near !== undefined && !passesWindow(is, x, y)) { started += 1; return }
-				keyframes = [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
-				if (start) writes.push(() => { letGo = holdAt(element, x, y) })
+				keyframes = size !== 1
+					? [{ transform: `translate(${x}px, ${y}px) scale(${size})`, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }]
+					: over !== undefined
+						? passing(x, y, key === over ? 1 + swell : 1 - swell)
+						: [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
+				if (start) writes.push(() => { letGo = holdAt(element, x, y, size) })
+				if (over !== undefined) writes.push(() => { element.style.zIndex = key === over ? "2" : "1" })
 			}
 			if (!keyframes) return
-			const delay = Math.min(started * step, maxDelay)
+			const delay = wait + Math.min(started * step, maxDelay)
+			const land = () => { if (over !== undefined) element.style.zIndex = "" }
 			const travel = () => {
 				letGo()
 				const animation = element.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "backwards" })
-				const stop = () => animation.cancel()
+				const stop = () => { animation.cancel(); land() }
 				stops.set(element, stop)
-				const isOver = () => { if (stops.get(element) === stop) stops.delete(element) }
+				const isOver = () => {
+					if (stops.get(element) !== stop) return
+					stops.delete(element)
+					land()
+				}
 				animation.finished.then(isOver, isOver)
 			}
 			started += 1
@@ -134,10 +167,16 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 			if (!start || !was) return void writes.push(travel)
 			// Stopped before it set off (another press): it must not set off later.
 			let stopped = false
-			stops.set(element, () => { stopped = true; letGo() })
+			stops.set(element, () => { stopped = true; letGo(); land() })
 			travels.push(() => { if (!stopped) travel() })
 		})
 		for (const write of writes) write()
 		start?.(() => { for (const travel of travels) travel() })
+		return () => {
+			for (const [, element] of now) {
+				stops.get(element)?.()
+				stops.delete(element)
+			}
+		}
 	}
 }

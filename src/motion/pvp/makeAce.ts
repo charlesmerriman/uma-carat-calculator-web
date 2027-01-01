@@ -1,5 +1,6 @@
 import { copyOf } from "../copy"
-import { EASE_OUT, afterAnswer, canPlay, inWindow } from "../play"
+import { passing } from "../glide"
+import { EASE_OUT, GLIDE_MS, afterAnswer, canPlay, inWindow } from "../play"
 import "./makeAce.css"
 
 /**
@@ -12,8 +13,6 @@ import "./makeAce.css"
  * stood; they set off in the next (afterAnswer).
  */
 
-const PASS_MS = 460
-const PASS_EASE = "cubic-bezier(0.45, 0.05, 0.25, 1)"
 const STAMP_MS = 320
 const LIT_MS = 900
 
@@ -49,7 +48,7 @@ export function beforeMakeAce(lanes: HTMLElement, slot: number): () => void {
 		const flights = [{ was: runners[0], to: other, real: second }, { was: runners[1], to: ace, real: first }].flatMap(({ was, to, real }, each) => {
 			// On a phone one column shows, and she is in the same place on the screen.
 			if (!was || !to || !real || !isWhole(was.copy) || was.box.width === 0 || to.width === 0 || (was.box.x === to.x && was.box.y === to.y) || !(inWindow(was.box) || inWindow(to))) return []
-			return [{ copy: was.copy, x: to.x - was.box.x, y: to.y - was.box.y, up: each === 1, real }]
+			return [{ copy: was.copy, to, x: was.box.x - to.x, y: was.box.y - to.y, up: each === 1, real }]
 		})
 		const tag = inWindow(ace) ? first?.querySelector<HTMLElement>(".g-ace") : null
 		const held = [...flights.map(({ real }) => real), ...(tag ? [tag] : [])]
@@ -66,19 +65,13 @@ export function beforeMakeAce(lanes: HTMLElement, slot: number): () => void {
 		}
 		const callOff = afterAnswer(() => {
 			if (tag) tag.style.opacity = ""
-			const passes = flights.map(({ copy, x, y, up }) =>
-				copy.animate(
-					[
-						{ transform: "none" },
-						{ transform: `translate(${x / 2}px, ${y / 2 + (up ? -20 : 16)}px) scale(${up ? 1.12 : 0.92})` },
-						{ transform: `translate(${x}px, ${y}px)` },
-					],
-					{ duration: PASS_MS, easing: PASS_EASE, fill: "both" }
-				)
-			)
+			const passes = flights.map(({ copy, to, x, y, up }) => {
+				Object.assign(copy.style, { left: `${to.x}px`, top: `${to.y}px` })
+				return copy.animate(passing(x, y, up ? 1.12 : 0.92, up ? -20 : 16), { duration: GLIDE_MS, easing: EASE_OUT, fill: "both" })
+			})
 			animations.push(...passes)
 			if (passes[0]) passes[0].finished.then(arrive, () => {})
-			const landed = passes.length > 0 ? PASS_MS : 0
+			const landed = passes.length > 0 ? GLIDE_MS : 0
 			if (tag) {
 				animations.push(tag.animate(
 					[{ transform: "scale(0) rotate(-14deg)", opacity: 0 }, { transform: "scale(1.45) rotate(-6deg)", opacity: 1, offset: 0.55 }, { transform: "none", opacity: 1 }],

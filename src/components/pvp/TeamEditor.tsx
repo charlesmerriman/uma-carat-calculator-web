@@ -38,7 +38,8 @@ import {
 } from "../../utils/pvpTeams"
 import { PvpCardPicker } from "./PvpCardPicker"
 import { CompactTeamGrid } from "./CompactTeamGrid"
-import { TeamGrid, type DeckDeal } from "./TeamGrid"
+import { TeamGrid } from "./TeamGrid"
+import type { TeamMotion } from "./useTeamMotion"
 import type { RaceEvent } from "../../types"
 import type { PvpGuide } from "../../types/pvpGuide"
 import type { PvpTeamMember } from "../../types/pvpTeam"
@@ -48,15 +49,15 @@ import { ownedForPicker } from "../../utils/roster"
 
 type PlaceTarget = { pool: "uma"; position: number } | { pool: "support"; position: number; slot: number }
 
-export function TeamEditor({ event, members, index, guide, layout = "full", deal, veterans, roster, onChange }: {
+export function TeamEditor({ event, members, index, guide, layout = "full", motion, veterans, roster, onChange }: {
 	event: RaceEvent
 	members: PvpTeamMember[]
 	index: PvpCatalogueIndex
 	guide: PvpGuide | null
 	/** "compact": the team window's umas-on-top layout. */
 	layout?: "full" | "compact"
-	/** A guide deck being dealt onto a spot ("Use this deck", My team only). */
-	deal?: DeckDeal
+	/** What moves when the team changes (My Team only). */
+	motion?: TeamMotion
 	/** The account's veterans, for each member's "which veteran" pick (My team, signed in). */
 	veterans?: TrainedUma[]
 	/** What the account owns, for the pickers' Owned filter (My team, signed in). */
@@ -107,9 +108,12 @@ export function TeamEditor({ event, members, index, guide, layout = "full", deal
 				onStyleChange={(position, style) => onChange(setMemberStyle(members, position, style))}
 				onDebufferChange={(position, debuffer) => onChange(setMemberDebuffer(members, position, debuffer))}
 				onClearUma={(position) => onChange(clearMember(members, position))}
-				onMoveUma={(position, by) => onChange(moveMember(members, position, by))}
+				onMoveUma={(position, by) => {
+					motion?.before({ kind: "pass", position })
+					onChange(moveMember(members, position, by))
+				}}
 				onClearCard={(position, slot) => onChange(clearCard(members, position, slot))}
-				deal={deal}
+				team={motion?.team}
 				veterans={veterans}
 				onVeteranChange={veterans ? (position, trainedUma) => onChange(setMemberVeteran(members, position, trainedUma)) : undefined}
 				onParentsChange={(position, parents) => onChange(setMemberParents(members, position, parents))}
