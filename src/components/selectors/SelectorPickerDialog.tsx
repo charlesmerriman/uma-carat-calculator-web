@@ -19,7 +19,8 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 	isUma: boolean
 	options: EligibleCard[]
 	selectedId: number | null
-	onChoose: (option: EligibleCard) => void
+	/** `tile` is what was pressed, for its picture to leave from. */
+	onChoose: (option: EligibleCard, tile: HTMLElement) => void
 	onClose: () => void
 }) {
 	const { search, setSearch, filters, matching, count } = useSelectorFilters(isUma ? "uma" : "support", options)
@@ -107,7 +108,7 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 												? "border-brand bg-brand/10"
 												: "border-gray-600 bg-gray-700/50 hover:border-gray-500 hover:bg-gray-700"
 										}`}
-										onClick={() => onChoose(option)}
+										onClick={(event) => onChoose(option, event.currentTarget)}
 									>
 										{option.portrait ? (
 											<FramedUma src={option.portrait} layers={option.portrait_layers} small={option.portrait_layers_small} oshi={oshiIds.has(option.value)} className="w-28" />

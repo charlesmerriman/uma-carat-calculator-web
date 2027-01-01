@@ -1,8 +1,9 @@
-import { useId, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { ImagePlus, Pencil, X } from "lucide-react"
 import { useEligibleCardCatalogue } from "../../hooks/useEligibleCardCatalogue"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useLandPick } from "../../motion/useLandPick"
 import type { PlannedProduct } from "../../hooks/useSelectorPlanner"
 import type { BannerSupport, BannerUma } from "../../types"
 import { BannerTypeIcon } from "../carat-calculator/BannerTypeBadge"
@@ -47,6 +48,8 @@ export const SelectorTicket = ({
 	const { product, purchase } = line
 	const [isOpen, setIsOpen] = useState(false)
 	const checkboxId = useId()
+	const art = useRef<HTMLButtonElement>(null)
+	const lift = useLandPick()
 	// The person's favorite umas get the rainbow frame (FramedUma).
 	const oshiIds = useOshiIds()
 	const isUma = product.product_type === "uma_selector"
@@ -100,6 +103,7 @@ export const SelectorTicket = ({
 			<div className="relative">
 				{isClaimed ? (
 					<button
+						ref={art}
 						type="button"
 						disabled={!canOpen}
 						aria-haspopup="dialog"
@@ -165,7 +169,8 @@ export const SelectorTicket = ({
 					options={options}
 					selectedId={pickedId}
 					title={`Choose ${isUma ? "an Uma" : "a Support Card"}`}
-					onChoose={(option) => {
+					onChoose={(option, tile) => {
+						lift(tile, () => art.current)
 						onTargetChange(line, { uma: isUma ? option.value : null, support: isUma ? null : option.value })
 						setIsOpen(false)
 					}}
