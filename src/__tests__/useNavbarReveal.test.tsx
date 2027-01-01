@@ -4,9 +4,10 @@
  * is what the navbar and everything pinned under it read.
  */
 
-import { renderHook } from "@testing-library/react"
+import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { NAVBAR_REVEAL_EVENT, navbarRevealPx, useNavbarReveal } from "../hooks/useNavbarReveal"
+import { NAVBAR_REVEAL_EVENT, keepRowJumping, navbarRevealPx, useNavbarReveal } from "../hooks/useNavbarReveal"
+import { setMotionMode } from "../services/motionStore"
 
 let phone = true
 const reveal = () => document.documentElement.style.getPropertyValue("--navbar-reveal")
@@ -95,5 +96,26 @@ describe("useNavbarReveal", () => {
 		unmount()
 		expect(navbarRevealPx()).toBe(0)
 		expect(reveal()).toBe("")
+	})
+
+	it("follows the thumb once the animation's code is here, except beside rows that can't", async () => {
+		setMotionMode("normal")
+		vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(5000)
+		const { unmount } = renderHook(() => useNavbarReveal())
+		await act(() => vi.dynamicImportSettled())
+
+		scrollTo(900)
+		scrollTo(880)
+		// On its way with the page (motion/topRow.ts), and settled when that rests.
+		expect(navbarRevealPx()).toBe(0)
+
+		// The PvP page: there at once.
+		const letRowFollow = keepRowJumping()
+		scrollTo(1000)
+		scrollTo(980)
+		expect(navbarRevealPx()).toBe(56)
+		letRowFollow()
+		unmount()
+		setMotionMode("none")
 	})
 })

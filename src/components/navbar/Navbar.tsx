@@ -217,7 +217,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 	// (index.css) carries the same height, so jump links and deep links land
 	// below it rather than under it.
 	return (
-		<div className="sticky top-[calc(var(--navbar-reveal,0px)_-_3.5rem)] z-50 shrink-0 desktop-nav:top-0">
+		<div data-navbar-box="" className="sticky top-[calc(var(--navbar-reveal,0px)_-_3.5rem)] z-50 shrink-0 desktop-nav:top-0">
 			<SkipLink />
 			<SiteSearchDialog open={siteSearch.open} onClose={() => siteSearch.setOpen(false)} />
 			{/* Phone, first row: scrolls away. Not a `site-navbar`: a theme's bar
