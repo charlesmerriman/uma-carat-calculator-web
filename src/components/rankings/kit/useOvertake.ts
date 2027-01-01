@@ -1,17 +1,17 @@
 import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from "react"
 import type { WasAt } from "../../../motion/pvp/overtake"
-import { useFullOnly } from "../../../motion/play"
+import { useMotionCode } from "../../../motion/play"
 import type { MovementValue } from "./Movement"
 
 const loadOvertake = () => import("../../../motion/pvp/overtake")
 
 /** The page fetches the code before its lists are drawn: a list already read in today's order never goes back. */
-export const useOvertakeCode = () => useFullOnly(loadOvertake)
+export const useOvertakeCode = () => useMotionCode(loadOvertake)
 /** Null anywhere but on the Rankings page, so the pinned window's lists stay still. */
 export const OvertakeContext = createContext<ReturnType<typeof useOvertakeCode>>(null)
 
 /**
- * With Animations on Full, a list opens in the order it had a week ago and its rows
+ * Unless Animations are on None, a list opens in the order it had a week ago and its rows
  * overtake into today's (motion/pvp/overtake.ts). `moves` is each row's arrow, in
  * today's order; left out, the list has no older order to open in.
  */

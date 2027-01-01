@@ -1,0 +1,131 @@
+/* The card for a won Finals (FinalsWin.tsx, Max alone). It floats over the page, so nothing under it moves. */
+.finals-win {
+	position: fixed;
+	z-index: 60;
+	top: 50%;
+	left: 50%;
+	width: min(520px, calc(100vw - 24px));
+	translate: -50% -50%;
+	visibility: hidden;
+	pointer-events: none;
+}
+.finals-win[data-here] {
+	visibility: visible;
+	pointer-events: auto;
+}
+.finals-win__pic {
+	height: 208px;
+	overflow: hidden;
+	background: var(--color-gray-900);
+}
+.finals-win__pic img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 0;
+}
+.finals-win__stand {
+	position: absolute;
+	z-index: 1;
+	top: 116px;
+	left: 20px;
+	display: flex;
+}
+.finals-win__uma {
+	width: 132px;
+	box-shadow: 0 8px 18px rgb(20 10 50 / 0.4);
+}
+.finals-win__cup {
+	position: absolute;
+	z-index: 3;
+	right: -18px;
+	bottom: -14px;
+	display: grid;
+	place-items: center;
+	width: 52px;
+	height: 52px;
+	border: 2px solid #e2a51c;
+	border-radius: 50%;
+	background: #fff;
+	color: #b87a00;
+	box-shadow: 0 2px 6px rgb(20 10 50 / 0.3);
+}
+.finals-win__cup svg {
+	width: 28px;
+	height: 28px;
+}
+.finals-win__words {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 92px;
+	padding: 14px 16px 14px 184px;
+}
+.finals-win__close {
+	position: absolute;
+	z-index: 2;
+	top: 10px;
+	right: 10px;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	background: rgb(20 20 30 / 0.72);
+	color: #fff;
+	cursor: pointer;
+}
+.finals-win__close svg {
+	width: 16px;
+	height: 16px;
+}
+/* All three of the team, when the player didn't say who won: on the picture, with the words under them. */
+.finals-win[data-many] .finals-win__stand {
+	top: 84px;
+	gap: 10px;
+}
+.finals-win[data-many] .finals-win__uma {
+	width: 104px;
+}
+.finals-win[data-many] .finals-win__words {
+	padding-left: 20px;
+}
+.finals-win__paper {
+	position: fixed;
+	z-index: 61;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+@media (max-width: 39.99rem) {
+	.finals-win__pic {
+		height: 144px;
+	}
+	.finals-win__stand {
+		top: 72px;
+		left: 14px;
+	}
+	.finals-win__uma {
+		width: 112px;
+	}
+	.finals-win__cup {
+		width: 44px;
+		height: 44px;
+	}
+	.finals-win__words {
+		flex-direction: column;
+		align-items: stretch;
+		padding: 54px 14px 14px;
+	}
+	.finals-win[data-many] .finals-win__stand {
+		top: 40px;
+		gap: 8px;
+	}
+	.finals-win[data-many] .finals-win__uma {
+		width: 88px;
+	}
+	.finals-win[data-many] .finals-win__words {
+		padding: 16px 14px 14px;
+	}
+}

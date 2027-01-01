@@ -13,3 +13,12 @@ export function onceASession(name: string): boolean {
 		return first
 	}
 }
+
+/** Whether `onceASession` would still say yes. Asking here uses nothing up. */
+export function isLeftThisSession(name: string): boolean {
+	try {
+		return !sessionStorage.getItem(name)
+	} catch {
+		return !asked.has(name)
+	}
+}

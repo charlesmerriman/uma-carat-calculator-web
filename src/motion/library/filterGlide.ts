@@ -23,7 +23,12 @@ const nameOf = (piece: Element): string => {
 
 const piecesOf = (list: HTMLElement) => ([...list.children] as HTMLElement[]).map((piece) => [nameOf(piece), piece] as const)
 
-/** The last change's play, until the frame that answers it. */
+const isTile = (piece: Element) => piece.getAttribute("role") !== "presentation"
+/** Whether what is drawn now is what was there before in another order. Headings may come and go. */
+const isSort = (before: Element[], after: Element[], wasThere: (piece: Element) => boolean) =>
+	before.filter(isTile).length === after.filter(isTile).length && after.every((piece) => !isTile(piece) || wasThere(piece))
+
+/** The last sort's play, until the frame that answers it. */
 let waiting: (() => void) | null = null
 
 /** Before the list changes; call what it returns once the new one is drawn, before the browser paints. */
@@ -33,26 +38,30 @@ export function beforeFilter(list: HTMLElement): () => void {
 	const before = piecesOf(list)
 	const play = beforeGlide(before, { near: NEAR })
 	const there = new Set(before.map(([name]) => name))
-	let frame = 0
-	const settle = () => {
-		cancelAnimationFrame(frame)
-		waiting = null
-		if (!list.isConnected) return
+	const settle = (start?: (setOff: () => void) => void) => {
 		// A heading is as wide as the list: a new one is in place at once, for it would only shrink sideways.
-		const after = piecesOf(list).filter(([name, piece]) => there.has(name) || piece.getAttribute("role") !== "presentation")
+		const after = piecesOf(list).filter(([name, piece]) => there.has(name) || isTile(piece))
 		// One from further down the list comes up by a quarter of a tile. A phone with its filters open
 		// shows half a row, and from any further that would stand empty while it comes.
-		const tile = after.find(([, piece]) => piece.getAttribute("role") !== "presentation")?.[1]
-		play(after, {
-			duration: GLIDE_MS, most: MOST, reach: tile && tile.offsetHeight / 4, arrive: ARRIVE,
-			// Every layer made in the frame that answers holds it up, so they set off in the next (glide.ts).
-			start: requestAnimationFrame,
-		})
+		const tile = after.find(([, piece]) => isTile(piece))?.[1]
+		play(after, { duration: GLIDE_MS, most: MOST, reach: tile && tile.offsetHeight / 4, arrive: ARRIVE, start })
 	}
 	return () => {
-		// In the frame that answers, which is the next one, and not here: once a page is laid out ahead
-		// of its frame, the browser also looks up what lies under the mouse before it draws it.
-		frame = requestAnimationFrame(settle)
-		waiting = settle
+		// A filter lays the page out now: at normal speed there is time to spare before the frame, and
+		// inside it the same work makes the answer 2 to 4 ms later.
+		if (!isSort(before.map(([, piece]) => piece), [...list.children], (piece) => there.has(nameOf(piece)))) {
+			return settle()
+		}
+		// A sort sets the most tiles moving, and does it inside the frame: once a page is laid out ahead of
+		// its frame, the browser also looks up what lies under the mouse. Measured, a slow device answers
+		// about 40 ms sooner this way, and at normal speed it makes no difference. Every layer made in that
+		// frame holds it up, so the tiles set off in the one after it.
+		const inTheFrame = () => {
+			cancelAnimationFrame(frame)
+			waiting = null
+			if (list.isConnected) settle(requestAnimationFrame)
+		}
+		const frame = requestAnimationFrame(inTheFrame)
+		waiting = inTheFrame
 	}
 }

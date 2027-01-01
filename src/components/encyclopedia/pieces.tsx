@@ -288,7 +288,7 @@ export function SectionNote({ children }: { children: ReactNode }) {
 	return <p className="enc-section__note">{children}</p>
 }
 
-/** A number that rolls when it changes, on Full. Why the null: motion/roll.ts. */
+/** A number that rolls when it changes. Why the null: motion/roll.ts. */
 export function Figure({ children }: { children: string }) {
 	return <span data-figure="" className="inline-block">{children}{null}</span>
 }
@@ -330,7 +330,7 @@ export function Switch<T extends string | number>({ label, options, value, onCha
 // ── States ──────────────────────────────────────────────────────────────────
 
 /**
- * A detail page's wait (an uma, a card, a skill): Oguri, who hops off on Full once
+ * A detail page's wait (an uma, a card, a skill): Oguri, who hops off once
  * `ready`. It stays beside the page with nothing in it, never a hook in the page's own
  * body: her code landing draws what holds the hook again, and that would be the whole
  * page, a second time, just as it opens (hooks/useEncyclopediaMotion.ts).

@@ -75,11 +75,11 @@ export const EstimatedKey = ({ className }: { className: string }) => (
 	<span className={`inline-flex items-center text-gray-300 ${className}`}><Sparkles className="size-[1em] text-brand" aria-hidden="true" />Estimated date</span>
 )
 
-/** The day she has her pieces. With no count to work one out from, when her race is out. */
+/** The day she has her pieces. With no count to work one out from, when her race is out. The day is drawn for `motion/legend/dayTurn.ts`. */
 export const Ready = ({ line: { batch, estimate: { done } }, now }: { line: MarkedLine; now: Date }) => {
 	if (done === null) {
 		return <span className="text-gray-300">{batch.state === "out" ? "Out now" : batch.start ? `Joins ${formatDate(batch.release.start_date)}` : "No date yet"}</span>
 	}
 	if (done <= now) return <b className="text-brand">Ready</b>
-	return <span className="text-gray-300">Ready <b className="text-gray-50 tabular-nums">{formatDate(done.toISOString())}</b></span>
+	return <span className="text-gray-300">Ready <b data-figure="" className="text-gray-50 tabular-nums">{formatDate(done.toISOString())}{null}</b></span>
 }

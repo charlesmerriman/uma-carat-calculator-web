@@ -26,7 +26,7 @@
 @custom-variant app-shell (@media (min-width: 64rem) and (min-height: 32rem));
 
 /* ===== THE ANIMATIONS SETTING =====
-   None, Some or Full, on <html data-motion> from index.html's script and
+   None, Normal or Max, on <html data-motion> from index.html's script and
    services/motionStore.ts. A pick beats the device's own setting both ways, so
    no stylesheet asks `prefers-reduced-motion` (motionSwitch.test.ts), and
    Tailwind's two variants for it are pointed here instead.
@@ -37,7 +37,9 @@
    Things that jump on hover or on press are stilled beside their own rules.
    What a stylesheet can't reach asks the store.
 
-   FULL. A rule only Full uses starts with [data-motion="full"]. */
+   NORMAL AND MAX. A rule for an animation's own pieces needs no switch: the pieces
+   are never there under None. One that does starts with
+   :is([data-motion="normal"], [data-motion="max"]). */
 @custom-variant motion-reduce (&:where([data-motion="none"] *));
 @custom-variant motion-safe (&:where(:root:not([data-motion="none"]) *));
 

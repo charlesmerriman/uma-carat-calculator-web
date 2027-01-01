@@ -1132,17 +1132,19 @@ Team Trials' fields and the PvP pickers' fields are also 16px below 768px wide (
 
 ### Animation
 
-**The Animations setting** (the menu's row, `services/motionStore.ts`, 2026-12-30) is None, Some or
-Full, kept on the device like the theme, for guests too. `index.html`'s second script puts it on
+**The Animations setting** (the menu's row, `services/motionStore.ts`, 2026-12-30) is None, Normal or
+Max, kept on the device like the theme, for guests too. `index.html`'s second script puts it on
 `<html data-motion>` before first paint. **A pick beats the device's "reduce motion" both ways**;
-with no pick, such a device gets None and every other `DEFAULT_MOTION`. A default is never saved.
+with no pick, such a device gets None and every other `DEFAULT_MOTION`, Normal. A default is never saved.
+It used to be None, Some and Full: a saved `some` or `full` is read as Normal, by the store and by the script.
 
-| | None | Some | Full |
+| | None | Normal | Max |
 |---|---|---|---|
 | CSS transitions and keyframes | take no time (`index.css`) | play | play |
 | framer-motion | finishes everything at once (`MotionGlobalConfig`, set by `applyMotion`) | plays | plays |
 | what neither reaches | asks `useNoMotion()`, or `motionMode()` in a handler | plays | plays |
-| anything built on `src/motion/` | not fetched | not fetched | plays |
+| anything built on `src/motion/` (`useMotionCode`) | not fetched | plays | plays |
+| what is in `src/motion/max/` (`useMaxCode`) | not fetched | not fetched | plays |
 
 So **nothing asks the device itself**: no `prefers-reduced-motion`, no `useReducedMotion`, no
 `MotionConfig reducedMotion`, and `motion-safe:` / `motion-reduce:` read the setting. Smooth scrolling
@@ -1152,10 +1154,11 @@ A new library that animates on its own gets its switch wired to `useNoMotion()` 
 What None can't stop: ads and embedded videos, which are other people's pages. One gap the other
 way: Sonner's own stylesheet stills its messages on a device that asks for less motion, whatever is picked.
 
-What Some has: Framer Motion for folds, drawers, the staging area and rows that change places
+What was there before `src/motion/`: Framer Motion for folds, drawers, the staging area and rows that change places
 (`layout`), number-flow on the five income tiles, Recharts drawing its line, CSS for the rest.
 
-**Adding an animation** (it plays on Full alone; the list is the notes repo's `motion-plan.md`):
+**Adding an animation** (the list is the notes repo's `motion-plan.md`). It is Normal's if it passes the speed gate (5),
+and Max's if it doesn't:
 
 1. React draws the finished page once, as if there were no animation. The animation is laid over it
    and can be cut off at any moment with nothing left to put right. Nothing waits for one, and the
@@ -1172,8 +1175,10 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      When many pieces can move, pass `start: onceAnswered` (`timeline/onceAnswered.ts`): they wait in
      place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
      A long list whose pieces are in order down the page passes `near` to `beforeGlide`: only what is round the
-     window is measured, and a piece whose whole way is out of sight stays put (a sort sends half of them there). Lay the page out inside the answer's own frame if you can (`filterGlide.ts` does, from a
-     `requestAnimationFrame`): laid out before it, the browser also looks up what is under the mouse in that frame.
+     window is measured, and a piece whose whole way is out of sight stays put (a sort sends half of them there).
+     Where to lay the page out is worth measuring (`filterGlide.ts` does both): as soon as the change is drawn there is
+     time to spare before the frame at normal speed, but the browser then also looks up what is under the mouse in that
+     frame, which costs a sort of the whole list more on a slow device.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
    - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes
@@ -1187,28 +1192,32 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      `window.innerHeight` (so `inWindow` too) lay out the half-changed page, and then it is laid out again. Taking a
      focused link away does the same, for a whole list. The browser's `navigate` event comes before all of it:
      `tileFlight.ts` reads there, and `useLetGoOfFocus` lets go of the focus on every setting.
-3. Fetch its code on demand: `const roll = useFullOnly(loadRoll)`, with `loadRoll` a module-scope
-   `() => import("…")`. It is null under None and Some. CSS that belongs to it starts with `[data-motion="full"]`.
+3. Fetch its code on demand: `const roll = useMotionCode(loadRoll)`, with `loadRoll` a module-scope
+   `() => import("…")`. It is null under None and until it is here.
+   Max's is `useMaxCode`, in a file of its own under `src/motion/max/`, so Normal never fetches it. CSS for a piece of the
+   page itself starts with `:is([data-motion="normal"], [data-motion="max"])`, and for Max `[data-motion="max"]`.
    The planner's joins `fetchPlannerMotion` (`carat-calculator/plannerMotion.ts`), which fetches it while the loader is up:
    code that arrives after the rows are drawn has all of them drawn twice.
 4. Move only what is on screen, with a cap on how many things move at once.
-5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens a build with two
-   modes, repeats one press at normal speed and six times slower, and compares. An action file in
+5. **Pass the speed gate** and put its numbers in the PR: `scripts/motion-gate.mjs` opens two builds
+   (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
-   `timeline.mjs` takes `--how search|search-compact|stage`, `library.mjs` `--how filter|sort|cards|skills`,
+   `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals`, `add.mjs` (a staged banner added to the plan),
+   `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
+   `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
-   `--modes some,some` first shows how much the machine itself wobbles.
+   `--modes normal,normal` on one build first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
    at a chosen moment shows none of the frames where something is missing.
 
-**What plays on Full so far**
+**What plays on Normal and Max**
 
 - A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
-  transition, at once where it has none. The new colours show about 11 ms later than on Some, over the
+  transition, at once where it has none. The new colours show about 11 ms later than without it, over the
   gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
 - The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
   open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
@@ -1234,7 +1243,7 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   the real frame, so `.uma-frame`'s rules are untouched.
 - A staged banner that is added flies to its row while the others make room (`motion/planner/rowsMove.ts`).
   The new row itself travels, by `translate`, from the staged card's place: no copy, so no picture to decode.
-  On Full this file moves the planner's rows in the place of Framer Motion's `layout`, which is off there
+  Once it is here this file moves the planner's rows in the place of Framer Motion's `layout`, which goes off
   (two of them would fight over a row), and the staged card gives its room up at once and not when it has faded.
   A row past the window's edge is flown to the edge and no further.
 - Another plan opened: a banner both plans have goes to its new place and its figures roll, the rest leave and arrive,
@@ -1242,9 +1251,12 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
   so the old ones are put back for the frame that answers, and their pictures lie over the new ones until those load.
 - Hide or mark a row by an attribute on the row, never by a rule from its list (`[data-x] > *`): that one had the
   browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
+- A marked uma's picture flies from her tile to her place at the top of Legend Races (`motion/legend/markUma.ts`,
+  `useMarkMotion`), and two marked umas trade places under the arrows while the parts of a day that changed turn over
+  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
 
-**The planner's ripple** (`components/carat-calculator/planRipple.ts`, Full) is the one to copy. A change
+**The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
 the press: a ring on arriving at a pity threshold, a shake on going past the budget, a nudge otherwise.
 - `usePlanRipple` runs it in a layout effect on what the rows are drawn from. The rows know nothing
@@ -1262,10 +1274,10 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
 - A figure that has rolled keeps its overlay, hidden, so showing it again costs no layout. A hidden
   overlay in every figure was tried: the browser looks over each box in each frame, and the answer
   came later for it.
-- Under someone's typing and for a press on the pad the figures change at once, and only the field
+- Under someone's typing, and for a press on the pad on Normal, the figures change at once, and only the field
   answers and the shakes play. Arrows, a paste and leaving the field roll. Holding the old figures
   costs the answering frame about 1.7 ms (13 slowed six times), and the pad didn't pass the gate
-  reliably with it.
+  reliably with it, so its roll is Max's.
 - The ring closes in with `transform` and `opacity` alone. A line that draws itself round the field
   (`stroke-dashoffset`) is painted again by the page in every frame, and stood still through the forecast's
   redraw.
@@ -1276,7 +1288,7 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
 - A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
   `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
 
-**The forecast on Full** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
+**The forecast** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
 in, from a description of the chart in carats and dates (`shape.ts`, filled in by `ForecastPlot`), so
 nothing on the page is measured. Hiding what it stands in for is an attribute on the chart's own SVG
@@ -1288,16 +1300,38 @@ nothing on the page is measured. Hiding what it stands in for is an attribute on
   the same layers. A changed end date, a zoom or a layer lands at once. A second edit halfway sets off
   from what is showing. When the scale changes too, the gridlines and their numbers go with it.
 - **The warning's line** keeps its place once it has left (`ShortfallLine`), until the chart is moved or
-  the page left, so covering a plan never moves the chart under the pointer. Some takes it away as before.
+  the page left, so covering a plan never moves the chart under the pointer. None takes it away at once.
 - **What a frame may cost**: the figure is written twenty times a second at most, into the same text node, and
   dots move by `cy`, since a `transform` on each makes each a layer. A day without a dot draws nothing at
   all: Recharts asks for one at every day of the line.
-- It is set up once the line has drawn itself in and the browser is idle, so opening the chart is as on Some.
+- It is set up once the line has drawn itself in and the browser is idle, so opening the chart costs nothing more.
 - A Rankings list on PvP or Team Trials shows who moved, once a session per list: rows start in the places they held and
   the ones that rose pass over the others (`motion/pvp/overtake.ts`, `useOvertake`). On screen it plays at once; only a list
   wholly off screen waits in the old order, and one with less than a row showing is left in today's.
 - The course map bends between Schematic and Real shape (`motion/pvp/lapMorph.ts`): an overlay of the
   same track, over a map that is already the new one and keeps its size. The pinned map changes at once.
+
+**What plays on Max**, over all of Normal's (`src/motion/max/`). Each missed the gate when it was
+built, or is a card nobody asked for. Max may cost a frame or two; it may not make a player wait or stand between
+them and what they came to do.
+
+- The player's first favorite (or the uma on their next banner) runs the forecast's line, once a session, with the carats
+  counting beside her (`ForecastRunner.tsx`, `runner.ts`, `runPath.ts`); after that she stands on the day the readout is
+  about. Her way is worked out before she sets off. Its code is fetched before the chart's first draw, so Recharts never
+  draws the line in first.
+- "Share picture" prints the paper out of a slot while the picture is made (`PicturePrint.tsx`).
+- Next and Previous on PvP bring the event's name and course in from that side, and the schedule's dots land one after
+  another (`eventTurn.ts`, `useEventTurn`).
+- A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
+- The pad's presses roll the planner's figures (above).
+- **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
+- **A marked uma has her Star Pieces**: a card on the first visit to Legend Races after the day she is ready
+  (`StarPiecesReady.tsx`). Not on a page a link opened at a batch, and not for somebody who pressed something before it was up.
+
+**A card that comes up by itself** goes through `max/useCard.ts`, whatever it is for. A press anywhere, a key or a scroll ends
+it and still does what it would have done; it takes no focus, covers nothing with a backdrop, waits for its pictures (and stays
+away when they are late) and leaves by itself. `onceEver.ts` keeps what has had its card, on the device: the same win or the
+same uma never gets a second one there.
 
 ---
 
@@ -1335,7 +1369,7 @@ state set while React draws the next page in the background makes it start that 
 - **On PvP she is under the tabs** (owner, 2026-12-31), never over the event's card: a `page` inside a `data-oguri-below`
   is halfway between what stands right above that part and the bottom of the window, `keepBelow` in the component. On a
   phone the part starts below the screen, so she shows once the reader scrolls to it, and doesn't hop unseen.
-- **She hops off on Full** when a page's loader is handed `useOguriLeaves(place, ready)`: "Animation" above. Its `place`
+- **She hops off** (never on None) when a page's loader is handed `useOguriLeaves(place, ready)`: "Animation" above. Its `place`
   is any name of its own, `rankings/guides`. She stands still on None.
 - **Still plain**: icons inside a button or a field that is busy ("Load more", "Save"), and lists that hold their
   shape with grey boxes (the Encyclopedia's lists and Compare, `.enc-skeleton`; the gallery's feed). An uma's, a
@@ -1848,6 +1882,13 @@ marked have their Star Pieces. Plans and decisions, in the workspace's notes rep
 - **The chart** (`MarkedChart`, from 768px) is two columns side by side, names and fields at the left and
   the line of time at the right, so its row height is a constant they share. Narrower,
   `MarkedCards` is a card each in one row to swipe.
+- **Two things move here on Normal and Max** (`motion/legend/`), and a press on either ends whatever still plays (`cutOff.ts`).
+  A mark sends a copy of her picture to her place at the top; with that place out of sight, or behind the site's
+  bars, only her flag waves, and taking a mark off plays nothing. Where the row has to move on for her, her empty card slides in with the others. The arrows slide the two umas past each other, bars and all.
+  Each marked uma's rows carry `data-marked`, both of them on the chart. On a phone the row of cards goes to the uma that was
+  marked or moved (`holdRow.ts`). It doesn't snap meanwhile: Safari snaps a frame after the change, which showed as a jump.
+  The pictures of the cards off to the side are fetched ahead (`fetchPictures`), or one slides in as an empty box.
+  On Max a marked uma who has all her Star Pieces gets a card when the page opens: "Animation", "What plays on Max".
 - **`Share picture`** is the same drawing; see "Share picture", the seventh.
 - **The page's box wears `AD_PLACES_CLASS.legendRaces` and nothing else**, because Raptive finds it by that
   exact text. Its width, gap and scroll anchoring are `[data-ad-places="legend-races"]` in `App.css`. Ads go

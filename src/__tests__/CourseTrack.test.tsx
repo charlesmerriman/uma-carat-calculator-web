@@ -7,7 +7,7 @@
  */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { CSSProperties } from "react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest"
 import CourseSection from "../components/course/CourseSection"
 import CourseTrack from "../components/course/CourseTrack"
 import { setStickyMap, setStuckView } from "../services/courseMapStore"
@@ -17,6 +17,7 @@ import { schematicShape } from "../utils/courseSchematic"
 import { LANE_EDGE, layerLanes, shapeBounds, withLapRings } from "../utils/courseGeometry"
 import { CHUKYO_1200, KYOTO_3200, NAKAYAMA_2000, NAKAYAMA_2500, NAKAYAMA_3600, TOKYO_DIRT_1600 } from "./courseFixtures"
 import { KYOTO_3200_SHAPE } from "./courseShapeFixtures"
+import { forgetMotionMode } from "../services/motionStore"
 
 /** The shape endpoint answers with `shape` (null: a course with no path file). */
 function serveShape(shape: readonly (readonly [number, number])[] | null) {
@@ -32,6 +33,9 @@ afterEach(() => {
 	setStickyMap(false)
 	setStuckView("strip")
 })
+
+// The mode nobody has to pick: the tests' own is None (test/setup.ts).
+beforeEach(forgetMotionMode)
 
 describe("CourseTrack", () => {
 	it("calls out the corners, the final straight, the markers, the hills, the start and the goal", () => {

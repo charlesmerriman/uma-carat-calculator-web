@@ -1,4 +1,4 @@
-/* A card or an uma turning from grey to colour, on Full (colourIn.ts): a copy in
+/* A card or an uma turning from grey to colour (colourIn.ts): a copy in
    colour that opens over the grey tile, and one pass of light over it. */
 
 /* The tile as it was (RosterGrids.tsx has the same grey), over the colours React

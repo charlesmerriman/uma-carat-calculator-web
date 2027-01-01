@@ -54,9 +54,9 @@ describe("a new theme", () => {
 		return start
 	}
 
-	it("spreads on Full, once for a press and not for the theme already on", async () => {
+	it("spreads once for a press and not for the theme already on", async () => {
 		const start = spreads()
-		setMotionMode("full")
+		setMotionMode("normal")
 		render(<ThemeProvider><ThemeOptions /></ThemeProvider>)
 		await settled()
 		press("Tracen")
@@ -67,7 +67,7 @@ describe("a new theme", () => {
 		expect(start).toHaveBeenCalledTimes(1)
 	})
 
-	it("changes at once on Some, and on Full in a browser without page transitions", async () => {
+	it("changes at once on None, and in a browser without page transitions", async () => {
 		const start = spreads()
 		render(<ThemeProvider><ThemeOptions /></ThemeProvider>)
 		await settled()
@@ -75,7 +75,7 @@ describe("a new theme", () => {
 		expect(theme()).toBe("tracen")
 		expect(start).not.toHaveBeenCalled()
 		Reflect.deleteProperty(document, "startViewTransition")
-		act(() => setMotionMode("full"))
+		act(() => setMotionMode("normal"))
 		await settled()
 		press("Midnight")
 		expect(theme()).toBe("midnight")

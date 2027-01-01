@@ -36,7 +36,7 @@ export function RankedList<T>({ label, title, hint, items, render, itemKey, empt
 	 * means ten rows on screen however many are thin.
 	 */
 	after?: ReactNode[]
-	/** Each row's movement over the week, by its key: on Full the list opens in the week's first order (useOvertake.ts). */
+	/** Each row's movement over the week, by its key: the list opens in the week's first order (useOvertake.ts). */
 	moves?: ReadonlyMap<string | number, MovementValue>
 }) {
 	const [all, setAll] = useState(false)

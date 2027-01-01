@@ -185,14 +185,27 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	// that replaced the address scrolls to the row instead. Either way focus
 	// returns to the row's link, for keyboards and screen readers. (With two
 	// panes the scroll is KeepRowInPlace's.)
+	// Two things make "its top into view" true: the root's scroll margin is
+	// the bottom of PvP's pinned tabs plus half a rem, less the 4.125rem the
+	// page's own scroll padding already keeps for the navbar (index.css); and the
+	// post is a screen tall from its first frame. While it was only the short
+	// "Loading the team" panel the page ended too soon to scroll that far, and
+	// the team then opened under the event's schedule.
 	const rootRef = useRef<HTMLDivElement>(null)
 	const lastOpened = useRef<string | null>(null)
 	useEffect(() => {
 		const twoPanes = window.matchMedia(TWO_PANES).matches
 		if (openPost) {
 			lastOpened.current = openPost
-			if (!twoPanes) rootRef.current?.scrollIntoView({ block: "start" })
-			return
+			if (twoPanes) return
+			const place = () => rootRef.current?.scrollIntoView({ block: "start" })
+			place()
+			// Once more on the next frame: the jump itself can show or hide the
+			// phone's wordmark row (useNavbarReveal), which moves the pinned tabs
+			// and with them the margin. The browser sends the scroll event before
+			// that frame's callbacks, so by then the margin is the new one.
+			const frame = requestAnimationFrame(place)
+			return () => cancelAnimationFrame(frame)
 		}
 		const closed = lastOpened.current
 		lastOpened.current = null
@@ -328,7 +341,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 			<KeepRowInPlace split={split} openPost={openPost} locationKey={location.key} instant={noMotion} />
 			<div
 				ref={rootRef}
-				className={`relative grid scroll-mt-4 grid-cols-1 gap-6 [overflow-anchor:none] ${
+				className={`relative grid scroll-mt-[calc(var(--pvp-below-tabs,7rem)-3.625rem)] grid-cols-1 gap-6 [overflow-anchor:none] ${
 					split ? "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]" : ""
 				}`}
 			>
@@ -339,7 +352,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 					{openPost && (
 						<motion.div
 							key="post"
-							className="min-w-0"
+							className="min-w-0 max-lg:min-h-svh"
 							initial={{ opacity: 0, x: 32 }}
 							animate={{ opacity: 1, x: 0 }}
 							exit={{ opacity: 0, x: 32, transition: { ...MORPH, duration: 0.2 } }}

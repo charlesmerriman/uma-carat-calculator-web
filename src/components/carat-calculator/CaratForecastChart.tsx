@@ -31,7 +31,7 @@ import ForecastRange, { SHORTEST_DAYS } from "./ForecastRange"
 import { loadForecastPlot } from "./loadForecastPlot"
 import type { ForecastUnit } from "./ForecastPlot"
 import type { ForecastPosition } from "../../hooks/useForecastPosition"
-import { scrollBehavior, useFullMotion } from "../../services/motionStore"
+import { scrollBehavior, useNormalMotion } from "../../services/motionStore"
 
 /**
  * THE FORECAST: free carats from today to past the last planned banner,
@@ -173,18 +173,18 @@ interface Shortfall {
 }
 
 /**
- * "Short by 12,340 carats after ...", while the plan is. On Full it leaves once
+ * "Short by 12,340 carats after ...", while the plan is. It leaves once
  * the line has bent clear of zero (motion/forecast/bend.css), and from then on
- * keeps its place, so the chart under it never jumps.
+ * keeps its place, so the chart under it never jumps. On None it is there or it isn't.
  */
 const ShortfallLine: React.FC<{ warning: Shortfall | null }> = ({ warning }) => {
-	const full = useFullMotion()
+	const moves = useNormalMotion()
 	// What it said last, for the line to say as it leaves; and whether it ever has.
 	const [said, setSaid] = useState(warning)
 	const [left, setLeft] = useState(false)
 	if (warning && (warning.carats !== said?.carats || warning.banner !== said.banner)) setSaid(warning)
 	if (!warning && said && !left) setLeft(true)
-	const shown = warning ?? (full ? said : null)
+	const shown = warning ?? (moves ? said : null)
 	if (!shown) return null
 	return (
 		<p

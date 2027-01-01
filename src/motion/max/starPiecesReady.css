@@ -1,0 +1,64 @@
+/* The card for an uma who has her Star Pieces (StarPiecesReady.tsx, Max alone). */
+.pieces-ready {
+	position: fixed;
+	z-index: 60;
+	top: 50%;
+	left: 50%;
+	width: 270px;
+	padding: 46px 16px 20px;
+	text-align: center;
+	translate: -50% -50%;
+	visibility: hidden;
+	pointer-events: none;
+}
+.pieces-ready[data-here] {
+	visibility: visible;
+	pointer-events: auto;
+}
+.pieces-ready__uma {
+	position: relative;
+	width: 168px;
+	margin: 0 auto 12px;
+}
+.pieces-ready__ring {
+	position: absolute;
+	inset: -3px;
+	border: 3px solid #e2a100;
+	border-radius: 12%;
+	opacity: 0;
+}
+.pieces-ready__shine {
+	position: absolute;
+	inset: 1.6%;
+	overflow: hidden;
+	border-radius: 9%;
+}
+.pieces-ready__shine i {
+	position: absolute;
+	top: -20%;
+	bottom: -20%;
+	left: -80px;
+	width: 46px;
+	background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.85), rgb(255 255 255 / 0));
+	transform: skewX(-18deg);
+}
+.pieces-ready__sky {
+	position: fixed;
+	z-index: 61;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+}
+.pieces-ready__star {
+	position: absolute;
+	width: 20px;
+	height: 20px;
+	margin: -10px 0 0 -10px;
+	opacity: 0;
+}
+.pieces-ready__star path {
+	fill: #ffc62e;
+	stroke: #b06c00;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+}

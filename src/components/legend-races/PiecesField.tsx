@@ -5,6 +5,7 @@ import { NumberField, OptionalNumberField } from "../NumberField"
 import { UNLOCK_PIECES } from "../../utils/starPieceQueue"
 import type { MarkedLine, StarPieceActions } from "../../hooks/useStarPieces"
 import type { StarPieceGoalKind } from "../../types"
+import { useOrderMotion } from "./useLegendMotion"
 
 /** What a marked uma has and what she needs: "112 / Unlock 150". */
 export function PiecesField({ line: { uma, row, goal, estimate }, actions }: { line: MarkedLine; actions: StarPieceActions }) {
@@ -71,16 +72,21 @@ export function Mover({ line, actions, first, last, sideways = false }: {
 	/** The order runs left to right, on a phone. */
 	sideways?: boolean
 }) {
+	const beforeOrder = useOrderMotion()
 	const [Earlier, Later] = sideways ? [ChevronLeft, ChevronRight] : [ChevronUp, ChevronDown]
 	const key = "grid h-5 w-6 cursor-pointer place-items-center rounded text-gray-300 outline-none hover:text-brand focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-default disabled:text-gray-600"
 	// A row that changes places can lose the keyboard's focus, and so does an arrow
 	// that has reached the end: the other one takes it then.
 	const move = (button: HTMLButtonElement, by: -1 | 1) => {
 		const held = document.activeElement === button
+		const play = beforeOrder(button)
 		flushSync(() => actions.move(line.uma.id, by))
-		if (!held) return
-		const other = button.parentElement?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-		;(button.disabled ? other : button)?.focus()
+		if (held) {
+			const other = button.parentElement?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+			;(button.disabled ? other : button)?.focus()
+		}
+		// Last: on a phone the focus can move the row of cards.
+		play?.()
 	}
 	return (
 		<span className={`flex shrink-0 ${sideways ? "" : "flex-col"}`}>

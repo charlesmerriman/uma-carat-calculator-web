@@ -1,0 +1,84 @@
+/* The uma on the forecast (runner.ts). A point on the plot that she stands on. */
+.forecast-runner {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	pointer-events: none;
+	will-change: transform;
+	/* Of no size and laid out alone: her count is written twenty times a second, and
+	   without this each one lays the whole page out again. */
+	width: 0;
+	height: 0;
+	contain: layout size;
+}
+.forecast-runner__uma {
+	position: absolute;
+	bottom: 3px;
+	left: -22px;
+	width: 44px;
+	transform-origin: 50% 100%;
+}
+.forecast-runner__count {
+	position: absolute;
+	bottom: 26px;
+	left: 28px;
+	padding: 1px 7px;
+	border: 1px solid var(--color-gray-600);
+	border-radius: 7px;
+	background: var(--card-fill);
+	color: var(--color-gray-100);
+	font-size: 13px;
+	font-weight: 700;
+	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.forecast-runner[data-side="left"] .forecast-runner__count {
+	left: auto;
+	right: 28px;
+}
+.forecast-runner[data-high] .forecast-runner__count {
+	bottom: 4px;
+}
+/* The readout on a day says the figure. */
+.forecast-runner[data-pointing] .forecast-runner__count {
+	visibility: hidden;
+}
+/* Her count is the figure at the line's end. */
+[data-runner="end"] :is(.forecast-end, .forecast-bend__figure) {
+	opacity: 0;
+}
+/* What she lays down behind her stands in for these, and the readout waits for her. */
+[data-runner="running"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end, .recharts-active-dot, .recharts-tooltip-cursor),
+[data-running] > .recharts-tooltip-wrapper {
+	opacity: 0;
+}
+
+/* Hers to lay down, so not there first. Not `opacity: 0`: the browser still draws that,
+   and the chart's first frame came later for it. */
+[data-runner="readying"] :is(.recharts-area, .recharts-area-dots, .recharts-line-dots, .forecast-end, .recharts-active-dot, .recharts-tooltip-cursor),
+[data-runner="readying"] ~ .forecast-runner {
+	visibility: hidden;
+}
+
+/* The line she lays: a window that opens to the right over a chart that stands still. */
+.forecast-laid,
+.forecast-laid > div {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+.forecast-laid > div:first-child {
+	overflow: hidden;
+}
+.forecast-laid svg {
+	position: absolute;
+	inset: 0;
+	display: block;
+	overflow: visible;
+}
+.forecast-laid circle {
+	transform-box: fill-box;
+	transform-origin: center;
+}

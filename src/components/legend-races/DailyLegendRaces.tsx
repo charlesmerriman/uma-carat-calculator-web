@@ -30,6 +30,9 @@ import { MarkedChart } from "./MarkedChart"
 import { PageName } from "./PageName"
 import { ShareLegendRaces } from "./ShareLegendRaces"
 import { EstimatedKey, Face } from "./parts"
+import { useMaxCode } from "../../motion/play"
+
+const loadPiecesReady = () => import("../../motion/max/StarPiecesReady")
 
 /** The heading while the page's admin row has not loaded. Mirrors the seed's title. */
 const FALLBACK_TITLE = "Daily Legend Races"
@@ -100,6 +103,9 @@ export const DailyLegendRaces = () => {
 	// Room to scroll the last batch to the top; see FOCUS_TAILROOM.
 	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === shown.length - 1
 
+	// On Max, the card for a marked uma who has all her Star Pieces. Not over the batch a link came for.
+	const piecesReady = useMaxCode(loadPiecesReady)
+
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
 
 	return (
@@ -140,6 +146,8 @@ export const DailyLegendRaces = () => {
 			{lines.length > 0 && (cards
 				? <MarkedCards lines={lines} oshiIds={oshiIds} now={now} actions={actions} />
 				: <MarkedChart lines={lines} batches={batches} oshiIds={oshiIds} now={now} actions={actions} />)}
+
+			{piecesReady && actions && focusId === null && <piecesReady.StarPiecesReady lines={lines} now={now} oshiIds={oshiIds} />}
 
 			{shown.length > 0 ? (
 				<BatchRows batches={shown} marked={marked} onMark={toggle} oshiIds={oshiIds} now={now} focusId={focusId} focusRef={focusRef} />

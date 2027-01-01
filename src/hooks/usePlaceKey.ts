@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, type RefObject } from "react"
-import { useFullOnly } from "../motion/play"
+import { useMotionCode } from "../motion/play"
 import type { Places } from "../motion/placeKey"
 
 const loadPlaceKey = () => import("../motion/placeKey")
 
-/** With Animations on Full, the navbar's key slides to the place that was opened (motion/placeKey.ts). `open` is its id. */
+/** Unless Animations are on None, the navbar's key slides to the place that was opened (motion/placeKey.ts). `open` is its id. */
 export function usePlaceKey(bar: RefObject<HTMLElement | null>, open: string | undefined): void {
-	const placeKey = useFullOnly(loadPlaceKey)
+	const placeKey = useMotionCode(loadPlaceKey)
 	const last = useRef<{ place: string; places: Places | null } | null>(null)
 	useLayoutEffect(() => {
 		const before = last.current

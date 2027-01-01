@@ -96,6 +96,8 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 		// Read everything, then start everything: a read after a start would lay the page out again each time.
 		const [nearest, furthest] = near === undefined ? [0, now.length] : nearWindow(now, near)
 		const to = now.map(([key, element], index) => ((index >= nearest && index < furthest) || isSeen(from.get(key)) ? element.getBoundingClientRect() : null))
+		// All that writes to the page waits until every piece is looked at: after a write even `innerHeight` lays it out again.
+		const writes: Array<() => void> = []
 		const travels: Array<() => void> = []
 		let started = 0
 		now.forEach(([key, element], index) => {
@@ -115,7 +117,7 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 				// It still counts, or the ones after it would set off sooner.
 				if (near !== undefined && !passesWindow(is, x, y)) { started += 1; return }
 				keyframes = [{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }]
-				if (start) letGo = holdAt(element, x, y)
+				if (start) writes.push(() => { letGo = holdAt(element, x, y) })
 			}
 			if (!keyframes) return
 			const delay = Math.min(started * step, maxDelay)
@@ -129,12 +131,13 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 			}
 			started += 1
 			// One that is new sets off at once: held small, its picture would be drawn at that size and then again.
-			if (!start || !was) return travel()
+			if (!start || !was) return void writes.push(travel)
 			// Stopped before it set off (another press): it must not set off later.
 			let stopped = false
 			stops.set(element, () => { stopped = true; letGo() })
 			travels.push(() => { if (!stopped) travel() })
 		})
+		for (const write of writes) write()
 		start?.(() => { for (const travel of travels) travel() })
 	}
 }

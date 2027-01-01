@@ -1,5 +1,6 @@
 import type React from "react"
 import type { Ref } from "react"
+import oguri from "../assets/oguri-spinner.webp?inline"
 
 /**
  * The site's one loading indicator: a derpy Oguri Cap head, spinning. This is
@@ -12,9 +13,11 @@ import type { Ref } from "react"
  * static `Save` icon in the navbar's pending-save button. One component means
  * the image, the sizes and the motion rule only ever change here.
  *
- * Served from `public/` by root-absolute path, the same convention the game
- * resource icons follow (see ui-conventions.md, "Column labels may be icons").
- * The PNG is a 256px square with a transparent background, cropped tight to the
+ * Part of the site's code (`?inline`), not a file of its own: she says "wait",
+ * so she can't be something to wait for. As a file she came late on a slow first
+ * visit and the page stood blank until she did, and the host lets a browser keep
+ * a file for ten seconds only, so fetching her ahead wouldn't last. Keep her small.
+ * The WebP is a 160px square (80px, twice as sharp) with a transparent background, cropped tight to the
  * head (the ear tips lose ~6% a side) so it fills its box instead of floating
  * in transparent bands. It is placed with its alpha CENTROID on the canvas
  * centre, not its bounding box: the top of the head is a thin ahoge and the
@@ -57,7 +60,7 @@ const SIZE_CLASS: Record<NonNullable<OguriSpinnerProps["size"]>, string> = {
 export const OguriSpinner: React.FC<OguriSpinnerProps> = ({ size = "lg", className = "", ref }) => (
 	<img
 		ref={ref}
-		src="/oguri-spinner.png"
+		src={oguri}
 		alt=""
 		aria-hidden="true"
 		draggable={false}

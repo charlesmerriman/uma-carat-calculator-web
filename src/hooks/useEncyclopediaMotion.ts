@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect } from "react"
 import { useLocation, useNavigationType } from "react-router-dom"
-import { motionMode, useFullMotion } from "../services/motionStore"
+import { motionMode, useNormalMotion } from "../services/motionStore"
 import { useLetGoOfFocus } from "./useLetGoOfFocus"
 
 /**
@@ -10,15 +10,15 @@ import { useLetGoOfFocus } from "./useLetGoOfFocus"
  */
 let here: typeof import("../motion/library/pages") | null = null
 const loadPages = () => import("../motion/library/pages").then((loaded) => (here = loaded))
-const motion = () => (motionMode() === "full" ? here : null)
+const motion = () => (motionMode() !== "none" ? here : null)
 
 /**
- * Runs something of theirs while Animations are on Full; it returns how to stop.
- * Not useFullOnly: that one keeps the code as state, and a whole page would be
+ * Runs something of theirs unless Animations are on None; it returns how to stop.
+ * Not useMotionCode: that one keeps the code as state, and a whole page would be
  * drawn a second time as it opens, for something its drawing doesn't use.
  */
 function useWhileFull(run: (loaded: NonNullable<typeof here>) => (() => void) | undefined, id = 0): void {
-	const full = useFullMotion()
+	const full = useNormalMotion()
 	useEffect(() => {
 		if (!full) return
 		let left = false
@@ -36,7 +36,7 @@ function useWhileFull(run: (loaded: NonNullable<typeof here>) => (() => void) | 
 }
 
 /**
- * With Animations on Full, a tile's picture flies into its page's header, and home
+ * Unless Animations are on None, a tile's picture flies into its page's header, and home
  * again (motion/library/tileFlight.ts). In every mode the page answers sooner for
  * having no focus in what goes.
  */

@@ -1,4 +1,4 @@
-/* A limit break picked, on Full (limitBreak.ts). The level's digits aren't of one
+/* A limit break picked (limitBreak.ts). The level's digits aren't of one
    width at rest, and a digit that turns has to be. */
 .enc-level__now [data-figure] {
 	font-variant-numeric: tabular-nums;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useFullMotion } from "../services/motionStore"
+import { motionMode, useMaxMotion, useNormalMotion, type MotionMode } from "../services/motionStore"
 
 /**
  * What the pieces in this folder share. How to add an animation, and the rules
@@ -31,7 +31,10 @@ export const whenIdle = (work: () => void): void => {
 	else setTimeout(work, 200)
 }
 
-/** Whether any of it is in the window. A box that isn't drawn at all has no width. */
+/**
+ * Whether any of it is in the window. A box that isn't drawn at all has no width.
+ * Ask before writing to the page: the window's size is a read that lays it out again.
+ */
 export const inWindow = (box: DOMRect): boolean =>
 	box.width > 0 && box.bottom > 0 && box.top < window.innerHeight && box.right > 0 && box.left < window.innerWidth
 
@@ -42,30 +45,38 @@ export const inWindow = (box: DOMRect): boolean =>
  */
 const arrived = new Map<() => Promise<unknown>, unknown>()
 
-/** Fetch it before what uses it is on the page, for `useFullOnly` to have it from the first draw. */
-export async function fetchFull<Module>(load: () => Promise<Module>): Promise<Module> {
+/** Fetch it before what uses it is on the page, for `useMotionCode` to have it from the first draw. */
+export async function fetchMotionCode<Module>(load: () => Promise<Module>): Promise<Module> {
 	const loaded = await load()
 	arrived.set(load, loaded)
 	return loaded
 }
 
-/**
- * The code of an animation only Full has: null until it is here, and always
- * null under None and Some, which never fetch it. `load` is a module-scope
- * `() => import("…")`. A failed fetch leaves the page as it is without it.
- */
-export function useFullOnly<Module>(load: () => Promise<Module>): Module | null {
-	const full = useFullMotion()
+function useCodeWhile<Module>(plays: boolean, asked: (mode: MotionMode) => boolean, load: () => Promise<Module>): Module | null {
 	const [module, setModule] = useState<Module | null>(() => (arrived.get(load) as Module | undefined) ?? null)
 	useEffect(() => {
-		if (!full) return
+		// Asked again here: a prerendered page's first draw is the default mode's, and None fetches nothing.
+		if (!plays || !asked(motionMode())) return
 		let wanted = true
-		fetchFull(load).then((loaded) => {
+		fetchMotionCode(load).then((loaded) => {
 			if (wanted) setModule(() => loaded)
 		}, () => {})
 		return () => {
 			wanted = false
 		}
-	}, [full, load])
-	return full ? module : null
+	}, [plays, asked, load])
+	return plays ? module : null
 }
+
+const isNormal = (mode: MotionMode) => mode !== "none"
+const isMax = (mode: MotionMode) => mode === "max"
+
+/**
+ * The code of an animation: null until it is here, and always null under None,
+ * which never fetches it. `load` is a module-scope `() => import("…")`. A failed
+ * fetch leaves the page as it is without it.
+ */
+export const useMotionCode = <Module>(load: () => Promise<Module>): Module | null => useCodeWhile(useNormalMotion(), isNormal, load)
+
+/** The same for an animation of src/motion/max/: under Normal too it is null and never fetched. */
+export const useMaxCode = <Module>(load: () => Promise<Module>): Module | null => useCodeWhile(useMaxMotion(), isMax, load)

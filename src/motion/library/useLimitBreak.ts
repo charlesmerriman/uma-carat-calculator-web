@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
-import { useFullOnly } from "../play"
+import { useMotionCode } from "../play"
 
 const loadLimitBreak = () => import("./limitBreak")
 
 /**
- * Another limit break rolls the numbers and slides the switch, on Full.
+ * Another limit break rolls the numbers and slides the switch.
  * Returns what to call as one is picked, before the state that draws it.
  *
  * Only a press plays. Numbers that change by themselves (the Collection loading),
@@ -14,7 +14,7 @@ const loadLimitBreak = () => import("./limitBreak")
  * `shown` is whatever the numbers are drawn from.
  */
 export function useLimitBreak(root: RefObject<HTMLElement | null>, within: string, shown: string | number): () => void {
-	const motion = useFullOnly(loadLimitBreak)
+	const motion = useMotionCode(loadLimitBreak)
 	const isPicked = useRef(false)
 
 	useLayoutEffect(() => {

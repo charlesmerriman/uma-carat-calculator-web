@@ -9,9 +9,9 @@ import { sawStaged, stagedCountState, subscribeToStagedCount } from "./stagedCou
 const CALCULATOR_PATH = "/app"
 
 /**
- * The Calculator's icon in the top bar with Animations on Full: it counts the
+ * The Calculator's icon in the top bar unless Animations are on None: it counts the
  * banners staged since the Calculator was last open, and bumps when one lands
- * (motion/timeline/stageFlight.ts). On None and Some the bar draws the plain icon.
+ * (motion/timeline/stageFlight.ts). On None the bar draws the plain icon.
  */
 export function StagedCount({ icon: Icon }: { icon: LucideIcon }) {
 	const isOpen = useLocation().pathname === CALCULATOR_PATH

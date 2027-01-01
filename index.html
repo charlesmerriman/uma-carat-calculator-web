@@ -55,8 +55,9 @@
       (function () {
         var mode = null;
         try { mode = localStorage.getItem("uma-planner-motion"); } catch (e) {}
-        if (["none", "some", "full"].indexOf(mode) < 0) {
-          mode = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "some";
+        if (mode === "some" || mode === "full") mode = "normal";
+        if (["none", "normal", "max"].indexOf(mode) < 0) {
+          mode = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "normal";
         }
         document.documentElement.setAttribute("data-motion", mode);
       })();

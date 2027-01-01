@@ -2,11 +2,11 @@ import { useSyncExternalStore } from "react"
 import { MotionGlobalConfig } from "framer-motion"
 
 /**
- * How much of the site moves: None, Some or Full (the menu's Animations row).
+ * How much of the site moves: None, Normal or Max (the menu's Animations row).
  *
- *   none  nothing at all
- *   some  what has always moved: fades, folds, rolling income figures
- *   full  that, plus every animation built on src/motion/
+ *   none    nothing at all
+ *   normal  everything that passed the speed gate (scripts/motion-gate.mjs)
+ *   max     that, plus the animations a slow device can feel (src/motion/max/)
  *
  * An external store for the reasons services/themeStore.ts gives (prerendered
  * pages can't read localStorage while rendering), and like the theme it is a
@@ -15,22 +15,28 @@ import { MotionGlobalConfig } from "framer-motion"
  * the two together.
  *
  * WHO WINS. A pick always does, in both directions: someone whose device asks
- * for less motion and who picks Full gets Full. So nothing on the site may ask
+ * for less motion and who picks Max gets Max. So nothing on the site may ask
  * the device itself (`prefers-reduced-motion`, framer-motion's
  * useReducedMotion). Everything asks here, and motionSwitch.test.ts fails on
  * anything that doesn't. With no pick, a device that asks for less motion gets
  * None and any other gets DEFAULT_MOTION. A default is never saved, or the
  * next change of it would reach nobody.
+ *
+ * The modes used to be None, Some and Full. Either old word still in somebody's
+ * browser reads as Normal, and stays there until the next pick.
  */
 
-export type MotionMode = "none" | "some" | "full"
+export type MotionMode = "none" | "normal" | "max"
 
-export const MOTION_MODES: MotionMode[] = ["none", "some", "full"]
+export const MOTION_MODES: MotionMode[] = ["none", "normal", "max"]
 export const MOTION_STORAGE_KEY = "uma-planner-motion"
 /** What someone who has never picked gets. index.html's script repeats it. */
-export const DEFAULT_MOTION: MotionMode = "some"
+export const DEFAULT_MOTION: MotionMode = "normal"
 
 const LESS_MOTION = "(prefers-reduced-motion: reduce)"
+
+/** What the words of the three older modes mean now. index.html's script repeats it. */
+const OLD_MODES: Record<string, MotionMode> = { some: "normal", full: "normal" }
 
 const isMode = (value: string | null): value is MotionMode => MOTION_MODES.some((mode) => mode === value)
 
@@ -42,7 +48,7 @@ let current: MotionMode | null = null
 function pickedMode(): MotionMode | null {
 	try {
 		const stored = localStorage.getItem(MOTION_STORAGE_KEY)
-		return isMode(stored) ? stored : null
+		return isMode(stored) ? stored : (OLD_MODES[stored ?? ""] ?? null)
 	} catch {
 		return null
 	}
@@ -103,11 +109,22 @@ export const useMotionMode = (): MotionMode => useSyncExternalStore(subscribe, m
 /** True under None: change at once, with no movement and no fade. */
 export const useNoMotion = (): boolean => useMotionMode() === "none"
 
-/** True under Full: the one question "may this play" for every animation built on src/motion/. */
-export const useFullMotion = (): boolean => useMotionMode() === "full"
+/** True under Normal and Max: "may this play" for what is built on src/motion/. */
+export const useNormalMotion = (): boolean => !useNoMotion()
+
+/** True under Max alone: the same question for what is in src/motion/max/. */
+export const useMaxMotion = (): boolean => useMotionMode() === "max"
 
 /** For scrollIntoView and scrollTo. An explicit "smooth" beats any stylesheet, so each call has to ask. */
 export const scrollBehavior = (): ScrollBehavior => (motionMode() === "none" ? "auto" : "smooth")
+
+/**
+ * Tests only, before each (test/setup.ts): None, and nothing saved. The test DOM
+ * can't draw or measure what Normal's animations ask it to, so a test of one picks its mode.
+ */
+export function startStill(): void {
+	current = "none"
+}
 
 /** Tests only: forget the mode, so one test's pick never shows in the next. */
 export function forgetMotionMode(): void {

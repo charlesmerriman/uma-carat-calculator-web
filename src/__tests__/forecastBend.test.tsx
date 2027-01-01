@@ -1,6 +1,6 @@
 /**
  * When the forecast bends to its new shape (motion/forecast/bend.ts): for an edit,
- * on Full, with the chart on screen and drawn in. And that what is left behind is
+ * with the chart on screen and drawn in. And that what is left behind is
  * the chart Recharts drew, nothing over it and nothing hidden.
  */
 import { cloneElement, createElement, type ComponentType, type ReactElement } from "react"
@@ -105,7 +105,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "animate")
 	vi.unstubAllGlobals()
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 const bending = () => document.querySelector("[data-bending] .forecast-bend")
@@ -125,8 +125,8 @@ const at = async (ms: number) => {
 }
 
 describe("an edit", () => {
-	it("bends the line on Full, pops the dots it covers, and leaves the chart as it was drawn", async () => {
-		const spend = await open("full")
+	it("bends the line, pops the dots it covers, and leaves the chart as it was drawn", async () => {
+		const spend = await open("normal")
 		expect(bending()).toBeNull()
 		spend(20_000)
 		expect(bending()).not.toBeNull()
@@ -144,7 +144,7 @@ describe("an edit", () => {
 	})
 
 	it("sets off again from what is showing when another lands halfway", async () => {
-		const spend = await open("full")
+		const spend = await open("normal")
 		spend(20_000)
 		await at(300)
 		const halfway = figure()
@@ -154,13 +154,13 @@ describe("an edit", () => {
 
 	it("lands at once off screen", async () => {
 		onScreen = false
-		const spend = await open("full")
+		const spend = await open("normal")
 		spend(20_000)
 		expect(bending()).toBeNull()
 	})
 
-	it.each(["none", "some"] as const)("lands at once on %s", async (mode) => {
-		const spend = await open(mode)
+	it("lands at once on None", async () => {
+		const spend = await open("none")
 		spend(20_000)
 		expect(bending()).toBeNull()
 	})

@@ -230,8 +230,8 @@ describe('a row is left alone', () => {
     expect(drawn).toEqual(['banner-5'])
   })
 
-  it('on Full Animations too, whose code arrives after the list', async () => {
-    act(() => setMotionMode('full'))
+  it('with the animations too, whose code arrives after the list', async () => {
+    act(() => setMotionMode('normal'))
     draw(windows(6), {}, { compact: true })
     await waitFor(() => expect(document.querySelector('.tl-readout [data-figure]')).not.toBeNull())
     expect(drawn).toEqual([])

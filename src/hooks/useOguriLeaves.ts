@@ -1,11 +1,11 @@
 import { useCallback, useLayoutEffect, useRef, type RefCallback } from "react"
-import { useFullOnly } from "../motion/play"
+import { useMotionCode } from "../motion/play"
 import type { LastSeen } from "../motion/oguriLeaves"
 
 const loadOguriLeaves = () => import("../motion/oguriLeaves")
 
 /**
- * With Animations on Full, a page's loader hops off when what it stood in for is
+ * Unless Animations are on None, a page's loader hops off when what it stood in for is
  * ready: once a session for each `place`, and only if she was up long enough to be
  * seen (motion/oguriLeaves.ts). What it gives back goes on the page's OguriLoading.
  * `ready` is the content being there: not an error. Call it in the component that
@@ -13,7 +13,7 @@ const loadOguriLeaves = () => import("../motion/oguriLeaves")
  * Never for a loader inside a window or a panel.
  */
 export function useOguriLeaves(place: string, ready: boolean): RefCallback<HTMLImageElement> {
-	const oguri = useFullOnly(loadOguriLeaves)
+	const oguri = useMotionCode(loadOguriLeaves)
 	const seen = useRef<LastSeen | null>(null)
 	// React lets go of a ref while the element is still on the page, which is the last chance to look.
 	const loader = useCallback<RefCallback<HTMLImageElement>>((spinner) => () => {

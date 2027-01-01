@@ -1,6 +1,6 @@
 /**
  * When a support card's numbers roll (motion/library/limitBreak.ts): for a limit
- * break or a step pressed, on Full, and never under the slider.
+ * break or a step pressed, and never under the slider.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -28,7 +28,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "animate")
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 const CAPS = [30, 35, 40, 45, 50]
@@ -54,7 +54,7 @@ const rolled = () => [...document.querySelectorAll("[data-rolling]")].map((figur
 
 describe("a limit break picked", () => {
 	it("rolls the numbers that changed, slides the pick and the knob, and bounces what unlocked", async () => {
-		await open("full")
+		await open("normal")
 		expect(runs).toEqual([])
 		pick("1")
 		// The frame that answers: the old ones stand still over the new.
@@ -78,7 +78,7 @@ describe("a limit break picked", () => {
 	})
 
 	it("sets off from where the pick is showing when it is cut off", async () => {
-		await open("full")
+		await open("normal")
 		pick("MLB")
 		await answered()
 		pick("0")
@@ -88,7 +88,7 @@ describe("a limit break picked", () => {
 	})
 
 	it("rolls for a step, and lands at once when the slider is dragged", async () => {
-		await open("full")
+		await open("normal")
 		fireEvent.click(screen.getByRole("button", { name: "5 levels up" }))
 		expect(rolled()).toHaveLength(2)
 		runs = []
@@ -100,15 +100,15 @@ describe("a limit break picked", () => {
 	})
 
 	it("plays nothing when the level follows the Collection as it loads", async () => {
-		const { own } = await open("full")
+		const { own } = await open("normal")
 		own(4)
 		expect(screen.getByRole("slider")).toHaveValue("50")
 		await answered()
 		expect(runs).toEqual([])
 	})
 
-	it.each(["none", "some"] as const)("is there at once on %s", async (mode) => {
-		await open(mode)
+	it("is there at once on None", async () => {
+		await open("none")
 		pick("MLB")
 		await answered()
 		expect(runs).toEqual([])

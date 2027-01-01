@@ -21,7 +21,7 @@ import { useSiteSearch } from "../../hooks/useSiteSearch"
 import { useNavbarHeight } from "../../hooks/useNavbarHeight"
 import { useNavbarReveal } from "../../hooks/useNavbarReveal"
 import { usePlaceKey } from "../../hooks/usePlaceKey"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 
 const loadStagedCount = () => import("../../motion/StagedCount")
 
@@ -69,8 +69,8 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 		admin: adminMode && isSiteAdmin(account),
 	})
 	const phonePlaces = places.filter((place) => !place.desktopOnly)
-	// With Animations on Full, the Calculator's icon counts what is staged.
-	const StagedCount = useFullOnly(loadStagedCount)?.StagedCount ?? null
+	// Unless Animations are on None, the Calculator's icon counts what is staged.
+	const StagedCount = useMotionCode(loadStagedCount)?.StagedCount ?? null
 	usePlaceKey(navbarRef, places.find((place) => place.isOpen(location.pathname))?.id)
 
 	// Search + team drawer, grouped so the desktop nav's branches render the

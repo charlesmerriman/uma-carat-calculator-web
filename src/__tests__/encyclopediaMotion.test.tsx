@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, Link, Route, Routes, useLocation } from "react-router-dom"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { useTilesDrawn, useUmaArrival } from "../hooks/useEncyclopediaMotion"
-import { forgetMotionMode, setMotionMode, type MotionMode } from "../services/motionStore"
+import { MOTION_MODES, forgetMotionMode, setMotionMode, type MotionMode } from "../services/motionStore"
 
 interface Run {
 	element: Element
@@ -20,7 +20,7 @@ const HER = "/app/umas/100101"
 
 // The code comes with the first Encyclopedia page that is opened, and stays.
 beforeAll(async () => {
-	setMotionMode("full")
+	setMotionMode("normal")
 	const { unmount } = render(<MemoryRouter><List /></MemoryRouter>)
 	await act(async () => { await import("../motion/library/pages") })
 	unmount()
@@ -89,7 +89,7 @@ function Page() {
 /** Past the frame a landing waits for, and the on-demand import. */
 const settled = () => act(() => new Promise((resolve) => setTimeout(resolve, 60)))
 
-async function open(at: string, mode: MotionMode = "full") {
+async function open(at: string, mode: MotionMode = "normal") {
 	setMotionMode(mode)
 	render(
 		<MemoryRouter initialEntries={[at]}>
@@ -157,7 +157,7 @@ describe("a tile and its page", () => {
 		await ended()
 	})
 
-	it.each(["none", "some", "full"] as const)("lets go of the pressed link before its page goes on %s", async (mode) => {
+	it.each(MOTION_MODES)("lets go of the pressed link before its page goes on %s", async (mode) => {
 		await open("/app/umas", mode)
 		const link = screen.getByText("Her tile")
 		letItLookLikeAMouse(link)
@@ -166,13 +166,13 @@ describe("a tile and its page", () => {
 		fireEvent.click(link)
 		expect(blur).toHaveBeenCalledOnce()
 		expect(document.activeElement).toBe(document.body)
-		// What flies on Full, or it would still be in the air for the next test.
+		// What flies, or it would still be in the air for the next test.
 		await settled()
 		await ended()
 	})
 
 	it("leaves a keyboard's focus where it shows", async () => {
-		await open("/app/umas", "some")
+		await open("/app/umas", "none")
 		const link = screen.getByText("Her tile")
 		link.focus()
 		vi.spyOn(link, "matches").mockImplementation((css) => css === ":focus-visible")
@@ -182,7 +182,7 @@ describe("a tile and its page", () => {
 	})
 
 	it.each(["Calculator", "Home"])("leaves the focus alone on the way to %s", async (place) => {
-		await open(HER, "some")
+		await open(HER, "none")
 		const link = screen.getByText(place)
 		letItLookLikeAMouse(link)
 		link.focus()
@@ -218,8 +218,8 @@ describe("a tile and its page", () => {
 		expect(copies()).toEqual([])
 	})
 
-	it.each(["none", "some"] as const)("changes at once on %s", async (mode) => {
-		await open("/app/umas", mode)
+	it("changes at once on None", async () => {
+		await open("/app/umas", "none")
 		fireEvent.click(screen.getByText("Her tile"))
 		await settled()
 		expect(copies()).toEqual([])

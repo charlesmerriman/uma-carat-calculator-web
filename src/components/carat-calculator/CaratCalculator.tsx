@@ -29,7 +29,7 @@ import { useOwnedCopies } from "../../hooks/useOwnedCopies"
 import { useSheetLayouts } from "../../hooks/useSheetLayouts"
 import { usePlanRipple } from "./usePlanRipple"
 import { BeforeChange } from "../../motion/BeforeChange"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 import { loadRowsMove } from "./plannerMotion"
 import { useAdminView } from "../../services/adminModeStore"
 import { TraceBridge } from "./TraceBridge"
@@ -175,7 +175,7 @@ export const CaratCalculator: React.FC = () => {
 	// The rows' layout on show, card or table, so each row is built once.
 	const { layouts, probeRef } = useSheetLayouts()
 
-	// Full only: the figures roll, row after row, on every change that lands.
+	// The figures roll, row after row, on every change that lands.
 	usePlanRipple(bannerResources, stagedBanners, ownedCopies)
 
 	// Above the rows or below them (the default), remembered per device.
@@ -197,9 +197,9 @@ export const CaratCalculator: React.FC = () => {
 		[sheetRows, stagedIds, forecastPosition.position, plannedGone]
 	)
 
-	// On Full the rows glide and an added banner flies to its place (motion/planner/),
+	// The rows glide and an added banner flies to its place (motion/planner/),
 	// in the place of Framer Motion's `layout`: two of them would fight over a row.
-	const rowsMove = useFullOnly(loadRowsMove)
+	const rowsMove = useMotionCode(loadRowsMove)
 	/** The staged banner just added: what the flight finds its card and its row by. */
 	const added = useRef<{ tempId: number; key: string | null } | null>(null)
 	const planShown = useRef(activePlanId)
@@ -211,7 +211,7 @@ export const CaratCalculator: React.FC = () => {
 		const play = rowsMove.beforeMove(adding?.tempId ?? null)
 		return () => play(adding?.key ?? null)
 	})
-	// So a plan opened on Full has a list of its own: the old rows are gone at once instead of
+	// So a plan opened has a list of its own: the old rows are gone at once instead of
 	// fading over the new ones. The key is the same before and after the animations' code arrives.
 	const [firstPlan] = useState(activePlanId)
 	const rowsOf = rowsMove && activePlanId !== firstPlan ? activePlanId : "first"
@@ -637,8 +637,8 @@ export const CaratCalculator: React.FC = () => {
 													if (plannerRow.kind === "legend" || plannerRow.kind === "legend-more") {
 														return (
 															<motion.div
-																// By plan too: she has a line in every plan, and on Some it slid
-																// over the old plan's rows instead of leaving with them.
+																// By plan too: she has a line in every plan, and until the
+																// animations are here it would slide over the old plan's rows.
 																key={`${activePlanId}-${plannerRow.key}`}
 																data-plan-key={plannerRow.key}
 																// Its place alone: a line that becomes the last of its
