@@ -281,7 +281,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 	const shape = runShape(event)
 	const { calculationConstants, championsMeetingRankData } = useCalculatorData()
 	const runsQuery = usePvpRuns(ref, true)
-	const page = useLogRaceMotion(`${ref.kind} ${ref.id}`, runsQuery.data)
+	const { page, tapped } = useLogRaceMotion(`${ref.kind} ${ref.id}`, runsQuery.data)
 	// On Max, the card for a won Finals (motion/max/FinalsWin.tsx).
 	const finalsWin = useMaxCode(loadFinalsWin)
 	const [won, setWon] = useState<FinalsWon | null>(null)
@@ -404,6 +404,7 @@ function SignedInRuns({ event, onOpenMyTeam }: { event: RaceEvent; onOpenMyTeam:
 			const pinned = openOn(slot.day)
 			setOpenByDay((open) => (slot.day in open ? open : { ...open, [slot.day]: pinned }))
 		}
+		tapped()
 		save(slot, change)
 		if (finalsWin && slot.stage === "final") {
 			const before = findRun(runs, slot)
@@ -1244,6 +1245,7 @@ function Pip({ race, run, shared }: { race: number; run: PvpRun; shared: Shared 
 	return (
 		<span
 			title={`Race ${race}: not raced yet`}
+			data-blank=""
 			className={`${size} flex items-center justify-center border-[1.5px] border-dashed border-gray-600 text-[11px] font-semibold text-gray-400 sm:text-xs`}
 		>
 			{race}

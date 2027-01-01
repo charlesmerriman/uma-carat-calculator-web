@@ -31,6 +31,7 @@ import { RACES_PER_MATCH } from "../../utils/teamTrialsWeeks"
 import { gradeLabel } from "../../utils/veteranGrade"
 import { GameButton, Gauge } from "./gamePieces"
 import { RoundPortrait } from "./RoundPortrait"
+import { useAddsUp } from "./useAddsUp"
 
 /** How many cards show before "Show all", and again after "Show fewer". */
 const FIRST_SHOWN = 6
@@ -171,6 +172,7 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 	// The medal is the match's: its top scorer in this match, whatever the averages say.
 	const mvp = topScorer(rows)
 	const shown = all ? cards : cards.slice(0, FIRST_SHOWN)
+	const banner = useAddsUp(match)
 	const byKey = new Map(match.races.map((race) => [race.key, race]))
 	/** Open the full list, or close it with its button still on the screen (as TrainNext.tsx does; jsdom has no scrollIntoView). */
 	const toggleAll = (button: HTMLButtonElement) => {
@@ -179,22 +181,22 @@ export function MatchReview({ match, rows, stats, current, onStronger, onOpen }:
 	}
 	return (
 		<>
-			<section className="g-match" aria-label="The match">
+			<section ref={banner} className="g-match" aria-label="The match">
 				<div className="g-match__sum">
 					<small>Match of {matchPlayedText(match.playedAt)}</small>
-					<b className="g-num">{formatPoints(match.total)}</b>
+					<b className="g-num" data-total="">{formatPoints(match.total)}</b>
 					<span>
 						{match.won} of {RACES_PER_MATCH} races won
 					</span>
 					{/* The five race figures beside this don't hold Victory, so the sum would look wrong without it. */}
-					{match.victory > 0 && <span>Victory +{formatPoints(match.victory)}</span>}
+					{match.victory > 0 && <span data-victory="">Victory +{formatPoints(match.victory)}</span>}
 				</div>
 				<ol className="g-match__races">
 					{TRIALS_RACES.map((race) => {
 						const played = byKey.get(race.key)
 						if (!played) return null
 						return (
-							<li key={race.key} data-won={played.won ? "1" : "0"}>
+							<li key={race.key} data-race="" data-won={played.won ? "1" : "0"}>
 								<small>{race.label}</small>
 								<b>{played.won ? "WIN" : "LOSE"}</b>
 								<span>{formatPoints(played.total)}</span>

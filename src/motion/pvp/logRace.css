@@ -1,3 +1,11 @@
+/* The number a square had, over the winner until it has turned (racesArrive.ts). */
+[data-pips]:has(> .race-was) {
+	position: relative;
+}
+.race-was {
+	position: absolute;
+	pointer-events: none;
+}
 /* The light that passes over a ticket's five squares when all five are won (logRace.ts). */
 [data-pips]:has(> .log-gleam) {
 	position: relative;

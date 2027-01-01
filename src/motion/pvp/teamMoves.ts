@@ -1,5 +1,8 @@
 import { beforeGlide } from "../glide"
 import { EASE_OUT, GLIDE_MS, MOVE_MS, afterAnswer, canPlay, inWindow } from "../play"
+import { beforePick, beforeTicks, type Pick } from "./pickLands"
+
+export { refuse, uncovered } from "./pickLands"
 
 /**
  * WHAT MOVES ON MY TEAM (components/pvp/TeamGrid.tsx). The real panels and cards
@@ -11,11 +14,13 @@ import { EASE_OUT, GLIDE_MS, MOVE_MS, afterAnswer, canPlay, inWindow } from "../
  *         the new ones are dealt
  *   drop  a card let go over a slot: it goes in from under the pointer, and the
  *         one that was there goes the other way
+ *   pick  one of the guide's, added with its button (pickLands.ts)
  */
 export type TeamMove =
 	| { kind: "pass"; position: number }
 	| { kind: "deal"; position: number }
 	| { kind: "drop"; position: number; slot: number; held: HTMLElement | null }
+	| ({ kind: "pick" } & Pick)
 
 /** Pressed halfway through another, everything sets off from where it is. */
 type After = () => () => void
@@ -53,6 +58,7 @@ const start = (run: () => void) => { afterAnswer(run) }
 export function beforeTeam(team: HTMLElement, move: TeamMove): After {
 	if (!canPlay()) return () => () => {}
 	if (move.kind === "drop") return beforeDrop(team, move)
+	if (move.kind === "pick") return beforePick(team, move)
 	const panels = panelsOf(team)
 	const moved = panels[move.position]?.[0]
 	const glide = beforeGlide(panels)
@@ -111,7 +117,9 @@ function beforeDrop(team: HTMLElement, { position, slot, held }: TeamMove & { ki
 	const displaced = there?.dataset.card
 	const glide = beforeGlide([...(card ? [["held", card] as const] : []), ...(there && displaced ? [["displaced", there] as const] : [])])
 	const cardsWere = from.map((one) => one.dataset.card)
+	const tick = beforeTicks()
 	return () => {
+		start(tick)
 		const now = at()
 		// Where the one that was there went: the slot that has it now and didn't.
 		const other = find(team, "[data-slot]").find((one, place) => one !== now && displaced !== undefined && one.dataset.card === displaced && cardsWere[place] !== displaced)

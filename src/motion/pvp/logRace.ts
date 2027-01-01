@@ -3,6 +3,7 @@ import { EASE_OUT, MOVE_MS, afterAnswer, canPlay, inWindow } from "../play"
 import { fly, type Flight } from "../fly"
 import { createRoller } from "../roll"
 import { dayDrawn, dayGone } from "./dayPays"
+import { squaresDrawn, turnOver, type Arrived } from "./racesArrive"
 import "./logRace.css"
 
 /**
@@ -13,6 +14,9 @@ import "./logRace.css"
  * small pop, and nothing waits. Five won out of five get one pass of light. A
  * player does this eighty times an event, so the next tap never waits either.
  * What a whole day pays is dayPays.ts.
+ *
+ * A race that nobody tapped came in by itself, and its square turns over
+ * (racesArrive.ts), with the same figures after it.
  *
  * The frame that answers measures everything once, then only holds what will
  * move where it starts (afterAnswer).
@@ -43,19 +47,25 @@ function changedRuns(was: readonly PvpRun[], now: readonly PvpRun[]): Array<{ ru
 	})
 }
 
-/** The one race that was logged, or null: a ticket filled, a race cleared. */
-function loggedRace(changed: ReturnType<typeof changedRuns>): { run: PvpRun; race: number; won: boolean } | null {
-	const logged = changed.flatMap(({ run, old }) => {
-		if (!old) return []
+interface Logged {
+	run: PvpRun
+	race: number
+	won: boolean
+}
+
+/** The races that say something else now, in the order they were run. Not one that was cleared. */
+function loggedRaces(changed: ReturnType<typeof changedRuns>, isNew: boolean): Logged[] {
+	return changed.flatMap(({ run, old }) => {
+		if (!old && !isNew) return []
 		return run.races
 			.filter(({ race, winner }) => {
-				const had = old.races.find((entry) => entry.race === race)
+				const had = old?.races.find((entry) => entry.race === race)
 				return !had || had.winner !== winner
 			})
 			.map(({ race, winner }) => ({ run, race, won: winner !== null }))
-	})
-	return logged.length === 1 ? logged[0] : null
+	}).sort((one, other) => orderOf(one) - orderOf(other))
 }
+const orderOf = ({ run, race }: Logged) => (run.day ?? 9) * 100 + (run.ticket ?? 9) * 10 + race
 
 /** What a race put beside its ticket's figures comes up with them. It is there from the first frame, out of sight. */
 function comeIn(added: HTMLElement[], delay: number): void {
@@ -75,8 +85,9 @@ export function runsGone(): void {
 	roller.stop()
 }
 
-/** After every draw of the page: roll what a change to the runs changed, and take the rest in as it is. */
-export function runsDrawn(page: HTMLElement, was: readonly PvpRun[], now: readonly PvpRun[]): void {
+/** After every draw of the page: roll what a change to the runs changed, and take the rest in as it is. `isTapped`: the player just logged it here. */
+export function runsDrawn(page: HTMLElement, was: readonly PvpRun[], now: readonly PvpRun[], isTapped: boolean): void {
+	squaresDrawn(page)
 	const figures = [...page.querySelectorAll<HTMLElement>("[data-figure]")]
 	const beside = [...page.querySelectorAll<HTMLElement>("[data-run] :is([data-beside], [data-pay])")]
 	const added = beside.filter((one) => !known.has(one))
@@ -91,7 +102,23 @@ export function runsDrawn(page: HTMLElement, was: readonly PvpRun[], now: readon
 	stopLast()
 	dayDrawn(page, changed.length === 1 ? changed[0].run : null)
 	const seen = figures.filter((figure) => inWindow(figure.getBoundingClientRect()))
-	const logged = loggedRace(changed)
+	const races = loggedRaces(changed, !isTapped)
+	if (!isTapped && races.length > 0 && canPlay()) {
+		const arrived = races.flatMap(({ run, race }): Arrived[] => {
+			const row = page.querySelector<HTMLElement>(`[data-run="${run.day}-${run.ticket}"]`)
+			return row ? [{ row, race }] : []
+		})
+		const { shownAt, stop } = turnOver(arrived, afterAnswer)
+		stopLast = stop
+		// A ticket's own count goes with its squares, the day's and the event's with the last one.
+		const last = Math.max(0, ...shownAt.values())
+		const due = (piece: Element) => shownAt.get(piece.closest<HTMLElement>("[data-run]")!) ?? last
+		roller.play(seen.map((figure) => ({ figures: [figure], delay: due(figure) })))
+		roller.learn(figures)
+		for (const one of added) if (shownAt.size > 0) comeIn([one], due(one))
+		return
+	}
+	const logged = races.length === 1 ? races[0] : null
 	const row = logged && page.querySelector(`[data-run="${logged.run.day}-${logged.run.ticket}"]`)
 	const squares = row?.querySelector<HTMLElement>("[data-pips]")
 	const square = logged && squares?.children[logged.race - 1]
