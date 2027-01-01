@@ -87,7 +87,7 @@
 }
 
 /* Pressed it goes down onto its seat (pieces.css, "PRESSED"). */
-:is([data-motion="normal"], [data-motion="max"]):root:not([data-theme="tracen"], [data-theme="winning-live"]) .nav-control:active:not(:disabled) {
+:root:not([data-theme="tracen"], [data-theme="winning-live"]):is([data-motion="normal"], [data-motion="max"]) .nav-control:active:not(:disabled) {
 	box-shadow: inset 0 1px 0 var(--key-lit);
 }
 
