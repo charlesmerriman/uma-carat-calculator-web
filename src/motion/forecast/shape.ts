@@ -58,7 +58,7 @@ export const samePlot = (one: ForecastShape, other: ForecastShape) =>
 	one.start === other.start && one.end === other.end && one.band === other.band &&
 	one.area.x === other.area.x && one.area.y === other.area.y && one.area.width === other.area.width && one.area.height === other.area.height
 
-export const paintDot = (circle: SVGCircleElement, { fill, ring }: ForecastDot) => {
+export const paintDot = (circle: SVGCircleElement, { fill, ring }: Pick<ForecastDot, "fill" | "ring">) => {
 	circle.style.cssText = `fill: ${fill}; stroke: ${ring}`
 }
 

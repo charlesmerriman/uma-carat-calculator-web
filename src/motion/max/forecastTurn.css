@@ -1,0 +1,13 @@
+/* What the turn stands in for while it plays (forecastTurn.ts). Hidden and still there. */
+[data-turning] .recharts-wrapper :is(
+	.recharts-cartesian-grid, .recharts-yAxis-tick-labels, .forecast-height, .recharts-label,
+	.recharts-area, .recharts-area-dots, .recharts-line, .recharts-line-dots,
+	.recharts-reference-line line[stroke-dasharray], .forecast-end, .forecast-counts, .forecast-bend
+),
+[data-turning] .forecast-runner {
+	opacity: 0;
+}
+/* A layer of its own while it plays, so a frame of it redraws nothing of the card under it. */
+[data-turning] .forecast-turn {
+	will-change: transform;
+}
