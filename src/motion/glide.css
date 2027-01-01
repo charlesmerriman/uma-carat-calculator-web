@@ -1,0 +1,10 @@
+/* Two that pass each other: marked umas that trade places, a list's rows (glide.ts, `rows`).
+   Each has the panel's own fill while it is on its way. */
+[data-passes] {
+	position: relative;
+	z-index: 1;
+	background: var(--card-fill);
+}
+[data-passes="over"] {
+	z-index: 2;
+}

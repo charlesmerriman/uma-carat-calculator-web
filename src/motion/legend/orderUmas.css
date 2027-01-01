@@ -1,13 +1,4 @@
-/* Two marked umas trading places (orderUmas.ts). They pass over each
-   other, so each has the panel's own fill while she is on her way. */
-[data-passes] {
-	position: relative;
-	z-index: 1;
-	background: var(--card-fill);
-}
-[data-passes="over"] {
-	z-index: 2;
-}
+/* Two marked umas trading places (orderUmas.ts). The one on top has a shadow on her way. */
 [data-passes="over"]::before {
 	content: "";
 	position: absolute;

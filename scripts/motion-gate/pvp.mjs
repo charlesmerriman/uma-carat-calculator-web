@@ -5,6 +5,7 @@
 //
 // ace       Make Ace on a race's page with three veterans
 // overtake  Rankings, Team Trials: from one race's list to another's, each time as the session's first
+// races     Rankings, Team Trials: the same once every list has done its overtaking, so the rows slide
 // event     Next and Previous in turn, between two events with a course
 // rank      back to the board after a race's page, where a higher target passed a Team Rank step
 // log       CM Runs: who won a ticket's fifth race, all five won
@@ -13,6 +14,8 @@
 // pays      CM Runs: a day's last race, and its carats going up into the total (--runs 2 --settle 3200)
 // drop      My Team: a card let go over the one beside it, with the mouse
 // deck      My Team: a guide's deck put on an uma who has some of its cards (on the first guide with one)
+// gallery   the Gallery from Top to New and back
+// post      a team of the Gallery opened on a phone, and closed again for nothing (--size 402x874)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
 import { answerOf, standIn } from "./chrome.mjs"
 
@@ -122,6 +125,11 @@ const raceButton = (race) => `[...document.querySelectorAll('[aria-label="Race"]
 
 const stepButton = (word) => `[data-popup-top-bar] button:has(.lucide-chevron-${word === "Next" ? "right" : "left"})`
 
+const GALLERY = "/app/pvp?event=cm-24&view=gallery"
+const sortButton = (word) => `[...document.querySelectorAll(".switch-tray button")].find((one) => one.getClientRects().length && one.textContent.trim() === "${word}")`
+const OPEN_TEAM = `document.querySelector('a[id^="gallery-row-"]').click()`
+const CLOSE_TEAM = `[...document.querySelectorAll("button")].find((one) => one.getClientRects().length && one.textContent.trim() === "All teams")`
+
 const PAGES = {
 	ace: {
 		path: "/app/team-trials?race=mile",
@@ -155,6 +163,61 @@ const PAGES = {
 			const race = turn % 2 === 0 ? "Mile" : "Sprint"
 			await page.run(`sessionStorage.clear(); for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; ${raceButton(race)}.dataset.gate = ""`)
 			await page.press("[data-gate]")
+		},
+	},
+	races: {
+		path: "/app/rankings?view=team-trials",
+		watch: ".rk-panel",
+		async ready(page) {
+			await page.until(`document.querySelector('[aria-label="Race"] button')`, "the races")
+			await page.wait(2500)
+			// On a phone the list is under the fold, and it overtakes only when seen.
+			await page.run(`{ const races = ${raceButton("Mile")}; races.style.scrollMarginTop = innerWidth < 640 ? "190px" : "120px"; races.scrollIntoView({ block: "start", behavior: "instant" }) }`)
+			for (const race of ["Mile", "Sprint"]) { await page.run(`${raceButton(race)}.click()`); await page.wait(3000) }
+		},
+		async act(page, turn) {
+			await page.run(`for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; ${raceButton(turn % 2 === 0 ? "Mile" : "Sprint")}.dataset.gate = ""`)
+			await page.press("[data-gate]")
+		},
+	},
+	gallery: {
+		path: GALLERY,
+		watch: ".pvp-gcard, ol",
+		async ready(page) {
+			await page.until(`document.querySelectorAll(".pvp-gcard").length >= 3`, "the teams")
+			// Both orders once, so no press waits for the server or a picture.
+			for (const word of ["New", "Top"]) { await page.run(`${sortButton(word)}.click()`); await page.wait(3000) }
+			await page.run(`{ const sorts = ${sortButton("New")}; sorts.style.scrollMarginTop = innerWidth < 640 ? "190px" : "150px"; sorts.scrollIntoView({ block: "start", behavior: "instant" }) }`)
+			await page.wait(500)
+		},
+		async act(page, turn) {
+			await page.run(`for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; ${sortButton(turn % 2 === 0 ? "New" : "Top")}.dataset.gate = ""`)
+			await page.press("[data-gate]")
+		},
+	},
+	post: {
+		path: GALLERY,
+		watch: "main, [data-app-scroller], #root",
+		async ready(page) {
+			await page.until(`document.querySelectorAll(".pvp-gcard").length >= 3`, "the teams")
+			await page.run(`document.querySelector(".pvp-gcard").scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(1000)
+			await page.run(OPEN_TEAM)
+			await page.until(CLOSE_TEAM, "the team")
+			await page.wait(3000)
+			// Back puts the list where it was.
+			await page.run(`${CLOSE_TEAM}.click()`)
+			await page.wait(1500)
+		},
+		async act(page) {
+			if (await page.run(`!!${CLOSE_TEAM}`)) {
+				const count = await page.run("__gate.turn")
+				await page.run(`__gate.reset("back"); ${CLOSE_TEAM}.click()`)
+				await page.until(`!${CLOSE_TEAM}`, "the list", 10_000)
+				await page.wait(1200)
+				await page.run(`__gate.reset(${JSON.stringify(count)})`)
+			}
+			await page.press('a[id^="gallery-row-"]')
 		},
 	},
 	event: {

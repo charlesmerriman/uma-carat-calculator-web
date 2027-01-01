@@ -13,9 +13,10 @@ export const OvertakeContext = createContext<ReturnType<typeof useOvertakeCode>>
 /**
  * Unless Animations are on None, a list opens in the order it had a week ago and its rows
  * overtake into today's (motion/pvp/overtake.ts). `moves` is each row's arrow, in
- * today's order; left out, the list has no older order to open in.
+ * today's order; left out, the list has no older order to open in. What it returns
+ * says whether this list is about to.
  */
-export function useOvertake(list: RefObject<HTMLElement | null>, name: string, moves: Array<MovementValue | null> | undefined): void {
+export function useOvertake(list: RefObject<HTMLElement | null>, name: string, moves: Array<MovementValue | null> | undefined): () => boolean {
 	const motion = useContext(OvertakeContext)
 	// As text, so the same list drawn again is the same.
 	const order = moves?.some((move) => typeof move === "number") ? moves.join() : ""
@@ -36,4 +37,5 @@ export function useOvertake(list: RefObject<HTMLElement | null>, name: string, m
 			drawn.current = ""
 		}
 	}, [list, motion, name, order])
+	return () => motion !== null && order !== "" && !motion.hasPlayed(name)
 }
