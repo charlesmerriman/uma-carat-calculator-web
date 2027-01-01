@@ -1215,7 +1215,7 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
+   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|open|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
    `favorites.mjs` `--how pick|front` (the Account page, with an account it makes up),
@@ -1290,6 +1290,11 @@ and Max's if it doesn't:
 - An import lands in the Collection: the counts on the tabs that changed roll one after another (`motion/library/countsLand.ts`,
   `useCountsLand`), and the veterans that are new come into the list one by one while the others make room (`veteransLand.ts`,
   `LandingVeterans`), eight at most: the rest of a first import are simply there.
+- A veteran's card opened by a press has her grade stamped on it, once a session each, and the knock runs on through her stats
+  (`motion/library/veteranStamp.ts`, `useVeteranStamp`). The score and the stats are there from the first frame. What falls is a copy over
+  the page, since her card cuts off what leaves it. One a link opened, or the first of the list, is simply there.
+  Normal has it on a phone, where her card takes the list's place. Beside the list it takes Max: with three hundred veterans drawn, a frame of it is 52 to
+  55 ms at a sixth of the speed, where 50 are allowed.
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides

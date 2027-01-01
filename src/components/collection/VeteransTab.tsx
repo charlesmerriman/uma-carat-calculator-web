@@ -33,6 +33,7 @@ import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } 
 import { scrollBehavior } from "../../services/motionStore"
 import { usePartnerLookupOpen } from "../../services/partnerLookup"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
+import { useVeteranStamp } from "../../motion/library/useVeteranStamp"
 import { useVeteransLand } from "../../motion/library/useVeteransLand"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useVeteranFilters } from "../../hooks/useVeteranFilters"
@@ -113,6 +114,7 @@ export function VeteransTab({ editing, onEditing, onImport, isImporting }: {
 		}
 		isListHere.current = list.isSuccess
 	}, [chosenId, list.isSuccess])
+	useVeteranStamp(cardRef, chosenId, list.data && byGameId && editing === null ? (open?.id ?? null) : undefined)
 	// The box she was opened from is gone with the form, and focus with it: put
 	// it on her name, which also says who opened to a screen reader.
 	useEffect(() => {
