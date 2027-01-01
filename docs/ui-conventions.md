@@ -1172,8 +1172,10 @@ What Some has: Framer Motion for folds, drawers, the staging area and rows that 
      When many pieces can move, pass `start: onceAnswered` (`timeline/onceAnswered.ts`): they wait in
      place for one frame, because an animation's layers, made in the frame that answers a press, hold it up.
      A long list whose pieces are in order down the page passes `near` to `beforeGlide`: only what is round the
-     window is measured, and a piece whose whole way is out of sight stays put (a sort sends half of them there). Lay the page out inside the answer's own frame if you can (`filterGlide.ts` does, from a
-     `requestAnimationFrame`): laid out before it, the browser also looks up what is under the mouse in that frame.
+     window is measured, and a piece whose whole way is out of sight stays put (a sort sends half of them there).
+     Where to lay the page out is worth measuring (`filterGlide.ts` does both): as soon as the change is drawn there is
+     time to spare before the frame at normal speed, but the browser then also looks up what is under the mouse in that
+     frame, which costs a sort of the whole list more on a slow device.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
    - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes

@@ -73,6 +73,18 @@ describe("a list's tiles", () => {
 		expect(waits()).toEqual(["C in place", "A in place", "D in place"])
 	})
 
+	it("are laid out at once for a filter, and inside the frame for a sort", async () => {
+		const { rerender } = await open("full")
+		measured = 0
+		rerender(<List on="name" tiles={["C", "B", "A"]} />)
+		const before = measured
+		await nextFrame()
+		expect(measured).toBeGreaterThan(before)
+		await waitFor(() => expect(runs).toHaveLength(2))
+		rerender(<List on="dirt" tiles={["A", "C"]} />)
+		expect(waits()).toEqual(["A 0px 200px", "C 0px -100px"])
+	})
+
 	it("set off from where the first of two changes showed them, when no frame was drawn between", async () => {
 		const { rerender } = await open("full")
 		rerender(<List on="dirt" tiles={["C", "A"]} />)
