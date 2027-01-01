@@ -1,11 +1,11 @@
 import { beforeGlide } from "../glide"
+import { GLIDE_MS } from "../play"
 
 /**
  * A FILTER OR A SORT SLIDES THE TILES TOGETHER: the ones that stay travel to
  * their new places and a new one comes up in its own (GlidingList.tsx).
  */
 
-const GLIDE_MS = 340
 /** A 1440 window holds about 45 tiles; as many again may be on their way out of it. */
 const MOST = 100
 /** More than the quarter of a tile that one from out of the window comes by. */

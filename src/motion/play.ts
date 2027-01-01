@@ -9,6 +9,11 @@ import { motionMode, useMaxMotion, useNormalMotion, type MotionMode } from "../s
 /** The curve everything here lands on: quick off the mark, then settling. */
 export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)"
 
+/** One thing that goes from here to there, or comes in where it belongs. */
+export const MOVE_MS = 240
+/** Many at once, or two that trade places. */
+export const GLIDE_MS = 340
+
 /** A browser (or the test DOM) with no way to animate draws the finished page and nothing else. */
 export const canPlay = (): boolean => typeof Element.prototype.animate === "function" && !document.hidden
 

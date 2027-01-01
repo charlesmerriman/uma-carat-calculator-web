@@ -1205,7 +1205,7 @@ and Max's if it doesn't:
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
@@ -1287,6 +1287,12 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   redraw.
 - Passing a Team Rank step fills the bar and turns the emblem over to the new one; the numbers roll with every change to
   the lineup (`motion/pvp/rankUp.ts`, `useRankUpMotion`). Going down only rolls.
+- On My Team an arrow passes an uma over the one she trades places with, a guide's deck slides the cards she had to
+  their new slots and deals only the new ones, and a dropped card goes in from under the pointer while the one
+  that was there goes the other way (`motion/pvp/teamMoves.ts`, `useTeamMotion`). The real panels and cards move, no
+  copies. Their pictures are set to `decoding="sync"` first: an `<img>` handed another file keeps showing the old one
+  for a frame otherwise, and that one would travel.
+- Two that trade places share one time and one way, `GLIDE_MS` and `passing()` (`motion/glide.ts`): My Team, Make Ace, marked umas.
 - Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
 - A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
@@ -3222,12 +3228,10 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   in the toast, a words-only slot ("Any Wit") left open; her style becomes the deck's. The
   toast's Undo puts the members back. The banner's key is prefixed (`deck-<team>`): `TeamNotes`
   beside it is keyed by the bare team key, and the clash left a dismissed banner on screen.
-  **The deck deals in** (owner, 2026-10-24; `DeckDeal` in `TeamGrid.tsx`): each card slot is
-  keyed by how many decks its spot has been dealt, so ONLY "Use this deck" re-keys it. Left to
-  right, 0.12s apart, the borrow card last, each old card rises and fades out while the
-  deck's rises in from below (`AnimatePresence mode="popLayout"`); a panel that appears mid
-  deal (an empty spot that just got its uma) deals its cards in too. A pick, a removal, Undo
-  and the team window keep the keys and stay instant.
+  The deck goes on with the cards she had sliding to their new slots and only the new ones dealt
+  (`motion/pvp/teamMoves.ts`).
+- **What moves** (`useTeamMotion`, "Animation"): only a press that calls `before` with what it is about to do. A
+  pick, a removal, Undo and another team are there at once, and so is everything in the team window.
 - **Compare teams** (`CompareTeams.tsx`, `utils/teamDifferences.ts`): a toolbar button once two of
   the event's teams have an uma, the selected team against another. Umas paired by character, then
   style, then order; the cards one deck has and the other doesn't (counted, whatever the slot); the

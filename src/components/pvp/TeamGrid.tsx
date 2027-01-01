@@ -12,9 +12,8 @@
  * and applies the edit (components/pvp/TeamBuilder.tsx).
  */
 
-import { useMemo, type ReactNode } from "react"
+import { useMemo, type ReactNode, type RefObject } from "react"
 import { Link } from "react-router-dom"
-import { AnimatePresence, motion } from "framer-motion"
 import { ChevronDown, ChevronUp, Handshake, Heart, Plus, UserPlus, X } from "lucide-react"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
 import { MEMBER_STYLES, PVP_BORROW_SLOT, PVP_TEAM_SIZE, memberAt } from "../../utils/pvpTeams"
@@ -40,21 +39,6 @@ import { gameIdIndex, type GameIdIndex } from "../../utils/veteranGameData"
 import { memberLetters, useMemberFamily } from "../../hooks/useMemberFamily"
 import { MemberParents } from "./MemberParents"
 import type { PortraitLayers } from "../../types/portraitLayers"
-import { useNoMotion } from "../../services/motionStore"
-
-/**
- * "Use this deck" dealing a guide's deck onto a spot (TeamBuilder; owner,
- * 2026-10-24), the only thing in the grid that animates. `counts`: how many
- * decks each spot has been dealt; a new count re-keys that spot's six card
- * slots, so each old card rises out and the deck's card rises in from below,
- * left to right. `now`: the spot being dealt this moment, whose cards also deal
- * in when its panel first appears (an empty spot that just got its uma).
- * Every other edit (a pick, a removal, Undo) keeps the keys and is instant.
- */
-export interface DeckDeal {
-	counts: Partial<Record<number, number>>
-	now: number | null
-}
 
 export interface TeamGridProps {
 	members: PvpTeamMember[]
@@ -78,8 +62,8 @@ export interface TeamGridProps {
 	/** Move the uma at `position` up (-1) or down (1), trading places (moveMember). Omitted: no arrows. */
 	onMoveUma?: (position: number, by: -1 | 1) => void
 	onClearCard: (position: number, slot: number) => void
-	/** A guide deck being dealt (TeamBuilder's "Use this deck"); none elsewhere. */
-	deal?: DeckDeal
+	/** The box of the three panels, for what moves in it (useTeamMotion). My Team only. */
+	team?: RefObject<HTMLDivElement | null>
 	/**
 	 * The account's veterans and how to link one (My team, signed in). A
 	 * linked veteran's aptitudes replace the uma's base letters. Omitted
@@ -93,10 +77,6 @@ export interface TeamGridProps {
 
 const OWNED_SLOTS = [1, 2, 3, 4, 5]
 const POSITIONS = Array.from({ length: PVP_TEAM_SIZE }, (_, index) => index)
-// One card after another, left to right: the next slot starts this much later.
-const DEAL_STEP = 0.12
-// How far a card rises as it goes, and from how far below the new one comes.
-const DEAL_RISE = 28
 
 /**
  * Two layouts (pvp.css "My team"), switched by the team's own width.
@@ -111,13 +91,13 @@ const DEAL_RISE = 28
  * 1.33, plus the gap). The divider goes; the borrowed card keeps its
  * handshake badge, which is what marks it anyway.
  */
-export function TeamGrid(props: TeamGridProps) {
+export function TeamGrid({ team, ...props }: TeamGridProps) {
 	const { umasById, veterans } = props
 	// What the parents are looked up in, once for the three panels.
 	const book = useMemo<ParentBook>(() => ({ umasById, veteransById: new Map((veterans ?? []).map((veteran) => [veteran.id, veteran])) }), [umasById, veterans])
 	const byGameId = useMemo(() => gameIdIndex({ umas: [...umasById.values()], support_cards: [] }), [umasById])
 	return (
-		<div className="pvp-team flex flex-col gap-3" aria-label="Your team">
+		<div ref={team} className="pvp-team flex flex-col gap-3" aria-label="Your team">
 			{POSITIONS.map((position) => (
 				<MemberPanel key={position} position={position} book={book} byGameId={byGameId} {...props} />
 			))}
@@ -140,18 +120,13 @@ function MemberPanel({
 	onClearUma,
 	onMoveUma,
 	onClearCard,
-	deal,
 	veterans,
 	onVeteranChange,
 	onParentsChange,
 	book,
 	byGameId,
-}: TeamGridProps & { position: number; book: ParentBook; byGameId: GameIdIndex }) {
+}: Omit<TeamGridProps, "team"> & { position: number; book: ParentBook; byGameId: GameIdIndex }) {
 	const member = memberAt(members, position)
-	const noMotion = useNoMotion()
-	const seconds = (value: number) => (noMotion ? 0 : value)
-	const dealCount = deal?.counts[position] ?? 0
-	const dealtNow = deal?.now === position
 	const uma = member ? umasById.get(member.uma) : undefined
 	const family = useMemberFamily(onParentsChange ? member : undefined, uma, book)
 	const umaLabel = uma?.name ?? `uma ${position + 1}`
@@ -167,8 +142,6 @@ function MemberPanel({
 		const card = entry ? cardsById.get(entry.support_card) : undefined
 		const borrow = slot === PVP_BORROW_SLOT
 		const slotName = borrow ? "Borrow" : `Card ${slot}`
-		// Left to right, the borrowed card (slot six) last.
-		const order = slot - 1
 		const tile = (
 			<Tile
 				art={entry ? (card?.image ?? null) : undefined}
@@ -193,28 +166,14 @@ function MemberPanel({
 				empty={<Plus className="h-4 w-4" />}
 			/>
 		)
-		// The slot's key changes only when a deck is dealt here (DeckDeal):
-		// then the old card rises and fades out while the deck's rises in from
-		// below, a beat after it. popLayout lifts the leaving card out of the
-		// cell (absolute, against this relative box) so the two share its place.
-		// initial: on a panel that appears mid-deal, the cards deal in too.
 		return (
-			<CardDropSlot key={slot} position={position} slot={slot} className="relative min-w-0">
-				<AnimatePresence mode="popLayout" initial={dealtNow}>
-					<motion.div
-						key={`${dealCount}-${slot}`}
-						initial={{ opacity: 0, y: DEAL_RISE }}
-						animate={{ opacity: 1, y: 0, transition: { duration: seconds(0.26), delay: seconds(order * DEAL_STEP + 0.14), ease: "easeOut" } }}
-						exit={{ opacity: 0, y: -DEAL_RISE, transition: { duration: seconds(0.2), delay: seconds(order * DEAL_STEP), ease: "easeIn" } }}
-					>
-						<DraggableCard
-							id={`slot-card-${position}-${slot}`}
-							drag={entry ? { from: "slot", position, slot, cardId: entry.support_card } : null}
-						>
-							{tile}
-						</DraggableCard>
-					</motion.div>
-				</AnimatePresence>
+			<CardDropSlot key={slot} position={position} slot={slot} card={entry?.support_card} className="relative min-w-0">
+				<DraggableCard
+					id={`slot-card-${position}-${slot}`}
+					drag={entry ? { from: "slot", position, slot, cardId: entry.support_card } : null}
+				>
+					{tile}
+				</DraggableCard>
 			</CardDropSlot>
 		)
 	}
@@ -259,7 +218,7 @@ function MemberPanel({
 		// phone) the header runs across the top and the portrait sits beside
 		// her cards, three by two. data-layers: her ears rise above the
 		// portrait, so the stylesheet leaves them room.
-		<section className="card-panel pvp-member" aria-label={umaLabel} data-layers={uma?.portrait_layers ? "" : undefined}>
+		<section className="card-panel pvp-member" aria-label={umaLabel} data-uma={member.uma} data-layers={uma?.portrait_layers ? "" : undefined}>
 			<div className="pvp-member__plate">
 				{number}
 				{/* Dropping an uma here swaps her in and keeps the deck, like Replace. */}

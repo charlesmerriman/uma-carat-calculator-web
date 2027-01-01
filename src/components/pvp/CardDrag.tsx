@@ -11,11 +11,11 @@
  * target rings only for what it takes.
  *
  * The moving card is a DragOverlay, a copy drawn above the page: the tile
- * itself can't leave the panel's scroller, and moving it would fight the
- * grid's dealing animation.
+ * itself can't leave the panel's scroller. What was let go over a slot goes in
+ * from where the copy was (motion/pvp/teamMoves.ts), so a drop is handed it.
  */
 
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import {
 	DndContext,
 	DragOverlay,
@@ -40,11 +40,13 @@ type InHand = { card: CardDrag } | { uma: UmaDrag }
 export function CardDragProvider({ cardsById, umasById, onDrop, onDropUma, children }: {
 	cardsById: Map<number, CatalogueSupportCard>
 	umasById: Map<number, CatalogueUma>
-	onDrop: (drag: CardDrag, target: CardDropTarget) => void
+	/** `held`: the copy in hand, still where it was let go. */
+	onDrop: (drag: CardDrag, target: CardDropTarget, held: HTMLElement | null) => void
 	onDropUma: (drag: UmaDrag, target: UmaDropTarget) => void
 	children: ReactNode
 }) {
 	const [active, setActive] = useState<InHand | null>(null)
+	const held = useRef<HTMLDivElement>(null)
 	const sensors = useSensors(
 		// A few pixels of travel first, so a click on a tile is still a click.
 		useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -60,7 +62,7 @@ export function CardDragProvider({ cardsById, umasById, onDrop, onDropUma, child
 		setActive(null)
 		const drag = ended.data.current?.drag as CardDrag | undefined
 		const target = over?.data.current?.target as CardDropTarget | undefined
-		if (drag && target) onDrop(drag, target)
+		if (drag && target) onDrop(drag, target, held.current)
 		const umaDrag = ended.data.current?.umaDrag as UmaDrag | undefined
 		const umaTarget = over?.data.current?.umaTarget as UmaDropTarget | undefined
 		if (umaDrag && umaTarget) onDropUma(umaDrag, umaTarget)
@@ -73,14 +75,17 @@ export function CardDragProvider({ cardsById, umasById, onDrop, onDropUma, child
 			<DragOverlay dropAnimation={null}>
 				{/* The card in hand is the card in the slot: the same FramedCard,
 				    lifted with a shadow (drop-shadow follows the frame's corners). */}
-				{active &&
-					(card ? (
-						<FramedCard card={card} className="w-20 drop-shadow-2xl" />
-					) : uma ? (
-						<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} className="w-20 drop-shadow-2xl" />
-					) : (
-						<div className="aspect-[3/4] w-20 rounded-lg bg-gray-700 shadow-2xl ring-2 ring-brand" />
-					))}
+				{active && (
+					<div ref={held}>
+						{card ? (
+							<FramedCard card={card} className="w-20 drop-shadow-2xl" />
+						) : uma ? (
+							<FramedUma src={uma.portrait ?? uma.image} layers={uma.portrait_layers} small={uma.portrait_layers_small} className="w-20 drop-shadow-2xl" />
+						) : (
+							<div className="aspect-[3/4] w-20 rounded-lg bg-gray-700 shadow-2xl ring-2 ring-brand" />
+						)}
+					</div>
+				)}
 			</DragOverlay>
 		</DndContext>
 	)
@@ -124,9 +129,11 @@ export function UmaDropSpot({ position, className = "", children }: { position: 
 }
 
 /** One team slot a card can land on, ringed while a card (never an uma) hovers over it. */
-export function CardDropSlot({ position, slot, className = "", children }: {
+export function CardDropSlot({ position, slot, card, className = "", children }: {
 	position: number
 	slot: number
+	/** The card in it, for what moves between slots (motion/pvp/teamMoves.ts). */
+	card: number | undefined
 	className?: string
 	children: ReactNode
 }) {
@@ -134,7 +141,7 @@ export function CardDropSlot({ position, slot, className = "", children }: {
 	const { setNodeRef, isOver, active } = useDroppable({ id: `slot-${position}-${slot}`, data: { target } })
 	const ringed = isOver && Boolean(active?.data.current?.drag)
 	return (
-		<div ref={setNodeRef} className={`${className} ${ringed ? "rounded-lg ring-2 ring-brand" : ""}`}>
+		<div ref={setNodeRef} data-slot={slot} data-card={card} className={`${className} ${ringed ? "rounded-lg ring-2 ring-brand" : ""}`}>
 			{children}
 		</div>
 	)
