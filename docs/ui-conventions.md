@@ -1188,6 +1188,8 @@ and Max's if it doesn't:
    - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
    - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
+   - `setOff(moves)` (`motion/setOff.ts`) for many things at once, each from a place of its own: held there by inline style until
+     the answer is on the screen, then off. It hands back how to end it.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
    - Ask the page nothing while React is changing it (a layout effect's cleanup): a box, a computed style and even
@@ -1205,7 +1207,7 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
+   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
@@ -1251,6 +1253,9 @@ and Max's if it doesn't:
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
   An uma's star level, and Compare's scenario, facility level and mood, roll the same way (`useLimitBreak`); nothing is unlocked
   there, so nothing bounces. The Collection's totals and the Pulls tab's are `RollingCount`.
+- A card copied or taken out of Compare: the columns beside it make room or close up (`motion/library/columnsMove.ts`,
+  `useColumnsMove`). A column is a cell in every row, so each cell on screen moves, all by one measured way. One added
+  from the picker is simply there: it is at the end, and nothing moves for it.
 - A limit break or a star level set in a Collection tile's panel lands on the picture, the new marks one after another, and
   the last one sends a light across it (`motion/library/marksLand.ts`, `useMarksLand`). Only from that panel: an import's marks are there.
 - A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
