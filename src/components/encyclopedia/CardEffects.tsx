@@ -42,7 +42,8 @@ function uniqueAmounts(unique: CardUniqueEffect): string | null {
 	if (parts.length === 0 || unique.from_amounts) return null
 	return parts.map((part) => part.line ?? `${part.name} ${effectValue(part.value, part.format)}`).join(", ")
 }
-import { Figure, Section, Switch } from "./pieces"
+import { Figure } from "../Figure"
+import { Section, Switch } from "./pieces"
 
 /** The limit break switch's words, by index: 0 to 3, then the game's "MLB" for all four. */
 const LIMIT_BREAK_WORDS = ["0", "1", "2", "3", "MLB"]

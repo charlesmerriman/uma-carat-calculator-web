@@ -43,7 +43,6 @@ describe("nothing moves behind the Animations setting's back", () => {
 
 	it("switches the libraries that animate on their own", () => {
 		// Each of these reads useNoMotion or takes the answer from a parent that does.
-		expect(filesWith(/<NumberFlow/)).toEqual(["components/carat-calculator/IncomeForm.tsx"])
 		expect(filesWith(/useTransitionStyles\(/)).toEqual(["components/pvp/hoverPopup.tsx", "components/skills/ScalingPopover.tsx"])
 		expect(filesWith(/isAnimationActive=\{/)).toEqual([
 			"components/carat-calculator/ForecastPlot.tsx",

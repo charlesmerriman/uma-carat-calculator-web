@@ -12,6 +12,8 @@ import {
 import { campaignArtReader } from "../../utils/campaignArt"
 import { parseApiDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
+import { useRollingFigures } from "../../motion/useRollingFigures"
+import { Figure } from "../Figure"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { FloatingBackToTop } from "../BackToTop"
 import { EmptyBox } from "../EmptyBox"
@@ -35,7 +37,7 @@ const Total = ({
 }) => (
 	<div className="num-tile">
 		<span className="num-label">{label}</span>
-		<span className="num-value">{value}</span>
+		<span className="num-value [--roll-at:start]"><Figure>{value}</Figure></span>
 		{note && <span className="truncate text-xs text-gray-400">{note}</span>}
 	</div>
 )
@@ -86,6 +88,9 @@ export const Selectors = () => {
 	const artOf = useMemo(() => campaignArtReader(umaBannerData, supportBannerData), [umaBannerData, supportBannerData])
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
+	// What a pack or a ticket adds to, on its own campaign and at the top of the page.
+	const pageRef = useRef<HTMLDivElement>(null)
+	useRollingFigures(pageRef)
 
 	// The campaign a timeline strip's "Plan purchases" link named, if any.
 	const [searchParams] = useSearchParams()
@@ -197,7 +202,7 @@ export const Selectors = () => {
 		}
 
 	return (
-		<div className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]">
+		<div ref={pageRef} className="mx-auto my-3 flex w-[calc(100%-1rem)] max-w-page-wide flex-col gap-4 sm:w-[calc(100%-2rem)]">
 			{/* Scroll anchor for "back to top" — zero-height, so it costs no layout.
 			    First child, above the header, so returning to it returns to the top
 			    of the page. */}

@@ -1,0 +1,16 @@
+/* Where a chance on its way into the last box lies, which is counted in there
+   (oddsShift.ts). It is in that box's figure (MLBChanceDisplay), whose own text
+   is see-through while its digits turn. Only the one in use is placed: a placed
+   box in every row of a long plan is more to paint at each press. */
+[data-odds-joins="here"] {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	white-space: pre;
+	pointer-events: none;
+	-webkit-text-fill-color: currentColor;
+}
+[data-odds-joins] > span {
+	grid-area: 1 / 1;
+}

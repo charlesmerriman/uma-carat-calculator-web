@@ -1,0 +1,9 @@
+/* The box a simulated run ended in keeps its own ring back until the one that closes in has landed (simAnswer.ts). */
+[data-landed][data-ring-waits] {
+	background: none;
+	box-shadow: none;
+}
+/* Each on a layer of its own for as long as the simulator is open: made and
+   dropped with the movement, every card of the pull was painted again twice. */
+[data-answer-ring] > .close-ring { will-change: transform, opacity; }
+[data-own-light] { will-change: opacity; }

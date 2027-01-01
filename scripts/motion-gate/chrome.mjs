@@ -34,10 +34,12 @@ export async function openChrome({ width = 1440, height = 900, mobile = false, d
 	const profile = mkdtempSync(join(tmpdir(), "motion-gate-"))
 	// --disable-web-security: a build on another port may read a deployed API.
 	// The --blink-settings say a mouse is there, or no hover style applies.
+	// --min-semi-space-size: room enough that the browser doesn't stop to clear up its memory in the middle of a press.
+	// It did on some presses and not on others, 20 to 100 ms on a slow device, whatever was being compared.
 	const chrome = spawn("google-chrome", [
 		"--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--disable-extensions", "--hide-scrollbars", "--disable-web-security",
 		"--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
-		"--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
+		"--js-flags=--min-semi-space-size=32", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
 	], { stdio: ["ignore", "ignore", "pipe"], detached: true })
 	// It runs apart from this script, so it has to be told when the script is stopped halfway.
 	const stop = () => {

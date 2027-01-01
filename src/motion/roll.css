@@ -14,7 +14,9 @@
 	inset: 0;
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	/* As the figure stands in its place: `end` for one against a right edge, or a
+	   figure that gets wider would start out of line. */
+	justify-content: var(--roll-at, center);
 	line-height: 1.25;
 	white-space: pre;
 	pointer-events: none;
