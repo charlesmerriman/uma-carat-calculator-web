@@ -81,16 +81,16 @@ const BannerLine = ({ target, planned, max, note, counted, countDate, action, li
 	// The same two thumbnails a planner row shows. A step-up features no cards,
 	// so it shows its campaign art when there is some, else its kind's glyph.
 	return (
-		<li className={`${ROW_GRID} items-center rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2`}>
+		<li data-stages="" className={`${ROW_GRID} items-center rounded-lg border border-gray-700 bg-gray-900/60 px-3 py-2`}>
 			{/* Fixed width, sized for two 48px tiles (the phone card's height), so
 			    the names line up whether a row has one card or two. Uma art is
 			    square and support art portrait; neither may overflow into the name. */}
 			<div className={`flex h-12 items-center justify-center gap-1 ${beside}`}>
 				{target.type === "StepUp" ? (
 					target.banner.image ? (
-						<img src={target.banner.image} alt="" className="h-full w-auto object-contain" />
+						<span data-stage-art="" className="h-full"><img src={target.banner.image} alt="" className="h-full w-auto object-contain" /></span>
 					) : (
-						<BannerTypeIcon type="StepUp" paid={paidKind(target.banner)} className="h-6 w-6 text-step-up" />
+						<span data-stage-art=""><BannerTypeIcon type="StepUp" paid={paidKind(target.banner)} className="h-6 w-6 text-step-up" /></span>
 					)
 				) : target.type === "Uma" ? (
 					target.banner.umas.slice(0, 2).map((uma) => {

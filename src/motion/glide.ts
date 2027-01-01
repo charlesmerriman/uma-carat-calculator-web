@@ -34,6 +34,8 @@ export interface GlideOptions {
 	arrive?: Keyframe[]
 	/** Instead of `arrive`: a new one comes up from this many pixels lower, and waits there for `start`. */
 	lift?: number
+	/** What else a travelling piece does on its way, at the same times: one with a fill of its own, which `rows` would paint over. Returns what ends it. */
+	along?: (element: HTMLElement, timing: { duration: number; delay: number }) => () => void
 	/**
 	 * When to set off, if not at once: it is handed the start. Until then each
 	 * piece waits where it was, by a plain `translate`. That looks the same as
@@ -119,7 +121,7 @@ export function beforeGlide(pieces: Pieces, { near, within }: { near?: number; w
 	const [first, last] = near !== undefined && !before.some(([, element]) => stops.has(element)) ? nearWindow(before, near) : [0, before.length]
 	before.forEach(([key, element], index) => from.set(key, index < first ? "above" : index >= last ? "below" : element.getBoundingClientRect()))
 
-	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, lift, start, delay: wait = 0, over, rows = false, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
+	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, lift, along, start, delay: wait = 0, over, rows = false, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
 		if (!canPlay()) return () => {}
 		const now = [...after]
 		const moved = base && within?.getBoundingClientRect()
@@ -176,12 +178,20 @@ export function beforeGlide(pieces: Pieces, { near, within }: { near?: number; w
 			const travel = () => {
 				letGo()
 				const animation = element.animate(keyframes, { duration, delay, easing: EASE_OUT, fill: "backwards" })
-				const stop = () => { animation.cancel(); land() }
+				const endAlong = was ? along?.(element, { duration, delay }) : undefined
+				const settle = () => {
+					land()
+					endAlong?.()
+				}
+				const stop = () => {
+					animation.cancel()
+					settle()
+				}
 				stops.set(element, stop)
 				const isOver = () => {
 					if (stops.get(element) !== stop) return
 					stops.delete(element)
-					land()
+					settle()
 				}
 				animation.finished.then(isOver, isOver)
 			}

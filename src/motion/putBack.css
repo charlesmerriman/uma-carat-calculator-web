@@ -1,0 +1,19 @@
+/* Rows React has taken off the page, over where the new ones are, and taking no room (putBack.ts). */
+.put-back {
+	position: relative;
+	z-index: 1;
+	height: 0;
+	pointer-events: none;
+}
+.put-back > * {
+	position: absolute;
+	right: 0;
+	left: 0;
+	margin: 0;
+}
+/* A new row that waits, unseen, until it sets off. */
+[data-behind] {
+	opacity: 0 !important;
+	/* A plan's tab would fade to it. */
+	transition: none !important;
+}

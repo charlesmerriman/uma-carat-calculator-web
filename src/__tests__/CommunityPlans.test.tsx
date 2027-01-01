@@ -306,7 +306,8 @@ describe("the list", () => {
 		expect(within(first).getByAltText("Kitasan Black")).toBeInTheDocument()
 		// The phone's folded line carries every number.
 		expect(within(first).getByText("1,200 pulls · 310 views · 48 copies · 12 comments")).toBeInTheDocument()
-		expect(screen.getByText("2 plans")).toBeInTheDocument()
+		// The number is an element of its own, which rolls.
+		expect(screen.getByText((_, element) => element?.tagName === "SPAN" && element.textContent === "2 plans")).toBeInTheDocument()
 	})
 
 	it("gives a supporter's row their look from gallery_style alone", async () => {

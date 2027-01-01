@@ -75,13 +75,13 @@ describe("another plan opens", () => {
 		landRow()
 		await answered()
 		expect(pathOf(el("2A"))).toBeUndefined()
-		expect(document.querySelector("[data-behind], .plan-left")).toBeNull()
+		expect(document.querySelector("[data-behind], .put-back")).toBeNull()
 
 		open()
 		await answered()
 		document.dispatchEvent(new Event("pointerdown"))
 		expect(runs.filter(({ element }) => list()?.contains(element)).every(({ cancelled }) => cancelled)).toBe(true)
-		expect(document.querySelector(".plan-left")).toBeNull()
+		expect(document.querySelector(".put-back")).toBeNull()
 	})
 })
 

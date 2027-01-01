@@ -1,5 +1,6 @@
 import { EASE_OUT, canPlay, inWindow } from "../play"
 import { beforeGlide } from "../glide"
+import { DEAL_IN, leaveLeft, putBack } from "../putBack"
 import { createRoller } from "../roll"
 import { onceAnswered } from "../timeline/onceAnswered"
 import { CARD, LIST, landRow, lift, pageTop, piecesRound, undo } from "./rowsMove"
@@ -23,8 +24,6 @@ const DEAL_MS = 340
 /** Rows that glide make their room first. With none to wait for, the first is dealt at once. */
 const DEAL_AFTER_MS = 90
 const DEAL_STEP_MS = 40
-const LEAVE_MS = 150
-const SIDEWAYS = 60
 const TAB_MS = 240
 /** Each count that can't be paid for, a little after the one over it. */
 const SHORT_MS = 240
@@ -96,25 +95,18 @@ export function beforeSwitch(): () => void {
 		// On the rows themselves and only those: a rule from the list down to its rows had the
 		// browser restyle every element in the plan.
 		for (const { row } of moves) row.dataset.behind = ""
-		const old = document.createElement("div")
-		old.className = `plan-left ${now.className}`
-		old.inert = true
 		const stays = new Set(moves.map(({ from }) => from?.row))
-		for (const { row, box } of was.values()) {
-			row.style.top = `${box.top - listTop - moved}px`
-			old.append(row)
-		}
-		now.before(old)
+		const takeOff = putBack(now, [...was.values()].map(({ row, box }) => ({ row, top: box.top - listTop - moved })))
 		undo.push(() => {
 			showRows(moves)
-			old.remove()
+			takeOff()
 		})
 		let isOff = false
 		undo.push(() => { isOff = true })
 		onceAnswered(() => {
 			if (isOff) return
 			// Not in the frame that answers: each row that moves is a layer to hand over.
-			for (const { row } of was.values()) if (!stays.has(row)) row.animate([{ transform: "none", opacity: 1 }, { transform: `translateX(${-SIDEWAYS}px)`, opacity: 0 }], { duration: LEAVE_MS, easing: "ease-in", fill: "forwards" })
+			for (const { row } of was.values()) if (!stays.has(row)) leaveLeft(row)
 			setOff(moves)
 			for (const start of starts) start()
 		})
@@ -219,7 +211,7 @@ export function dealPlan(): () => void {
 }
 
 const dealIn = (row: HTMLElement, delay = 0): Animation =>
-	row.animate([{ transform: `translateX(${SIDEWAYS}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: DEAL_MS, delay, easing: EASE_OUT, fill: "backwards" })
+	row.animate(DEAL_IN, { duration: DEAL_MS, delay, easing: EASE_OUT, fill: "backwards" })
 
 /** The next press or key has everything in its place. */
 function landOnInput(): void {

@@ -8,6 +8,7 @@ import { useAdminTarget } from "../hooks/useAdminTarget"
 import { useOshiIds } from "../hooks/useOshiIds"
 import { useShelfColumns } from "../hooks/useShelfColumns"
 import { useStageBanner } from "../hooks/useStageBanner"
+import { useStageFlight } from "../motion/useStageFlight"
 import { useCalculatorData } from "../services/CalculatorContext"
 import { cardFrameArt } from "../utils/cardFrame"
 import { formatDate } from "../utils/dateFormat"
@@ -94,7 +95,7 @@ function ShelfRow({ row, pickedId, onPick, panelId }: {
 	if (picked && picked !== lastPicked) setLastPicked(picked)
 	const shown = picked ?? lastPicked
 	return (
-		<div>
+		<div data-stages="">
 			<ul className="tl-paid-row" data-columns={row.length}>
 				{row.map((item, place) =>
 					item ? (
@@ -151,7 +152,7 @@ function PictureTile({ item, picked, panelId, onPick }: {
 				onClick={onPick}
 				className="tl-paid"
 			>
-				<span className="tl-paid-art">
+				<span data-stage-art={picked ? "" : undefined} className="tl-paid-art">
 					{game.image ? (
 						// The ratio is declared, so a card never grows as its pictures land.
 						<img src={game.image} alt="" width={696} height={256} loading="lazy" decoding="async" />
@@ -291,14 +292,16 @@ function StageButton({ banner, label }: { banner: BannerStepUp; label: string })
 	const standing = status(row, banner.banner_timeline.end_date, new Date())
 	const scouts = isScout(banner) && standing === "staged" ? stagedCount(row) : 0
 	const canStage = standing === "available" || (standing === "staged" && isScout(banner) && scouts < banner.banner_count)
-	const press = () => {
+	const fly = useStageFlight()
+	const press = (button: HTMLElement) => {
+		fly(button)
 		if (isScout(banner)) stageOneMore(row, banner.banner_count, banner.name)
 		else stage({ ...row, number_of_pulls: 0, reserved_copies: 0 }, banner.name)
 	}
 	return (
 		<span className="flex shrink-0 items-center gap-2 max-md:flex-col max-md:items-end max-md:gap-1">
 			{scouts > 0 && <span className="text-xs whitespace-nowrap text-gray-400">{`${scouts} of ${banner.banner_count} staged`}</span>}
-			<button type="button" disabled={!canStage} onClick={press} className="btn btn-sm">
+			<button type="button" disabled={!canStage} onClick={(event) => press(event.currentTarget)} className="btn btn-sm">
 				{canStage ? (
 					<>
 						Stage <span className="sr-only">{label}</span>

@@ -4015,10 +4015,12 @@
 	/* THE LIFT: what opens an uma, a card or a skill comes up 3px under the pointer, and a list's
 	   tile as much as a small picture in a page. In the Collection only the picture and the name do
 	   (`.tile-lift` round them): the small panel hangs from their place, and hangs still. A thumb
-	   has no pointer, and the last thing it pressed would stay up. */
+	   has no pointer, and the last thing it pressed would stay up.
+	   What is under the button says so itself (`.tile-lift__under`): with `~ *` Chrome works out the
+	   WHOLE PAGE's style again each time anything leaves `<body>` (a flying copy, a window). */
 	:root:not([data-motion="none"]) :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):focus-visible,
 	:root:not([data-motion="none"]) .tile-lift > button:focus-visible,
-	:root:not([data-motion="none"]) .tile-lift > button:focus-visible ~ * {
+	:root:not([data-motion="none"]) .tile-lift > button:focus-visible ~ .tile-lift__under {
 		transform: translateY(-3px);
 	}
 	@media (hover: hover) {

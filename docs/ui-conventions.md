@@ -1183,6 +1183,7 @@ and Max's if it doesn't:
      Where to lay the page out is worth measuring (`filterGlide.ts` does both): as soon as the change is drawn there is
      time to spare before the frame at normal speed, but the browser then also looks up what is under the mouse in that
      frame, which costs a sort of the whole list more on a slow device.
+   - `putBack.ts` for what React has taken away and should be seen leaving: it lies over the list where it was, and goes.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
    - `ring.ts` for a ring that closes in round an answer (a count on pity, the box a simulated run ended in).
@@ -1222,6 +1223,7 @@ and Max's if it doesn't:
    `sheet.mjs` (a banner's list on a phone), `rail.mjs` (the Encyclopedia's letters),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `planLibrary.mjs` `--how order|filter|add` (the Pull Plan Library),
    `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
@@ -1332,6 +1334,11 @@ and Max's if it doesn't:
   whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
   bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- The Pull Plan Library in another order: the plans change places, one that climbs passes over the others, one that left goes
+  out to the left and a new one comes from the right. Another filter: what stays travels, a new one comes up under it
+  (`motion/planner/libraryRows.ts`). On a phone the filters are over the
+  list: on Max it waits for them to close and then moves, and on Normal it has changed by then.
+- A banner added from a Library post flies to the staging area (`useStageFlight`, the Timeline's own flight).
 - A simulated run draws its line across the forecast, grey once the next one starts (`motion/planner/runLines.ts`). A step-up's
   badge climbs its stairs when its steps change (`Stairs` in `BannerTypeBadge.tsx`).
 - A plan copied out of the Library or a shared link is dealt onto the sheet, row after row, the one time it opens
@@ -1342,7 +1349,9 @@ and Max's if it doesn't:
 - The income tiles, the crystals' counts, a selector's totals and Compare's figures roll by the one roller (`useRollingFigures`).
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
-  place doesn't (`.tile-lift`), because the small panel hangs from it.
+  place doesn't (`.tile-lift`), because the small panel hangs from it. What lifts under a button is named
+  (`.tile-lift__under`): a rule that ends in `:focus-visible ~ *` has the whole page styled again whenever anything leaves
+  `<body>`, a flying copy or a window (62 ms at a sixth of the speed, now 9).
 - A message in the corner comes up in 240 ms and goes in 120, and an error shakes its mark once as it lands, while the
   tick of one that says it worked is drawn by `motion/tick.ts` (`MessageTick` in App.tsx; "MESSAGES" in `pieces.css`, over sonner's own times).
 - A save that went well turns Oguri over in the navbar, and on her back is a tick that stands for 0.85 s (`motion/savedTick.ts`,
@@ -1455,6 +1464,8 @@ them and what they came to do.
 - On a phone the mark of PvP's open View slides too (`data-mark-heavy` on the row, `motion/marks.ts`). Its press builds a whole
   view, and the mark waits for that before it sets off: 78 to 80% of frames on time at a sixth of the speed, where 85 are
   needed. On Normal it is there at once on a phone, and slides on a computer (86 to 89%).
+- On a phone the Pull Plan Library's list waits under the filters and moves once they close. It is drawn then, a 60 ms frame at
+  a sixth of the speed and 81% of frames on time. On Normal it has changed under them, and it moves on a computer.
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
 - Under a mouse the letters beside the Encyclopedia's lists swell and push each other aside (`railSwell.ts`, `useRail`). Only
