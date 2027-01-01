@@ -1227,7 +1227,7 @@ and Max's if it doesn't:
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
    `plans.mjs` (another plan opened, with a made-up account), `save.mjs` (a waiting save sent off),
-   `bell.mjs` (the bell's ring), `landing.mjs` `--how card|row|jump` (the line round what a link or a jump went to),
+   `bell.mjs` (the bell's ring), `home.mjs` (the home page opened, for the first time in a session), `landing.mjs` `--how card|row|jump` (the line round what a link or a jump went to),
    `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
    Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
@@ -1351,6 +1351,10 @@ and Max's if it doesn't:
   opacity when the coin is edge on: with `backface-visibility` WebKit showed both at once.
 - The bell rings once for what is new (`navbar/useRing.ts`, CSS alone): when the count is higher than the last one this device
   rang for, which it keeps as a bare number. Another page or tab doesn't ring for the same ones again.
+- The home page's How It Works draws itself once a session, the first time half of it is in view: a line runs from number to number,
+  and where it arrives the number hops and its picture is drawn in green. On Max the headline's carat falls into its place first thing
+  (`home.css`, `components/home/firstLook.ts`). The page is prerendered and drawn long before its code, so index.html names what
+  hasn't played in `data-unplayed` on `<html>` before the first paint: nothing is shown, taken away and shown again.
 - The Changelog's New tags come in one after another (`.new-tag` in `App.css`). Its entries are simply there.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change

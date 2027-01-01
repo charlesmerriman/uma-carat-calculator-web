@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useRef, type CSSProperties } from "react"
 import { Link } from "react-router-dom"
 import {
 	ArrowUpRight,
@@ -18,6 +18,7 @@ import { Footer } from "../footer/Footer"
 import { SupportersSection } from "./SupportersSection"
 import { HomeHero } from "./HomeHero"
 import { FloatingBackToTop } from "../BackToTop"
+import { useStepsDraw } from "./firstLook"
 import { HOME_CARD, HOME_ICON_CHIP, HOME_TILE } from "./homeStyles"
 import { prefetchCalculatorData } from "../../services/calculatorFetchCalls"
 import { formatRelativeDate } from "../../utils/relativeDate"
@@ -100,6 +101,8 @@ export const HomePage = () => {
 	useDocumentMeta(null, "A carat planner and banner timeline for Uma Musume. See every upcoming banner and how many carats and tickets you will have when it arrives.")
 
 	const { topRef, isAwayFromTop, scrollToTop } = useBackToTop()
+	const stepList = useRef<HTMLOListElement>(null)
+	useStepsDraw(stepList)
 	// Signed in, the hero offers the plan and not "Sign in to sync". Safe on a
 	// prerendered page: useAccount reads the token through a server snapshot,
 	// so the prerender and the hydration both draw the signed-out hero and a
@@ -238,13 +241,15 @@ export const HomePage = () => {
 							    a second bordered box inside it. `flex-1` on the list and on
 							    each row spreads the five steps over the panel's full height
 							    so it matches the video column beside it. */}
-							<ol className="mt-3 flex flex-1 flex-col divide-y divide-gray-700 border-t border-gray-700">
+							<ol ref={stepList} className="mt-3 flex flex-1 flex-col divide-y divide-gray-700 border-t border-gray-700">
 								{steps.map((step, index) => {
 									const Icon = step.icon
 									return (
-										<li key={step.title} className="flex flex-1 items-center gap-3 py-2.5">
-											<span className={`${HOME_ICON_CHIP} text-xs font-bold`}>{index + 1}</span>
-											<Icon className="h-4 w-4 shrink-0 text-gray-400" aria-hidden="true" />
+										<li key={step.title} style={{ "--step": index } as CSSProperties} className="home-step flex flex-1 items-center gap-3 py-2.5">
+											<span className={`home-step__chip ${HOME_ICON_CHIP} text-xs font-bold`}>{index + 1}</span>
+											<span className="home-step__icon">
+												<Icon className="h-4 w-4" aria-hidden="true" />
+											</span>
 											<div className="min-w-0">
 												<h3 className="text-sm font-semibold text-gray-100">{step.title}</h3>
 												<p className="text-xs text-gray-400">{step.body}</p>

@@ -10,6 +10,8 @@ import "./pvp.css"
 import "./timeline.css"
 // The Selectors page's own rules.
 import "./selectors.css"
+// The home page's own rules.
+import "./home.css"
 // Last on purpose: the palette themes' shape rules outrank App.css by order.
 import "./personalityThemes.css"
 import { useEffect, useLayoutEffect, useRef } from "react"
