@@ -1219,6 +1219,7 @@ and Max's if it doesn't:
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
    `favorites.mjs` `--how pick|front` (the Account page, with an account it makes up),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
+   `sheet.mjs` (a banner's list on a phone), `rail.mjs` (the Encyclopedia's letters),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
    `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
@@ -1304,6 +1305,11 @@ and Max's if it doesn't:
 - A favorite just picked on the Account page is there in the silver frame, and the rainbow is drawn round it once
   (`motion/library/favorites.ts`, `MovingFavorites`). Her real frame is the rainbow one all along: what goes is a silver
   one over it. One made the picture goes to the front and the ones before her move back a place. Never both for one change.
+- A phone's banner list comes up from the bottom edge (`motion/planner/sheet.ts`), and pulled down by its head it closes
+  (`hooks/useSheetPull.ts`). Following the finger is a control, so it is there on None too, where the sheet only doesn't travel by
+  itself. What moves is the sheet inside the frame: the frame follows the phone's keyboard.
+- The letters down the side of the Encyclopedia's lists mark where you are, on None too. The mark glides to the next
+  one (`motion/library/rail.ts`, `useRail`).
 - An Encyclopedia tile's picture flies into its page's header, and home to its tile again
   (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
   that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
@@ -1447,6 +1453,9 @@ them and what they came to do.
   needed. On Normal it is there at once on a phone, and slides on a computer (86 to 89%).
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
+- Under a mouse the letters beside the Encyclopedia's lists swell and push each other aside (`railSwell.ts`, `useRail`). Only
+  the glyphs move: what a press hits stays where it is. A press on a swollen letter is answered 4 to 6 ms later than
+  without them on a fast computer, where 4 are allowed; the gliding mark alone costs nothing.
 - A foldout is uncovered from under its head, and the card or menu it sits in grows with it (`uncover.ts`).
 - A Team Trials match that was just read adds up in Train Next's banner (`matchAddsUp.ts`, `useAddsUp`): each race's points
   jump into the total, Sprint to Dirt, then the Victory points. Once, and never for a match opened again (`isJustRead`).

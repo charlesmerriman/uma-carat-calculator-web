@@ -1185,12 +1185,31 @@
 			font-size: 0.75rem;
 			font-weight: 700;
 			color: var(--color-gray-400);
-			transition: background-color 0.15s, color 0.15s;
+			position: relative;
+			transition: color 0.15s;
 		}
-		.enc-index button:hover,
+		.enc-index button > span {
+			display: inline-block;
+		}
+		/* Where you are. With animations it glides here from the letter before (motion/library/rail.ts). */
+		.enc-index button[aria-current]::before {
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+			box-shadow: inset 2px 0 0 var(--color-brand);
+			translate: 0 var(--aside, 0);
+			content: "";
+		}
+		.enc-index button[aria-current] {
+			color: var(--color-brand);
+		}
+		.enc-index button:hover {
+			color: var(--color-gray-50);
+		}
 		.enc-index button:focus-visible {
-			background: var(--color-brand);
-			color: var(--color-gray-900);
+			outline: 2px solid var(--color-brand);
+			outline-offset: -1px;
 		}
 		/* Years and ids ("2025", "100") need a wider column than letters. */
 		.enc-index--wide {

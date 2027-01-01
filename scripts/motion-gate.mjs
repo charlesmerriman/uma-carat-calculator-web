@@ -145,7 +145,7 @@ function fromTrace(events, { turn, plays }) {
 }
 
 async function block(side, rate, count) {
-	const page = await openChrome({ width, height, mobile: width < 500, dpr: width < 500 ? 2 : 1, api })
+	const page = await openChrome({ width, height, mobile: width < 500, finger: action.finger, dpr: width < 500 ? 2 : 1, api })
 	try {
 		const storage = { "uma-planner-motion": side.mode, "uma-planner-theme": "tracen", ...(await action.storage?.({ api, how })) }
 		await page.send("Page.addScriptToEvaluateOnNewDocument", {
