@@ -1,5 +1,6 @@
 import { fly, type Flight } from "../fly"
 import { beforeGlide } from "../glide"
+import { bowInto, SETTLES } from "../pickFlight"
 import { afterAnswer, inWindow } from "../play"
 
 /**
@@ -28,10 +29,7 @@ const POP_MS = 300
 const ROWS_MS = 220
 const BACK_MS = 260
 const SHAKE_MS = 320
-/** How many points the bow is drawn through. */
-const POINTS = 14
 
-const SETTLES: Keyframe[] = [{ transform: "scale(1.09)" }, { transform: "scale(0.965)", offset: 0.38 }, { transform: "scale(1.012)", offset: 0.72 }, { transform: "none" }]
 const TICKS: Keyframe[] = [{ transform: "scale(0)" }, { transform: "scale(1.35)", offset: 0.5 }, { transform: "scale(0.92)", offset: 0.78 }, { transform: "none" }]
 const PRESSED: Keyframe[] = [{ transform: "none" }, { transform: "scale(0.93)", offset: 0.25 }, { transform: "scale(1.05)", offset: 0.6 }, { transform: "none" }]
 const SHAKES: Keyframe[] = [0, -5, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` }))
@@ -46,18 +44,6 @@ const ticks = () => [...document.querySelectorAll("[data-pick] [data-tick]")]
 export function beforeTicks(): () => Animation[] {
 	const before = new Set(ticks())
 	return () => ticks().flatMap((tick) => (before.has(tick) ? [] : (pop(tick, TICKS) ?? [])))
-}
-
-/** Up off its tile in a bow, growing to the slot's size with a small swell on the way, as steps for a copy that lies in the slot. */
-function path(from: DOMRect, to: DOMRect): Keyframe[] {
-	const [x, y, small] = [from.x - to.x, from.y - to.y, from.width / to.width]
-	const up = Math.min(70, 24 + Math.hypot(x, y) * 0.09)
-	return Array.from({ length: POINTS + 1 }, (_, point) => {
-		const t = point / POINTS
-		const way = t * t * (3 - 2 * t)
-		const size = small + (1 - small) * way + 0.09 * Math.sin(Math.PI * t)
-		return { transform: `translate(${x * (1 - way)}px, ${y * (1 - way) - Math.sin(Math.PI * t) * up}px) scale(${size})` }
-	})
 }
 
 /** Cards that went into the deck behind the drawer. */
@@ -108,7 +94,7 @@ export function beforePick(team: HTMLElement, pick: Pick): () => () => void {
 				return
 			}
 			// It is copied as it will look, which is not out of sight.
-			flight = fly(card, to, to, { duration: FLIGHT_MS, path: path(from, to) })
+			flight = fly(card, to, to, { duration: FLIGHT_MS, path: bowInto(from, to) })
 			// The copy hangs over the page and not on it.
 			addEventListener("scroll", stop, { capture: true, once: true, passive: true })
 			void Promise.resolve(flight?.done).then(() => {

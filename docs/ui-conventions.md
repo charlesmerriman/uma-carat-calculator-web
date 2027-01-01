@@ -1224,6 +1224,7 @@ and Max's if it doesn't:
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
    `forecastTurn.mjs` (the forecast asked for in Pulls or Carats),
+   `pick.mjs` (a card chosen for a ticket),
    `planLibrary.mjs` `--how order|filter|add` (the Pull Plan Library),
    `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
@@ -1340,6 +1341,8 @@ and Max's if it doesn't:
   whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
   bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- A card or uma picked in a window flies into the slot it was picked for, while the window goes at once (`motion/landPick.ts`,
+  `useLandPick`). A tile whose picture hasn't loaded doesn't fly.
 - The Pull Plan Library in another order: the plans change places, one that climbs passes over the others, one that left goes
   out to the left and a new one comes from the right. Another filter: what stays travels, a new one comes up under it
   (`motion/planner/libraryRows.ts`). On a phone the filters are over the

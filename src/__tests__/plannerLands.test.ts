@@ -1,9 +1,10 @@
 /**
  * What the planner's newer pieces do to the page: a copied plan dealt onto the sheet, the Library's
- * list in another order, and the line a simulated run leaves. Each ends
+ * list in another order, a pick that lands in its slot, and the line a simulated run leaves. Each ends
  * with nothing of itself left, whatever cuts it off.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { landPicks, liftPick } from "../motion/landPick"
 import { beforeFilter, beforeOrder } from "../motion/planner/libraryRows"
 import { dealPlan } from "../motion/planner/planSwitch"
 import { landRow } from "../motion/planner/rowsMove"
@@ -28,6 +29,7 @@ beforeEach(() => {
 })
 afterEach(() => {
 	landRow()
+	landPicks()
 	Reflect.deleteProperty(Element.prototype, "animate")
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth")
@@ -132,6 +134,35 @@ describe("the Library's list", () => {
 		expect(pathOf(el("new"))).toEqual(["translateY(6px)", "none"])
 		expect(document.querySelector(".put-back")).toBeNull()
 	})
+})
+
+/** A pick made in a window, and the picture in its slot. */
+function pick() {
+	boxes = { tile: 300, slot: 100 }
+	document.body.innerHTML = `<button data-name="tile"><span class="uma-frame"></span></button><div data-name="slot"></div>`
+	const land = liftPick(el("tile") as HTMLElement)
+	el("tile")?.remove()
+	;(el("slot") as HTMLElement).innerHTML = `<span class="uma-frame"></span>`
+	land(el("slot"))
+	return el("slot")?.querySelector<HTMLElement>(".uma-frame")
+}
+
+it("a pick waits unseen in its slot until the one in the air is there", async () => {
+	const held = pick()
+	expect(held?.style.opacity).toBe("0")
+	expect(document.querySelectorAll("body > .uma-frame")).toHaveLength(1)
+	runs[0].end()
+	await answered()
+	expect(held?.style.opacity).toBe("")
+	expect(document.querySelectorAll("body > .uma-frame")).toHaveLength(0)
+})
+
+it("a scroll puts a pick in its slot at once", async () => {
+	const held = pick()
+	window.dispatchEvent(new Event("scroll"))
+	await answered()
+	expect(held?.style.opacity).toBe("")
+	expect(document.querySelectorAll("body > .uma-frame")).toHaveLength(0)
 })
 
 it("a run that ended turns grey, and the chart glides from its scale to the new one", async () => {
