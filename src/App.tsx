@@ -26,6 +26,7 @@ import { NotFound } from "./components/NotFound.js"
 import { recordVisit } from "./services/visitBeacon.js"
 import { useScrollReset } from "./hooks/useScrollReset.js"
 import { useUpdateNotifier } from "./hooks/useUpdateNotifier.js"
+import { useMarks } from "./hooks/useMarks.js"
 import { applyAdPageClass } from "./services/adPageClass.js"
 import { useLinkedPages, usePagesAhead } from "./hooks/usePagesAhead.js"
 // Each page's code is a file of its own: import one from here, never from its folder.
@@ -64,6 +65,9 @@ function App() {
 	// bundle until something tells it a newer one is live, and it has to be
 	// told on every route, not only inside the calculator.
 	useUpdateNotifier()
+
+	// Every row of tabs and every small switch on the site, heard from one place.
+	useMarks()
 
 	// Raptive's per-page layouts read a body class (services/adPageClass.ts).
 	// index.html's inline script sets it for the first page; this keeps it

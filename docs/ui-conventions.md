@@ -1209,6 +1209,7 @@ and Max's if it doesn't:
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck|pays`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
+   `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
@@ -1221,9 +1222,14 @@ and Max's if it doesn't:
 - A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
   transition, at once where it has none. The new colours show about 11 ms later than without it, over the
   gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
-- The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
-  open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
-  over the row and under the names, and a tab carries `data-nav-place`.
+- The mark of the open tab slides to the one pressed, 240 ms, the same on every row: the navbar's key, a screen's tabs,
+  tabs inside a page, every `.switch-tray`, Team Trials' `.g-seg` and the line over the open plan (`motion/marks.ts`).
+  **A new row gets it for nothing** when it wears one of those classes and marks its open tab with an aria attribute:
+  `useMarks` (App) hears each press, measures that row before it changes and waits for the attribute to move. So a row
+  that changes without a press is there at once, and so is a mark that would go to another line of a row that wraps.
+  The mark is a `<span>` in the row, so a rule that counts a row's tabs uses `:nth-of-type`, never `:nth-child`.
+  The navbar (`placeKey.ts`, told by the address, since any link opens a place) and the plans (`planTab.ts`) call the
+  same slide themselves.
 - The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
@@ -1231,7 +1237,7 @@ and Max's if it doesn't:
   (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
-- A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
+- A limit break picked on a support card's page or in Compare rolls the numbers and slides
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
   An uma's star level, and Compare's scenario, facility level and mood, roll the same way (`useLimitBreak`); nothing is unlocked
   there, so nothing bounces. The Collection's totals and the Pulls tab's are `RollingCount`.

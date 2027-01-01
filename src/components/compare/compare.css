@@ -125,7 +125,7 @@
 		flex: 1 1 0;
 		padding-inline: 0;
 	}
-	.cmp-lb .switch-tray > button:last-child {
+	.cmp-lb .switch-tray > button:last-of-type {
 		flex: none;
 		padding-inline: 0.5rem;
 	}
