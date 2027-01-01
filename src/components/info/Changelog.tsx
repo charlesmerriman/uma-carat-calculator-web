@@ -9,6 +9,7 @@ import { Footer } from "../footer/Footer"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
 import { ChangelogNotes } from "./ChangelogNotes"
 import { EmptyBox } from "../EmptyBox"
+import { askForFold, pressDetails } from "../foldCode"
 import { changelogFetch } from "../../services/changelogFetchCalls"
 import { scrollBehavior } from "../../services/motionStore"
 import { takeNewEntryIds } from "../../utils/changelogSeen"
@@ -113,6 +114,7 @@ export const Changelog: React.FC = () => {
 	// Go to the entry the address names, once it exists, and again when the bell
 	// sends someone who is already here to one, the same one included (so the
 	// whole location, not its hash). Opened by hand: it may have been folded since.
+	useEffect(askForFold, [])
 	useEffect(() => {
 		const entry = entryNamedBy(location.hash, entries)
 		const card = entry && document.getElementById(elementId(entry))
@@ -184,7 +186,7 @@ export const Changelog: React.FC = () => {
 									open={openIds.has(entry.id)}
 									className={`${card} relative scroll-mt-6`}
 								>
-									<summary className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
+									<summary onClick={pressDetails} className="flex cursor-pointer list-none items-start gap-3 p-5 [&::-webkit-details-marker]:hidden">
 										<div className="min-w-0 flex-1">
 											<div className="flex flex-wrap items-center gap-3">
 												<time className="text-sm font-medium text-gray-400">
@@ -209,7 +211,7 @@ export const Changelog: React.FC = () => {
 											<h2 className="card-heading mt-1 text-lg">{entry.title}</h2>
 										</div>
 										<ChevronDown
-											className="mt-1 h-5 w-5 shrink-0 text-gray-400 transition-transform group-open:rotate-180"
+											className="mt-1 h-5 w-5 shrink-0 text-gray-400 fold-arrow"
 											aria-hidden="true"
 										/>
 									</summary>
@@ -226,7 +228,7 @@ export const Changelog: React.FC = () => {
 									</button>
 
 									{entry.notes && (
-										<div className="-mt-2 px-5 pb-5">
+										<div data-fold-body="" className="-mt-2 px-5 pb-5">
 											<ChangelogNotes notes={entry.notes} pictures={entry.pictures} />
 										</div>
 									)}
@@ -235,7 +237,7 @@ export const Changelog: React.FC = () => {
 									    the words share an edge; as wide as "Changed", or wider in
 									    a theme whose letters are. */}
 									{!entry.notes && entry.changes.length > 0 && (
-										<ul className="-mt-2 grid grid-cols-[minmax(4.125rem,max-content)_minmax(0,1fr)] gap-x-2.5 gap-y-2 px-5 pb-5">
+										<ul data-fold-body="" className="-mt-2 grid grid-cols-[minmax(4.125rem,max-content)_minmax(0,1fr)] gap-x-2.5 gap-y-2 px-5 pb-5">
 											{entry.changes.map((change) => (
 												<li key={change.id} className="col-span-2 grid grid-cols-subgrid items-start">
 													<span

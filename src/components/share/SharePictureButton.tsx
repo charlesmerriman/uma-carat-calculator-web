@@ -9,6 +9,7 @@ import type { DrawCache, DrawnPicture, ShareSupport } from "../../utils/shareIma
 import { fileStamp } from "../../utils/shareFileName"
 import { useMaxCode } from "../../motion/play"
 import type { PicturePrintHandle } from "../../motion/max/PicturePrint"
+import { growMenu } from "../../utils/growFrom"
 
 const loadPrint = () => import("../../motion/max/PicturePrint")
 
@@ -173,6 +174,7 @@ export function SharePictureButton({ picture, options, optionsKey, filename, sha
 		// The preview takes what room there is first: it is part of the height.
 		if (buttonRef.current) printRef.current?.fit(buttonRef.current, stageRef.current?.firstElementChild)
 		place()
+		growMenu(panelRef.current)
 	}, [open, ready, failed, said, place, print])
 
 	// Close on Escape or a click outside both the button and the panel (the

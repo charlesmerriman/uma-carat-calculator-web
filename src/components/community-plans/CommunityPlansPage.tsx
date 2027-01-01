@@ -35,7 +35,7 @@
  * change; a refusal would show as the list's error state.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Navigate, useLocation, useSearchParams } from "react-router-dom"
 import { Loader2, SlidersHorizontal } from "lucide-react"
 import { OguriLoading } from "../OguriLoading"
@@ -49,6 +49,11 @@ import { COMMENT_PARAM } from "../../utils/commentLink"
 import { planPostHref } from "../../utils/galleryPost"
 import { GalleryModal } from "../pvp/gallery/GalleryModal"
 import { EmptyBox } from "../EmptyBox"
+import { useMaxMotion } from "../../services/motionStore"
+import { Figure } from "../Figure"
+import { BeforeChange } from "../../motion/BeforeChange"
+import { afterAnswer, useMotionCode } from "../../motion/play"
+import { useRollingFigures } from "../../motion/useRollingFigures"
 import { SavedLink, YourPostsLink } from "../pvp/gallery/GalleryBits"
 import { PostPlanDialog } from "./PostPlanDialog"
 import { PlanFeedHeading, PlanFeedRow } from "./PlanFeedRow"
@@ -65,6 +70,8 @@ const WINDOWS: Array<{ value: PlanWindow; label: string }> = [
 	{ value: "month", label: "This month" },
 	{ value: "all", label: "All time" },
 ]
+
+const loadLibraryRows = () => import("../../motion/planner/libraryRows")
 
 /** The plan opened last, so coming back puts the keyboard on its row and not at the top of the page. */
 let lastOpened: string | null = null
@@ -94,6 +101,39 @@ function Library() {
 	// A guest has no plan list (activePlanId null): nothing to post from here.
 	const activePlan = plans.find((plan) => plan.id === activePlanId)
 	const feed = usePlanFeed({ ...view, limit }, { returning })
+
+	// The phone's filters are over the list. On Max it waits under them as it was and moves once, when they
+	// close. On Normal it changes under them: a whole list drawn after they close is a long frame on a slow phone.
+	const waits = useMaxMotion()
+	const [held, setHeld] = useState<PlanFeed | null>(null)
+	const shown = held ?? feed.data
+	const openSheet = () => {
+		if (waits) setHeld(feed.data ?? null)
+		setSheetOpen(true)
+	}
+	const closeSheet = () => {
+		setSheetOpen(false)
+		// Not in the frame that closes them, and not in one go: a whole list drawn in it would hold it up.
+		afterAnswer(() => startTransition(() => setHeld(null)))
+	}
+
+	// The rows slide to their new places (motion/planner/libraryRows.ts). Which view the list on the
+	// page answers: until the server has answered, it is still the last one.
+	const list = useRef<HTMLUListElement>(null)
+	const rowsMove = useMotionCode(loadLibraryRows)
+	const order = `${view.sort} ${view.window}`
+	const filters = JSON.stringify(view.filters)
+	const answered = useRef({ order, filters })
+	const isAnswer = held === null && !feed.isPlaceholderData
+	useLayoutEffect(() => {
+		if (isAnswer) answered.current = { order, filters }
+	}, [isAnswer, order, filters])
+	const beforeList = rowsMove && (() => {
+		const was = answered.current
+		// A vote, a plan more at the end: nothing of that changes the list's order.
+		if (!list.current || !isAnswer || sheetOpen || (was.order === order && was.filters === filters)) return () => {}
+		return (was.order === order ? rowsMove.beforeFilter : rowsMove.beforeOrder)(list.current)
+	})
 
 	// Settle on a history entry the list hasn't been on: put back the last view
 	// when the address names none, and leave the row count there. An entry that
@@ -164,8 +204,8 @@ function Library() {
 			</header>
 			{posting && activePlan && <PostPlanDialog plan={activePlan} onClose={() => setPosting(false)} />}
 
-			<SortBar view={view} count={feed.data?.count} onChange={changeView}>
-				<button type="button" onClick={() => setSheetOpen(true)} className="btn lg:hidden">
+			<SortBar view={view} count={shown?.count} onChange={changeView}>
+				<button type="button" onClick={openSheet} className="btn lg:hidden">
 					<SlidersHorizontal aria-hidden="true" />
 					{setCount > 0 ? `Filters (${setCount})` : "Filters"}
 				</button>
@@ -179,20 +219,23 @@ function Library() {
 					{feed.data && <PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />}
 				</aside>
 				{sheetOpen && feed.data && (
-					<GalleryModal title="Filters" onClose={() => setSheetOpen(false)}>
+					<GalleryModal title="Filters" onClose={closeSheet}>
 						<PlanFilters choices={feed.data.filters} value={view.filters} onChange={(filters) => changeView({ filters })} />
 					</GalleryModal>
 				)}
 
 				<div className="@container/plans flex min-w-0 flex-1 flex-col gap-2">
-					<FeedList
-						feed={feed.data}
-						isPending={feed.isPending}
-						isError={feed.isError}
-						onRetry={() => void feed.refetch()}
-						onClearFilters={setCount > 0 ? () => changeView({ filters: NO_PLAN_FILTERS }) : null}
-					/>
-					{feed.data?.has_more && (
+					<BeforeChange on={shown} look={beforeList}>
+						<FeedList
+							feed={shown}
+							list={list}
+							isPending={feed.isPending}
+							isError={feed.isError}
+							onRetry={() => void feed.refetch()}
+							onClearFilters={setCount > 0 ? () => changeView({ filters: NO_PLAN_FILTERS }) : null}
+						/>
+					</BeforeChange>
+					{shown?.has_more && (
 						<button
 							type="button"
 							disabled={feed.isFetching}
@@ -216,6 +259,8 @@ function SortBar({ view, count, onChange, children }: {
 	/** The phone's Filters button: it shares a line with the count. */
 	children: ReactNode
 }) {
+	const counted = useRef<HTMLSpanElement>(null)
+	useRollingFigures(counted)
 	return (
 		<div className="flex flex-wrap items-center gap-x-1 gap-y-2">
 			<nav className="flex flex-wrap items-center gap-x-1 gap-y-2" aria-label="Sort">
@@ -239,14 +284,17 @@ function SortBar({ view, count, onChange, children }: {
 			</nav>
 			{children}
 			{count !== undefined && (
-				<span className="ml-auto text-sm text-gray-400">{count === 1 ? "1 plan" : `${count.toLocaleString()} plans`}</span>
+				<span ref={counted} className="ml-auto text-sm text-gray-400 [--roll-at:end]">
+					<Figure>{count.toLocaleString()}</Figure> {count === 1 ? "plan" : "plans"}
+				</span>
 			)}
 		</div>
 	)
 }
 
-function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
+function FeedList({ feed, list, isPending, isError, onRetry, onClearFilters }: {
 	feed: PlanFeed | undefined
+	list: RefObject<HTMLUListElement | null>
 	isPending: boolean
 	isError: boolean
 	onRetry: () => void
@@ -288,18 +336,21 @@ function FeedList({ feed, isPending, isError, onRetry, onClearFilters }: {
 	return (
 		<>
 			<PlanFeedHeading />
-			<ul className="flex flex-col gap-2" aria-label="Plans">
-				{feed.results.map((row) => (
-					<PlanFeedRow
-						key={row.public_id}
-						row={row}
-						choices={feed.filters}
-						onOpen={() => {
-							lastOpened = row.public_id
-						}}
-					/>
-				))}
-			</ul>
+			{/* Round the list alone, for the rows that are on their way out of it. */}
+			<div className="relative">
+				<ul ref={list} className="flex flex-col gap-2" aria-label="Plans">
+					{feed.results.map((row) => (
+						<PlanFeedRow
+							key={row.public_id}
+							row={row}
+							choices={feed.filters}
+							onOpen={() => {
+								lastOpened = row.public_id
+							}}
+						/>
+					))}
+				</ul>
+			</div>
 		</>
 	)
 }

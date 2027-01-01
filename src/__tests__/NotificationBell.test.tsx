@@ -4,11 +4,12 @@
  * kind draws its own row, and each row links to what it's about
  * (notes/comment-notifications-plan.md).
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { NotificationBell } from "../components/navbar/NotificationBell"
+import { setMotionMode } from "../services/motionStore"
 import { whereText } from "../utils/notificationText"
 import type { Account, AccountStatus } from "../types/account"
 import type { NotificationItem, NotificationList } from "../types/notifications"
@@ -96,6 +97,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+	vi.restoreAllMocks()
+	setMotionMode("none")
 	vi.unstubAllGlobals()
 })
 
@@ -120,6 +123,50 @@ describe("NotificationBell", () => {
 		renderBell()
 		expect(screen.getByRole("button", { name: "Notifications, 2 new" })).toBeInTheDocument()
 		expect(fetchMock).not.toHaveBeenCalled()
+	})
+
+	it("rings once for a count that is higher than the last one seen here", () => {
+		localStorage.clear()
+		setMotionMode("normal")
+		// jsdom lays nothing out, and a bell that isn't drawn doesn't ring.
+		vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList)
+		const bell = () => screen.getByRole("button", { name: /notifications/i })
+		renderBell()
+		expect(bell()).toHaveAttribute("data-rings", "first")
+		// Its last piece has come to rest.
+		fireEvent.animationEnd(bell().querySelector("path")!)
+		expect(bell()).not.toHaveAttribute("data-rings")
+
+		// The next page finds it rung already, then one more arrives.
+		cleanup()
+		renderBell()
+		expect(bell()).not.toHaveAttribute("data-rings")
+		cleanup()
+		auth.account = account({ unread_notifications: 3 })
+		renderBell()
+		expect(bell()).toHaveAttribute("data-rings")
+		fireEvent.click(bell())
+		expect(bell()).not.toHaveAttribute("data-rings")
+
+		// Read, and new ones after that: fewer than before, and it rings again.
+		cleanup()
+		auth.account = account({ unread_notifications: 0 })
+		renderBell()
+		cleanup()
+		auth.account = account({ unread_notifications: 1 })
+		renderBell()
+		expect(bell()).toHaveAttribute("data-rings")
+	})
+
+	it("does not ring under None, or where it is out of sight", () => {
+		localStorage.clear()
+		renderBell()
+		expect(screen.getByRole("button", { name: /notifications/i })).not.toHaveAttribute("data-rings")
+		expect(localStorage.length).toBe(0)
+		vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList)
+		cleanup()
+		renderBell()
+		expect(screen.getByRole("button", { name: /notifications/i })).not.toHaveAttribute("data-rings")
 	})
 
 	it("caps the badge at 9+", () => {

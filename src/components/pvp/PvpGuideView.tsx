@@ -19,6 +19,7 @@ import { Link } from "react-router-dom"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { Construction, Eye, Layers } from "lucide-react"
 import { AnimatePresence, motion } from "framer-motion"
+import { pressDetails } from "../foldCode"
 import { MarkdownContent } from "../info/MarkdownContent"
 import { GuideComments } from "./GuideComments"
 import { useIsCommunityGuide } from "./communityGuideContext"
@@ -68,8 +69,9 @@ import type {
 	PvpUmaMention,
 	PvpUmaRecommendation,
 } from "../../types/pvpGuide"
+import { markLanding } from "../../hooks/useLanding"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
-import { useNoMotion } from "../../services/motionStore"
+import { scrollBehavior, useNoMotion } from "../../services/motionStore"
 import { framedCardPicture } from "../../utils/cardFrame"
 
 
@@ -612,6 +614,23 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 	const navRef = useRef<HTMLElement>(null)
 	const [names, setNames] = useState<string[]>([])
 	const [at, setAt] = useState(-1)
+	/** While the page glides to a pressed one: called on every step of it, and gone once it has come to rest. */
+	const pressed = useRef<(() => void) | null>(null)
+	const jump = (name: string, index: number) => {
+		setAt(index)
+		let rest = 0
+		pressed.current = () => {
+			clearTimeout(rest)
+			rest = window.setTimeout(() => {
+				pressed.current = null
+			}, 150)
+		}
+		pressed.current()
+		const heading = paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)
+		if (!heading) return
+		heading.scrollIntoView({ block: "start", behavior: scrollBehavior() })
+		markLanding(heading)
+	}
 	useEffect(() => {
 		const pane = paneRef.current
 		if (!pane) return
@@ -626,7 +645,9 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 			targets.forEach((heading, index) => {
 				if (heading.getBoundingClientRect().top <= line) found = index
 			})
-			setAt(found)
+			// On the way to the one that was pressed, the ones it passes aren't where the reader is.
+			if (pressed.current) pressed.current()
+			else setAt(found)
 		}
 		spy()
 		const scroller = document.querySelector("[data-app-scroller]")
@@ -646,7 +667,7 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 					key={name}
 					type="button"
 					aria-current={index === at ? "location" : undefined}
-					onClick={() => paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start" })}
+					onClick={() => jump(name, index)}
 				>
 					{name}
 				</button>
@@ -774,18 +795,20 @@ export function PvpGuideView({ guide, style, onStyleChange, event = null, onUseD
 	const generalSection = generalSkills.length > 0 ? (
 		<section className={SECTION} aria-labelledby="pvp-general-skills">
 			<details open={!narrow || generalOpen} onToggle={(toggle) => narrow && setGeneralOpen(toggle.currentTarget.open)} className="group/general">
-				<summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+				<summary onClick={pressDetails} className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
 					<h3 id="pvp-general-skills" className={CHAPTER}>General Skills</h3>
 					<span className="ml-auto text-xs text-gray-400 xl:hidden">
 						{generalSkills.length} {generalSkills.length === 1 ? "skill" : "skills"} · <span className="group-open/general:hidden">Show</span>
 						<span className="hidden group-open/general:inline">Hide</span>
 					</span>
 				</summary>
-				<p className="mt-1 text-xs text-gray-400">
-					Recommended for every position. Look any skill up on the{" "}
-					<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
-				</p>
-				<SkillCategories rows={generalSkills} />
+				<div data-fold-body="">
+					<p className="mt-1 text-xs text-gray-400">
+						Recommended for every position. Look any skill up on the{" "}
+						<Link to="/app/skills" className="text-brand transition hover:text-brand/75">Skills page</Link>.
+					</p>
+					<SkillCategories rows={generalSkills} />
+				</div>
 			</details>
 		</section>
 	) : null

@@ -1,0 +1,31 @@
+/* The mark on its way from one tab to the next (marks.ts), under their words.
+   In the pieces' layer, so a row that is placed some other way (stuck, over
+   something) keeps its own position. */
+@layer components {
+	:where(.switch-tray, .page-tabs, .enc-tabs, .enc-pin, .g-seg) {
+		position: relative;
+		isolation: isolate;
+	}
+}
+
+/* No transition of its own, or it would fade in as it sets off. Unlayered, for it
+   may wear the open tab's classes. */
+.mark {
+	position: absolute;
+	z-index: -1;
+	max-width: none;
+	margin: 0;
+	padding: 0;
+	pointer-events: none;
+	transform-origin: 0 0;
+	transition: none;
+}
+.switch-tray > .mark {
+	border-radius: calc(var(--radius-md) - 3px);
+	background-color: var(--card-fill);
+	box-shadow: 0 0 0 1px var(--color-gray-600);
+}
+/* A tab whose line is on its way to another. Not its opacity, which the jump bar fades by itself (encyclopedia.css). */
+[data-mark-away]::after {
+	visibility: hidden;
+}

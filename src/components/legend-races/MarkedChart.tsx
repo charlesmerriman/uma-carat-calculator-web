@@ -73,7 +73,7 @@ export function MarkedChart({ lines, batches, oshiIds, now, actions, picture = f
 						)
 						const box = "block pt-1.5 pl-1.5 text-xs leading-4 whitespace-nowrap"
 						return (
-							<div key={batch.release.id} className="absolute inset-y-0 border-l border-dashed border-gray-600" style={{ left: at(start) }}>
+							<div key={batch.release.id} data-batch-line="" className="absolute inset-y-0 border-l border-dashed border-gray-600" style={{ left: at(start) }}>
 								{picture || batch.release.banner_timeline === null ? <span className={box}>{words}</span> : (
 									<Link
 										to={timelineFocusHref({ kind: "banner", id: batch.release.banner_timeline })}

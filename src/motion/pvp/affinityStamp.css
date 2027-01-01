@@ -1,0 +1,17 @@
+/* A better affinity mark stamped over the old one (affinityStamp.ts). Both stand in the
+   figure's own line, over the mark. */
+.stamp-was,
+.stamp-ring {
+	position: absolute;
+	pointer-events: none;
+}
+/* Over the old one. */
+.stamp-now {
+	position: relative;
+	z-index: 2;
+}
+.stamp-ring {
+	border: 2px solid var(--color-brand);
+	border-radius: 999px;
+	opacity: 0;
+}

@@ -35,6 +35,7 @@ import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { FavoriteMark } from "./FavoriteMark"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
+import { growWindow } from "../../utils/growFrom"
 
 /** The button as My team draws it; a caller with its own look passes `buttonClassName`. */
 const BUTTON =
@@ -116,12 +117,13 @@ function PickerOverlay({ uma, options, value, oshi, onPick, onClose }: {
 	const list = { uma, options, value, oshi, onPick }
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
 		>
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={`Which ${uma.name} is she?`}
@@ -211,7 +213,7 @@ function Choices({ uma, options, value, oshi, onPick, sparksOf }: ChoiceList & {
 	sparksOf?: (veteran: TrainedUma) => ReactNode
 }) {
 	const choice = (selected: boolean) =>
-		`flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
+		`press flex w-full items-center gap-3 rounded-lg border p-2 text-left transition ${
 			selected ? "border-brand bg-brand/10" : "border-gray-600 bg-gray-700/40 hover:border-gray-500 hover:bg-gray-700"
 		}`
 

@@ -6,7 +6,7 @@
  * closes with its X or Escape.
  */
 
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it } from "vitest"
 import { TestQueryProvider } from "../test/TestQueryProvider"
@@ -93,16 +93,16 @@ describe("FormattingHelp", () => {
 		expect(within(help).queryByText(/Links can't go in a community guide/)).not.toBeInTheDocument()
 	})
 
-	it("says links can't go in a community guide, and closes with Escape or its X", () => {
+	it("says links can't go in a community guide, and closes with Escape or its X", async () => {
 		renderHelp(true)
 		const button = screen.getByRole("button", { name: "Formatting Help" })
 		fireEvent.click(button)
 		expect(screen.getByText(/Links can't go in a community guide/)).toBeInTheDocument()
 		fireEvent.keyDown(window, { key: "Escape" })
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
 		expect(button).toHaveFocus()
 		fireEvent.click(button)
 		fireEvent.click(screen.getByRole("button", { name: "Close formatting help" }))
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
 	})
 })

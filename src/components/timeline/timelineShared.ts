@@ -92,6 +92,23 @@ export function getCountdownState(startDate: string, endDate: string, today: Dat
 }
 
 /**
+ * When a running window ends, on the day it does: from then on the pill counts
+ * the hours and minutes. Null on every other day, and for one that opened today,
+ * which says so.
+ */
+export function endsToday(startDate: string, endDate: string, today: Date): Date | null {
+	const end = parseApiDate(endDate)
+	return end && getCountdownState(startDate, endDate, today) === "closing" && differenceInCalendarDays(end, today) === 0 ? end : null
+}
+
+/** "6h 01m", "12m", and null once it is over. Rounded up, so the last minute is "1m". */
+export function timeLeft(end: Date, now: number): string | null {
+	const minutes = Math.ceil((end.getTime() - now) / 60_000)
+	if (minutes <= 0) return null
+	return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`
+}
+
+/**
  * Display names for the banner categories, in the order the filter offers them.
  *
  * One source of truth because the same words appear twice — on the chip in a
@@ -355,7 +372,8 @@ export interface TimelineFocusProps {
  * shadow rule can touch it, and its offset gap is see-through, so it needs no
  * colour matched to the page background either.
  *
- * Shared with the Legend Races page's rows (BatchRows).
+ * The Legend Races page's rows have the same, inside them (BatchRows): their
+ * panel cuts off what reaches past it.
  */
 export const TIMELINE_FOCUS_HIGHLIGHT =
 	"outline-2 outline-offset-2 outline-brand"

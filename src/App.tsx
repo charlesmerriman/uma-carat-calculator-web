@@ -10,9 +10,11 @@ import "./pvp.css"
 import "./timeline.css"
 // The Selectors page's own rules.
 import "./selectors.css"
+// The home page's own rules.
+import "./home.css"
 // Last on purpose: the palette themes' shape rules outrank App.css by order.
 import "./personalityThemes.css"
-import { useEffect } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
 import { Route, Routes, useLocation } from "react-router-dom"
 import { Toaster } from "sonner"
 import { ErrorBoundary } from "./components/ErrorBoundary.js"
@@ -26,6 +28,7 @@ import { NotFound } from "./components/NotFound.js"
 import { recordVisit } from "./services/visitBeacon.js"
 import { useScrollReset } from "./hooks/useScrollReset.js"
 import { useUpdateNotifier } from "./hooks/useUpdateNotifier.js"
+import { useMarks } from "./hooks/useMarks.js"
 import { applyAdPageClass } from "./services/adPageClass.js"
 import { useLinkedPages, usePagesAhead } from "./hooks/usePagesAhead.js"
 // Each page's code is a file of its own: import one from here, never from its folder.
@@ -33,13 +36,28 @@ import {
 	About, AccountPage, AppArea, Changelog, DeleteAccountPage, Faq, Feedback, HomePage, Login, OAuthCallback,
 	PrivacyPolicy, Terms,
 } from "./views/pages.js"
+import { TickMark } from "./components/TickMark.js"
+import { canPlay, motionCodeNow, useMotionCode } from "./motion/play.js"
 import { PageErrorBoundary } from "./views/PageErrorBoundary.js"
 import { AdminMount } from "./components/admin/AdminMount.js"
 
+const loadTick = () => import("./motion/tick.js")
+/** From the answer to a message that is nearly up ("MESSAGES" in pieces.css). */
+const MESSAGE_RISES_MS = 70
+
+/** On a message that says it worked: drawn as the message comes in. */
+const MessageTick = () => {
+	const tick = useRef<SVGSVGElement>(null)
+	useLayoutEffect(() => (canPlay() && tick.current ? motionCodeNow(loadTick)?.drawTickOnceShown(tick.current, MESSAGE_RISES_MS) : undefined), [])
+	return <TickMark ref={tick} />
+}
+
 const ThemedToaster = () => {
 	const { activeTheme } = useTheme()
+	// Fetched ahead, or the first message's tick would be there before it is drawn.
+	useMotionCode(loadTick)
 	// sonner sets a system font list of its own on the messages: `inherit` gives them the theme's.
-	return <Toaster theme={getThemeMode(activeTheme)} position="bottom-right" richColors style={{ fontFamily: "inherit" }} />
+	return <Toaster theme={getThemeMode(activeTheme)} position="bottom-right" richColors icons={{ success: <MessageTick /> }} style={{ fontFamily: "inherit" }} />
 }
 
 function App() {
@@ -64,6 +82,9 @@ function App() {
 	// bundle until something tells it a newer one is live, and it has to be
 	// told on every route, not only inside the calculator.
 	useUpdateNotifier()
+
+	// Every row of tabs and every small switch on the site, heard from one place.
+	useMarks()
 
 	// Raptive's per-page layouts read a body class (services/adPageClass.ts).
 	// index.html's inline script sets it for the first page; this keeps it

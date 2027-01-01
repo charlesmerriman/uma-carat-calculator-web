@@ -26,6 +26,7 @@
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { ChevronDown } from "lucide-react"
+import { Fold } from "../Fold"
 import type { PlannedBannerRank, PlannedBannerType } from "../../types/pullPlanRankings"
 import { formatDate } from "../../utils/dateFormat"
 import { formatShare } from "../../utils/guideRankings"
@@ -100,7 +101,7 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 				typical · avg {figure(row.average)}
 			</span>
 			{opens ? (
-				<ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+				<ChevronDown className={`h-3.5 w-3.5 text-gray-400 fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 			) : (
 				<span />
 			)}
@@ -121,36 +122,34 @@ export function PullPlanRow({ row, faces, timelineOf, movement }: {
 			<button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${grid} transition hover:bg-gray-700`}>
 				{head}
 			</button>
-			{open && (
-				<div className="px-2 pb-4 pt-2 @min-[47.5rem]:pl-[7.55rem]">
-					<Detail>
-						{row.spread && (
-							<DetailBlock heading={`The ${row.unit[0].toUpperCase()}${row.unit.slice(1)} People Plan`}>
-								<Spread spread={row.spread} unit={row.unit} />
-							</DetailBlock>
-						)}
-						{row.also && row.also.length > 0 && (
-							<DetailBlock heading="Its Planners Also Plan">
-								<span className="flex flex-wrap gap-1">
-									{row.also.map((other) => {
-										const timeline = timelineOf(other.type, other.id)
-										const label = `${other.name} · ${formatShare(other.share)}`
-										return timeline ? (
-											<Link key={`${other.type}-${other.id}`} to={timelineFocusHref({ kind: "banner", id: timeline })} className="chip tabular-nums">
-												{label}
-											</Link>
-										) : (
-											<span key={`${other.type}-${other.id}`} className="tag tabular-nums">
-												{label}
-											</span>
-										)
-									})}
-								</span>
-							</DetailBlock>
-						)}
-					</Detail>
-				</div>
-			)}
+			<Fold isOpen={open} className="px-2 pb-4 pt-2 @min-[47.5rem]:pl-[7.55rem]">
+				<Detail>
+					{row.spread && (
+						<DetailBlock heading={`The ${row.unit[0].toUpperCase()}${row.unit.slice(1)} People Plan`}>
+							<Spread spread={row.spread} unit={row.unit} />
+						</DetailBlock>
+					)}
+					{row.also && row.also.length > 0 && (
+						<DetailBlock heading="Its Planners Also Plan">
+							<span className="flex flex-wrap gap-1">
+								{row.also.map((other) => {
+									const timeline = timelineOf(other.type, other.id)
+									const label = `${other.name} · ${formatShare(other.share)}`
+									return timeline ? (
+										<Link key={`${other.type}-${other.id}`} to={timelineFocusHref({ kind: "banner", id: timeline })} className="chip tabular-nums">
+											{label}
+										</Link>
+									) : (
+										<span key={`${other.type}-${other.id}`} className="tag tabular-nums">
+											{label}
+										</span>
+									)
+								})}
+							</span>
+						</DetailBlock>
+					)}
+				</Detail>
+			</Fold>
 		</div>
 	)
 }

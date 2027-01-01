@@ -1,0 +1,5 @@
+/* The sparks that come out of the count, until their turn (allSparks.ts). */
+[data-unfolds] [data-sparks] > .spark-chip:not([data-spark="stat"], [data-spark="aptitude"], [data-spark="unique"], [data-is-out]),
+[data-unfolds] [data-kin] .spark-chip:not([data-spark="stat"], [data-is-out]) {
+	opacity: 0;
+}

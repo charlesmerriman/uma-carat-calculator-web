@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type React from "react"
 import { Link, Navigate, useLocation } from "react-router-dom"
 import { toast } from "sonner"
@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, ImagePlus, LogOut, X } from "lucide-react"
 import { AccountShell, type AccountSession } from "./AccountShell"
 import { Avatar } from "./Avatar"
 import { OshiPicker } from "./OshiPicker"
+import { MovingFavorites } from "../../motion/library/MovingFavorites"
 import { CreatorChip } from "../pvp/gallery/GalleryBits"
 import { CollectionSummary } from "../collection/CollectionSummary"
 import { ToggleSwitch } from "../ToggleSwitch"
@@ -128,6 +129,7 @@ const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut })
 	// Which slot the picker is open for (null: closed). Slot 0 is the picture.
 	const [pickerSlot, setPickerSlot] = useState<number | null>(null)
 	const [savingOshis, setSavingOshis] = useState(false)
+	const favoritesRef = useRef<HTMLUListElement>(null)
 
 	// The bell's "Settings" link is /account#notifications. React Router
 	// changes the URL without the navigation the browser would scroll on, and
@@ -460,83 +462,85 @@ const AccountDetails: React.FC<AccountSession> = ({ account, refresh, signOut })
 				    is "Pick your picture" alone: the first pick IS the picture, so
 				    offering "Add a favorite" beside it would have one choice do
 				    something its label does not say. */}
-				<ul className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
-					{Array.from({ length: oshis.length + (openSlots > 0 ? 1 : 0) }, (_, slot) => {
-						const oshi = oshis[slot]
-						const covered = slot < oshiSlots
-						if (!oshi) {
-							return (
-								<li key={`empty-${slot}`}>
-									<button
-										type="button"
-										onClick={() => setPickerSlot(slot)}
-										disabled={savingOshis}
-										className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-600 p-3 text-xs font-medium text-gray-400 transition hover:border-brand/60 hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
-									>
-										<ImagePlus className="h-6 w-6" aria-hidden="true" />
-										{slot === 0 ? "Pick your picture" : "Add a favorite"}
-										{slot > 0 && (
-											<span className="text-[11px] font-normal text-gray-500">
-												{openSlots === 1 ? "1 slot left" : `${openSlots} slots left`}
-											</span>
-										)}
-									</button>
-								</li>
-							)
-						}
-						return (
-							<li
-								key={oshi.id}
-								className={`flex flex-col items-center rounded-lg border p-3 text-center ${
-									covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800"
-								}`}
-							>
-								<span className={covered ? "" : "grayscale"}>
-									<Avatar src={oshi.image || null} layers={oshi.layers} small={oshi.layers_small} size="lg" oshi={covered} />
-								</span>
-								<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
-									{oshi.name}
-								</span>
-								<span className="mt-1 min-h-4 text-xs text-gray-400">
-									{slot === 0 && covered ? "Your picture" : !covered ? "Not covered" : ""}
-								</span>
-								<div className="mt-2 flex flex-wrap justify-center gap-1.5">
-									{covered && slot > 0 && (
-										<button
-											type="button"
-											onClick={() => void handleMakePicture(oshi.id)}
-											disabled={savingOshis}
-											aria-label={`Make ${oshi.name} your picture`}
-											className="btn btn-sm"
-										>
-											Make picture
-										</button>
-									)}
-									{covered && (
+				<MovingFavorites ids={oshiIds} list={favoritesRef}>
+					<ul ref={favoritesRef} className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3">
+						{Array.from({ length: oshis.length + (openSlots > 0 ? 1 : 0) }, (_, slot) => {
+							const oshi = oshis[slot]
+							const covered = slot < oshiSlots
+							if (!oshi) {
+								return (
+									<li key={`empty-${slot}`}>
 										<button
 											type="button"
 											onClick={() => setPickerSlot(slot)}
 											disabled={savingOshis}
-											aria-label={`Change ${oshi.name}`}
-											className="btn btn-sm"
+											className="flex h-full min-h-40 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-600 p-3 text-xs font-medium text-gray-400 transition hover:border-brand/60 hover:text-gray-200 disabled:cursor-not-allowed disabled:opacity-50"
 										>
-											Change
+											<ImagePlus className="h-6 w-6" aria-hidden="true" />
+											{slot === 0 ? "Pick your picture" : "Add a favorite"}
+											{slot > 0 && (
+												<span className="text-[11px] font-normal text-gray-500">
+													{openSlots === 1 ? "1 slot left" : `${openSlots} slots left`}
+												</span>
+											)}
 										</button>
-									)}
-									<button
-										type="button"
-										onClick={() => void handleRemoveOshi(oshi.id)}
-										disabled={savingOshis}
-										aria-label={`Remove ${oshi.name}`}
-										className="btn btn-sm btn-icon"
-									>
-										<X aria-hidden="true" />
-									</button>
-								</div>
-							</li>
-						)
-					})}
-				</ul>
+									</li>
+								)
+							}
+							return (
+								<li
+									key={oshi.id}
+									className={`flex flex-col items-center rounded-lg border p-3 text-center ${
+										covered ? "border-gray-600 bg-gray-700/50" : "border-gray-700 bg-gray-800"
+									}`}
+								>
+									<span className={covered ? "" : "grayscale"}>
+										<Avatar src={oshi.image || null} layers={oshi.layers} small={oshi.layers_small} size="lg" oshi={covered} />
+									</span>
+									<span className="mt-2 line-clamp-2 min-h-8 text-xs font-medium leading-tight text-gray-100">
+										{oshi.name}
+									</span>
+									<span className="mt-1 min-h-4 text-xs text-gray-400">
+										{slot === 0 && covered ? "Your picture" : !covered ? "Not covered" : ""}
+									</span>
+									<div className="mt-2 flex flex-wrap justify-center gap-1.5">
+										{covered && slot > 0 && (
+											<button
+												type="button"
+												onClick={() => void handleMakePicture(oshi.id)}
+												disabled={savingOshis}
+												aria-label={`Make ${oshi.name} your picture`}
+												className="btn btn-sm"
+											>
+												Make picture
+											</button>
+										)}
+										{covered && (
+											<button
+												type="button"
+												onClick={() => setPickerSlot(slot)}
+												disabled={savingOshis}
+												aria-label={`Change ${oshi.name}`}
+												className="btn btn-sm"
+											>
+												Change
+											</button>
+										)}
+										<button
+											type="button"
+											onClick={() => void handleRemoveOshi(oshi.id)}
+											disabled={savingOshis}
+											aria-label={`Remove ${oshi.name}`}
+											className="btn btn-sm btn-icon"
+										>
+											<X aria-hidden="true" />
+										</button>
+									</div>
+								</li>
+							)
+						})}
+					</ul>
+				</MovingFavorites>
 				{!supporter.is_supporter && oshiSlots < MOST_OSHI_SLOTS && (
 					<a
 						href={PATREON_URL}

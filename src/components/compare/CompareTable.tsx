@@ -22,7 +22,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import type { CompareCell, CompareRow } from "../../utils/compareCards"
 import { watchScroll } from "../../utils/watchScroll"
-import { Figure } from "../encyclopedia/pieces"
+import { Figure } from "../Figure"
 import { EstimateMark } from "../filters/filterParts"
 
 export interface CompareColumn {

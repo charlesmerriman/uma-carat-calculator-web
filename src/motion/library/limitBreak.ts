@@ -1,10 +1,11 @@
 import { EASE_OUT, afterAnswer, canPlay, inWindow } from "../play"
+import { landMark, noticeRow } from "../marks"
 import { createRoller } from "../roll"
 import "./limitBreak.css"
 
 /**
  * A LIMIT BREAK IS PICKED, on a support card's page and in Compare
- * (useLimitBreak.ts): the white pick slides to the new button and the level's
+ * (useLimitBreak.ts), or another star level on an uma's: the white pick slides to the new button and the level's
  * knob along its track, every number that changed rolls, and an effect that
  * unlocked lands with a small bounce.
  *
@@ -16,7 +17,6 @@ import "./limitBreak.css"
  * ones; they set off in the frame after, like the roller's digits.
  */
 
-const PICK_MS = 240
 const KNOB_MS = 320
 const BOUNCE_MS = 340
 const BOUNCE: Keyframe[] = [{ transform: "scale(0.4)" }, { transform: "scale(1.18)", offset: 0.6 }, { transform: "none" }]
@@ -25,7 +25,7 @@ const roller = createRoller()
 /** What the roller last took in of each figure. One it never did is an effect that just unlocked. */
 const texts = new WeakMap<HTMLElement, string>()
 
-/** A pick or a knob drawn again in the place of the real one, on its way or about to be. */
+/** A knob drawn again in the place of the real one, on its way or about to be. */
 interface Slide {
 	from: number
 	to: number
@@ -38,10 +38,9 @@ const slides = new Map<HTMLElement, Slide>()
 /** Effects that just unlocked, not to be seen before their bounce. */
 const unlocked = new Set<HTMLElement>()
 
-interface Tray { was: HTMLElement; from: number; boxes: Map<Element, DOMRect>; left: number; top: number }
 interface Track { from: number; thumb: number; width: number }
 /** What was on screen as the press came. */
-let seen: { figures: HTMLElement[]; trays: Map<HTMLElement, Tray>; tracks: Map<HTMLElement, Track> } | null = null
+let seen: { figures: HTMLElement[]; tracks: Map<HTMLElement, Track> } | null = null
 let callOff: (() => void) | null = null
 
 function stop(home: HTMLElement, slide: Slide | undefined = slides.get(home)): void {
@@ -64,8 +63,6 @@ function showing(home: HTMLElement): number | undefined {
 function hold(home: HTMLElement, slide: Omit<Slide, "animations">): void {
 	stop(home)
 	home.append(slide.copy)
-	// For good: the button under the copy would fade its white in as the copy goes.
-	home.dataset.slid = ""
 	home.dataset.slides = ""
 	slides.set(home, { ...slide, animations: [] })
 }
@@ -98,7 +95,6 @@ const across = (part: HTMLElement, from: number, to: number, duration: number) =
 	part.animate([{ transform: at(from) }, { transform: at(to) }], { duration, easing: EASE_OUT, fill: "forwards" })
 
 const figuresOf = (page: HTMLElement) => [...page.querySelectorAll<HTMLElement>("[data-figure]")]
-const buttonOf = (tray: HTMLElement) => tray.querySelector<HTMLElement>(':scope > :is([aria-pressed="true"], [aria-checked="true"])')
 const levelOf = (track: HTMLElement) => Number(track.style.getPropertyValue("--p"))
 
 /** What the figure says, without the roller's own digits over it. */
@@ -113,20 +109,14 @@ export function noticeLimitBreak(page: HTMLElement): void {
 		roller.learn([figure])
 		texts.set(figure, textOf(figure))
 	}
-	const trays = [...page.querySelectorAll<HTMLElement>(".switch-tray")].flatMap((tray) => {
-		const [was, home] = [buttonOf(tray), tray.getBoundingClientRect()]
-		// Compare draws a phone's menu and a desktop's switch, one of them hidden.
-		if (!was || !inWindow(home)) return []
-		const [left, top] = [home.left + tray.clientLeft, home.top + tray.clientTop]
-		const boxes = new Map([...tray.children].map((button) => [button, button.getBoundingClientRect()] as const))
-		return [[tray, { was, from: showing(tray) ?? was.getBoundingClientRect().left - left, boxes, left, top }] as const]
-	})
+	// Every switch and not only the one pressed: a step of the level moves its pick too.
+	for (const tray of page.querySelectorAll<HTMLElement>(".switch-tray")) noticeRow(tray)
 	const tracks = [...page.querySelectorAll<HTMLElement>(".enc-level__track")].flatMap((track) => {
 		const input = track.querySelector("input")
 		if (!input || !inWindow(track.getBoundingClientRect())) return []
 		return [[track, { from: showing(track) ?? levelOf(track), thumb: input.offsetHeight, width: track.clientWidth }] as const]
 	})
-	seen = { figures: figures.filter((figure) => inWindow(figure.getBoundingClientRect())), trays: new Map(trays), tracks: new Map(tracks) }
+	seen = { figures: figures.filter((figure) => inWindow(figure.getBoundingClientRect())), tracks: new Map(tracks) }
 }
 
 /** Whatever is on its way is there at once. */
@@ -139,10 +129,11 @@ export function landLimitBreak(page: HTMLElement): void {
 		delete figure.dataset.unlocks
 	}
 	for (const home of [...slides.keys()]) if (page.contains(home)) stop(home)
+	for (const tray of page.querySelectorAll<HTMLElement>(".switch-tray")) landMark(tray)
 }
 
 /** In a layout effect, once another limit break is drawn. It measures nothing. */
-export function playLimitBreak(page: HTMLElement): void {
+export function playLimitBreak(page: HTMLElement, unlocks = true): void {
 	const before = seen
 	seen = null
 	if (!before || !canPlay()) return
@@ -151,7 +142,7 @@ export function playLimitBreak(page: HTMLElement): void {
 	const there = new Set(before.figures)
 	roller.play([{ figures: figures.filter((figure) => there.has(figure)), delay: 0 }])
 	for (const figure of figures) {
-		if (!texts.has(figure)) {
+		if (unlocks && !texts.has(figure)) {
 			unlocked.add(figure)
 			figure.dataset.unlocks = ""
 		}
@@ -159,17 +150,6 @@ export function playLimitBreak(page: HTMLElement): void {
 		texts.set(figure, textOf(figure))
 	}
 
-	for (const [tray, { was, from, boxes, left, top }] of before.trays) {
-		const is = buttonOf(tray)
-		// A level between two limit breaks has no button.
-		if (!is) stop(tray)
-		const box = is && boxes.get(is)
-		if (!box || is === was) continue
-		const to = box.left - left
-		const copy = drawn("switch-pick")
-		Object.assign(copy.style, { left: "0", top: `${box.top - top}px`, width: `${box.width}px`, height: `${box.height}px`, transform: at(from) })
-		hold(tray, { from, to, copy, setOff: () => [across(copy, from, to, PICK_MS)] })
-	}
 	for (const [track, { from, thumb, width }] of before.tracks) {
 		const to = levelOf(track)
 		if (to === from) continue

@@ -333,6 +333,15 @@
 	}
 }
 
+/* The first screen as the Timeline opens (below, "THE TIMELINE OPENS FROM TODAY"). */
+@keyframes tl-arrives {
+	from { transform: translateY(18px); opacity: 0; }
+	22% { opacity: 1; }
+}
+@keyframes tl-line-runs {
+	from { transform: scaleX(0); }
+}
+
 @layer components {
 	/* On the card's wrapper, never the list: the wrapper is what a deep link
 	   scrolls to. Not on `tl-anchor` itself, which a Legend Race event inside
@@ -628,6 +637,14 @@
 		font-size: 11px;
 	}
 
+	/* The last day's clock: two hands on the real time, the long one a mark on each minute. */
+	.tl-clock path {
+		transform-origin: 12px 12px;
+	}
+	:is([data-motion="normal"], [data-motion="max"]) .tl-clock path {
+		transition: rotate 0.26s cubic-bezier(0.3, 1.7, 0.6, 1);
+	}
+
 	/* ── A Legend Race's picture ─────────────────────────────────────────
 	   At the start of each race's bar, in the strip beneath a banner card
 	   (LegendRaceEventRow). Only the height is here: the box declares its own
@@ -777,6 +794,19 @@
 		height: 3px;
 		margin-left: -0.25rem;
 		border-radius: 0 2px 2px 0;
+	}
+
+	/* THE TIMELINE OPENS FROM TODAY. The first heading's line runs out from its
+	   words while the cards of the first screen come up behind it, solid after a
+	   few frames. useArrival.ts marks them, before the first frame, and takes each
+	   mark off as it lands. */
+	:is([data-motion="normal"], [data-motion="max"]) [data-arrives="card"] {
+		animation: tl-arrives 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+	}
+
+	:is([data-motion="normal"], [data-motion="max"]) [data-arrives="line"] {
+		transform-origin: 0 50%;
+		animation: tl-line-runs 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 	}
 
 	/* ── The compact view ────────────────────────────────────────────────

@@ -77,7 +77,15 @@ import {
 	type GalleryRow as Row,
 	type GallerySort,
 } from "../../../types/gallery"
-import { useNoMotion } from "../../../services/motionStore"
+import { useMaxMotion, useNoMotion } from "../../../services/motionStore"
+import { GlidingList } from "../../../motion/library/GlidingList"
+import { BeforeChange } from "../../../motion/BeforeChange"
+import { useMaxCode } from "../../../motion/play"
+
+const loadPostFlight = () => import("../../../motion/max/postFlight")
+/** A team's three umas, in the same order on its card and in its post. */
+const facesInCard = (card: HTMLElement | null | undefined) => [...(card?.querySelectorAll<HTMLElement>(".pvp-gm__face") ?? [])]
+const facesInPost = (post: HTMLElement) => [...post.querySelectorAll<HTMLElement>(".pvp-post-uma .uma-frame")]
 
 const SORT_PARAM = "sort"
 const POST_PARAM = "post"
@@ -156,6 +164,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	const limit = limits[listKey] ?? GALLERY_FEED_STEP
 	const feed = useGalleryFeed(ref, sort, filters, limit)
 	const rows = feed.data?.results ?? []
+	// Which list is on screen: the last one until the new one is here. The cards slide to their
+	// places in it on Max alone: on a slow computer a sort was answered 24 ms later with it.
+	const isMax = useMaxMotion()
+	const [drawnList, setDrawnList] = useState(listKey)
+	if (drawnList !== listKey && !feed.isPlaceholderData) setDrawnList(listKey)
+	const feedRef = useRef<HTMLOListElement>(null)
 
 	/** This address with some parameters changed (`null` removes one). */
 	const withParams = (changes: Record<string, string | null>) => {
@@ -215,6 +229,23 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 		link?.focus({ preventScroll: true })
 	}, [openPost, navigationType])
 
+	// On a phone on Max the team's three umas go from their card to the post and home again (motion/max/postFlight.ts).
+	const flight = useMaxCode(loadPostFlight)
+	/** The post slides in, as it does everywhere else. */
+	const slides = twoPanes || !flight
+	const fly = flight && !twoPanes
+		? () => {
+			const post = rootRef.current?.querySelector<HTMLElement>("[data-post]")
+			// From one post to the next there is no card to come from.
+			if (post && openPost) return () => {}
+			const card = document.getElementById(rowLinkId(openPost ?? post?.dataset.post ?? ""))?.parentElement
+			const hang = flight.leave(post ? facesInPost(post) : facesInCard(card))
+			return () => {
+				hang(openPost ? rootRef.current?.querySelector<HTMLElement>("[data-post]") : null)
+				if (!openPost) flight.land(facesInCard(card))
+			}
+		}
+		: null
 	const openIndex = openPost ? rows.findIndex((row) => row.public_id === openPost) : -1
 	const neighbours = {
 		previous: openIndex > 0 ? rows[openIndex - 1].public_id : null,
@@ -262,11 +293,12 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 					</button>
 				</EmptyBox>
 			) : (
-				<>
+				<GlidingList on={drawnList} list={feedRef} of="cards" unless={() => !isMax}>
 					<ol
+						ref={feedRef}
 						// Cards: one a row on a phone or beside an open post, two from
 						// 42rem of feed, three from 72rem (the 2026-12-15 restyle).
-						className={`grid grid-cols-1 gap-3 transition-opacity @2xl/feed:grid-cols-2 @2xl/feed:gap-4 @6xl/feed:grid-cols-3 ${feed.isPlaceholderData ? "opacity-60" : ""}`}
+						className={`grid grid-cols-1 gap-3 transition-opacity @2xl/feed:grid-cols-2 @2xl/feed:gap-4 @6xl/feed:grid-cols-3 ${feed.isPlaceholderData && !isMax ? "opacity-60" : ""}`}
 						aria-label={`Teams for ${event.name}`}
 						aria-busy={feed.isPlaceholderData}
 					>
@@ -306,7 +338,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 							Load more
 						</button>
 					)}
-				</>
+				</GlidingList>
 			)}
 		</div>
 	)
@@ -338,6 +370,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 	// scrolling during a change of shape is KeepRowInPlace's alone.
 	return (
 		<MotionConfig transition={MORPH}>
+			<BeforeChange on={openPost} look={fly}>{null}</BeforeChange>
 			<KeepRowInPlace split={split} openPost={openPost} locationKey={location.key} instant={noMotion} />
 			<div
 				ref={rootRef}
@@ -353,9 +386,9 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 						<motion.div
 							key="post"
 							className="min-w-0 max-lg:min-h-svh"
-							initial={{ opacity: 0, x: 32 }}
+							initial={slides && { opacity: 0, x: 32 }}
 							animate={{ opacity: 1, x: 0 }}
-							exit={{ opacity: 0, x: 32, transition: { ...MORPH, duration: 0.2 } }}
+							exit={{ opacity: 0, x: slides ? 32 : 0, transition: { ...MORPH, duration: slides ? 0.2 : 0 } }}
 						>
 							{catalogue.status === "ready" ? (
 								<GalleryPostPanel
@@ -366,6 +399,7 @@ export function GalleryView({ event, onOpenMyTeam }: { event: RaceEvent; onOpenM
 									neighbours={neighbours}
 									onOpenPost={switchPost}
 									onClose={closePost}
+									onDrawn={flight ? (post) => flight.land(facesInPost(post)) : undefined}
 									onOpenMyTeam={() => {
 										replaceParams({ [POST_PARAM]: null })
 										onOpenMyTeam()

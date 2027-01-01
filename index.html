@@ -60,6 +60,14 @@
           mode = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "normal";
         }
         document.documentElement.setAttribute("data-motion", mode);
+        // What the home page hasn't played yet this session (components/home/firstLook.ts).
+        try {
+          var unplayed = [];
+          if (mode !== "none" && !sessionStorage.getItem("uma-planner-home-steps")) unplayed.push("steps");
+          // Opened from another page, the carat waits until the page is there.
+          if (mode === "max" && !sessionStorage.getItem("uma-planner-home-carat")) unplayed.push(location.pathname === "/" ? "carat" : "carat-waits");
+          if (unplayed.length) document.documentElement.setAttribute("data-unplayed", unplayed.join(" "));
+        } catch (e) {}
       })();
     </script>
     <!--

@@ -15,6 +15,8 @@
    8. Numbers and columns .num-tile, .col-name
    9. The empty box       .empty-box (components/EmptyBox.tsx)
    10. Pop-ups            .popup (GalleryModal), .popup-backdrop
+   11. Foldouts           .fold-arrow (components/Fold.tsx)
+   12. What grows         [data-grow] (utils/growFrom.ts)
 
    IN @layer components, like .card-panel in App.css: a Tailwind utility at
    the call site beats a piece, so `btn w-full` or `section-heading mt-8` does
@@ -143,7 +145,7 @@
 		white-space: nowrap;
 		color: var(--color-gray-100);
 		cursor: pointer;
-		transition: background-color 0.15s, border-color 0.15s, filter 0.15s;
+		transition: background-color 0.15s, border-color 0.15s, filter 0.15s, box-shadow 0.15s, transform 0.15s;
 	}
 	.btn svg {
 		width: 1rem;
@@ -157,6 +159,8 @@
 	.btn:active {
 		box-shadow: var(--btn-seat-down);
 		transform: translateY(1px);
+		/* Down at once, and softly back. */
+		transition-duration: 0s;
 	}
 	.btn:focus-visible {
 		outline: 2px solid var(--color-brand);
@@ -294,7 +298,7 @@
 		line-height: 1.25rem;
 		white-space: nowrap;
 		color: var(--color-gray-300);
-		transition: background-color 0.15s, color 0.15s;
+		transition: background-color 0.15s, color 0.15s, translate 0.15s;
 	}
 	.switch-tray > button:hover {
 		color: var(--color-gray-100);
@@ -327,6 +331,17 @@
 		}
 	}
 
+	/* An on/off switch's track, whatever its size. Its knob is its ::after (beside
+	   a hidden checkbox) or the one thing in it, and moves by `translate` alone. The
+	   colour comes up as the knob sets off, and is there before it lands. */
+	.switch-track {
+		transition: background-color 0.15s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	.switch-track::after,
+	.switch-track > * {
+		transition: translate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s;
+	}
+
 	/* ===== 4. TABS INSIDE A PAGE ===== */
 
 	/* PageTabs draws these. The line under the open tab is the brand's, the same
@@ -349,7 +364,7 @@
 		font-weight: 600;
 		white-space: nowrap;
 		color: var(--color-gray-300);
-		transition: color 0.15s;
+		transition: color 0.15s, translate 0.15s;
 	}
 	.page-tab svg {
 		width: 1rem;
@@ -513,7 +528,7 @@
 		font-size: var(--label-size);
 		line-height: 1.25rem;
 		color: var(--color-gray-300);
-		transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+		transition: border-color 0.15s, background-color 0.15s, color 0.15s, translate 0.15s;
 	}
 	.chip {
 		background-color: var(--card-fill);
@@ -749,11 +764,223 @@
 	   full-screen box of ours. The fallback is for a browser whose ::backdrop
 	   can't see the page's variables. */
 	.popup::backdrop,
-	.popup-backdrop {
+	.popup-backdrop::before {
 		background-color: var(--page-dim, rgb(0 0 0 / 60%));
+	}
+
+	/* Ours is a layer of its own behind what is in the box, so the dark can come
+	   in without the window coming in with it. */
+	.popup-backdrop::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	/* ===== 11. FOLDOUTS ===== */
+
+	/* The arrow of a foldout (components/Fold.tsx), which turns in the time its
+	   part takes to open, and back in half of it. A turned one wears
+	   `rotate-180`, or `-rotate-90` while shut. */
+	.fold-arrow {
+		transition: rotate 0.12s cubic-bezier(0.4, 0, 1, 1);
+	}
+	[aria-expanded="true"] .fold-arrow,
+	details[open]:not([data-shutting]) > summary .fold-arrow {
+		transition: rotate 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	details[open]:not([data-shutting]) > summary .fold-arrow {
+		rotate: 180deg;
+	}
+	/* Shut, but kept on the page (`isKept`). Skipped whole, so nothing in it can
+	   be reached and nothing in it is styled again, as `visibility` would have it. */
+	.fold-shut {
+		height: 0;
+		overflow: hidden;
+		content-visibility: hidden;
+	}
+	@supports not (content-visibility: hidden) {
+		.fold-shut {
+			visibility: hidden;
+		}
+	}
+
+	/* ===== 12. WHAT GROWS ===== */
+
+	/* A window, a menu and a pop-up card come out of what was pressed
+	   (utils/growFrom.ts, which says from where) and are gone at once. The same
+	   growing for all of them: a big one sets off from nearer its own size and
+	   takes longer. Clear within a frame or two, and a frame in already when it is
+	   first drawn: the press is answered by it. Nothing of this under None, which
+	   never sets `data-grow`. */
+	@keyframes grow-window {
+		from {
+			opacity: 0;
+			scale: 0.96;
+		}
+		10% {
+			opacity: 1;
+		}
+	}
+	@keyframes grow-menu {
+		from {
+			opacity: 0;
+			scale: 0.92;
+		}
+		12% {
+			opacity: 1;
+		}
+	}
+	@keyframes dim-in {
+		from {
+			opacity: 0;
+		}
+	}
+	[data-grow="window"] {
+		animation: grow-window 0.24s -16ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	[data-grow="menu"] {
+		animation: grow-menu 0.13s -16ms cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+	:is([data-motion="normal"], [data-motion="max"]) .popup-backdrop::before,
+	[data-dims]::backdrop {
+		animation: dim-in 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	/* Its one frame before that (growFrom.ts says why). */
+	[data-grow="window"]:not([data-dims])::backdrop {
+		opacity: 0;
 	}
 
 	:root[data-motion="none"] .btn:active {
 		transform: none;
 	}
+}
+
+/* ===== PRESSED =====
+
+   Whatever is pressed gives a pixel at once, as a .btn does, and comes back
+   softly: under a thumb there is no pointer, and a change of colour is hidden by
+   the thumb itself. By `translate`, which leaves a tile its own lift and a tab its
+   `transform`; each piece has it in its own transition, for the way back. A key or
+   a tile built from utilities (with `transition`) takes `.press`. Not the game's
+   own screen, whose buttons have the game's press. Unlayered, to outrank the
+   duration in Tailwind's `transition`. */
+:is([data-motion="normal"], [data-motion="max"])
+	:is(.press, .nav-control, .nav-tab, .switch-tray > button, .page-tab, .enc-tab, .chip, .enc-chip, .enc-tile, [data-tile], a.enc-pic, a.enc-skill, a.enc-uniq):active:not(:disabled, .tt-game *) {
+	translate: 0 1px;
+	transition-duration: 0s;
+}
+
+/* ===== THE TICK =====
+
+   Done (components/TickMark.tsx): on a message that says it worked, in that
+   message's own colours, and in the navbar when the plan has been saved
+   (navbar/SaveButton.tsx), in the colours of a pill that is open. */
+.tick__disc {
+	fill: currentColor;
+}
+.tick__line {
+	stroke: var(--tick-ink, var(--success-bg));
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.saved-coin {
+	position: relative;
+	display: block;
+	width: 2rem;
+	height: 2rem;
+}
+/* One in place of the other, unless she is turning over (motion/savedTick.css). */
+.saved-coin[data-saved] > img {
+	visibility: hidden;
+}
+.saved-coin__tick {
+	--tick-ink: var(--tracen-open-ink, #14532d);
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	color: var(--tracen-open-fill, #4ade80);
+}
+.saved-coin__tick .tick__disc {
+	stroke: var(--tracen-open-line, #4ade80);
+}
+[data-colorblind-mode="true"] .saved-coin__tick {
+	--tick-ink: var(--tracen-open-ink, #172554);
+	color: var(--tracen-open-fill, #60a5fa);
+}
+[data-colorblind-mode="true"] .saved-coin__tick .tick__disc {
+	stroke: var(--tracen-open-line, #60a5fa);
+}
+
+/* ===== THE BELL =====
+
+   Rings once for something new (navbar/useRing.ts): it swings from its top, the
+   clapper follows a beat behind and strikes either side, and the number arrives on
+   the first strike. Only while the mark is there, so nothing of it stays. */
+@keyframes bell-swings {
+	0% { transform: rotate(0); animation-timing-function: ease-out; }
+	13% { transform: rotate(calc(19deg * var(--swing, 1))); }
+	32% { transform: rotate(calc(-16deg * var(--swing, 1))); }
+	52% { transform: rotate(calc(11deg * var(--swing, 1))); }
+	71% { transform: rotate(calc(-6deg * var(--swing, 1))); }
+	87% { transform: rotate(calc(2deg * var(--swing, 1))); }
+	100% { transform: rotate(0); }
+}
+@keyframes bell-count-lands {
+	0% { scale: var(--from, 0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+	50% { scale: 1.35; }
+	78% { scale: 0.94; }
+	100% { scale: 1; }
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-rings] {
+	svg path {
+		transform-box: view-box;
+		transform-origin: 12px 2px;
+		animation: bell-swings 0.95s ease-in-out;
+	}
+	svg path:first-child {
+		--swing: 1.5;
+		animation-delay: 0.07s;
+	}
+	.bell-count {
+		animation: bell-count-lands 0.34s ease-in-out 0.13s backwards;
+	}
+	/* One that was there already grows where it stands. */
+	&[data-rings="again"] .bell-count {
+		--from: 1;
+	}
+}
+
+/* ===== MESSAGES =====
+
+   The ones in the corner (sonner, App.tsx's ThemedToaster). They come in and go
+   out at the site's own times: sonner gives a message 400 ms either way and takes
+   it out of the page after 200 of them. Its stylesheet goes into the page after
+   this one, and the switch in front outranks it. One that is swiped away stays
+   sonner's: that one goes where the finger sent it. */
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast]:not([data-swiping="true"]) {
+	transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-removed="true"]:not([data-swiping="true"]) {
+	transition: transform 0.12s ease-in, opacity 0.12s ease-in;
+}
+
+/* An error's mark shakes its head once as the message lands. With two at once only
+   the newer does, the first in the list. The older one's is over at once and not
+   taken away: an animation given back would play again when the newer one leaves. */
+@keyframes message-shake {
+	20% { transform: translateX(-3px); }
+	40% { transform: translateX(3px); }
+	60% { transform: translateX(-2px); }
+	80% { transform: translateX(1px); }
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-type="error"] [data-icon] > svg {
+	animation: message-shake 0.34s ease-out 0.17s;
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-sonner-toast][data-type="error"] ~ [data-sonner-toast][data-type="error"] [data-icon] > svg {
+	animation-duration: 0s;
+	animation-delay: 0s;
 }

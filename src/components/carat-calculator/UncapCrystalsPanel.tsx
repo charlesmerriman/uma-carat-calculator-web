@@ -1,3 +1,6 @@
+import { useRef } from "react"
+import { useRollingFigures } from "../../motion/useRollingFigures"
+import { Figure } from "../Figure"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useEstimateBanner } from "../../hooks/useEstimateBanner"
 import { useSsrCrystalsLeft, useUncapCrystals } from "../../hooks/useUncapCrystals"
@@ -19,8 +22,8 @@ const CrystalCell = ({ value, left, selected, green, unit, className = "" }: { v
 	>
 		{left !== undefined ? (
 			// Leading 4 keeps the larger number inside the line of the words beside it, so the row is no taller than without it.
-			<span><span className="text-xl leading-4">{left.toLocaleString()}</span> of {value.toLocaleString()} left</span>
-		) : selected ? `${value.toLocaleString()} ${unit}${value === 1 ? "" : "s"}` : "–"}
+			<span><span className="text-xl leading-4"><Figure>{left.toLocaleString()}</Figure></span> of <Figure>{value.toLocaleString()}</Figure> left</span>
+		) : selected ? <span><Figure>{value.toLocaleString()}</Figure> {unit}{value === 1 ? "" : "s"}</span> : "–"}
 	</div>
 )
 
@@ -53,12 +56,14 @@ export const UncapCrystalsPanel = () => {
 	// is all of them, and the cell says that once.
 	const left = useSsrCrystalsLeft(selected?.banner ?? null)
 	const ssrLeft = left !== null && left < crystals.ssrCrystals ? left : undefined
+	const cellsRef = useRef<HTMLDivElement>(null)
+	useRollingFigures(cellsRef)
 
 	return (
 		<div className="flex flex-1 flex-col gap-3">
 			<EstimateBannerSelect type="Support" options={options} selected={selected} onSelect={select} />
 
-			<div className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr_1fr] overflow-hidden rounded-lg border border-gray-700">
+			<div ref={cellsRef} className="grid flex-1 grid-cols-2 grid-rows-[auto_1fr_1fr] overflow-hidden rounded-lg border border-gray-700">
 				{/* Column headers */}
 				<div className="border-b border-r border-gray-700 col-name px-2 py-1.5 text-center">SSR</div>
 				<div className="border-b border-gray-700 col-name px-2 py-1.5 text-center">SR</div>

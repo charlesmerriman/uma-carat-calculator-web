@@ -66,6 +66,7 @@ import { FRESH_MEMORY, usePickerFilters, type PickerMemory } from "../../hooks/u
 import { countLine } from "../../utils/encyclopedia"
 import type { PickerEntry } from "../../utils/pickerFilters"
 import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel, PickerRarity, PickerSwitch } from "../filters/PickerFilters"
+import { growWindow } from "../../utils/growFrom"
 
 /** The guide's pick, named for a screen reader and the tile's title. */
 const RECOMMENDED_LABEL = "Recommended by the guide"
@@ -413,7 +414,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 					// 2026-11-25). A ring, so the tile keeps its size and the
 					// book button's 7px inset (below) still lands on the art;
 					// gold, so it reads apart from a selected tile's green border.
-					className={`flex w-full min-w-0 flex-col items-center text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${face.base} ${
+					className={`press flex w-full min-w-0 flex-col items-center text-center transition disabled:cursor-not-allowed disabled:opacity-40 ${face.base} ${
 						isSelected ? face.selected : face.idle
 					} ${isRecommended ? face.recommended : ""}`}
 				>
@@ -495,7 +496,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 
 	return createPortal(
 		<div
-			className={`fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4${skin ? ` ${skin}` : ""}`}
+			className={`popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4${skin ? ` ${skin}` : ""}`}
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
@@ -503,6 +504,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			{pageLinks && <CloseOnLeave onClose={onClose} />}
 			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}

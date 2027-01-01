@@ -20,6 +20,7 @@ function screenQuery(text: string) {
 const getServerSnapshot = () => false
 const narrow = screenQuery("(max-width: 39.99rem)")
 const belowTablet = screenQuery("(max-width: 47.99rem)")
+const belowDesktopNav = screenQuery("(max-width: 63.99rem)")
 
 /** True below Tailwind's `sm` (40rem): a phone held upright. */
 export function useNarrowScreen(): boolean {
@@ -29,4 +30,9 @@ export function useNarrowScreen(): boolean {
 /** True below Tailwind's `md` (48rem): any phone. */
 export function useBelowTablet(): boolean {
 	return useSyncExternalStore(belowTablet.subscribe, belowTablet.getSnapshot, getServerSnapshot)
+}
+
+/** True below `desktop-nav` (64rem): where the navbar is the phone's. */
+export function useBelowDesktopNav(): boolean {
+	return useSyncExternalStore(belowDesktopNav.subscribe, belowDesktopNav.getSnapshot, getServerSnapshot)
 }

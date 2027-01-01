@@ -21,6 +21,7 @@
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ChevronDown, X } from "lucide-react"
+import { Fold } from "../Fold"
 import type { BannerResources } from "../../hooks/bannerResources"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { shownCarats } from "../../utils/bannerRowFigures"
@@ -64,7 +65,7 @@ const Head = ({ name, count, amount, open }: { name: string; count: number; amou
 					{count}
 				</span>
 			)}
-			{count > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />}
+			{count > 0 && <ChevronDown aria-hidden="true" className={`h-3.5 w-3.5 shrink-0 text-gray-400 fold-arrow ${open ? "rotate-180" : ""}`} />}
 		</span>
 		<span className="font-semibold tabular-nums text-gray-100">{whole(amount)}</span>
 	</>
@@ -87,11 +88,9 @@ const TypeLine = ({ type }: { type: BreakdownType }) => {
 			<button type="button" aria-expanded={open} aria-controls={entriesId} onClick={() => setOpen((was) => !was)} className="flex items-baseline justify-between gap-4 py-0.5 text-left">
 				<Head name={type.name} count={type.entries.length} amount={type.amount} open={open} />
 			</button>
-			{open && (
-				<ul id={entriesId} className="mt-0.5 mb-1.5 flex flex-col gap-0.5">
-					{type.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
-				</ul>
-			)}
+			<Fold as="ul" isOpen={open} id={entriesId} className="mt-0.5 mb-1.5 flex flex-col gap-0.5">
+				{() => type.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
+			</Fold>
 		</li>
 	)
 }
@@ -111,13 +110,12 @@ const Line = ({ line }: { line: BreakdownLine }) => {
 				<div className="flex items-baseline justify-between gap-4">{head}</div>
 			)}
 			{line.working && <span className="text-xs text-gray-400">{line.working}</span>}
-			{open && (
-				<ul id={entriesId} className="mt-1.5 flex flex-col gap-0.5 rounded-lg bg-gray-700 px-2.5 py-2 text-xs">
-					{line.types.length > 0
+			<Fold as="ul" isOpen={open} id={entriesId} className="mt-1.5 flex flex-col gap-0.5 rounded-lg bg-gray-700 px-2.5 py-2 text-xs">
+				{() =>
+					line.types.length > 0
 						? line.types.map((type) => <TypeLine key={type.key} type={type} />)
 						: line.entries.map((entry, position) => <Entry key={`${entry.name}-${position}`} entry={entry} />)}
-				</ul>
-			)}
+			</Fold>
 		</li>
 	)
 }

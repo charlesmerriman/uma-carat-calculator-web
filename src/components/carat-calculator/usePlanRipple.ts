@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react"
 import { useMotionCode } from "../../motion/play"
+import { usePhoneOddsHidden } from "../../hooks/usePhoneOddsHidden"
 import { loadPlanRipple } from "./plannerMotion"
 
 /**
@@ -23,5 +24,7 @@ export function usePlanRipple(resources: unknown, stagedBanners: unknown, ownedC
 		}
 	}, [module])
 
-	useLayoutEffect(() => ripple.current?.changed(), [resources, stagedBanners, ownedCopies])
+	// The phone's odds come and go by a press of their own, and the ripple has to have seen them.
+	const { hidden } = usePhoneOddsHidden()
+	useLayoutEffect(() => ripple.current?.changed(), [resources, stagedBanners, ownedCopies, hidden])
 }

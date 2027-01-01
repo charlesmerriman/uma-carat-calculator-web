@@ -20,6 +20,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { X } from "lucide-react"
+import { growFromPress } from "../../../utils/growFrom"
 
 export function GalleryModal({ title, onClose, wide = false, action, overlay, footer, children }: {
 	title: string
@@ -51,6 +52,7 @@ export function GalleryModal({ title, onClose, wide = false, action, overlay, fo
 		if (!dialog) return
 		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
 		if (!dialog.open) dialog.showModal()
+		growFromPress(dialog, "window")
 		return () => {
 			if (dialog.open) dialog.close()
 			if (opener?.isConnected) opener.focus({ preventScroll: true })

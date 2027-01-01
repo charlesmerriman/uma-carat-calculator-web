@@ -18,11 +18,12 @@ import type { CatalogueUma } from "../../types/pvpTeam"
 import type { TrialsPlannedParent } from "../../types/teamTrials"
 import type { TrialsBook } from "../../utils/teamTrialsLineup"
 import { AffinityLine } from "../parents/AffinityFigure"
+import { pairOf } from "../../utils/affinity"
 
 const CLASSES = { affinity: "g-affinity", mark: "g-affinity__mark", up: "g-up", down: "g-down" }
 
 export function PlanAffinity({ runner, parents, book }: { runner: CatalogueUma; parents: TrialsPlannedParent[]; book: TrialsBook }) {
 	const games = useParentGames(parents.map((parent) => parent.trained_uma), book)
 	const affinity = useFamilyAffinity({ trainee: runner, parents, games, book })
-	return affinity && <AffinityLine affinity={affinity} classes={CLASSES} />
+	return affinity && <AffinityLine key={runner.id} affinity={affinity} classes={CLASSES} pair={pairOf(parents)} />
 }

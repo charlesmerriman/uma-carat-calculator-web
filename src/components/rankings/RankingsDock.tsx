@@ -32,8 +32,9 @@
  *                       up the list's short name. Clicking it opens the window.
  * The open state is remembered from desktop-nav (1024px) up. Below that the
  * window would cover the screen, so it starts retracted every load and opens
- * from the edge tab as a drawer. CSS picks between the two (`desktop-nav:`),
- * so nothing measures the screen. Retract and Escape close it.
+ * from the edge tab as a drawer, and isn't on the page until then, or it would
+ * have no way in. What of it shows is CSS's (`desktop-nav:`). Retract and
+ * Escape close it.
  *
  * Mounted in AppShell after the scroller, behind the loading gate (the lists
  * read the calculator's events), like the team window; never in Navbar. Not
@@ -46,6 +47,7 @@ import { Link, useLocation } from "react-router-dom"
 import { AnimatePresence, motion } from "framer-motion"
 import { ExternalLink, PinOff, Search, X } from "lucide-react"
 import { OguriLoading } from "../OguriLoading"
+import { useBelowDesktopNav } from "../../hooks/useNarrowScreen"
 import { dockRankings, markRankingsSeen, pinRankings, useRankingsPin, useRankingsSeen } from "../../services/rankingsPinStore"
 import { movedCount } from "../../utils/rankingsWindow"
 import { EmptyBox } from "../EmptyBox"
@@ -56,6 +58,7 @@ import { parseSection, sectionHref, useVisibleSections, type SectionEntry } from
 import { WindowSource, type WindowList } from "./WindowSources"
 import { nameMatches } from "../../utils/searchText"
 import { useNoMotion } from "../../services/motionStore"
+import { sideWindow } from "../sideWindow"
 
 /** Rows the window shows, and the edge tab watches. */
 const TOP = 10
@@ -76,6 +79,7 @@ export function RankingsDock() {
 
 function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: SectionEntry[]; docked: boolean; list: WindowList }) {
 	const noMotion = useNoMotion()
+	const isPhone = useBelowDesktopNav()
 	const windowRef = useRef<HTMLElement>(null)
 	// Below desktop-nav only: whether the drawer is open. Starts closed each load.
 	const [phoneOpen, setPhoneOpen] = useState(false)
@@ -119,17 +123,14 @@ function Dock({ entry, shown, docked, list }: { entry: SectionEntry; shown: Sect
 				<span className="hidden whitespace-nowrap desktop-nav:inline">{list.tabName}</span>
 			</button>
 			<AnimatePresence initial={false}>
-				{(phoneOpen || docked) && (
+				{(phoneOpen || (docked && !isPhone)) && (
 					<motion.aside
 						key="rankings-window"
 						ref={windowRef}
 						// Read by hooks/useCommentArrival.ts, which retracts a window that covers a comment it opened.
 						id="rankings-window"
 						aria-label={`Rankings: ${entry.label}`}
-						initial={noMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
-						animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-						exit={noMotion ? { opacity: 0 } : { opacity: 0, x: -24 }}
-						transition={{ duration: 0.16, ease: "easeOut" }}
+						{...sideWindow("left", noMotion)}
 						onKeyDown={(keydown) => {
 							// Only Escapes from inside the window itself, and not one a menu inside it used.
 							if (keydown.key === "Escape" && !keydown.defaultPrevented && windowRef.current?.contains(keydown.target as Node)) close()

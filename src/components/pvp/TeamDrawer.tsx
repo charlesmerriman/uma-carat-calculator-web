@@ -55,6 +55,7 @@ import { TeamNotes } from "./TeamNotes"
 import type { RaceEvent } from "../../types"
 import type { PvpTeam } from "../../types/pvpTeam"
 import { useNoMotion } from "../../services/motionStore"
+import { sideWindow } from "../sideWindow"
 
 const AUTO = "auto"
 
@@ -101,10 +102,7 @@ export function TeamDrawer({ onClose }: { onClose: () => void }) {
 			ref={windowRef}
 			id="team-drawer"
 			aria-label="Your PvP Team"
-			initial={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-			exit={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			transition={{ duration: 0.16, ease: "easeOut" }}
+			{...sideWindow("right", noMotion)}
 			onKeyDown={(keydown) => {
 				// Only Escapes from inside the window itself.
 				if (keydown.key === "Escape" && windowRef.current?.contains(keydown.target as Node)) close()

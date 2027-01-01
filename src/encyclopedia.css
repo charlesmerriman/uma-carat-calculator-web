@@ -85,7 +85,7 @@
 		justify-content: center;
 		font-weight: 600;
 		color: var(--color-gray-300);
-		transition: color 0.15s;
+		transition: color 0.15s, translate 0.15s;
 	}
 	/* A tab's icon. */
 	.enc-tab b {
@@ -185,7 +185,7 @@
 	   the navbar's own places drop a size): a row of four or more goes by its
 	   names alone there: Rankings' and the Encyclopedia's. */
 	@media (width < 22.5rem) {
-		.enc-tabs:has(> :nth-child(4)) .enc-tab b {
+		.enc-tabs:has(> .enc-tab:nth-of-type(4)) .enc-tab b {
 			display: none;
 		}
 	}
@@ -193,7 +193,7 @@
 	/* Five names and five icons don't fit any phone in the themes whose letters are
 	   wide: Rankings read "Pull pla..." and "P..." at 402px. By name alone they do. */
 	@media (width < 30rem) {
-		.enc-tabs:has(> :nth-child(5)) .enc-tab b {
+		.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab b {
 			display: none;
 		}
 	}
@@ -255,10 +255,10 @@
 		/* Five tabs beside a big title, on a small laptop: the row was wider than the
 		   window in Winning Live, whose title is wide. Closer together, and no chip. */
 		@media (width < 80rem) {
-			.enc-tabs:has(> :nth-child(5)) .enc-tab {
+			.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab {
 				padding-inline: 0.75rem;
 			}
-			.enc-tabs:has(> :nth-child(5)) .enc-tab__chip {
+			.enc-tabs:has(> .enc-tab:nth-of-type(5)) .enc-tab__chip {
 				display: none;
 			}
 		}
@@ -1023,7 +1023,7 @@
 		align-items: flex-start;
 		gap: 0.15rem;
 		text-align: left;
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-tile__art {
 		width: 100%;
@@ -1185,12 +1185,31 @@
 			font-size: 0.75rem;
 			font-weight: 700;
 			color: var(--color-gray-400);
-			transition: background-color 0.15s, color 0.15s;
+			position: relative;
+			transition: color 0.15s;
 		}
-		.enc-index button:hover,
+		.enc-index button > span {
+			display: inline-block;
+		}
+		/* Where you are. With animations it glides here from the letter before (motion/library/rail.ts). */
+		.enc-index button[aria-current]::before {
+			position: absolute;
+			inset: 0;
+			border-radius: inherit;
+			background: color-mix(in oklab, var(--color-brand) 16%, transparent);
+			box-shadow: inset 2px 0 0 var(--color-brand);
+			translate: 0 var(--aside, 0);
+			content: "";
+		}
+		.enc-index button[aria-current] {
+			color: var(--color-brand);
+		}
+		.enc-index button:hover {
+			color: var(--color-gray-50);
+		}
 		.enc-index button:focus-visible {
-			background: var(--color-brand);
-			color: var(--color-gray-900);
+			outline: 2px solid var(--color-brand);
+			outline-offset: -1px;
 		}
 		/* Years and ids ("2025", "100") need a wider column than letters. */
 		.enc-index--wide {
@@ -1728,6 +1747,37 @@
 		}
 	}
 
+	/* The word of the part being read has an open tab's line (hooks/useReading.ts), without the
+	   tab's own ground: nothing is opened here. The line slides (motion/marks.ts); to a word on
+	   another line of a bar that wraps it goes out there and comes in here. */
+	.enc-jump > .page-tab[aria-current] {
+		color: var(--color-gray-50);
+	}
+	.enc-jump > .page-tab::after {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0;
+		left: 0.5rem;
+		height: 3px;
+		border-radius: 3px 3px 0 0;
+		background: var(--color-brand);
+		opacity: 0;
+		content: "";
+	}
+	.enc-jump > .page-tab[aria-current]::after {
+		opacity: 1;
+	}
+	:root:not([data-motion="none"]) .enc-jump > .page-tab::after {
+		transition: opacity 0.12s ease-in;
+	}
+	@media (min-width: 64rem) {
+		.enc-jump > .page-tab::after {
+			right: 1.125rem;
+			bottom: -1px; /* on top of the row's own line */
+			left: 1.125rem;
+		}
+	}
+
 	/* A section: ONE soft panel, with a card's thin line. What is inside is drawn straight
 	   on it; only something that earns an edge (her unique skill) gets one. */
 	.enc-section {
@@ -2086,7 +2136,7 @@
 			color-mix(in oklab, #8fc6ff 14%, var(--color-gray-900)) 55%,
 			color-mix(in oklab, #b8ffd9 10%, var(--color-gray-900))
 		);
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-uniq::before {
 		position: absolute;
@@ -2362,7 +2412,7 @@
 		background:
 			linear-gradient(90deg, var(--kind-wash), transparent 75%),
 			var(--enc-inset, color-mix(in srgb, var(--color-gray-900) 45%, transparent));
-		transition: box-shadow 0.15s, transform 0.15s;
+		transition: box-shadow 0.15s, transform 0.15s, translate 0.15s;
 	}
 	.enc-skill::before {
 		position: absolute;
@@ -3491,7 +3541,7 @@
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 0.15rem;
-		transition: transform 0.15s;
+		transition: transform 0.15s, translate 0.15s;
 	}
 	.enc-pic--card {
 		width: 4.5rem;
@@ -3965,10 +4015,12 @@
 	/* THE LIFT: what opens an uma, a card or a skill comes up 3px under the pointer, and a list's
 	   tile as much as a small picture in a page. In the Collection only the picture and the name do
 	   (`.tile-lift` round them): the small panel hangs from their place, and hangs still. A thumb
-	   has no pointer, and the last thing it pressed would stay up. */
+	   has no pointer, and the last thing it pressed would stay up.
+	   What is under the button says so itself (`.tile-lift__under`): with `~ *` Chrome works out the
+	   WHOLE PAGE's style again each time anything leaves `<body>` (a flying copy, a window). */
 	:root:not([data-motion="none"]) :is(.enc-tile, a.enc-skill, a.enc-uniq, a.enc-pic):focus-visible,
 	:root:not([data-motion="none"]) .tile-lift > button:focus-visible,
-	:root:not([data-motion="none"]) .tile-lift > button:focus-visible ~ * {
+	:root:not([data-motion="none"]) .tile-lift > button:focus-visible ~ .tile-lift__under {
 		transform: translateY(-3px);
 	}
 	@media (hover: hover) {

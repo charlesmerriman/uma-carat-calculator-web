@@ -43,11 +43,17 @@ describe("nothing moves behind the Animations setting's back", () => {
 
 	it("switches the libraries that animate on their own", () => {
 		// Each of these reads useNoMotion or takes the answer from a parent that does.
-		expect(filesWith(/<NumberFlow/)).toEqual(["components/carat-calculator/IncomeForm.tsx"])
-		expect(filesWith(/useTransitionStyles\(/)).toEqual(["components/pvp/hoverPopup.tsx", "components/skills/ScalingPopover.tsx"])
+		expect(filesWith(/useTransitionStyles\(/)).toEqual([])
 		expect(filesWith(/isAnimationActive=\{/)).toEqual([
 			"components/carat-calculator/ForecastPlot.tsx",
 			"components/carat-calculator/ForecastStrips.tsx",
 		])
+	})
+})
+
+describe("an answer is painted at once", () => {
+	it("never asks the whole page what it holds (hooks/useRootMark.ts)", () => {
+		// With one of these, whatever is added or taken away anywhere has the browser style every element again.
+		expect(filesWith(/(html|:root)(\[[^\]]*\])*:has\(/)).toEqual([])
 	})
 })

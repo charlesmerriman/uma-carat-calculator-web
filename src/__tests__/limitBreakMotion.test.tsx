@@ -60,15 +60,17 @@ describe("a limit break picked", () => {
 		// The frame that answers: the old ones stand still over the new.
 		expect(runs).toEqual([])
 		expect(rolled()).toEqual(["35", "17%"])
-		expect(document.querySelectorAll(".switch-pick, .level-slide, [data-unlocks]")).toHaveLength(3)
+		// The switch's own mark is there as soon as it hears of the change (motion/marks.ts).
+		await act(async () => {})
+		expect(document.querySelectorAll(".mark, .level-slide, [data-unlocks]")).toHaveLength(3)
 		await answered()
 		expect(document.querySelector("[data-unlocks]")).toBeNull()
-		expect(played("switch-pick")[0].keyframes.map(({ transform }) => transform)).toEqual(["translateX(0px)", "translateX(40px)"])
+		expect(played("mark")[0].keyframes.map(({ transform }) => transform)).toEqual(["translateX(-40px) scaleX(1)", "none"])
 		expect(played("level-slide__knob")).toHaveLength(1)
-		expect(runs.filter(({ keyframes }) => keyframes[0].transform === "scale(0.4)").map(({ element }) => element.textContent)).toEqual(["1"])
+		expect(runs.filter(({ keyframes }) => keyframes[0]?.transform === "scale(0.4)").map(({ element }) => element.textContent)).toEqual(["1"])
 
 		await act(async () => runs.forEach(({ end }) => end()))
-		expect(document.querySelector(".switch-pick, .level-slide")).toBeNull()
+		expect(document.querySelector(".mark, .level-slide")).toBeNull()
 		// The same one again changes nothing, and leaves nothing to play for the slider after it.
 		runs = []
 		pick("1")
@@ -83,8 +85,8 @@ describe("a limit break picked", () => {
 		await answered()
 		pick("0")
 		await answered()
-		expect(played("switch-pick")[1].keyframes.map(({ transform }) => transform)).toEqual(["translateX(80px)", "translateX(0px)"])
-		expect(document.querySelectorAll(".switch-pick")).toHaveLength(1)
+		expect(played("mark")[1].keyframes.map(({ transform }) => transform)).toEqual(["translateX(80px) scaleX(1)", "none"])
+		expect(document.querySelectorAll(".mark")).toHaveLength(1)
 	})
 
 	it("rolls for a step, and lands at once when the slider is dragged", async () => {

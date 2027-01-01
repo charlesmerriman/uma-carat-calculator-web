@@ -19,8 +19,8 @@ together, and the rules that are easy to break. Moved out of `ui-conventions.md`
 | What | Where |
 |---|---|
 | The page: filter, search, paging, infinite scroll, deep-link arrival | `Timeline.tsx` |
-| One row: its month heading, its entrance, which card it draws | `TimelineRowView.tsx` |
-| Grouping rows, markers, focus matching, the countdown label | `timelineShared.ts` |
+| One row: its month heading, which card it draws | `TimelineRowView.tsx` |
+| Grouping rows, markers, focus matching, the countdown label and its last day | `timelineShared.ts` |
 | The checkbox filter: its options, what each shows, storing it | `timelineFilter.ts` |
 | The Filter button and its menu | `TimelineFilterMenu.tsx` |
 | The shell every card sits in, its header row, the countdown pill | `TimelineCard.tsx` |
@@ -595,6 +595,16 @@ Two things on Normal, never fetched on None (`src/motion/timeline/`, handed out 
 
 On Max a third one: a compact row opens out of its line and folds back (`src/motion/max/rowOpens.ts`, asked for in
 `setRowOpen` the moment before React changes the row). The arrow that was pressed never moves.
+
+**The Timeline opens from today** (`useArrival.ts`, CSS alone): the first heading's line runs out from its words and the
+cards of the first screen come up behind it. Only as it opens: a row that loads further down is simply there, and one a
+search brings back comes in with the glide. Not on a deep link, whose card `useFocusScroll` is measuring. The marks are put on
+in a layout effect, so the movement is in the first frame drawn, and each comes off as its piece lands.
+
+**On its last day a countdown counts the hours and minutes** ("Ends in 6h 02m", `LastDayCountdown` in `TimelineCard.tsx`), on
+every setting. On Normal the digits that change roll, and the pill's clock, two hands on the real time, moves its long hand a
+mark on. `useMinute` is one timer for all of them, and none runs while no window ends today. What is left is to the real moment,
+where every other label counts calendar days in the reader's own time zone.
 
 They look at the rows by `data-row-key`, never at the list's children, so an ad's box is left alone
 wherever it lands. A row held in place by `useFocusScroll` is never moved: its box is what that

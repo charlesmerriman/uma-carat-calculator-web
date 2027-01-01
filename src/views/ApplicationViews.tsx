@@ -7,6 +7,7 @@ import { Footer } from "../components/footer/Footer.tsx"
 import { NotFound } from "../components/NotFound"
 import { loadForecastPlot } from "../components/carat-calculator/loadForecastPlot"
 import { fetchPlannerMotion } from "../components/carat-calculator/plannerMotion"
+import { useLandingAhead } from "../hooks/useLanding"
 import { CalculatorTabs } from "../components/carat-calculator/CalculatorTabs"
 import { isCalculatorScreen } from "../components/carat-calculator/calculatorTabs"
 import { TimelineTabs } from "../components/timeline/TimelineTabs"
@@ -109,6 +110,7 @@ const AppShell = ({ children }: { children?: ReactNode }) => {
 		fetchPlannerMotion()
 	}, [onCalculator])
 	usePagesAhead(pathname, !isLoading)
+	useLandingAhead()
 
 	// A page with a wait of its own puts up its own loader, and she stays for that (useOguriLeaves).
 	// The Encyclopedia's lists wait behind their outlines instead, so she doesn't leave for those.

@@ -5,13 +5,14 @@
  * the Rankings page never says how many). Replaces the native <select>. Shows the events around
  * the one running now or next (three either side), plus the chosen one if
  * it falls outside; the strip scrolls sideways when it doesn't fit, and the
- * chosen card is scrolled into view.
+ * chosen card is scrolled into view: at once on arrival, gliding when it is picked.
  */
 
 import { useEffect, useRef } from "react"
 import type { RaceEvent } from "../../types"
 import { hasEnded, isRunning } from "../../utils/pvpGuide"
 import { shortEventName, splitEventName } from "../../utils/pvpEvent"
+import { scrollBehavior } from "../../services/motionStore"
 import { eventsAround } from "../../utils/rankingsWindow"
 import { StatusPill } from "./kit/StatusPill"
 
@@ -24,8 +25,10 @@ export function EventStrip({ events, anchor, chosen, now, onPick }: {
 	onPick: (event: RaceEvent) => void
 }) {
 	const chosenRef = useRef<HTMLButtonElement>(null)
+	const isHere = useRef(false)
 	useEffect(() => {
-		chosenRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" })
+		chosenRef.current?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: isHere.current ? scrollBehavior() : "auto" })
+		isHere.current = true
 	}, [chosen])
 	return (
 		// pb-1: room for the chosen tab's shadow inside the scroller.

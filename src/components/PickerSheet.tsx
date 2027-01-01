@@ -12,12 +12,16 @@
  * the why): the top layer, the page inert behind it, Escape to the top dialog
  * alone. Its caller mounts it on a tap and unmounts it to close, so `document`
  * is never touched while prerendering.
+ *
+ * Pulled down by its head it closes (hooks/useSheetPull.ts). That moves the part
+ * inside the frame: the frame itself follows the phone's keyboard.
  */
 
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react"
 import { createPortal } from "react-dom"
 import { Check, X } from "lucide-react"
+import { useSheetPull } from "../hooks/useSheetPull"
 
 /** A list this short fits one phone screen, so it gets no search box. */
 const SEARCH_FROM = 12
@@ -172,6 +176,9 @@ export function PickerSheet<Option>({
 	const id = useId()
 	const dialogRef = useRef<HTMLDialogElement>(null)
 	const frameRef = useRef<HTMLDivElement>(null)
+	const dimRef = useRef<HTMLDivElement>(null)
+	const sheetRef = useRef<HTMLDivElement>(null)
+	const headRef = useRef<HTMLDivElement>(null)
 	const listRef = useRef<HTMLDivElement>(null)
 	const [query, setQuery] = useState("")
 
@@ -242,6 +249,7 @@ export function PickerSheet<Option>({
 	// After showModal: before it nothing in the dialog has a size.
 	useVisibleFrame(frameRef)
 	usePageLock(dialogRef, listRef)
+	useSheetPull({ dimRef, sheetRef, headRef, onClose })
 
 	// The current choice opens in the middle of the list. scrollTop, not
 	// scrollIntoView, which also scrolls whatever is around the list.
@@ -303,8 +311,11 @@ export function PickerSheet<Option>({
 			}}
 			onKeyDown={onKeyDown}
 			onClick={closeOnScrim}
-			className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-gray-100 backdrop:bg-gray-950/60"
+			className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 text-gray-100 backdrop:bg-transparent"
 		>
+			{/* The dimming is a box and not the dialog's backdrop: that can only be told how far
+			    the sheet is pulled through a variable on the dialog, which styles the whole list again. */}
+			<div ref={dimRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gray-950/60" />
 			<div
 				ref={frameRef}
 				onClick={closeOnScrim}
@@ -313,11 +324,14 @@ export function PickerSheet<Option>({
 				{/* A list with a search box is always full height, so the box stays
 				    where it is as the results shrink and as the keyboard comes up. */}
 				<div
+					ref={sheetRef}
 					className={`flex w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border-t border-gray-600 bg-gray-800 shadow-2xl ${
 						searchable ? "h-[calc(100%-min(3rem,8%))]" : "max-h-[calc(100%-min(3rem,8%))]"
 					}`}
 				>
-					<div className="flex shrink-0 items-center gap-2 border-b border-gray-700 py-2 pl-4 pr-2">
+					<div ref={headRef} className="relative flex shrink-0 touch-none items-center gap-2 border-b border-gray-700 pb-2 pl-4 pr-2 pt-4">
+						{/* Says that it can be pulled. */}
+						<span aria-hidden="true" className="absolute left-1/2 top-1.5 h-1 w-9 -translate-x-1/2 rounded-full bg-gray-500" />
 						{searchable ? (
 							<input
 								type="text"

@@ -1,0 +1,17 @@
+/* The team's umas are already standing where the loader would be. */
+[data-held] .animate-spin-slow {
+	visibility: hidden;
+}
+/* The umas on their way, over the page. */
+.post-flight {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	pointer-events: none;
+}
+div.post-flight > * {
+	position: absolute;
+	isolation: isolate;
+	margin: 0;
+	transform-origin: 0 0;
+}

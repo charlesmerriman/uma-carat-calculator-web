@@ -91,7 +91,7 @@ export function PullPlans() {
 	// A supporter's rows are filtered here; a free reader's by the server, which
 	// sends the first twenty under these filters (kit/limited.ts).
 	const earlyAccess = Boolean(useContext(AuthContext)?.account?.early_access)
-	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? PATH : `${PATH}?${pullPlanQuery(filters)}`)
+	const state = useRankingsPayload<PullPlanRankingsPayload>(earlyAccess ? PATH : `${PATH}?${pullPlanQuery(filters)}`, { keeps: true })
 	const oguri = useOguriLeaves("rankings/plans", state.status === "ready")
 	if (state.status === "refused") return <p className={PANEL_NOTE}>Pull Plans aren't open yet.</p>
 	if (state.status === "error") return <p className={PANEL_NOTE}>The rankings didn't load. Reload the page to try again.</p>
@@ -102,13 +102,15 @@ export function PullPlans() {
 	}
 	return (
 		<RankingsLimited value={isLimited(state.payload)}>
-			<PullPlansBody payload={state.payload} type={type} sort={sort} showEnded={showEnded} onShowEnded={setShowEnded} />
+			<PullPlansBody payload={state.payload} path={state.path} type={type} sort={sort} showEnded={showEnded} onShowEnded={setShowEnded} />
 		</RankingsLimited>
 	)
 }
 
-function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
+function PullPlansBody({ payload, path, type, sort, showEnded, onShowEnded }: {
 	payload: PullPlanRankingsPayload
+	/** What the payload answers. A free reader's is the last one's until the next is here. */
+	path: string
 	type: TypeChoice
 	sort: PullPlanSort
 	showEnded: boolean
@@ -127,14 +129,15 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 	)
 	const ahead = payload.banners.filter((row) => row.status !== "ended")
 	// Movement is by planners (the order the server snapshots), so it shows in that order only.
+	const drawnSort = limited ? new URLSearchParams(path.split("?")[1]).get("sort") : sort
 	const moves = useMemo(() => {
-		if (sort !== "planners") return new Map<string, number | "new">()
+		if (drawnSort !== "planners") return new Map<string, number | "new">()
 		const ids = rows.map((row) => `${row.type}-${row.id}`)
 		// A limited answer's previous is already filtered, and holds nulls: filtering again would shift its indexes.
 		if (limited) return movement(ids, payload.previous?.banners)
 		const shown = (key: string | null) => rows.some((row) => `${row.type}-${row.id}` === key)
 		return movement(ids, payload.previous?.banners.filter(shown))
-	}, [sort, rows, payload, limited])
+	}, [drawnSort, rows, payload, limited])
 	const columns = useMemo(() => stripColumns(payload.demand, now), [payload, now])
 	// A month, never a quarter or Later: three months summed would outweigh any one.
 	const busiest = columns
@@ -240,6 +243,7 @@ function PullPlansBody({ payload, type, sort, showEnded, onShowEnded }: {
 
 			<RankedList
 				label="Banners players plan"
+				asked={rows}
 				items={rows}
 				start={20}
 				itemKey={(row) => `${row.type}-${row.id}`}

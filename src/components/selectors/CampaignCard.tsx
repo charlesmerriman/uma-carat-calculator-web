@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ChevronDown, NotebookPen } from "lucide-react"
 import type { RefObject } from "react"
+import { Fold } from "../Fold"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import type { PastCampaign, PlannedCampaign, PlannedProduct } from "../../hooks/useSelectorPlanner"
@@ -14,6 +15,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
 import type { CampaignPicture } from "../../utils/campaignArt"
 import { paidKind } from "../../utils/paidBanner"
+import { Figure } from "../Figure"
 import { BannerNoteEditor } from "../carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 import PredictedBadge from "../PredictedBadge"
@@ -58,11 +60,16 @@ interface CampaignCardProps {
 }
 
 /** "9,000 paid carats + 900 free, not counted": the last part only on a folded card, whose lines can't say it. */
-function plannedCarats(campaign: PlannedCampaign | PastCampaign, open: boolean): string {
+function PlannedCarats({ campaign, open }: { campaign: PlannedCampaign | PastCampaign; open: boolean }) {
 	const { paidCarats, freeCarats, paidOutCarats } = campaign
-	const sum = `${paidCarats.toLocaleString()} paid carats${freeCarats > 0 ? ` + ${freeCarats.toLocaleString()} free` : ""}`
-	if (open || campaign.hasEnded || paidOutCarats === 0) return sum
-	return paidOutCarats === paidCarats ? `${sum}, not counted` : `${sum}, ${paidOutCarats.toLocaleString()} not counted`
+	return (
+		<>
+			<Figure>{paidCarats.toLocaleString()}</Figure> paid carats
+			{freeCarats > 0 && <> + <Figure>{freeCarats.toLocaleString()}</Figure> free</>}
+			{!open && !campaign.hasEnded && paidOutCarats > 0 &&
+				(paidOutCarats === paidCarats ? ", not counted" : `, ${paidOutCarats.toLocaleString()} not counted`)}
+		</>
+	)
 }
 
 /** How wide the open card's picture is (.sel-art): its column's 22rem from lg, the whole card below. */
@@ -143,11 +150,11 @@ export const CampaignCard = ({
 						</p>
 					</div>
 					{(open || campaign.usd > 0) && (
-						<p className="text-sm text-gray-300 max-sm:mt-1 sm:text-right">
-							<span className="font-display text-base font-bold tabular-nums text-gray-50">{formatUsd(campaign.usd)}</span>
+						<p className="text-sm text-gray-300 [--roll-at:start] max-sm:mt-1 sm:text-right sm:[--roll-at:end]">
+							<span className="font-display text-base font-bold tabular-nums text-gray-50"><Figure>{formatUsd(campaign.usd)}</Figure></span>
 							<span className="tabular-nums sm:block">
 								<span className="sm:hidden"> · </span>
-								{plannedCarats(campaign, open)}
+								<PlannedCarats campaign={campaign} open={open} />
 							</span>
 						</p>
 					)}
@@ -162,40 +169,38 @@ export const CampaignCard = ({
 					onClick={() => setOpen(!open)}
 					className="btn btn-sm btn-icon self-start"
 				>
-					<ChevronDown aria-hidden="true" className={open ? "rotate-180" : ""} />
+					<ChevronDown aria-hidden="true" className={`fold-arrow ${open ? "rotate-180" : ""}`} />
 				</button>
 			</header>
 
-			{showsBody && (
-				<div className="sel-body" data-both={(packs.length > 0 && tickets.length > 0) || undefined}>
-					<CampaignArt picture={art} sizes={OPEN_SIZES} />
-					{packs.length > 0 && (
-						<div className="min-w-0">
-							<h4 className="card-heading mb-1">Discounted Carat Packs</h4>
-							<CaratPacks packs={packs} firstDay={firstDay} locked={locked} hasEnded={hasEnded} onQuantityChange={onQuantityChange} />
-						</div>
-					)}
-					{tickets.length > 0 && (
-						<div className="min-w-0">
-							<h4 className="card-heading mb-1">Selectors</h4>
-							<ul className="sel-tickets">
-								{tickets.map((line) => (
-									<SelectorTicket
-										key={line.product.id}
-										line={line}
-										umaBannerData={umaBannerData}
-										supportBannerData={supportBannerData}
-										isUndated={isUndated}
-										hasEnded={hasEnded}
-										onQuantityChange={onQuantityChange}
-										onTargetChange={onTargetChange}
-									/>
-								))}
-							</ul>
-						</div>
-					)}
-				</div>
-			)}
+			<Fold isOpen={showsBody} className="sel-body" data-both={(packs.length > 0 && tickets.length > 0) || undefined}>
+				<CampaignArt picture={art} sizes={OPEN_SIZES} />
+				{packs.length > 0 && (
+					<div className="min-w-0">
+						<h4 className="card-heading mb-1">Discounted Carat Packs</h4>
+						<CaratPacks packs={packs} firstDay={firstDay} locked={locked} hasEnded={hasEnded} onQuantityChange={onQuantityChange} />
+					</div>
+				)}
+				{tickets.length > 0 && (
+					<div className="min-w-0">
+						<h4 className="card-heading mb-1">Selectors</h4>
+						<ul className="sel-tickets">
+							{tickets.map((line) => (
+								<SelectorTicket
+									key={line.product.id}
+									line={line}
+									umaBannerData={umaBannerData}
+									supportBannerData={supportBannerData}
+									isUndated={isUndated}
+									hasEnded={hasEnded}
+									onQuantityChange={onQuantityChange}
+									onTargetChange={onTargetChange}
+								/>
+							))}
+						</ul>
+					</div>
+				)}
+			</Fold>
 			{open && lines.length === 0 && paidBanners.length === 0 && (
 				<p className="border-t border-gray-700 px-3 py-3 text-sm text-gray-400 sm:px-4">No packs or selectors recorded for this campaign yet.</p>
 			)}
@@ -213,7 +218,7 @@ export const CampaignCard = ({
 			<ScoutList scouts={scouts} />
 			<StampList stamps={stamps} />
 
-			{open && (onNoteChange || note || !campaign.hasEnded) && (
+			<Fold isOpen={open && Boolean(onNoteChange || note || !campaign.hasEnded)}>
 				<footer className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-gray-700 px-3 py-2 sm:px-4">
 					{onNoteChange && (
 						<button type="button" aria-expanded={editingNote} onClick={() => setEditingNote((editing) => !editing)} className="btn btn-sm">
@@ -222,9 +227,9 @@ export const CampaignCard = ({
 						</button>
 					)}
 					{!campaign.hasEnded && (
-						<span className="ml-auto text-xs tabular-nums text-gray-400">
-							Running total: {campaign.cumulativePaidCarats.toLocaleString()} paid
-							{campaign.cumulativeFreeCarats > 0 && ` + ${campaign.cumulativeFreeCarats.toLocaleString()} free`} · {formatUsd(campaign.cumulativeUsd)}
+						<span className="ml-auto text-xs tabular-nums text-gray-400 [--roll-at:end]">
+							Running total: <Figure>{campaign.cumulativePaidCarats.toLocaleString()}</Figure> paid
+							{campaign.cumulativeFreeCarats > 0 && <> + <Figure>{campaign.cumulativeFreeCarats.toLocaleString()}</Figure> free</>} · <Figure>{formatUsd(campaign.cumulativeUsd)}</Figure>
 						</span>
 					)}
 					{/* A note is the player's own text, so it can be a long word or many
@@ -240,7 +245,7 @@ export const CampaignCard = ({
 						)
 					)}
 				</footer>
-			)}
+			</Fold>
 		</section>
 	)
 }

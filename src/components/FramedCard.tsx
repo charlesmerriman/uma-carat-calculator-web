@@ -34,11 +34,7 @@
 import frameR from "../assets/card-overlays/frame-r.svg"
 import frameSr from "../assets/card-overlays/frame-sr.svg"
 import frameSsr from "../assets/card-overlays/frame-ssr.svg"
-import limitBreak0 from "../assets/card-overlays/lb-0.svg"
-import limitBreak1 from "../assets/card-overlays/lb-1.svg"
-import limitBreak2 from "../assets/card-overlays/lb-2.svg"
-import limitBreak3 from "../assets/card-overlays/lb-3.svg"
-import limitBreak4 from "../assets/card-overlays/lb-4.svg"
+import { LIMIT_BREAK_OVERLAYS } from "../assets/card-overlays/limitBreaks"
 import typeFriend from "../assets/card-overlays/type-friend.svg"
 import typeGroup from "../assets/card-overlays/type-group.svg"
 import typeGuts from "../assets/card-overlays/type-guts.svg"
@@ -60,9 +56,6 @@ const TYPE_ICONS: Record<string, string> = {
 	friend: typeFriend,
 	group: typeGroup,
 }
-
-/** Index = limit breaks, 0 (four empty diamonds) to 4 (MLB, four lit). */
-const LIMIT_BREAKS = [limitBreak0, limitBreak1, limitBreak2, limitBreak3, limitBreak4]
 
 /** What the frame needs from a card: the catalogue's card and the guide's both fit. */
 export interface FramedCardArt {
@@ -89,7 +82,7 @@ export function FramedCard({ card, limitBreaks = null, alt = "", className = "",
 	const frame = card.rarity === null ? undefined : FRAMES[card.rarity]
 	const icon = card.card_type ? TYPE_ICONS[card.card_type] : undefined
 	// Clamped, so a bad value draws the nearest real overlay, never nothing.
-	const diamonds = limitBreaks === null ? undefined : LIMIT_BREAKS[Math.min(4, Math.max(0, Math.round(limitBreaks)))]
+	const diamonds = limitBreaks === null ? undefined : LIMIT_BREAK_OVERLAYS[Math.min(4, Math.max(0, Math.round(limitBreaks)))]
 	return (
 		<span className={`card-frame ${className}`} {...hover}>
 			{art ? (

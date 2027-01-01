@@ -13,7 +13,10 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { AnimatePresence, motion } from "framer-motion"
 import { CircleHelp, X } from "lucide-react"
+import { useNoMotion } from "../../../services/motionStore"
+import { sideWindow } from "../../sideWindow"
 import { ICON_BUTTON } from "./editorStyles"
 
 /** One "You type" / "It shows" pair. */
@@ -38,6 +41,10 @@ export function HelpWindow({ className, label, iconOnly = false, side = "right",
 	children: ReactNode
 }) {
 	const [open, setOpen] = useState(false)
+	// On the page until it has gone back out of its edge.
+	const [isHere, setIsHere] = useState(false)
+	if (open && !isHere) setIsHere(true)
+	const noMotion = useNoMotion()
 	const button = useRef<HTMLButtonElement>(null)
 	const close = useRef<HTMLButtonElement>(null)
 	const titleId = useId()
@@ -60,36 +67,41 @@ export function HelpWindow({ className, label, iconOnly = false, side = "right",
 				<CircleHelp className="h-4 w-4" aria-hidden="true" />
 				{!iconOnly && label}
 			</button>
-			{open &&
+			{isHere &&
 				createPortal(
-					<div
-						role="dialog"
-						aria-modal="false"
-						aria-labelledby={titleId}
-						// Above the ad bar, which lies over everything at the foot of the screen (as BackToTop is).
-						className={`fixed inset-x-2 bottom-28 z-40 flex max-h-[min(44rem,calc(100dvh-14rem))] [.ad-free-member_&]:bottom-2 sm:[.ad-free-member_&]:bottom-4 popup flex-col bg-gray-900 sm:inset-x-auto sm:w-[34rem] ${side === "left" ? "sm:left-4" : "sm:right-4"}`}
-					>
-						<div className="popup__head">
-							<h2 id={titleId} className="popup__title">
-								{label}
-							</h2>
-							<button
-								ref={close}
-								type="button"
-								className={`${ICON_BUTTON} ml-auto`}
-								aria-label={`Close ${label.toLowerCase()}`}
-								onClick={() => {
-									setOpen(false)
-									button.current?.focus()
-								}}
+					<AnimatePresence onExitComplete={() => setIsHere(false)}>
+						{open && (
+							<motion.div
+								{...sideWindow(side, noMotion)}
+								role="dialog"
+								aria-modal="false"
+								aria-labelledby={titleId}
+								// Above the ad bar, which lies over everything at the foot of the screen (as BackToTop is).
+								className={`fixed inset-x-2 bottom-28 z-40 flex max-h-[min(44rem,calc(100dvh-14rem))] [.ad-free-member_&]:bottom-2 sm:[.ad-free-member_&]:bottom-4 popup flex-col bg-gray-900 sm:inset-x-auto sm:w-[34rem] ${side === "left" ? "sm:left-4" : "sm:right-4"}`}
 							>
-								<X className="h-4 w-4" />
-							</button>
-						</div>
-						<div className="overflow-y-auto px-4 py-3">
-							{children}
-						</div>
-					</div>,
+								<div className="popup__head">
+									<h2 id={titleId} className="popup__title">
+										{label}
+									</h2>
+									<button
+										ref={close}
+										type="button"
+										className={`${ICON_BUTTON} ml-auto`}
+										aria-label={`Close ${label.toLowerCase()}`}
+										onClick={() => {
+											setOpen(false)
+											button.current?.focus()
+										}}
+									>
+										<X className="h-4 w-4" />
+									</button>
+								</div>
+								<div className="overflow-y-auto px-4 py-3">
+									{children}
+								</div>
+							</motion.div>
+						)}
+					</AnimatePresence>,
 					document.body
 				)}
 		</>

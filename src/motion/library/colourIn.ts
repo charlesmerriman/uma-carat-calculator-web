@@ -1,5 +1,6 @@
 import { copyOf } from "../copy"
 import { afterAnswer, canPlay, inWindow } from "../play"
+import { MARK_LANDS, MARK_MS, passOfLight } from "./mark"
 import "./colourIn.css"
 
 /**
@@ -27,9 +28,7 @@ import "./colourIn.css"
 const OPEN_MS = 480
 /** The circle is past every corner of the tile by now, from any point of it. */
 const COVERED_MS = 400
-const LIGHT_MS = 420
 const LIGHT_AT = 300
-const MARKS_MS = 260
 const MARKS_AT = 420
 const STEP_MS = 70
 /** Past this many on screen the rest are in colour at once. */
@@ -74,14 +73,6 @@ function prepare(turn: Turn): void {
 	else turn.isReady = true
 }
 
-function light(): { box: HTMLElement; streak: HTMLElement } {
-	const [box, streak] = [document.createElement("span"), document.createElement("span")]
-	box.className = "colour-light"
-	box.setAttribute("aria-hidden", "true")
-	box.append(streak)
-	return { box, streak }
-}
-
 export function createColouring(list: HTMLElement) {
 	let owned: ReadonlySet<number> | null = null
 	let isPanelOpen = false
@@ -112,31 +103,27 @@ export function createColouring(list: HTMLElement) {
 	const open = ({ id, tile, frame }: Turn, copy: HTMLElement) => {
 		const at = fresh.get(id) ?? CORNER
 		fresh.delete(id)
-		const { box, streak } = light()
+		const light = passOfLight(LIGHT_AT)
 		const diamonds = copy.matches(".card-frame") ? copy.lastElementChild : null
 		const marks = [...(diamonds ? [diamonds] : []), ...tile.querySelectorAll(MARKS)]
 		tile.dataset.fresh = "opens"
 		// Under the badges, which come after the picture.
 		frame.after(copy)
-		tile.append(box)
+		tile.append(light.box)
 		const circle = (size: number) => ({ clipPath: `circle(${size}% at ${at.x}% ${at.y}%)` })
 		// Moves nothing: it tells the time as the circle does, which a timer wouldn't on a busy page.
 		const covered = copy.animate([{}, {}], COVERED_MS)
 		const animations = [
 			covered,
 			copy.animate([circle(0), circle(WHOLE)], { duration: OPEN_MS, easing: EASE, fill: "both" }),
-			// Over as it leaves the picture: further on, it would play where nobody sees it.
-			streak.animate([{ transform: "none" }, { transform: "translateX(310%)" }], { duration: LIGHT_MS, delay: LIGHT_AT }),
-			...marks.map((mark) => mark.animate(
-				[{ transform: "scale(0.6)", opacity: 0 }, { transform: "scale(1.08)", opacity: 1, offset: 0.7 }, { transform: "none", opacity: 1 }],
-				{ duration: MARKS_MS, delay: MARKS_AT, easing: "ease-out", fill: "backwards" }
-			)),
+			light.play(),
+			...marks.map((mark) => mark.animate(MARK_LANDS, { duration: MARK_MS, delay: MARKS_AT, easing: "ease-out", fill: "backwards" })),
 		]
 		const stop = () => {
 			if (running.get(id) !== stop) return
 			running.delete(id)
 			for (const animation of animations) animation.cancel()
-			for (const drawn of [copy, box]) drawn.remove()
+			for (const drawn of [copy, light.box]) drawn.remove()
 			delete tile.dataset.fresh
 		}
 		running.set(id, stop)

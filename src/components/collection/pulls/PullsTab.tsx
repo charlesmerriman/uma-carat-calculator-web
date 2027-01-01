@@ -28,6 +28,7 @@ import { OguriLoading } from "../../OguriLoading"
 import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
 import { useCalculatorData } from "../../../services/CalculatorContext"
+import { scrollBehavior } from "../../../services/motionStore"
 import { failureText } from "../../../services/galleryQueries"
 import { useClearPullRecords, useGameGachas, usePullRecords, useRemovePullRecord, useSavePullRecord } from "../../../services/pullRecordQueries"
 import { cardReleases } from "../../../utils/cardRelease"
@@ -49,10 +50,12 @@ import {
 	type PullBanner,
 	type PullFilter,
 } from "../../../utils/pullHistory"
+import { GlidingList } from "../../../motion/library/GlidingList"
 import { fileStamp } from "../../../utils/shareFileName"
 import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
 import { EmptyBox } from "../../EmptyBox"
+import { RollingCount } from "../../RollingCount"
 import { MoreMenu } from "../RosterGrids"
 import { PullEditor } from "./PullEditor"
 import { PullsViewList, PullsViewSwitch } from "./PullsViews"
@@ -70,14 +73,12 @@ const FILTERS: Array<{ id: PullFilter; label: string }> = [
 	{ id: "selectors", label: "Selectors" },
 ]
 
-const whole = (value: number) => value.toLocaleString("en-US")
-
 /** One total: the number over its mark and word, all four on the same two lines. */
 function Figure({ value, children }: { value: number; children: ReactNode }) {
 	return (
 		<span className="flex min-w-0 flex-col gap-0.5">
 			<span className="num-label flex h-6 items-center gap-1.5">{children}</span>
-			<span className="num-value">{whole(value)}</span>
+			<span className="num-value"><RollingCount value={value} /></span>
 		</span>
 	)
 }
@@ -177,8 +178,10 @@ function PullsList({ umas, cards, gachas, records }: {
 	const scrolled = useRef<string | null>(null)
 	useEffect(() => {
 		if (!opened || scrolled.current === opened) return
+		// The first one is the link the page was opened by: there at once. Another glides.
+		const behavior = scrolled.current ? scrollBehavior() : "auto"
 		scrolled.current = opened
-		document.getElementById(`pull-${opened}`)?.scrollIntoView({ block: "start" })
+		document.getElementById(`pull-${opened}`)?.scrollIntoView({ block: "start", behavior })
 	}, [opened])
 
 	const save = useSavePullRecord()
@@ -244,68 +247,70 @@ function PullsList({ umas, cards, gachas, records }: {
 					/>
 				</div>
 			</div>
-			<PullsViewList list={list}>
-				{byMonth(shown).map((group) => (
-					<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
-						<h2 className="section-heading" data-stretch-item="" data-stretch="slide">{group.month}</h2>
-						{GRIDS.map((large) => {
-							const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
-							if (tiles.length === 0) return null
-							return (
-								<ul key={String(large)} className={`pull-tiles ${large ? "pull-tiles--large" : ""}`}>
-									{tiles.map((row) => {
-										const record = recordsByKey.get(row.key)
-										const draft = drafts[row.key]
-										const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
-										return (
-											<PullTile
-												key={row.key}
-												row={row}
-												record={record}
-												large={large}
-												cardsById={cardsById}
-												open={draft?.open === true}
-												edited={edited}
-												onToggle={() => {
-													if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
-													else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
-												}}
-											>
-												{draft?.open && (
-													<PullEditor
-														row={row}
-														draft={draft.content}
-														charged={record && sameCounts(record, draft.content) ? record.carats : null}
-														cardsById={cardsById}
-														planned={plannedPick(row)}
-														offered={cardsOutBy(cardsById.values(), row, releases)}
-														recorded={record !== undefined}
-														changed={record === undefined || edited}
-														busy={save.isPending || remove.isPending}
-														onCount={(key, value) =>
-															setDraft(row.key, {
-																...draft,
-																content: withCount(draft.content, draft.held, key, value),
-																held: key === "full_price_pulls" ? null : draft.held,
-															})
-														}
-														onChange={(content) => setDraft(row.key, { ...draft, content })}
-														onSave={() =>
-															save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
-														}
-														onCancel={() => closeRow(row.key)}
-														onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
-													/>
-												)}
-											</PullTile>
-										)
-									})}
-								</ul>
-							)
-						})}
-					</section>
-				))}
-			</PullsViewList>
+			<GlidingList on={filter} list={list} pieces="[data-stretch-item]">
+				<PullsViewList list={list}>
+					{byMonth(shown).map((group) => (
+						<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
+							<h2 className="section-heading" data-stretch-item="" data-stretch="slide">{group.month}</h2>
+							{GRIDS.map((large) => {
+								const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
+								if (tiles.length === 0) return null
+								return (
+									<ul key={String(large)} className={`pull-tiles ${large ? "pull-tiles--large" : ""}`}>
+										{tiles.map((row) => {
+											const record = recordsByKey.get(row.key)
+											const draft = drafts[row.key]
+											const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
+											return (
+												<PullTile
+													key={row.key}
+													row={row}
+													record={record}
+													large={large}
+													cardsById={cardsById}
+													open={draft?.open === true}
+													edited={edited}
+													onToggle={() => {
+														if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
+														else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
+													}}
+												>
+													{draft?.open && (
+														<PullEditor
+															row={row}
+															draft={draft.content}
+															charged={record && sameCounts(record, draft.content) ? record.carats : null}
+															cardsById={cardsById}
+															planned={plannedPick(row)}
+															offered={cardsOutBy(cardsById.values(), row, releases)}
+															recorded={record !== undefined}
+															changed={record === undefined || edited}
+															busy={save.isPending || remove.isPending}
+															onCount={(key, value) =>
+																setDraft(row.key, {
+																	...draft,
+																	content: withCount(draft.content, draft.held, key, value),
+																	held: key === "full_price_pulls" ? null : draft.held,
+																})
+															}
+															onChange={(content) => setDraft(row.key, { ...draft, content })}
+															onSave={() =>
+																save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
+															}
+															onCancel={() => closeRow(row.key)}
+															onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
+														/>
+													)}
+												</PullTile>
+											)
+										})}
+									</ul>
+								)
+							})}
+						</section>
+					))}
+				</PullsViewList>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing recorded yet.</EmptyBox>}
 		</section>
 	)

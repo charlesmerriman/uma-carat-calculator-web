@@ -6,6 +6,7 @@ import { useAccount } from "../../services/AuthContext"
 import { AD_PLACES_CLASS } from "../../services/adPlaces"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
+import { useLanding } from "../../hooks/useLanding"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { useBelowTablet } from "../../hooks/useNarrowScreen"
 import { useNow } from "../../hooks/useNow"
@@ -100,6 +101,7 @@ export const DailyLegendRaces = () => {
 	const focusRef = useRef<HTMLElement | null>(null)
 	const focusIndex = focusId === null ? -1 : shown.findIndex((batch) => batch.release.id === focusId)
 	useFocusScroll(focusRef, focusIndex >= 0 ? focusId : null)
+	useLanding(focusRef, focusIndex >= 0 ? focusId : null)
 	// Room to scroll the last batch to the top; see FOCUS_TAILROOM.
 	const focusNeedsTailroom = focusIndex >= 0 && focusIndex === shown.length - 1
 

@@ -4,15 +4,18 @@
  * by the owner on 2026-10-19 from three options (a mascot card, a row of game
  * item tiles, and this); a first version with an example planner widget
  * beside the pitch was dropped. No card: the cards below it carry the page's
- * content, and the hero is the page's title. Static, so it prerenders as is.
+ * content, and the hero is the page's title. Static but for the carat, which
+ * falls into its place on Max (home.css), so it prerenders as is.
  *
  * It spans the content width on a desktop, as the cards below it do (the
  * owner: the left-aligned two-line version "too left-leaning"). From lg the
  * headline is one line and the pitch and the buttons share the row under it,
  * one at each end. Narrower, both stack.
  */
+import { useRef } from "react"
 import { Link } from "react-router-dom"
 import { ArrowRight } from "lucide-react"
+import { useCaratFalls } from "./firstLook"
 
 type HeroProps = {
 	isLoggedIn: boolean
@@ -45,6 +48,8 @@ function HeroActions({ isLoggedIn, onPrefetch }: HeroProps) {
 }
 
 export function HomeHero(props: HeroProps) {
+	const carat = useRef<HTMLImageElement>(null)
+	useCaratFalls(carat)
 	return (
 		<section className="pb-4 pt-6 sm:pt-12">
 			{/* Each sentence is its own unbreakable run, and the only break point
@@ -59,17 +64,18 @@ export function HomeHero(props: HeroProps) {
 					{/* The icon follows the full stop, after the sentence, not inside
 					    it, in the same unbreakable run so it never wraps alone. */}
 					<span className="whitespace-nowrap">
-						<span className="text-brand">carats</span>.
+						<span className="hero-word"><span className="text-brand">carats</span>.</span>
 						{/* The icon draws its own rounded frame with transparent corners:
 						    no border-radius (it clipped the frame's corners, board
 						    2026-12-02), and a drop shadow that follows the frame
 						    rather than a box shadow's square. */}
 						<img
+							ref={carat}
 							src="/item_icon_00043.png"
 							alt=""
 							width={256}
 							height={256}
-							className="ml-3 inline-block h-[0.95em] w-[0.95em] -translate-y-[0.08em] align-middle drop-shadow-lg"
+							className="hero-carat ml-3 inline-block h-[0.95em] w-[0.95em] -translate-y-[0.08em] align-middle drop-shadow-lg"
 						/>
 					</span>
 				</span>

@@ -22,7 +22,7 @@
 
 import { useId, useState } from "react"
 import { ChevronDown, SlidersHorizontal } from "lucide-react"
-import { motion } from "framer-motion"
+import { Fold } from "../Fold"
 import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { useAccount } from "../../services/AuthContext"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
@@ -34,7 +34,6 @@ import { projectionAnchor } from "../../utils/projectionAnchor"
 import { DEFAULT_CONSTANTS } from "../../constants/gameConstants"
 import type { CalculationConstants, CareerPeriod, UserStats } from "../../types"
 import { CAREER_FIELDS } from "./careerFields"
-import { useNoMotion } from "../../services/motionStore"
 
 /** The boolean-valued keys of UserStats — the only fields these toggles set. */
 // `-?` strips the optional marker while mapping. Without it, UserStats'
@@ -233,7 +232,6 @@ export const ProjectionSettings = () => {
 	// Two presses to clear a guest's plan: the first swaps the link for a
 	// confirm. Reset whenever the row closes, so reopening never lands on it.
 	const [confirmingClear, setConfirmingClear] = useState(false)
-	const noMotion = useNoMotion()
 	const bodyId = useId()
 
 	const userStatsData = calculatorData?.userStatsData
@@ -272,24 +270,13 @@ export const ProjectionSettings = () => {
 				{/* The same boxed chevron as the panel's own header, so the two
 				    read as one kind of control. */}
 				<span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brand/40 bg-brand/10">
-					<ChevronDown className={`h-4 w-4 shrink-0 text-brand transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+					<ChevronDown className={`h-4 w-4 shrink-0 text-brand fold-arrow ${open ? "rotate-180" : ""}`} aria-hidden="true" />
 				</span>
 			</button>
 
-			{/* initial={false}: a remembered-open row paints open, it doesn't grow
-			    into view. */}
-			<motion.div
-				id={bodyId}
-				initial={false}
-				animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
-				transition={{ duration: noMotion ? 0 : 0.2, ease: "easeInOut" }}
-				style={{ overflow: "hidden" }}
-			>
-				{/* `inert` while closed keeps the switches out of the tab order and
-				    away from a screen reader; height 0 alone hides them only from
-				    the eye. On a plain wrapper, not the animated box, so the motion
-				    library never has to pass it through. */}
-				<div inert={!open} aria-hidden={!open}>
+			{/* Kept on the page while it is shut, where its switches are out of the tab
+			    order and away from a screen reader. */}
+			<Fold isOpen={open} isKept id={bodyId}>
 				<div className="grid grid-cols-1 gap-2 px-3 pb-3 pt-1 @3xl:grid-cols-2 @income-wide:grid-cols-3 @income-wide:px-5 @income-wide:pb-5">
 					{SETTINGS.map((setting) => {
 						const { key, label, description } = setting
@@ -369,8 +356,7 @@ export const ProjectionSettings = () => {
 						)}
 					</div>
 				)}
-				</div>
-			</motion.div>
+			</Fold>
 		</div>
 	)
 }

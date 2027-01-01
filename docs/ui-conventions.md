@@ -116,6 +116,8 @@ place that does is a brand's own button: the sign-in page's providers.)
 | `btn-sm`, `btn-icon` | Added to any of them. Small (28px): a row of several, on a tile or beside a question. Icon: a square with a picture and an `aria-label` | `<button type="button" aria-label="Remove" className="btn btn-sm btn-icon"><X aria-hidden="true" /></button>` |
 | `btn-row` | Buttons side by side, wrapping. A `field` among them takes their height | `<div className="btn-row"><button type="button" className="btn">Open</button>…</div>` |
 | `switch-tray` | Two to four choices with one always picked, on one line. The buttons inside need no class | `<div role="group" aria-label="Sort" className="switch-tray"><button type="button" aria-pressed={isTop}>Top</button>…</div>` |
+| `<ToggleSwitch>`, `switch-track` | One thing on or off. A switch of another size wears `switch-track` on its track, and its knob moves by `translate` alone | `<ToggleSwitch checked={on} onChange={setOn} ariaLabel="Training Pass" />` |
+| `press` | A key or tile built from utilities (with `transition`): pressed, it gives a pixel, as every piece in this table does | `<button type="button" className="press rounded-lg border p-2 transition">…</button>` |
 | `<PageTabs>`, `<PageTabPanel>` (`components/PageTabs`) | Tabs inside a page: they swap what is under them. A tab may carry `icon` and `count` | `<PageTabs idBase="posts" label="Your Posts" tabs={TABS} open={tab} onOpen={setTab} />` then `<PageTabPanel idBase="posts" open={tab}>…</PageTabPanel>` |
 | `page-title` | The page's `<h1>`, where `ScreenHeader` doesn't draw it. An icon goes inside, before the words | `<h1 className="page-title"><Files aria-hidden="true" />Your Posts</h1>` |
 | `section-heading` | A section's name, on the page or at the top of a card that is its own section. It draws two slashes, so no icon | `<h2 className="section-heading">Sign-in methods</h2>` |
@@ -1154,8 +1156,8 @@ A new library that animates on its own gets its switch wired to `useNoMotion()` 
 What None can't stop: ads and embedded videos, which are other people's pages. One gap the other
 way: Sonner's own stylesheet stills its messages on a device that asks for less motion, whatever is picked.
 
-What was there before `src/motion/`: Framer Motion for folds, drawers, the staging area and rows that change places
-(`layout`), number-flow on the five income tiles, Recharts drawing its line, CSS for the rest.
+What was there before `src/motion/`: Framer Motion for drawers, the staging area and rows that change places
+(`layout`), Recharts drawing its line, CSS for the rest.
 
 **Adding an animation** (the list is the notes repo's `motion-plan.md`). It is Normal's if it passes the speed gate (5),
 and Max's if it doesn't:
@@ -1167,6 +1169,8 @@ and Max's if it doesn't:
    - `roll.ts` for numbers: one roller for a page, never a component per figure. Mark the figure
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
+     For a panel or a page of them, `<Figure>` (components/Figure.tsx) and one `useRollingFigures(root)` do all of that.
+     A figure that stands against an edge says so (`--roll-at: start` or `end`), or it starts out of line when it grows.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
      `reach` is how far off a piece that wasn't in the window sets off, straight up or down. Keep it small where
      the list would stand empty meanwhile: a quarter of a tile for the grids.
@@ -1179,13 +1183,21 @@ and Max's if it doesn't:
      Where to lay the page out is worth measuring (`filterGlide.ts` does both): as soon as the change is drawn there is
      time to spare before the frame at normal speed, but the browser then also looks up what is under the mouse in that
      frame, which costs a sort of the whole list more on a slow device.
+   - `putBack.ts` for what React has taken away and should be seen leaving: it lies over the list where it was, and goes.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
+   - `ring.ts` for a ring that closes in round an answer (a count on pity, the box a simulated run ended in).
    - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes
      on the page once its `ready` says so. `fly` does this itself.
    - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
    - `afterAnswer(start)` for whatever moves: **the frame that answers a press is the one a player
      feels**, and one layer handed to the browser in it makes the answer late. Start in the next.
+     `max/uncover.ts` is the exception (its clip starts and ends at the whole box).
+   - `components/Fold.tsx` for the part a small arrow opens, never a growing `height`, which lays the page out again in
+     every frame. `<Fold isOpen>` is the whole of it, `fold-arrow` turns the arrow, `isKept` keeps a dear form on the page while
+     shut, and `pressDetails` (`foldCode.ts`) does the same for a `<details>`.
+   - `setOff(moves)` (`motion/setOff.ts`) for many things at once, each from a place of its own: held there by inline style until
+     the answer is on the screen, then off. It hands back how to end it.
    - anything else is `element.animate` with `transform` and `opacity` only, so the browser moves it
      without the page's help. Read every position first, then start everything.
    - Ask the page nothing while React is changing it (a layout effect's cleanup): a box, a computed style and even
@@ -1203,13 +1215,33 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
+   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|open|sparks|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training|columns`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent|pick|skills`, `add.mjs` (a staged banner added to the plan),
+   `favorites.mjs` `--how pick|front` (the Account page, with an account it makes up),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
-   `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
-   `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
+   `sheet.mjs` (a banner's list on a phone), `rail.mjs` (the Encyclopedia's letters),
+   `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
+   `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `forecastTurn.mjs` (the forecast asked for in Pulls or Carats),
+   `planLibrary.mjs` `--how order|filter|add` (the Pull Plan Library),
+   `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
+   `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
+   `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
+   `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
+   `plans.mjs` (another plan opened, with a made-up account), `save.mjs` (a waiting save sent off),
+   `bell.mjs` (the bell's ring), `home.mjs` (the home page opened, for the first time in a session), `landing.mjs` `--how card|row|jump` (the line round what a link or a jump went to),
+   `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
+   Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
+   and lands on any press it likes.
+   At a sixth of the speed one page load still answers up to 60 ms sooner or later than the next, the same build against
+   itself, and ten presses are two loads: a late answer there is only real when several runs say so.
+   A frame in which nothing on the screen changes counts as missed, so a wait in the middle of an animation fails it:
+   let the next piece start before the last one has stopped.
+   **Never `html:has(…)` or `:root:has(…)` in the stylesheet**: with one such rule the browser styles the whole page again
+   whenever anything is added or taken away, 28 ms on a planner of 30 banners and in the very frame that answers the press.
+   `useRootMark` (`hooks/`) puts an attribute on `<html>` instead, and `motionSwitch.test.ts` holds the line.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
 7. Look at every frame from the press on, in Chrome with the cache off and in WebKit, on a page just loaded. A still held
    at a chosen moment shows none of the frames where something is missing.
@@ -1219,21 +1251,73 @@ and Max's if it doesn't:
 - A new theme spreads in a circle from the disc that was pressed (`motion/themeSpread.ts`): the browser's own view
   transition, at once where it has none. The new colours show about 11 ms later than without it, over the
   gate's limit: the owner took it, since a theme is changed now and then (2026-12-31).
-- The navbar's lit key slides to the place that was opened (`motion/placeKey.ts`, `usePlaceKey`): a copy of the
-  open tab's own classes, so a theme's key needs no rule of its own. Both rows are `isolate`, so the copy lies
-  over the row and under the names, and a tab carries `data-nav-place`.
+- A foldout's part clears while what is below it slides down to make room, 240 ms. Shut, it is gone at once and what was below slides
+  up in 120, unless that would hang out of the card they share: then the part clears away as the rest slides, and the card closes after
+  (`motion/fold.ts`, `components/Fold.tsx`). Nothing moves when its own head would (the end of a page that gets shorter), when more
+  than 40 things are below it in the window, or when one of them holds the course map. Left at once: a guide's course map
+  fold, whose pinned line may not move, and the guide's deck groups.
+- What opens out of a button grows from the middle of it (`utils/growFrom.ts`; the movement is `pieces.css`, section 12): a window
+  in the middle of the screen from 96% of its size in 240 ms while the page behind it darkens in 150, a menu, a list of choices and a
+  pop-up card from 92% in 130. All of them are gone at once. A new one takes `ref={growWindow}` or `ref={growMenu}`; a react-select
+  list gets it from `growsFromControl` (`utils/reactSelectStyles.ts`). Opened from the keyboard's own shortcut it grows from its middle. The window over the
+  page's own edge comes 24 px from that edge in 240 ms and leaves in 120 (`components/sideWindow.ts`): the team window, the umadump
+  panel, the pinned Rankings, the team builder's Guide Picks and Recommended Skills, and Help. Left as they were: the pulls pad and a phone's filter sheet.
+- The mark of the open tab slides to the one pressed, 240 ms, the same on every row: the navbar's key, a screen's tabs,
+  tabs inside a page, every `.switch-tray`, Team Trials' `.g-seg` and the line over the open plan (`motion/marks.ts`).
+  **A new row gets it for nothing** when it wears one of those classes and marks its open tab with an aria attribute:
+  `useMarks` (App) hears each press, measures that row before it changes and waits for the attribute to move. So a row
+  that changes without a press is there at once, and so is a mark that would go to another line of a row that wraps.
+  The mark is a `<span>` in the row, so a rule that counts a row's tabs uses `:nth-of-type`, never `:nth-child`.
+  The navbar (`placeKey.ts`, told by the address, since any link opens a place) and the plans (`planTab.ts`) call the
+  same slide themselves.
+- A press that goes somewhere on the page glides there (`scrollBehavior()` in `motionStore.ts`): the jump bars, a guide's Jump
+  to, the event row in Rankings, a veteran on a phone. What a link opens is there at once. While it glides, the word that was
+  pressed is the one lit, not every one the page passes. Once it is there a ring is drawn round the heading's words and goes again.
+- What a link opened has its green edge drawn round it, from one corner both ways (`motion/landing.ts`, `hooks/useLanding.ts`):
+  a Timeline card or row, and a batch on Legend Races. It waits until the page rests on it. The code is fetched ahead, and a page
+  that was opened by the link itself, before the code was here, shows the edge as it always did. The line is a picture of its own over the
+  page, under whatever is pinned, and the real edge takes its place when it is done.
+- The Timeline opens from today: the first heading's line, then the cards of the first screen (docs/timeline.md, "What the
+  animations move").
 - The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
-  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search).
+  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search). So do the veterans, the
+  Pulls tab's, and your posts on the Account page; a list of several headings says which elements move with `pieces`. The Rankings' lists
+  (`RankedList`'s `asked`) do the same, and on Max the Gallery's teams; `of="rows"` is for lines across the page, which get
+  the list's colour behind them while they pass each other, `of="cards"` for the teams. A list that waits for the server stays as it was until the answer
+  is here (`useRankingsPayload`'s `keeps`), and `on` is what it is showing. A Team Trials list that is about to overtake doesn't slide.
+- An import lands in the Collection: the counts on the tabs that changed roll one after another (`motion/library/countsLand.ts`,
+  `useCountsLand`), and the veterans that are new come into the list one by one while the others make room (`veteransLand.ts`,
+  `LandingVeterans`), eight at most: the rest of a first import are simply there.
+- A veteran's card opened by a press has her grade stamped on it, once a session each, and the knock runs on through her stats
+  (`motion/library/veteranStamp.ts`, `useVeteranStamp`). The score and the stats are there from the first frame. What falls is a copy over
+  the page, since her card cuts off what leaves it. One a link opened, or the first of the list, is simply there.
+  Normal has it on a phone, where her card takes the list's place. Beside the list it takes Max: with three hundred veterans drawn, a frame of it is 52 to
+  55 ms at a sixth of the speed, where 50 are allowed.
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
-- A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
+- A limit break picked on a support card's page or in Compare rolls the numbers and slides
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
+  An uma's star level, and Compare's scenario, facility level and mood, roll the same way (`useLimitBreak`); nothing is unlocked
+  there, so nothing bounces. The Collection's totals and the Pulls tab's are `RollingCount`.
+- A card copied or taken out of Compare: the columns beside it make room or close up (`motion/library/columnsMove.ts`,
+  `useColumnsMove`). A column is a cell in every row, so each cell on screen moves, all by one measured way. One added
+  from the picker is simply there: it is at the end, and nothing moves for it.
+- A limit break or a star level set in a Collection tile's panel lands on the picture, the new marks one after another, and
+  the last one sends a light across it (`motion/library/marksLand.ts`, `useMarksLand`). Only from that panel: an import's marks are there.
 - A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
   `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
   press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.
+- A favorite just picked on the Account page is there in the silver frame, and the rainbow is drawn round it once
+  (`motion/library/favorites.ts`, `MovingFavorites`). Her real frame is the rainbow one all along: what goes is a silver
+  one over it. One made the picture goes to the front and the ones before her move back a place. Never both for one change.
+- A phone's banner list comes up from the bottom edge (`motion/planner/sheet.ts`), and pulled down by its head it closes
+  (`hooks/useSheetPull.ts`). Following the finger is a control, so it is there on None too, where the sheet only doesn't travel by
+  itself. What moves is the sheet inside the frame: the frame follows the phone's keyboard.
+- The letters down the side of the Encyclopedia's lists mark where you are, on None too. The mark glides to the next
+  one (`motion/library/rail.ts`, `useRail`).
 - An Encyclopedia tile's picture flies into its page's header, and home to its tile again
   (`motion/library/tileFlight.ts`, `useEncyclopediaMotion`). It is the old page's own picture, lifted out as
   that page goes, and an uma's bar of colour grows into her header. A page that is slow, or a tile that isn't
@@ -1253,11 +1337,39 @@ and Max's if it doesn't:
   browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
 - A marked uma's picture flies from her tile to her place at the top of Legend Races (`motion/legend/markUma.ts`,
   `useMarkMotion`), and two marked umas trade places under the arrows while the parts of a day that changed turn over
-  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`): "Legend Races page" below.
+  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
+  bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- The Pull Plan Library in another order: the plans change places, one that climbs passes over the others, one that left goes
+  out to the left and a new one comes from the right. Another filter: what stays travels, a new one comes up under it
+  (`motion/planner/libraryRows.ts`). On a phone the filters are over the
+  list: on Max it waits for them to close and then moves, and on Normal it has changed by then.
+- A banner added from a Library post flies to the staging area (`useStageFlight`, the Timeline's own flight).
+- A simulated run draws its line across the forecast, grey once the next one starts (`motion/planner/runLines.ts`). A step-up's
+  badge climbs its stairs when its steps change (`Stairs` in `BannerTypeBadge.tsx`).
+- A plan copied out of the Library or a shared link is dealt onto the sheet, row after row, the one time it opens
+  (`dealPlan` in `planSwitch.ts`). It starts after the page has gone to its top, or a phone reads the rows from the post's place.
+- A copy in hand on a planner row moves its chances one box along, and what falls off the end runs into the last box
+  (`motion/planner/oddsShift.ts`). It is read off the chances themselves, so any other change rolls them instead.
+- A simulated run's ring closes round the box it ended in, and the card's own line lights once (`motion/planner/simAnswer.ts`).
+- The income tiles, the crystals' counts, a selector's totals and Compare's figures roll by the one roller (`useRollingFigures`).
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
-  place doesn't (`.tile-lift`), because the small panel hangs from it.
+  place doesn't (`.tile-lift`), because the small panel hangs from it. What lifts under a button is named
+  (`.tile-lift__under`): a rule that ends in `:focus-visible ~ *` has the whole page styled again whenever anything leaves
+  `<body>`, a flying copy or a window (62 ms at a sixth of the speed, now 9).
+- A message in the corner comes up in 240 ms and goes in 120, and an error shakes its mark once as it lands, while the
+  tick of one that says it worked is drawn by `motion/tick.ts` (`MessageTick` in App.tsx; "MESSAGES" in `pieces.css`, over sonner's own times).
+- A save that went well turns Oguri over in the navbar, and on her back is a tick that stands for 0.85 s (`motion/savedTick.ts`,
+  `navbar/SaveButton.tsx`). `services/savedSignal.ts` is how the button hears of it: "no longer waiting" is also what a save
+  that failed or was called off looks like. On None the tick is simply there for as long. The two sides change places by
+  opacity when the coin is edge on: with `backface-visibility` WebKit showed both at once.
+- The bell rings once for what is new (`navbar/useRing.ts`, CSS alone): when the count is higher than the last one this device
+  rang for, which it keeps as a bare number. Another page or tab doesn't ring for the same ones again.
+- The home page's How It Works draws itself once a session, the first time half of it is in view: a line runs from number to number,
+  and where it arrives the number hops and its picture is drawn in green. On Max the headline's carat falls into its place first thing
+  (`home.css`, `components/home/firstLook.ts`). The page is prerendered and drawn long before its code, so index.html names what
+  hasn't played in `data-unplayed` on `<html>` before the first paint: nothing is shown, taken away and shown again.
 - The Changelog's New tags come in one after another (`.new-tag` in `App.css`). Its entries are simply there.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change
@@ -1292,11 +1404,30 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   that was there goes the other way (`motion/pvp/teamMoves.ts`, `useTeamMotion`). The real panels and cards move, no
   copies. Their pictures are set to `decoding="sync"` first: an `<img>` handed another file keeps showing the old one
   for a frame otherwise, and that one would travel.
+- A card added from Guide Picks flies from its tile to its slot and settles there, its tile's tick pops and the rows
+  under the closed action row come up; a dragged card the team can't take goes back to its tile and shakes
+  (`motion/pvp/pickLands.ts`, through `useTeamMotion`). In the drawer nothing flies: the card settles when it closes.
+- The skills a card or an uma brought get their ticks in Recommended Skills one after another, and the section's count
+  rolls (`motion/pvp/skillTicks.ts`, `useSkillTicks`): beside the team once the card has landed, in the drawer once it has
+  come in. New means since the panel was last looked at, this visit (`useSeenTicks`, held by `TeamBuilder`). **A tick that is
+  drawn is `motion/tick.ts`**, for any that says something is done.
 - Two that trade places share one time and one way, `GLIDE_MS` and `passing()` (`motion/glide.ts`): My Team, Make Ace, marked umas.
 - Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
-- A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
-  `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
+- A win logged in Runs flies from its cell to the race's square, and every number the race changed rolls as she lands
+  (`motion/pvp/logRace.ts`, `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops. A number on
+  that page is a `Figure` (`RunsView.tsx`), which is what the roll looks for. Which run changed is told by what it
+  says: a save hands the page every run as a new object.
+- A race that came in by itself, from the folder watch or another device, turns its square over from the number to the
+  winner, and the figures follow (`motion/pvp/racesArrive.ts`). `tapped()` of `useLogRaceMotion` is what tells it from one the
+  player logged. What came in while the tab was hidden turns when they are back, in the order it was run.
+- The race that finishes a CM day pays it out: once the day's total is in view, each ticket's carats go up into it and it
+  counts up (`motion/pvp/dayPays.ts`). Once a day per visit, and any press ends it.
+- A vote makes its arrow jump the way it points and rolls the score, on a post and on a comment alike; taking one back
+  is a small dip (`motion/pvp/voteHop.ts`, `useVoteHop`). Only a score that was voted on rolls, never one the server moved.
+- Another parent rolls the affinity, and a better mark is stamped down over the old one (`motion/pvp/affinityStamp.ts`,
+  `useAffinityStamp`). `AffinityFigure` plays it only where it is given a `pair`, the chosen parents' own line, and never
+  for records that are still coming in.
 
 **The forecast** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes
@@ -1329,11 +1460,36 @@ them and what they came to do.
   counting beside her (`ForecastRunner.tsx`, `runner.ts`, `runPath.ts`); after that she stands on the day the readout is
   about. Her way is worked out before she sets off. Its code is fetched before the chart's first draw, so Recharts never
   draws the line in first.
+- The forecast asked for in the other unit turns from the one line into the other (`forecastTurn.ts`): the marks slide to
+  their new scale and the line parts into the two kinds of pulls, or closes into one. Drawn once a frame: 83% of frames on
+  time at a sixth of the speed on a wide screen, where 85 are needed. On Normal the other view
+  draws itself in the first time and is there at once after that.
 - "Share picture" prints the paper out of a slot while the picture is made (`PicturePrint.tsx`).
 - Next and Previous on PvP bring the event's name and course in from that side, and the schedule's dots land one after
   another (`eventTurn.ts`, `useEventTurn`).
+- The Gallery's teams slide to their places in another order (`GlidingList`).
+- On a phone a Gallery team opens from its card: her three umas travel to their places in the post, and home again on
+  Back (`postFlight.ts`). They stand in the air while the server answers, for 0.7 s at most. On Normal, and beside the
+  list on a computer, the post slides in.
+- On a phone the mark of PvP's open View slides too (`data-mark-heavy` on the row, `motion/marks.ts`). Its press builds a whole
+  view, and the mark waits for that before it sets off: 78 to 80% of frames on time at a sixth of the speed, where 85 are
+  needed. On Normal it is there at once on a phone, and slides on a computer (86 to 89%).
+- On a phone the Pull Plan Library's list waits under the filters and moves once they close. It is drawn then, a 60 ms frame at
+  a sixth of the speed and 81% of frames on time. On Normal it has changed under them, and it moves on a computer.
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
+- Under a mouse the letters beside the Encyclopedia's lists swell and push each other aside (`railSwell.ts`, `useRail`). Only
+  the glyphs move: what a press hits stays where it is. A press on a swollen letter is answered 4 to 6 ms later than
+  without them on a fast computer, where 4 are allowed; the gliding mark alone costs nothing.
+- All Sparks unfolds from the count (`motion/max/allSparks.ts`, asked for by the switch itself, so every lineage on the site has it):
+  the white sparks come out of the line that counted them, eight in turn and the rest with the last, whatever stands under them slides down, and a
+  grandparent's blue spark goes from the end of her line to the front of her row. Shut, it all goes back in half the time.
+  On a wide screen at a sixth of the speed the press was answered 20 to 28 ms later than without it, where 16 are allowed: a lineage is some
+  forty sparks to find a place for.
+- A foldout is uncovered from under its head, and the card or menu it sits in grows with it (`uncover.ts`).
+- A Team Trials match that was just read adds up in Train Next's banner (`matchAddsUp.ts`, `useAddsUp`): each race's points
+  jump into the total, Sprint to Dirt, then the Victory points. Once, and never for a match opened again (`isJustRead`).
+  What counts is a second figure over the real total, so a press, a key or the wheel ends it by taking that away.
 - A page that takes more than four seconds: its loader stops turning and has carrots, one after another, until it lands, and
   hops off with the one she is at (`oguriEats.ts`, in `OguriLoading`). It lies over her picture, which goes on turning
   unseen: her time on screen is read from that turn.
@@ -1684,7 +1840,8 @@ on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
 - **Every tile is drawn, never a page of them**: `?veteran=` and the way back from her card
   scroll to `#veteran-<id>`. To stay quick with 1,000, `VeteranTile` is `memo` and the tiles follow
   the controls through `useDeferredValue`, so what the tab hands down must keep its identity
-  between renders (`shown`, `onOpen`).
+  between renders (`shown`, `onOpen`). Another order, and an import, draw what the window holds and add the
+  rest twenty at a time 0.9 s later (`useFirstFew`), or the order would be one long task before anything moved.
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
   running style, scenario, trained date, the grade and score; her flags, game memo and the
   site's own note (`note`, which Team Trials shows too; the form edits it, a game veteran's
@@ -1842,7 +1999,7 @@ marked have their Star Pieces. Plans and decisions, in the workspace's notes rep
 - **A far-off countdown is rounded** (`arrivalCountdown`): days up to 90, then "in
   about 6 months", then years to the nearest half. Nearly every far date is an
   estimate, and "in 720 days" claimed a precision it does not have.
-- **The arrival highlight is the Timeline's** (`TIMELINE_FOCUS_HIGHLIGHT`), an outline, drawn inside
+- **The arrival highlight is the Timeline's outline** (`TIMELINE_FOCUS_HIGHLIGHT`), but drawn inside
   the row because the panel clips. It was a `ring-*` until 2026-10-05, which the gold and gilded
   themes' own `box-shadow` on `.card-panel` overrode, so it never drew in the default theme.
 - **On the Timeline a batch is a button, not a card.** `LegendRaceNote` sits in the header of
@@ -2951,7 +3108,7 @@ Teams players posted for the selected event (`GalleryView`), from `GET /pvp-gall
   (`layoutDependency`); the post slides in and out (`AnimatePresence mode="popLayout"`, which
   lifts a closing post out of the grid so the feed widens under it). Below two panes the
   feed is `hidden` while a post is open, and a hidden element measures as an empty box, so
-  the rows don't animate there.
+  the rows don't animate there. On Max the post is simply there, and the team's three umas travel ("What plays on Max").
 - **`KeepRowInPlace` holds the opened (or closed) row still on screen** through the morph:
   the narrower feed holds fewer cards a row, so without it the card you clicked lands lower. It
   scrolls the app scroller on the same curve and timing as the morph (`MORPH`), which cancels the
@@ -3874,6 +4031,10 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   first-paint fallback. It
   draws only with three or more sections, and its chips are buttons (`scrollIntoView`), not
   `#hash` links, so Back leaves the page.
+  **The line stands under the part being read** (`hooks/useReading.ts`): the last one whose top is
+  in the upper third, the first of two side by side. A pressed one is lit from the press until it
+  has left the window, since the last parts of a page never come up that far. The FAQ's list
+  beside the answers reads the page the same way. Lit in an effect only: the pages are prerendered.
 - **A card's effects** (`CardEffects.tsx`, first on the card page): a Limit break switch, a
   level stepper, the unique effect, then every effect as a value chip with the game's help text.
   The API sends one value per level (`effects[].values`, backend `support_effects.py`, which has
@@ -4136,6 +4297,10 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   what stays, and the only part measured (`data-sticky-navbar`, `--navbar-h`). **Scrolling
   up brings the row back** (`hooks/useNavbarReveal.ts`, web #466): the hook watches the
   scroll direction and sets `--navbar-reveal` (3.5rem shown, 0 tucked away) on `<html>`.
+  **Unless Animations are on None the row follows the thumb** (`motion/topRow.ts`): while the page moves, the navbar's box
+  and the bars pinned under it are moved by `translate`, in whole pixels, and the variable is written once the page rests,
+  since writing it styles the whole page again. Let go halfway, the row finishes to the nearer end. A new bar that pins under
+  the navbar joins `PINNED` there. The PvP page keeps the jump (`keepRowJumping`): the course map's line never moves under it.
   The navbar's sticky box adds it to its `top`, and everything pinned under the navbar adds
   it too: a screen bar, the Encyclopedia's jump bar, and the PvP rows, which are measured in
   pixels and so re-measure on `NAVBAR_REVEAL_EVENT`. A new row that pins under the navbar
@@ -4236,7 +4401,7 @@ could name, and two of them were icons without a word below 1536px on a desktop.
 - **Its height is one variable, `--screen-tabs-h` (`index.css`: 2.75rem below 64rem, 2.375rem
   from there), and whatever sits under the bar reads it.** The compact bar's own height and
   shadow are `--screen-pin-h` and `--screen-pin-shadow`, since PvP's band draws the same tabs
-  from 48rem. The scroll padding (`html:has([data-screen-tabs])` where the document
+  from 48rem. The scroll padding (`html[data-has-screen-tabs]`, put there by `useRootMark` where the document
   scrolls, `[data-app-scroller]:has([data-screen-tabs])` in the desktop shell) is what
   lands a deep link below the bar: without it a planner row's link to its Timeline card, or a
   campaign strip's link to Selectors, parks its target under the bar. A band a page pins

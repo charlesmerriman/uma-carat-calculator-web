@@ -130,7 +130,7 @@ function StoryEventRow({ event, withoutBanner }: { event: StoryEvent; withoutBan
 						className="mt-1.5 inline-flex items-center gap-1 justify-self-start text-sm font-semibold text-brand md:hidden"
 					>
 						Rewards
-						<ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+						<ChevronDown aria-hidden="true" className={`h-4 w-4 fold-arrow ${open ? "rotate-180" : ""}`} />
 					</button>
 				)}
 				{/* Under the thumbnail, the full width of the row. */}
@@ -412,8 +412,8 @@ export function AdminEventControls({ admin, id, shown }: { admin: AdminTimelineE
 				className="flex items-center gap-2 whitespace-nowrap text-gray-200 disabled:opacity-60"
 			>
 				Show on Timeline
-				<span aria-hidden="true" className={`relative h-5 w-9 rounded-full transition ${shown ? "bg-admin" : "bg-gray-600"}`}>
-					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${shown ? "translate-x-4" : "translate-x-0.5"}`} />
+				<span aria-hidden="true" className={`switch-track relative h-5 w-9 rounded-full ${shown ? "bg-admin" : "bg-gray-600"}`}>
+					<span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm ${shown ? "translate-x-4" : "translate-x-0.5"}`} />
 				</span>
 			</button>
 		</span>

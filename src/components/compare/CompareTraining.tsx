@@ -10,8 +10,9 @@
  * a link made without one opens on whichever is running that day.
  */
 
-import { useState, type CSSProperties } from "react"
+import { useRef, useState, type CSSProperties } from "react"
 import { useRememberedFilter } from "../../hooks/useRememberedFilter"
+import { useLimitBreak } from "../../motion/library/useLimitBreak"
 import type { TrainingScenario } from "../../types/encyclopedia"
 import { COMPARE_LIMIT_BREAKS, COMPARE_TRAINING_KEYS } from "../../utils/compareCards"
 import {
@@ -43,20 +44,38 @@ export function CompareTraining({ columns, scenarios, places }: {
 	const [level, setLevel] = useRememberedFilter<FacilityLevel>(COMPARE_TRAINING_KEYS.level, "1", FACILITY_LEVELS)
 	const [mood, setMood] = useRememberedFilter<Mood>(COMPARE_TRAINING_KEYS.mood, "great", MOODS)
 	const scenario = scenarios.find(({ id }) => String(id) === picked) ?? running
+	const barRef = useRef<HTMLDivElement>(null)
+	// Another training has rows of its own, which are there at once: the other three change the numbers in these.
+	const beforePick = useLimitBreak(barRef, ".cmp-training", [training, scenario.id, level, mood].join(), false)
 	return (
 		<Section title="Training" className="cmp-training">
-			<div className="cmp-training__bar">
+			<div ref={barRef} className="cmp-training__bar">
 				<Switch label="Training" options={TRAINING_OPTIONS} value={training} onChange={setTraining} oneStop />
 				<select
 					className="field" aria-label="Scenario" value={scenario.id}
-					onChange={(event) => setPicked(event.target.value === String(running.id) ? "" : event.target.value)}
+					onChange={(event) => {
+						beforePick()
+						setPicked(event.target.value === String(running.id) ? "" : event.target.value)
+					}}
 				>
 					{[...scenarios].reverse().map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
 				</select>
-				<select className="field" aria-label="Facility level" value={level} onChange={(event) => setLevel(event.target.value as FacilityLevel)}>
+				<select
+					className="field" aria-label="Facility level" value={level}
+					onChange={(event) => {
+						beforePick()
+						setLevel(event.target.value as FacilityLevel)
+					}}
+				>
 					{FACILITY_LEVELS.map((step) => <option key={step} value={step}>Level {step}</option>)}
 				</select>
-				<select className="field" aria-label="Mood" value={mood} onChange={(event) => setMood(event.target.value as Mood)}>
+				<select
+					className="field" aria-label="Mood" value={mood}
+					onChange={(event) => {
+						beforePick()
+						setMood(event.target.value as Mood)
+					}}
+				>
 					{MOODS.map((step) => <option key={step} value={step}>{MOOD_NAMES[step]} mood</option>)}
 				</select>
 			</div>

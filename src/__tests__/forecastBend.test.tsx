@@ -23,6 +23,12 @@ vi.mock("recharts", async (original) => {
 	}
 })
 
+// The uma who runs the line on Max has a test of her own (forecastRun.test.tsx).
+vi.mock("../components/carat-calculator/loadForecastPlot", async (original) => ({
+	...(await original<typeof import("../components/carat-calculator/loadForecastPlot")>()),
+	loadForecastRun: () => new Promise(() => {}),
+}))
+
 const corners = (...heights: Array<[number, number]>): Corner[] => heights.map(([t, value]) => ({ t, value, top: value }))
 const ways = (from: Corner[], to: Corner[]) => pairLines(from, to).map((pair) => [pair.t, pair.from.value, pair.to.value])
 
@@ -74,7 +80,7 @@ function plan(spent: number): CaratForecast {
 const plot = (forecast: CaratForecast) => (
 	<ForecastPlot
 		forecast={forecast} unit="carats" showPaid={false} showCounts={false} showTickets={false}
-		pullSeries={[{ t: forecast.start, uma: 0, support: 0 }]} skipMarkers={[]} events={null} shardSeries={null} bookSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
+		pullSeries={forecast.points.map(({ t, value, marker }) => ({ t, uma: value / 150, support: value / 150 + 5, marker }))} skipMarkers={[]} events={null} shardSeries={null} bookSeries={null} shardsPerCrystal={20} pityPulls={200} pullCost={150}
 		bannerName={() => "Test Banner"} endDateOf={(marker) => new Date(marker.t).toISOString()} isCounted={() => false}
 		onSelectMarker={() => {}} pickedDay={null} zoomed={false}
 	/>
@@ -163,5 +169,33 @@ describe("an edit", () => {
 		const spend = await open("none")
 		spend(20_000)
 		expect(bending()).toBeNull()
+	})
+})
+
+describe("the other unit, on Max", () => {
+	const turning = () => document.querySelector("[data-turning] .forecast-turn svg")
+	const ask = async (mode: MotionMode) => {
+		await import("../motion/max/forecastTurn")
+		setMotionMode(mode)
+		const shown = plot(plan(40_000))
+		const { rerender } = render(shown)
+		for (let turn = 0; turn < 20; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
+		return (unit: "carats" | "pulls") => rerender(cloneElement(shown, { unit }))
+	}
+
+	it("turns the one line into the two, and takes itself away", async () => {
+		const show = await ask("max")
+		show("pulls")
+		expect(turning()).not.toBeNull()
+		await act(() => new Promise((resolve) => setTimeout(resolve, 200)))
+		expect(turning()).toBeNull()
+		expect(document.querySelector(".forecast-turn")).toBeEmptyDOMElement()
+		expect(document.querySelectorAll(".recharts-line-curve").length).toBeGreaterThan(1)
+	})
+
+	it("is there at once on Normal", async () => {
+		const show = await ask("normal")
+		show("pulls")
+		expect(turning()).toBeNull()
 	})
 })

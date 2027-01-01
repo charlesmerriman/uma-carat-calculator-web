@@ -1,3 +1,4 @@
+import { Fold } from "../Fold"
 import type {
 	ChampionsMeetingRank,
 	ClubRank,
@@ -58,6 +59,7 @@ import {
 	paidCountHint,
 	plannedBannerTarget,
 	plannedPaidPool,
+	plannedSteps,
 	comparePlannedBanners,
 	plannedBannerTimeline,
 	plannedCountDate,
@@ -710,8 +712,8 @@ export const BannerRow = ({
 		) : undefined
 	const hasOddsCaption = Boolean(chosenCards?.primary) || choosesStepUpCard
 
-	const renderOddsPanel = (className: string, show = oddsPanelOpen, layout: "inline" | "stacked" = "inline") =>
-		show && chosenCards?.primary ? (
+	const renderOddsPanel = (className: string, layout: "inline" | "stacked" = "inline") =>
+		chosenCards?.primary ? (
 			<OddsCardsPanel
 				cards={chosenCards.cards}
 				primary={chosenCards.primary}
@@ -900,10 +902,10 @@ export const BannerRow = ({
 						{phoneOdds.hidden ? "Show odds" : "Hide odds"}
 						<ChevronDown
 							aria-hidden="true"
-							className={`h-3 w-3 transition-transform ${phoneOdds.hidden ? "" : "rotate-180"}`}
+							className={`h-3 w-3 fold-arrow ${phoneOdds.hidden ? "" : "rotate-180"}`}
 						/>
 					</button>
-					{!phoneOdds.hidden && (
+					<Fold isOpen={!phoneOdds.hidden}>
 						<MLBChanceDisplay
 							plannedBanner={plannedBanner}
 							values={odds}
@@ -911,7 +913,7 @@ export const BannerRow = ({
 							pairedWith={pairedTopLabel}
 							title={oddsTitle}
 						/>
-					)}
+					</Fold>
 				</>
 			) : paidOdds ?? (
 				<div className="py-2.5 text-center text-xs text-gray-500">Select a banner</div>
@@ -1067,9 +1069,9 @@ export const BannerRow = ({
 	// `desktop` draws the one drawer: open with either flag, and the odds picker
 	// at the end of the options row instead of in a strip of its own.
 	const renderNoteEditor = (className: string, desktop = false) =>
-		(desktop ? drawerOpen : noteOpen) && hasBanner ? (
+		<Fold isOpen={(desktop ? drawerOpen : noteOpen) && hasBanner}>{() => (
 			<RowOptionsPanel
-				aside={desktop ? renderOddsPanel("", true, "stacked") : undefined}
+				aside={desktop ? renderOddsPanel("", "stacked") : undefined}
 				asideAction={desktop ? renderOddsActions(true) : undefined}
 				layout={desktop ? "columns" : "wrap"}
 				preferAbove={isLastRow}
@@ -1108,7 +1110,7 @@ export const BannerRow = ({
 					fill={desktop}
 				/>
 			</RowOptionsPanel>
-		) : null
+		)}</Fold>
 
 	// Shown whether or not the panel is open: a row that spends nothing looks
 	// like any other row otherwise, and the later rows' numbers depend on it.
@@ -1263,11 +1265,12 @@ export const BannerRow = ({
 			noteButton={renderNoteButton(
 				"my-auto mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--tile-button-border) bg-black/10 transition hover:bg-black/25"
 			)}
-			oddsPanel={phoneOdds.hidden ? null : renderOddsPanel("border-t border-gray-700 p-2")}
+			oddsPanel={<Fold isOpen={oddsPanelOpen && !phoneOdds.hidden}>{() => renderOddsPanel("border-t border-gray-700 p-2")}</Fold>}
 			noteEditor={renderNoteEditor("border-t border-gray-700 p-2")}
 			onRemove={handleDeleteBannerClick}
 			removeLabel="Delete banner"
 			paid={paid}
+			steps={plannedSteps(plannedBanner)}
 			unpicked={!hasBanner}
 		/>
 		)}
@@ -1277,7 +1280,7 @@ export const BannerRow = ({
 		{layouts.table && (
 		<div data-plan-row="" className="banner-grid hidden w-full items-stretch bg-gray-800 h-16 @banner-table:grid">
 			{/* === Type badge (square block on left) === */}
-			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} steps={plannedSteps(plannedBanner)} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">

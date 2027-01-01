@@ -597,11 +597,12 @@ function GuideRankingsBody({ source, catalogue, events }: {
 						<SupporterLink className="self-end px-1 text-[13px]" />
 					</section>
 				) : lens === "umas" ? (
-					<RankedList key="umas" label="Umas" items={umas} itemKey={(rank) => rank.uma} render={umaRow} empty="No uma fits these filters." />
+					<RankedList key="umas" label="Umas" asked={ranks} items={umas} itemKey={(rank) => rank.uma} render={umaRow} empty="No uma fits these filters." />
 				) : (
 					<RankedList
-						key={lens}
+						key="cards"
 						label={lensLabel}
+						asked={ranks}
 						items={lensCards}
 						itemKey={(rank) => rank.card}
 						render={cardRow}

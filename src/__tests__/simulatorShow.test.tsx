@@ -210,8 +210,8 @@ describe('the simulator, watched', () => {
   })
 
   it('has every card up at once where less motion is asked for', async () => {
-    await open()
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+    await open()
     roll(0, 0.5)
     press('Pull 10')
     expect(playing()).toBe(false)

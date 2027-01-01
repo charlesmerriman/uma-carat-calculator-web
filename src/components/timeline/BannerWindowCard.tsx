@@ -19,8 +19,6 @@ import { LegendRaceEventRow } from "./LegendRaceEventRow"
 import {
 	buildWindowSections,
 	featuredTitle,
-	getCountdownLabel,
-	getCountdownState,
 	sectionUmaNames,
 	staggerNotes,
 } from "./timelineShared"
@@ -81,7 +79,6 @@ export function BannerWindowCard({
 	// Only when the event really is beneath this card: otherwise the card keeps
 	// the landing, so a link can never scroll to nothing.
 	const legendTarget = legendRaceEvents.some((event) => event.id === focusedLegendEvent) ? focusedLegendEvent : null
-	const countdownLabel = getCountdownLabel(group.start_date, group.end_date, today)
 	// A campaign strip sits flush above the card, so the card's own top corners
 	// have to square off or the two render as separate boxes with a seam between.
 	const attachedEvent = group.anniversary_event
@@ -201,8 +198,9 @@ export function BannerWindowCard({
 							name={title || `the banners from ${formatDate(group.start_date)}`}
 						/>
 						<TimelineCountdown
-							label={countdownLabel}
-							state={getCountdownState(group.start_date, group.end_date, today)}
+							start={group.start_date}
+							end={group.end_date}
+							today={today}
 						/>
 					</>
 				}

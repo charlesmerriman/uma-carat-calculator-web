@@ -1,0 +1,9 @@
+/* The save button's two sides while they turn (savedTick.ts): both are there, and
+   only one shows. The tick is on the back, so it is the other way round. */
+.saved-coin[data-turns] > img {
+	visibility: visible;
+}
+.saved-coin[data-turns] > .saved-coin__tick {
+	transform: scaleX(-1);
+	opacity: 0;
+}

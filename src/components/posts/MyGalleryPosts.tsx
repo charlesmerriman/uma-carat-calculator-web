@@ -25,7 +25,7 @@
  * not the PvP catalogue: that is half a megabyte, for a few portraits.
  */
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { ArrowBigUp, Bookmark, Copy, Eye, Link2, MessageSquare } from "lucide-react"
 import { toast } from "sonner"
@@ -43,6 +43,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatTimeAgo } from "../../utils/relativeDate"
 import { countLabel } from "../../utils/plural"
 import { STYLE_LABELS } from "../../utils/pvpGuide"
+import { GlidingList } from "../../motion/library/GlidingList"
 import { hoverCardProps } from "../../utils/hoverCards"
 import { guidePostHref, isGuidePost, isPlanPost, isTeamPost, planPostHref } from "../../utils/galleryPost"
 import { PostLevelControl } from "../community-plans/PostLevelControl"
@@ -106,6 +107,7 @@ function YourPosts() {
 	const takeDown = useTakeDownPost()
 	const calculator = useCalculatorDataSafe()
 	const [confirming, setConfirming] = useState<string | null>(null)
+	const list = useRef<HTMLUListElement>(null)
 
 	const remove = (publicId: string) =>
 		takeDown.mutate(publicId, {
@@ -132,56 +134,59 @@ function YourPosts() {
 			) : posts.data.length === 0 ? (
 				<EmptyBox>You haven't posted anything yet.</EmptyBox>
 			) : (
-				<ul className="flex flex-col gap-3">
-					{posts.data.map((post) => (
-						<li key={post.public_id} className={POST_CARD}>
-							<div className="flex flex-wrap items-center gap-2">
-								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-								<PostTitle post={post} />
-								{post.hidden ? (
-									<span className="tag tag-tint text-highlight">
-										Hidden while we review it
-									</span>
-								) : isPlanPost(post) && post.visibility && post.visibility !== "public" ? null : (
-									// A plan below the Library isn't "live" anywhere; its level
-									// control below says where it stands (say a state once).
-									<span className="tag tag-tint text-brand">Live</span>
-								)}
-							</div>
-							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
-							<PostSummary post={post} pictures={pictures} />
-							<PostNumbers post={post} />
-							<div className={`btn-row ${ABOVE_CARD}`}>
-								<button type="button" onClick={() => void share(post.public_id)} className="btn">
-									<Link2 aria-hidden="true" />
-									Copy link
-								</button>
-								{/* A plan's level, the same control as on the open post. */}
-								{isPlanPost(post) && post.visibility && <PostLevelControl publicId={post.public_id} level={post.visibility} />}
-								{confirming === post.public_id ? (
-									<span className="flex items-center gap-1.5 text-sm text-gray-300">
-										Take it down?
-										<button
-											type="button"
-											disabled={takeDown.isPending}
-											onClick={() => remove(post.public_id)}
-											className="btn btn-danger"
-										>
+				// One taken down: the ones under it close the gap.
+				<GlidingList on={posts.data.map(({ public_id }) => public_id).join()} list={list}>
+					<ul ref={list} className="flex flex-col gap-3">
+						{posts.data.map((post) => (
+							<li key={post.public_id} className={POST_CARD}>
+								<div className="flex flex-wrap items-center gap-2">
+									{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
+									<PostTitle post={post} />
+									{post.hidden ? (
+										<span className="tag tag-tint text-highlight">
+											Hidden while we review it
+										</span>
+									) : isPlanPost(post) && post.visibility && post.visibility !== "public" ? null : (
+										// A plan below the Library isn't "live" anywhere; its level
+										// control below says where it stands (say a state once).
+										<span className="tag tag-tint text-brand">Live</span>
+									)}
+								</div>
+								{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
+								<PostSummary post={post} pictures={pictures} />
+								<PostNumbers post={post} />
+								<div className={`btn-row ${ABOVE_CARD}`}>
+									<button type="button" onClick={() => void share(post.public_id)} className="btn">
+										<Link2 aria-hidden="true" />
+										Copy link
+									</button>
+									{/* A plan's level, the same control as on the open post. */}
+									{isPlanPost(post) && post.visibility && <PostLevelControl publicId={post.public_id} level={post.visibility} />}
+									{confirming === post.public_id ? (
+										<span className="flex items-center gap-1.5 text-sm text-gray-300">
+											Take it down?
+											<button
+												type="button"
+												disabled={takeDown.isPending}
+												onClick={() => remove(post.public_id)}
+												className="btn btn-danger"
+											>
+												Take down
+											</button>
+											<button type="button" onClick={() => setConfirming(null)} className="btn">
+												Keep
+											</button>
+										</span>
+									) : (
+										<button type="button" onClick={() => setConfirming(post.public_id)} className="btn">
 											Take down
 										</button>
-										<button type="button" onClick={() => setConfirming(null)} className="btn">
-											Keep
-										</button>
-									</span>
-								) : (
-									<button type="button" onClick={() => setConfirming(post.public_id)} className="btn">
-										Take down
-									</button>
-								)}
-							</div>
-						</li>
-					))}
-				</ul>
+									)}
+								</div>
+							</li>
+						))}
+					</ul>
+				</GlidingList>
 			)}
 		</>
 	)
@@ -286,6 +291,7 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	// Taken off here, and not read from the cached rows: a page that was already
 	// on its way when Remove was pressed brings the older rows back with it.
 	const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set())
+	const listRef = useRef<HTMLUListElement>(null)
 	const shown = rows.filter((post) => !removed.has(post.public_id))
 
 	const remove = (post: OwnListRow) => {
@@ -331,34 +337,37 @@ function OwnList({ list }: { list: "saved" | "upvoted" }) {
 	}
 	return (
 		<>
-			<ul className="flex flex-col gap-3">
-				{shown.map((post) => (
-					<li key={post.public_id} className={POST_CARD}>
-						<div className="flex flex-wrap items-center gap-2">
-							{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
-							<PostTitle post={post} note={isPlanPost(post) && post.visibility === "link" ? " · link only" : undefined} />
-						</div>
-						{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
-						<Byline post={post} />
-						<PostSummary post={post} pictures={pictures} />
-						<PostNumbers post={post} />
-						<div className={`btn-row ${ABOVE_CARD}`}>
-							<button type="button" onClick={() => void share(post.public_id)} className="btn">
-								<Link2 aria-hidden="true" />
-								Copy link
-							</button>
-							<button type="button" onClick={() => remove(post)} className="btn">
-								{list === "saved" ? (
-									<Bookmark className="fill-current" aria-hidden="true" />
-								) : (
-									<ArrowBigUp className="fill-current" aria-hidden="true" />
-								)}
-								Remove
-							</button>
-						</div>
-					</li>
-				))}
-			</ul>
+			{/* Not for a page that Load more brings. */}
+			<GlidingList on={String(removed.size)} list={listRef}>
+				<ul ref={listRef} className="flex flex-col gap-3">
+					{shown.map((post) => (
+						<li key={post.public_id} className={POST_CARD}>
+							<div className="flex flex-wrap items-center gap-2">
+								{isPlanPost(post) && post.sticker && <PlanStickerPill sticker={post.sticker} />}
+								<PostTitle post={post} note={isPlanPost(post) && post.visibility === "link" ? " · link only" : undefined} />
+							</div>
+							{post.caption && <p className="break-words text-sm text-gray-300">{post.caption}</p>}
+							<Byline post={post} />
+							<PostSummary post={post} pictures={pictures} />
+							<PostNumbers post={post} />
+							<div className={`btn-row ${ABOVE_CARD}`}>
+								<button type="button" onClick={() => void share(post.public_id)} className="btn">
+									<Link2 aria-hidden="true" />
+									Copy link
+								</button>
+								<button type="button" onClick={() => remove(post)} className="btn">
+									{list === "saved" ? (
+										<Bookmark className="fill-current" aria-hidden="true" />
+									) : (
+										<ArrowBigUp className="fill-current" aria-hidden="true" />
+									)}
+									Remove
+								</button>
+							</div>
+						</li>
+					))}
+				</ul>
+			</GlidingList>
 			{hasNextPage && (
 				<div className="mt-3 btn-row">
 					<button type="button" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()} className="btn">

@@ -19,6 +19,7 @@ import { useStageBanner } from "../../hooks/useStageBanner"
 import { TimelineCardDataContext, type TimelineCardData } from "../../hooks/useTimelineCardData"
 import { TimelineRowView } from "./TimelineRowView"
 import { useTimelineMotion } from "./useTimelineMotion"
+import { useArrival } from "./useArrival"
 import { stageMarks } from "./bannerCardStatus"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
@@ -62,6 +63,7 @@ import {
 } from "./timelineFilter"
 import { TimelineFilterMenu } from "./TimelineFilterMenu"
 import { FOCUS_TAILROOM, useFocusScroll } from "../../hooks/useFocusScroll"
+import { useLanding } from "../../hooks/useLanding"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { TIMELINE_FOCUS_PARAM, parseTimelineFocus } from "../../utils/timelineFocus"
 import type { TimelineRowFocus } from "../../utils/timelineFocus"
@@ -122,8 +124,6 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
  * still that far below the fold, so the list has usually grown before the user
  * reaches the bottom.
  */
-/** Cards per entrance stagger: a full view's page. */
-const TIMELINE_STAGGER_BATCH = PAGE_SIZE
 const HOUR_MS = 60 * 60 * 1000
 const INFINITE_ROOT_MARGIN = "800px"
 
@@ -1078,8 +1078,10 @@ export const Timeline = () => {
 		anchorRowIndex >= 0 ? `${focusParam ?? `${anchorRowKey}~${anchorRun}`}#${anchorRowIndex}` : null,
 		anchorOffsetRef
 	)
+	useLanding(focusCardRef, anchorRowIndex >= 0 ? focusParam : null)
 	// After the scroll above, which may have put a row back where it was.
 	useLayoutEffect(afterDraw)
+	useArrival(listRef, anchorRowIndex >= 0)
 
 	return (
 		<div className="w-full pb-6">
@@ -1299,7 +1301,6 @@ export const Timeline = () => {
 								isOpen={isOpen}
 								month={opensMonth ? month : null}
 								place={runningPlace}
-								stagger={rowIndex % TIMELINE_STAGGER_BATCH}
 								marks={isBanner ? stageMarks(row.group, plannedKeys, stagedKeys) : ""}
 								searchQuery={isBanner && !isOpen ? searchQuery : ""}
 								legendRacesForBanner={legendRacesForBanner}

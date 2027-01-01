@@ -1,5 +1,5 @@
 import { fireEvent, render as renderPlain, screen, within } from "@testing-library/react"
-import type { ReactElement } from "react"
+import type { ComponentProps, ReactElement } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { GuideSkillsBody } from "../components/pvp/GuideSkillsPanel"
 import { TestQueryProvider } from "../test/TestQueryProvider"
@@ -8,6 +8,10 @@ import { CHUKYO_1200 } from "./courseFixtures"
 
 // An open row reads the course's skill zones through the query cache.
 const render = (ui: ReactElement) => renderPlain(ui, { wrapper: TestQueryProvider })
+
+/** Nothing looked at yet, and nothing moving: what the ticks do is skillTicks.test.tsx. */
+const Panel = (props: Omit<ComponentProps<typeof GuideSkillsBody>, "team" | "seenTicks">) =>
+	<GuideSkillsBody {...props} team={null} seenTicks={{ current: { skills: new Set() } }} />
 
 /**
  * Recommended skills: by category, each skill once, the team's skills ticked
@@ -26,6 +30,7 @@ const GUIDE = {
 	],
 } as unknown as PvpGuide
 
+const COUNTED = "Skills your team can already get"
 const SPOTS = [
 	{ position: 0, label: "Spot 1 · Daiwa Scarlet" },
 	{ position: 1, label: "Spot 2 · empty" },
@@ -35,7 +40,7 @@ const SPOTS = [
 describe("GuideSkillsBody", () => {
 	it("groups by category, lists each skill once and counts the team's", () => {
 		render(
-			<GuideSkillsBody
+			<Panel
 				guideState={{ status: "ready", guide: GUIDE }}
 				teamSkillSources={new Map([[1, ["Kitasan Black (hint)"]]])}
 				spots={SPOTS}
@@ -44,14 +49,14 @@ describe("GuideSkillsBody", () => {
 		)
 		const acceleration = within(screen.getByRole("region", { name: "Acceleration" }))
 		expect(acceleration.getAllByRole("button")).toHaveLength(1)
-		expect(acceleration.getByText("1 of 1 on your team")).toBeInTheDocument()
+		expect(acceleration.getByTitle(COUNTED)).toHaveTextContent("1 of 1 on your team")
 		expect(acceleration.getByText("T0")).toBeInTheDocument()
-		expect(within(screen.getByRole("region", { name: "Recovery" })).getByText("0 of 1 on your team")).toBeInTheDocument()
+		expect(within(screen.getByRole("region", { name: "Recovery" })).getByTitle(COUNTED)).toHaveTextContent("0 of 1 on your team")
 	})
 
 	it("opens a row with the description, positions and where the team gets it", () => {
 		render(
-			<GuideSkillsBody
+			<Panel
 				guideState={{ status: "ready", guide: GUIDE }}
 				teamSkillSources={new Map([[1, ["Kitasan Black (hint)"]]])}
 				spots={SPOTS}
@@ -73,14 +78,14 @@ describe("GuideSkillsBody", () => {
 			skill_recommendations: [{ ...GUIDE.skill_recommendations[0], skill: { ...skill(1, "Groundwork"), versions: [gold] } }],
 		} as unknown as PvpGuide
 		render(
-			<GuideSkillsBody
+			<Panel
 				guideState={{ status: "ready", guide }}
 				teamSkillSources={new Map([[7, ["Kitasan Black (hint)"]]])}
 				spots={SPOTS}
 				onSearch={() => {}}
 			/>
 		)
-		expect(screen.getByText("1 of 1 on your team")).toBeInTheDocument()
+		expect(screen.getByTitle(COUNTED)).toHaveTextContent("1 of 1 on your team")
 		fireEvent.click(screen.getByRole("button", { name: /Groundwork/ }))
 		expect(screen.getByText("Your team: Kitasan Black (hint), as ◎ gold")).toBeInTheDocument()
 		expect(screen.getByText("Also as: Groundwork ◎ (◎ gold)")).toBeInTheDocument()
@@ -89,7 +94,7 @@ describe("GuideSkillsBody", () => {
 	it("offers a search per team spot, with the skill's name", () => {
 		const onSearch = vi.fn()
 		render(
-			<GuideSkillsBody guideState={{ status: "ready", guide: GUIDE }} teamSkillSources={new Map()} spots={SPOTS} onSearch={onSearch} />
+			<Panel guideState={{ status: "ready", guide: GUIDE }} teamSkillSources={new Map()} spots={SPOTS} onSearch={onSearch} />
 		)
 		fireEvent.click(screen.getByRole("button", { name: /Groundwork/ }))
 		expect(screen.getAllByRole("button", { name: /^Search for Groundwork/ })).toHaveLength(3)
@@ -105,7 +110,7 @@ describe("GuideSkillsBody", () => {
 				row(2, "Swinging Maestro", "everyone", "recovery", null),
 			],
 		} as unknown as PvpGuide
-		render(<GuideSkillsBody guideState={{ status: "ready", guide }} teamSkillSources={new Map()} spots={SPOTS} onSearch={() => {}} />)
+		render(<Panel guideState={{ status: "ready", guide }} teamSkillSources={new Map()} spots={SPOTS} onSearch={() => {}} />)
 		const positions = within(screen.getByRole("group", { name: "Position" }))
 		expect(positions.getAllByRole("button").map((chip) => chip.textContent)).toEqual(["All", "Front", "End"])
 		fireEvent.click(positions.getByRole("button", { name: "Front" }))
@@ -126,7 +131,7 @@ describe("GuideSkillsBody", () => {
 				effects: ["heal"], spread: [300, 550], before_spurt: 1 },
 		})))
 		render(
-			<GuideSkillsBody
+			<Panel
 				guideState={{ status: "ready", guide: GUIDE }}
 				teamSkillSources={new Map()}
 				spots={SPOTS}
@@ -142,7 +147,7 @@ describe("GuideSkillsBody", () => {
 
 	it("keeps the filters in view, greyed out, when the guide has no skills", () => {
 		render(
-			<GuideSkillsBody guideState={{ status: "ready", guide: { skill_recommendations: [] } as unknown as PvpGuide }} teamSkillSources={new Map()} spots={SPOTS} onSearch={() => {}} />
+			<Panel guideState={{ status: "ready", guide: { skill_recommendations: [] } as unknown as PvpGuide }} teamSkillSources={new Map()} spots={SPOTS} onSearch={() => {}} />
 		)
 		const positions = within(screen.getByRole("group", { name: "Position" }))
 		expect(positions.getAllByRole("button").every((chip) => (chip as HTMLButtonElement).disabled)).toBe(true)

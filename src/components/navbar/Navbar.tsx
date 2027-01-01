@@ -5,7 +5,6 @@ import { useCalculatorDataSafe } from "../../services/CalculatorContext"
 import { prefetchCalculatorData } from "../../services/calculatorFetchCalls"
 import { useAccount } from "../../services/AuthContext"
 import { Wordmark } from "../Wordmark"
-import { OguriSpinner } from "../OguriSpinner"
 import { TeamDrawerButton } from "./TeamDrawerButton"
 import { SiteMenu } from "./SiteMenu"
 import { NotificationBell } from "./NotificationBell"
@@ -13,7 +12,8 @@ import { navPlacesFor } from "./navPlaces"
 import { AdminViewButton } from "./AdminViewButton"
 import { useAdminMode } from "../../services/adminModeStore"
 import { isSiteAdmin } from "../admin/adminRoutes"
-import { NAV_BUTTON, NAV_SAVE_BUTTON } from "./navStyles"
+import { NAV_BUTTON } from "./navStyles"
+import { SaveButton } from "./SaveButton"
 import { PageLine } from "./PageLine"
 import { SkipLink } from "./SkipLink"
 import { SiteSearchButton, SiteSearchDialog } from "../search/SiteSearch"
@@ -217,7 +217,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 	// (index.css) carries the same height, so jump links and deep links land
 	// below it rather than under it.
 	return (
-		<div className="sticky top-[calc(var(--navbar-reveal,0px)_-_3.5rem)] z-50 shrink-0 desktop-nav:top-0">
+		<div data-navbar-box="" className="sticky top-[calc(var(--navbar-reveal,0px)_-_3.5rem)] z-50 shrink-0 desktop-nav:top-0">
 			<SkipLink />
 			<SiteSearchDialog open={siteSearch.open} onClose={() => siteSearch.setOpen(false)} />
 			{/* Phone, first row: scrolls away. Not a `site-navbar`: a theme's bar
@@ -238,18 +238,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 								<>
 									{/* Floats in the gap beside the buttons, only while a save
 									    waits. A slot held for it in the row squeezed the wordmark. */}
-									{timerIsGoing && (
-										<div className="absolute right-full mr-1.5 flex h-9 w-9 items-center justify-center">
-											<button
-												onClick={calculatorData.saveNow}
-												aria-label="Save now"
-												title="Click to save now"
-												className={NAV_SAVE_BUTTON}
-											>
-												<OguriSpinner size="sm" />
-											</button>
-										</div>
-									)}
+									<SaveButton pending={timerIsGoing} onSave={calculatorData.saveNow} className="absolute right-full mr-1.5" />
 									{navControls}
 									<NotificationBell />
 									<SiteMenu />
@@ -277,7 +266,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 			    phone (844px) spread them across the whole width with wide gaps
 			    between small labels; a portrait phone never reaches the cap. */}
 			<nav aria-label="Site" className="site-navbar border-b border-gray-700 bg-gray-900 px-2 py-2 desktop-nav:hidden">
-				<div className="isolate mx-auto flex max-w-[32rem] gap-1">
+				<div data-nav-row="" className="relative isolate mx-auto flex max-w-[32rem] gap-1">
 					{phonePlaces.map((place) => {
 						const isOpen = place.isOpen(location.pathname)
 						return (
@@ -313,8 +302,8 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 						{logo}
 					</div>
 
-					{/* Center: Nav links. `isolate` on both rows: the travelling key (motion/placeKey.ts) lies under the names and over the row. */}
-					<div className="nav-tabs isolate flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
+					{/* Center: Nav links. `relative isolate` on both rows: the travelling key (motion/placeKey.ts) is placed from the row and lies under the names. */}
+					<div data-nav-row="" className="nav-tabs relative isolate flex items-center justify-center gap-0.5 rounded-xl border border-gray-700 bg-gray-800/60 p-1">
 						{places.map((place) => {
 							const isOpen = place.isOpen(location.pathname)
 							return (
@@ -333,16 +322,7 @@ export const Navbar = ({ aboveScroller = false }: NavbarProps) => {
 								<>
 									{/* Fixed-width slot keeps the right grid column stable so the center nav links don't shift */}
 									<div className="w-9 h-9 flex items-center justify-center">
-										{timerIsGoing && (
-											<button
-												onClick={calculatorData.saveNow}
-												aria-label="Save now"
-												title="Click to save now"
-												className={NAV_SAVE_BUTTON}
-											>
-												<OguriSpinner size="sm" />
-											</button>
-										)}
+										<SaveButton pending={timerIsGoing} onSave={calculatorData.saveNow} />
 									</div>
 									{navControls}
 									<NotificationBell />

@@ -10,12 +10,16 @@ export interface TeamMotion {
 	team: RefObject<HTMLDivElement | null>
 	/** Say what is about to change, just before the edit. */
 	before: (move: TeamMove) => void
+	/** The drawer over the team closes. */
+	uncovered: () => void
+	/** A dragged card the team can't take, while it is still in hand, and where it was taken from. */
+	refuse: (held: HTMLElement | null, home: HTMLElement | null | undefined) => void
 }
 
 /**
  * Unless Animations are on None, umas and cards go to their new places on My
  * Team (motion/pvp/teamMoves.ts), for the presses that say so and no other
- * edit: a pick, a removal and another team are there at once, and end what plays.
+ * edit: a removal and another team are there at once, and end what plays.
  */
 export function useTeamMotion(members: PvpTeamMember[]): TeamMotion {
 	const team = useRef<HTMLDivElement>(null)
@@ -35,5 +39,11 @@ export function useTeamMotion(members: PvpTeamMember[]): TeamMotion {
 	const before = useCallback((move: TeamMove) => {
 		play.current = (team.current && motion?.beforeTeam(team.current, move)) ?? null
 	}, [motion])
-	return { team, before }
+	const uncovered = useCallback(() => {
+		if (team.current) motion?.uncovered(team.current)
+	}, [motion])
+	const refuse: TeamMotion["refuse"] = (held, home) => {
+		if (held && home) motion?.refuse(held, home)
+	}
+	return { team, before, uncovered, refuse }
 }

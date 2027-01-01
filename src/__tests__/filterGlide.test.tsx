@@ -78,6 +78,22 @@ describe("a list's tiles", () => {
 		expect(moved()).toEqual(["C translate(0px, 200px)", "A translate(0px, -100px)", "D scale(0.85)"])
 	})
 
+	it("as rows across the page have a colour behind them on the way, and a new one comes from a little lower", async () => {
+		setMotionMode("normal")
+		const Rows = ({ on, rows }: { on: string; rows: string[] }) => {
+			const ref = useRef<HTMLUListElement>(null)
+			return <GlidingList on={on} list={ref} of="rows"><ul ref={ref}>{rows.map((row) => <li key={row}>{row}</li>)}</ul></GlidingList>
+		}
+		vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(100)
+		const { rerender } = render(<Rows on="all" rows={["A", "B", "C"]} />)
+		await act(async () => { await import("../motion/library/filterGlide") })
+		rerender(<Rows on="dirt" rows={["C", "A", "D"]} />)
+		await waitFor(() => expect(runs).toHaveLength(3))
+		expect(moved()).toEqual(["C translate(0px, 200px)", "A translate(0px, -100px)", "D translateY(25px)"])
+		await waitFor(() => expect(document.querySelector("[data-passes]")).toBeNull())
+		vi.restoreAllMocks()
+	})
+
 	it("set off from where the first of two sorts showed them, when no frame was drawn between", async () => {
 		const { rerender } = await open("normal")
 		rerender(<List on="name" tiles={["C", "A", "B"]} />)

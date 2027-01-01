@@ -11,6 +11,7 @@ import type { GuideSaveState } from "../../../hooks/useGuideDocument"
 import type { GuideVisibility } from "../../../types/pvpGuide"
 import { GUIDE_VISIBILITY_LABELS } from "../../../utils/guideDocument"
 import { FormattingHelp } from "./FormattingHelp"
+import { growDetailsMenu } from "../../../utils/growFrom"
 
 export type EditorDialog = "visibility" | "copy" | "greens" | "revisions" | "changelog" | "delete"
 
@@ -120,7 +121,7 @@ export function EditorHeader({ visibility, saveState, saveError, problems, canUn
 					{isPrivate ? "Publish" : "Visibility"}
 				</button>
 				<details ref={menu} className="relative">
-					<summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
+					<summary onClick={growDetailsMenu} className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
 						<MoreHorizontal aria-hidden="true" />
 						Actions
 					</summary>

@@ -51,7 +51,7 @@
  * the browser's box doesn't show beside it.
  */
 
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react"
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { autoUpdate, FloatingPortal, hide, useFloating, type ReferenceType } from "@floating-ui/react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useLocation } from "react-router-dom"
@@ -60,6 +60,7 @@ import { prefetchEncyclopediaPage } from "../../services/encyclopediaQueries"
 import { CARD_PAGE_STALE_MS, pageDrawsHoverCards, parseHoverCard, parseRing, TAP_ATTRIBUTE, type HoverCardKind } from "../../utils/hoverCards"
 import type { AptitudeKey } from "../../types/pvpTeam"
 import { CARD_POPUP_BOX, CARD_POPUP_PLACEMENT, cardPopupMiddleware, InsideHoverContext, InsidePopupContext, watchFooterAd } from "../pvp/hoverPopup"
+import { growFromPress } from "../../utils/growFrom"
 import { HoverCardContent } from "./HoverCardContent"
 
 const TILE = "[data-hover-card]"
@@ -129,7 +130,7 @@ export function HoverCardLayer() {
 	// The open card's tile, for the check below (the card may be placed
 	// beside a point on it, not the element itself).
 	const tileRef = useRef<Element | null>(null)
-	const { refs, floatingStyles, middlewareData } = useFloating({
+	const { refs, elements, floatingStyles, middlewareData } = useFloating({
 		open,
 		// Beside the tile, slid to fit the window: the rule a guide tile's
 		// pinned card shares (hoverPopup.tsx, "WHERE ... GOES").
@@ -282,6 +283,11 @@ export function HoverCardLayer() {
 			document.documentElement.removeAttribute(ACTIVE_ATTRIBUTE)
 		}
 	}, [refs, queryClient])
+
+	// Out of the picture it is about, and again out of the next one: the box stays from card to card.
+	useLayoutEffect(() => {
+		if (open && elements.floating) growFromPress(elements.floating, "menu", refs.reference.current)
+	}, [open, target, elements.floating, refs])
 
 	// "Open Encyclopedia", a skill chip, or any other navigation ends the card.
 	const { key: locationKey } = useLocation()

@@ -5,7 +5,8 @@ import { onceAnswered } from "./onceAnswered"
 
 /**
  * A STAGED BANNER FLIES TO THE CALCULATOR: its pictures go up into the
- * Calculator's icon in the top bar, which then counts it (StagedCount.tsx).
+ * Calculator's icon in the top bar, which then counts it (StagedCount.tsx). From the
+ * Timeline's cards, a paid banner's picture and the plans in the Library (useStageFlight.ts).
  * The banner is staged already when this starts.
  */
 
@@ -47,13 +48,13 @@ export function landFlights(): void {
 	flights = []
 }
 
-function takeOff(button: HTMLElement): Flight[] {
+function takeOff(banner: HTMLElement | null): Flight[] {
 	// The places are drawn twice, for a phone and for a desktop, and one of them is hidden.
 	const icon = [...document.querySelectorAll("[data-staged-icon]")].map((one) => one.getBoundingClientRect()).find(inWindow)
-	const banner = button.closest(".tl-panel, .tl-mini-side")
 	if (!icon || !banner || !canPlay()) return []
 	const band = banner.querySelector(".tl-band")?.getBoundingClientRect()
-	return [...banner.querySelectorAll<HTMLElement>(".uma-frame, .card-frame")]
+	const marked = banner.querySelectorAll<HTMLElement>("[data-stage-art]")
+	return [...(marked.length > 0 ? marked : banner.querySelectorAll<HTMLElement>(".uma-frame, .card-frame"))]
 		.map((picture) => ({ picture, from: picture.getBoundingClientRect() }))
 		.filter(({ from }) => inWindow(from) && (!band || (from.left < band.right && from.right > band.left)))
 		.slice(0, MOST_PICTURES)
@@ -64,11 +65,13 @@ function takeOff(button: HTMLElement): Flight[] {
 export function flyToCalculator(button: HTMLElement): void {
 	landFlights()
 	holdCount()
+	// Now: a button that says "Already staged" in words is gone by the time they leave.
+	const banner = button.closest<HTMLElement>("[data-stages], .tl-panel, .tl-mini-side")
 	// Once the button has said "staged" on screen: the press is answered first, and
 	// nothing has to leave the card, so nothing is seen to start late.
 	callOff = onceAnswered(() => {
 		callOff = null
-		flights = takeOff(button)
+		flights = takeOff(banner)
 		void Promise.all(flights.map((flight) => flight.done)).then(landCount)
 	})
 }

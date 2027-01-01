@@ -36,8 +36,10 @@ import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "luci
 import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
+import { RollingCount } from "../RollingCount"
 import { GlidingList } from "../../motion/library/GlidingList"
 import { useColourIn } from "../../motion/library/useColourIn"
+import { useMarksLand } from "../../motion/library/useMarksLand"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { LIMIT_BREAKS, STAR_LEVELS, cardSummary, limitBreakLabel, umaSummary, type RosterView } from "../../utils/roster"
 import {
@@ -61,6 +63,7 @@ import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { growMenu } from "../../utils/growFrom"
 
 const CARD_TYPES = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const
 const CARD_TYPE_LABELS: Record<string, string> = {
@@ -213,7 +216,7 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 				<MoreHorizontal aria-hidden="true" />
 			</button>
 			{open && (
-				<div className="popup absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 p-3">
+				<div ref={growMenu} className="popup absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 p-3">
 					{confirming ? (
 						<>
 							<p className="text-sm text-gray-200">Remove {ownedCount > 1 && "all "}{ownedCount} {what}? This can&apos;t be undone.</p>
@@ -306,12 +309,12 @@ function Summary({ label, children, status }: { label: string; children: ReactNo
 	)
 }
 
-function Figure({ value, label }: { value: ReactNode; label: ReactNode }) {
+function Figure({ value, label }: { value: number; label: ReactNode }) {
 	return (
 		<span className="flex flex-col">
 			<span className="num-label whitespace-normal leading-4">{label}</span>
 			{/* On the bottom edge: a label that wraps on a phone leaves the row's numbers level. */}
-			<span className="num-value mt-auto">{value}</span>
+			<span className="num-value mt-auto"><RollingCount value={value} /></span>
 		</span>
 	)
 }
@@ -335,6 +338,7 @@ function TileEditor({ label, title, subtitle, onClose, onRemove, removeText, chi
 	useLayoutEffect(() => {
 		const node = ref.current
 		if (!node) return
+		growMenu(node)
 		// Inside the /app gate, so the window is there to measure against.
 		const box = node.getBoundingClientRect()
 		const margin = 8
@@ -489,15 +493,15 @@ const UmaTile = memo(function UmaTile({ uma, owned, stars, potential, oshi, vete
 					to={page}
 					{...hoverCardProps("uma", uma.id)}
 					title={CARD_LINK_TITLE}
-					className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition hover:text-brand hover:underline ${owned ? "text-gray-100" : "text-gray-400"}`}
+					className={`tile-lift__under line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition hover:text-brand hover:underline ${owned ? "text-gray-100" : "text-gray-400"}`}
 				>
 					{uma.name}
 				</Link>
 			) : (
-				<span className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition ${owned ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
+				<span className={`tile-lift__under line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition ${owned ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
 			)}
 			{veterans > 0 && (
-				<Link to={`/app/collection?uma=${uma.id}`} className="-mt-1 text-[11.5px] font-medium text-brand transition hover:underline">
+				<Link to={`/app/collection?uma=${uma.id}`} className="tile-lift__under -mt-1 text-[11.5px] font-medium text-brand transition hover:underline">
 					{veterans === 1 ? "1 veteran" : `${veterans} veterans`}
 				</Link>
 			)}
@@ -565,6 +569,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, i
 	const listRef = useRef<HTMLUListElement>(null)
 	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
 	useColourIn(listRef, byUma, isImporting)
+	useMarksLand(listRef, editing, (editing !== null && byUma.get(editing)?.stars) || 0)
 	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
 	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
 	const summary = useMemo(() => umaSummary(ownedOffered), [ownedOffered])
@@ -691,7 +696,7 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 					<AddBadge />
 				)}
 			</button>
-			<span className="flex min-w-0 flex-col transition">
+			<span className="tile-lift__under flex min-w-0 flex-col transition">
 				<span className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${owned ? "text-gray-100" : "text-gray-400"}`}>
 					<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CARD_TYPE_COLORS[card.card_type ?? ""] ?? "var(--color-gray-500)" }} aria-hidden="true" />
 					{page ? (
@@ -781,6 +786,7 @@ export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, on
 	const listRef = useRef<HTMLUListElement>(null)
 	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
 	useColourIn(listRef, byCard, isImporting)
+	useMarksLand(listRef, editing, (editing !== null && byCard.get(editing)?.limit_break) || 0)
 	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
 	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
 	const asked = useDeferredValue(
@@ -813,7 +819,7 @@ export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, on
 			<Summary label="Your support cards at a glance" status={status}>
 				{/* Not a Figure: the two lines read as one sentence. */}
 				<span className="flex flex-col">
-					<span className="num-value"><span className="text-brand">{summary.mlb}</span> at MLB</span>
+					<span className="num-value"><RollingCount value={summary.mlb} className="text-brand" /> at MLB</span>
 					<span className="num-label">of the {summary.owned} you own</span>
 				</span>
 				{/* Three across on a phone: at four, "Stamina" and "Friend" were cut to "Sta" and "Frien". */}

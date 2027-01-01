@@ -46,7 +46,7 @@
 
 import { useEffect, type RefObject } from "react"
 import { APP_SCROLLER_SELECTOR } from "./useScrollReset"
-import { NAVBAR_REVEAL_EVENT, navbarRevealPx } from "./useNavbarReveal"
+import { NAVBAR_REVEAL_EVENT, keepRowJumping, navbarRevealPx } from "./useNavbarReveal"
 
 /** Sent on `window` by the course block when its strip docks, leaves or changes height. */
 export const STICKY_CHANGE = "pvp-sticky-change"
@@ -102,6 +102,7 @@ export function usePvpStickyOffsets(
 		}
 
 		update()
+		const letRowFollow = keepRowJumping()
 		// A size change of any of the three moves the offsets; a window resize
 		// can also cross the shell breakpoint without resizing them.
 		// No ResizeObserver (jsdom in the tests): the resize listener alone.
@@ -111,6 +112,7 @@ export function usePvpStickyOffsets(
 		window.addEventListener(STICKY_CHANGE, update)
 		window.addEventListener(NAVBAR_REVEAL_EVENT, update)
 		return () => {
+			letRowFollow()
 			observer?.disconnect()
 			window.removeEventListener("resize", update)
 			window.removeEventListener(STICKY_CHANGE, update)

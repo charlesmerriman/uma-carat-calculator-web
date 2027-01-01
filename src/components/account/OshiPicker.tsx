@@ -9,6 +9,7 @@ import { useOshiPickIds } from "../../hooks/useOshiIds"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf, outfitCharacter, type CharacterNicknameMap } from "../../utils/characterNicknames"
 import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
+import { growWindow } from "../../utils/growFrom"
 
 /**
  * The modal for choosing a favorite uma ("oshi" in the code and on the wire;
@@ -194,7 +195,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 							disabled={saving !== null || isTaken || isLocked}
 							title={lockedReason}
 							onClick={() => void choose(option)}
-							className={`group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
+							className={`press group flex min-w-0 flex-col items-center rounded-lg border p-2 text-center transition ${
 								isTaken || isLocked
 									? "cursor-not-allowed border-gray-700 bg-gray-800"
 									: isCurrent
@@ -236,6 +237,7 @@ export const OshiPicker: React.FC<OshiPickerProps> = ({
 			}}
 		>
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label="Choose a Favorite Uma Musume"

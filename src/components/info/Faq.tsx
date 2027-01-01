@@ -1,5 +1,5 @@
 import type React from "react"
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 import { useLocation } from "react-router-dom"
 import { Link2 } from "lucide-react"
 import { toast } from "sonner"
@@ -12,6 +12,7 @@ import { FloatingBackToTop } from "../BackToTop"
 import { useSiteContent } from "../../services/SiteContentContext"
 import { MarkdownContent } from "./MarkdownContent"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
+import { useReading } from "../../hooks/useReading"
 import { faqQuestionLinkPath } from "../../utils/appRoutes"
 import { scrollBehavior } from "../../services/motionStore"
 
@@ -49,6 +50,38 @@ const CopyQuestionLink = ({ slug, question }: { slug: string; question: string }
 			<Link2 aria-hidden="true" />
 			Copy link
 		</button>
+	)
+}
+
+/**
+ * Jump list. Plain in-page anchors rather than router links: these target sections
+ * on this page, so letting the browser handle the hash is both correct and free.
+ * Chips that wrap on a phone; from lg a column of quiet links that stays in view
+ * (top-24 clears the sticky navbar), the way a docs page lists its sections, with the
+ * green line beside the one being read. Its own component, so that following the
+ * reader draws the list again and not every answer.
+ */
+const SectionList = ({ categories }: { categories: { slug: string; title: string }[] }) => {
+	const list = useRef<HTMLElement>(null)
+	const { reading, press } = useReading(list, categories.map((category) => category.slug))
+	return (
+		<nav
+			ref={list}
+			aria-label="FAQ sections"
+			className="mt-6 flex flex-wrap gap-1.5 lg:sticky lg:top-24 lg:mt-0 lg:flex-col lg:gap-0.5 lg:self-start lg:border-l lg:border-gray-700"
+		>
+			{categories.map((category) => (
+				<a
+					key={category.slug}
+					href={`#${category.slug}`}
+					aria-current={category.slug === reading ? "location" : undefined}
+					onClick={() => press(category.slug)}
+					className="chip lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:px-3 lg:py-1.5 lg:text-sm lg:font-normal lg:hover:border-brand lg:aria-[current]:border-brand lg:aria-[current]:text-gray-50"
+				>
+					{category.title}
+				</a>
+			))}
+		</nav>
 	)
 }
 
@@ -111,25 +144,7 @@ export const Faq: React.FC = () => {
 						<OguriLoading in="page" ref={oguri}>Loading the questions…</OguriLoading>
 					) : (
 						<div className="lg:mt-10 lg:grid lg:grid-cols-[13rem_minmax(0,48rem)] lg:gap-10">
-							{/* Jump list. Plain in-page anchors rather than router links — these
-							    target sections on this page, so letting the browser handle the
-							    hash is both correct and free. Chips that wrap on a phone; from
-							    lg a column of quiet links that stays in view (top-24 clears the
-							    sticky navbar), the way a docs page lists its sections. */}
-							<nav
-								aria-label="FAQ sections"
-								className="mt-6 flex flex-wrap gap-1.5 lg:sticky lg:top-24 lg:mt-0 lg:flex-col lg:gap-0.5 lg:self-start lg:border-l lg:border-gray-700"
-							>
-								{categories.map((category) => (
-									<a
-										key={category.slug}
-										href={`#${category.slug}`}
-										className="chip lg:-ml-px lg:rounded-none lg:border-0 lg:border-l-2 lg:border-transparent lg:bg-transparent lg:px-3 lg:py-1.5 lg:text-sm lg:font-normal lg:hover:border-brand"
-									>
-										{category.title}
-									</a>
-								))}
-							</nav>
+							<SectionList categories={categories} />
 
 							<div className="min-w-0">
 								{categories.map((category) => (

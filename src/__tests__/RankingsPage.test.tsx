@@ -422,6 +422,8 @@ describe("RankingsPage", () => {
 		await screen.findByRole("region", { name: "Banners players plan" })
 		expect(fetchMock.mock.calls[0][0]).toMatch(/\/rankings\/pull-plans\?sort=date$/)
 		fireEvent.click(screen.getByRole("button", { name: "show" }))
+		// The list stays until the answer is here, and doesn't make way for a loader.
+		expect(screen.getByRole("region", { name: "Banners players plan" })).toBeInTheDocument()
 		await waitFor(() => expect(fetchMock.mock.calls.at(-1)?.[0]).toMatch(/\?sort=date&ended=1$/))
 	})
 

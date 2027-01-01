@@ -248,6 +248,7 @@ function UmaList({ label, hint, rows, moves, catalogue, empty, training }: {
 	return (
 		<RankedList
 			label={label}
+			asked={label}
 			title
 			hint={hint}
 			items={rows}

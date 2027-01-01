@@ -17,6 +17,7 @@ import type { PvpSkillCategory } from "../../../types/pvpGuide"
 import { SKILL_CATEGORY_LABELS } from "../../../utils/pvpGuide"
 import { CATEGORY_CHOICES, TIER_CHOICES } from "../../../utils/guideDocument"
 import { foldText, nameLang, skillMatches, skillSearchWords } from "../../../utils/skillList"
+import { growWindow } from "../../../utils/growFrom"
 
 export function PvpSkillPicker({ title, skills, category: initialCategory, tier: initialTier, blockReason, onPick, onClose }: {
 	title: string
@@ -61,6 +62,7 @@ export function PvpSkillPicker({ title, skills, category: initialCategory, tier:
 			}}
 		>
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}

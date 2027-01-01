@@ -63,13 +63,14 @@ export const MLBChanceDisplay = ({
 		// band of that card and must not draw its own box; in the table it sits in a
 		// padded cell and needs one. Keyed to the viewport those two states drifted
 		// apart in the band where the viewport is wide but the container isn't.
-		<div title={title} className="w-full grid grid-cols-6 bg-gray-700 border-gray-600 @banner-table:rounded-lg @banner-table:border overflow-hidden">
+		<div title={title} data-odds="" className="w-full grid grid-cols-6 bg-gray-700 border-gray-600 @banner-table:rounded-lg @banner-table:border overflow-hidden">
 			{header && (
 				<div className="col-span-6 min-w-0 border-b border-gray-600">{header}</div>
 			)}
 			{labels.map((label, i) => (
 				<div
 					key={label}
+					data-landed={landed === i ? "" : undefined}
 					// Note the space before `${`: Tailwind extracts class names from the
 					// raw source text, and a token welded to an interpolation isn't
 					// recognised as one — the old `text-center${…}` meant `sm:px-1` was
@@ -83,7 +84,11 @@ export const MLBChanceDisplay = ({
 					    from copyDistribution, and reads as a blank cell: "0.0%"
 					    looked like a chance that merely rounded down (a tester,
 					    2026-12-08). A tiny real chance still prints 0.0%. */}
-					<div data-figure="" className="mlb-value">{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}{null}</div>
+					<div data-figure="" className="mlb-value">
+						{values[i] === 0 ? "–" : `${values[i].toFixed(1)}%`}
+						{/* Where the boxes before it run into the last one (motion/planner/oddsShift.ts). */}
+						{i === labels.length - 1 && <span data-odds-joins="" aria-hidden="true" />}
+					</div>
 				</div>
 			))}
 		</div>

@@ -214,6 +214,9 @@ afterEach(() => {
 	resetVeteranFiltersForTests()
 })
 
+/** "Showing 2 of 3": the count in it is an element of its own, for it rolls. */
+const tally = () => document.querySelector(".pick-tally")?.textContent
+
 describe("who sees what", () => {
 	it("asks a guest to sign in and fetches nothing", () => {
 		session.signedIn = false
@@ -990,12 +993,12 @@ describe("the list's filters", () => {
 		stored = [veteran(1), veteran(2, { uma: 42, apt: { ...APT, long: 7, dirt: 7 } })]
 		show()
 		const list = await region()
-		expect(list.getByText("Showing 2 of 2")).toBeInTheDocument()
+		expect(tally()).toBe("Showing 2 of 2")
 		// Folded to start with.
 		expect(list.queryByRole("group", { name: "Distance" })).not.toBeInTheDocument()
 		openPanel(list)
 		fireEvent.click(row(list, "Surface").getByRole("button", { name: "Dirt" }))
-		expect(list.getByText("Showing 1 of 2")).toBeInTheDocument()
+		expect(tally()).toBe("Showing 1 of 2")
 		expect(tiles()).toEqual([2])
 		fireEvent.click(list.getByRole("button", { name: "Remove Dirt" }))
 		fireEvent.click(row(list, "Distance").getByRole("button", { name: "Long" }))
@@ -1022,7 +1025,7 @@ describe("the list's filters", () => {
 		expect(tile(1)).toHaveTextContent(/Dirt★★★, 3 starsHer parentsDirt★, 1 star$/)
 		fireEvent.change(list.getByRole("combobox", { name: "Dirt spark, fewest stars" }), { target: { value: "9" } })
 		expect(tiles()).toEqual([2])
-		expect(list.getByText("Showing 1 of 3")).toBeInTheDocument()
+		expect(tally()).toBe("Showing 1 of 3")
 		// Only on her: her parents' aren't why she is here.
 		fireEvent.change(list.getByRole("combobox", { name: "Dirt spark, whose" }), { target: { value: "her" } })
 		expect(tiles()).toEqual([1, 2])
@@ -1043,6 +1046,18 @@ describe("the list's filters", () => {
 		fireEvent.click(list.getByRole("button", { name: "Highest first" }))
 		expect(tiles()).toEqual([2, 1, 3])
 		expect(list.getByRole("button", { name: "Lowest first" })).toBeInTheDocument()
+	})
+
+	it("draws what the window holds of another order at once, and then all of them", async () => {
+		stored = Array.from({ length: 90 }, (_, at) => veteran(at + 1, { speed: 300 + at }))
+		show()
+		const list = await region()
+		expect(tiles()).toHaveLength(90)
+		fireEvent.change(list.getByRole("combobox", { name: "Sort by" }), { target: { value: "speed" } })
+		expect(tiles().length).toBeLessThan(40)
+		expect(tiles()[0]).toBe(90)
+		await waitFor(() => expect(tiles()).toHaveLength(90), { timeout: 3000 })
+		expect(tiles().at(-1)).toBe(1)
 	})
 
 	it("starts on the uma a link names, among the filters", async () => {

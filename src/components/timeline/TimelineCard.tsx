@@ -1,10 +1,12 @@
 import type { AdminTargetProps } from "../../hooks/useAdminTarget"
-import type { ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 import { Clock3, type LucideIcon } from "lucide-react"
 import { FOCUS_SCROLL_MARGIN } from "../../hooks/useFocusScroll"
 import { CollapseRow } from "./CollapseRow"
 import { useIsOpenedRow, useToggleRoom } from "./rowCollapseContext"
-import { TIMELINE_FOCUS_HIGHLIGHT, type CountdownState, type TimelineFocusProps } from "./timelineShared"
+import { useMinute } from "../../hooks/useMinute"
+import { useRollingFigure } from "../../motion/useRollingFigure"
+import { TIMELINE_FOCUS_HIGHLIGHT, endsToday, getCountdownLabel, getCountdownState, timeLeft, type CountdownState, type TimelineFocusProps } from "./timelineShared"
 
 /**
  * THE SHELL EVERY TIMELINE CARD SITS IN: banner windows, race events and
@@ -123,25 +125,67 @@ export function TimelineMonthHeading({ label }: { label: string }) {
 }
 
 /**
- * The countdown pill ("Ends in 7 Days"), last in a card's header. `state`
- * (getCountdownState) is written as `data-state` for a theme to colour; the
- * default themes draw every state the same. `size="xs"` is the compact row's.
+ * The countdown pill ("Ends in 7 Days"), last in a card's header. Where the
+ * window stands (getCountdownState) is written as `data-state` for a theme to
+ * colour; the default themes draw every state the same. `size="xs"` is the
+ * compact row's.
  */
-export function TimelineCountdown({ label, state, size = "md" }: {
-	label: string
-	state: CountdownState | null
+export function TimelineCountdown({ start, end, today, size = "md" }: {
+	start: string
+	end: string
+	today: Date
 	size?: "md" | "xs"
 }) {
+	const last = endsToday(start, end, today)
+	if (last) return <LastDayCountdown end={last} size={size} />
+	return (
+		<CountdownPill state={getCountdownState(start, end, today)} size={size} clock={<Clock3 />}>
+			{getCountdownLabel(start, end, today)}
+		</CountdownPill>
+	)
+}
+
+function CountdownPill({ state, size, clock, children }: { state: CountdownState | null; size: "md" | "xs"; clock: ReactNode; children: ReactNode }) {
 	return (
 		<div
 			data-size={size}
 			data-state={state ?? undefined}
-			className={`tl-pill tl-countdown border-gray-600 bg-gray-700 font-semibold text-gray-100 ${
-				size === "xs" ? "inline-flex items-center gap-1 whitespace-nowrap" : "gap-2"
+			className={`tl-pill tl-countdown border-gray-600 bg-gray-700 font-semibold text-gray-100 [&>svg]:text-brand ${
+				size === "xs" ? "inline-flex items-center gap-1 whitespace-nowrap [&>svg]:size-3" : "gap-2 [&>svg]:size-4"
 			}`}
 		>
-			<span>{label}</span>
-			<Clock3 className={`text-brand ${size === "xs" ? "h-3 w-3" : "h-4 w-4"}`} />
+			<span>{children}</span>
+			{clock}
 		</div>
+	)
+}
+
+/**
+ * The last day, to the minute: the digits that change roll (motion/roll.ts), and
+ * the pill's own clock tells the time, its hand moving one mark on. The one kind
+ * of pill that is drawn again every minute.
+ */
+function LastDayCountdown({ end, size }: { end: Date; size: "md" | "xs" }) {
+	const minute = useMinute()
+	const left = timeLeft(end, minute)
+	const figure = useRef<HTMLSpanElement>(null)
+	useRollingFigure(figure, minute)
+	// Once it is over the clock stands at the end.
+	const shown = new Date(Math.min(minute, end.getTime()))
+	const minutes = shown.getHours() * 60 + shown.getMinutes()
+	return (
+		<CountdownPill
+			state={left ? "closing" : "ended"}
+			size={size}
+			clock={
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true" className="tl-clock">
+					<circle cx={12} cy={12} r={10} />
+					<path d="M12 12V8" style={{ rotate: `${minutes / 2}deg` }} />
+					<path d="M12 12V5.5" style={{ rotate: `${minutes * 6}deg` }} />
+				</svg>
+			}
+		>
+			{left === null ? "Ended" : <>Ends in <span ref={figure} data-figure="end" className="tabular-nums">{left}{null}</span></>}
+		</CountdownPill>
 	)
 }
