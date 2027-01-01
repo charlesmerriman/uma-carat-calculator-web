@@ -41,7 +41,7 @@ const change = (row: HTMLElement, carats: string, count: string, status: string,
 }
 const rolls = (row: HTMLElement) => runs.filter((run) => run.element.tagName === "B" && run.row === row)
 const answers = (row: HTMLElement) => runs.filter(({ element }) => element === row.querySelector("input"))
-const rings = () => document.querySelectorAll(".count-ring").length
+const rings = () => document.querySelectorAll(".close-ring").length
 
 beforeEach(() => {
 	runs = []

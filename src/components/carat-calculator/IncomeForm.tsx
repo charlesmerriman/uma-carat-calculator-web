@@ -1,15 +1,16 @@
-import type { ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 import { Fold } from "../Fold"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
 import { incomeStartsOpenOnPhone } from "../../utils/incomePanel"
 import { Link } from "react-router-dom"
-import NumberFlow from "@number-flow/react"
 import Select from "react-select"
 import type { SingleValue, CSSObjectWithLabel, StylesConfig } from "react-select"
 import { Trophy, Gift, Diamond, TrendingUp, Sword, Crown, Carrot, Dumbbell, ChevronDown } from "lucide-react"
 import { useCalculatorData } from "../../services/CalculatorContext"
 import { useXrayTarget } from "../../hooks/useAdminTarget"
 import { useAverageMonthlyIncome } from "../../hooks/useAverageMonthlyIncome"
+import { useRollingFigures } from "../../motion/useRollingFigures"
+import { Figure } from "../Figure"
 import { BalanceDateField, BalanceDatePrompt } from "./BalanceDate"
 import { useBalanceDateQuestion } from "../../hooks/useBalanceDateQuestion"
 import { EstimatePanel } from "./EstimatePanel"
@@ -30,7 +31,6 @@ import { fieldControl } from "../../utils/reactSelectStyles"
 import { rerollPackStart } from "../../utils/careerExpenses"
 import { formatDate } from "../../utils/dateFormat"
 import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
-import { useNoMotion } from "../../services/motionStore"
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -277,7 +277,7 @@ const PassToggle = ({
 				className="flex h-7 w-20 shrink-0 items-center justify-center rounded border border-brand bg-gray-700 text-[11px] font-semibold text-brand @min-[40rem]:h-8 @min-[40rem]:text-xs"
 				title={title}
 			>
-				{badge}
+				<Figure>{badge}</Figure>
 			</div>
 		</div>
 	</div>
@@ -321,9 +321,11 @@ const RaceRewardBadge = ({
 					: `${range.min.toLocaleString()} to ${range.max.toLocaleString()} carats per event, depending on the event`
 			}
 		>
-			{single
-				? `+${range.min.toLocaleString()}/event`
-				: `+${range.min.toLocaleString()}-${range.max.toLocaleString()}`}
+			<Figure>
+				{single
+					? `+${range.min.toLocaleString()}/event`
+					: `+${range.min.toLocaleString()}-${range.max.toLocaleString()}`}
+			</Figure>
 		</div>
 	)
 }
@@ -381,7 +383,6 @@ const ChampionsMeetingIcon = ({ className }: { className?: string }) => (
 // ── IncomeForm ────────────────────────────────────────────────────────
 
 export const IncomeForm = () => {
-	const noMotion = useNoMotion()
 	const {
 		userStatsData,
 		clubRankData,
@@ -425,6 +426,10 @@ export const IncomeForm = () => {
 		if (typeof window === "undefined" || !window.matchMedia("(max-width: 767px)").matches) return true
 		return incomeStartsOpenOnPhone(userStatsData)
 	})
+
+	// The tiles and the boxes beside the switches roll to what a change makes of them, as the rows do.
+	const panelRef = useRef<HTMLDivElement>(null)
+	useRollingFigures(panelRef)
 
 	const balancesAt = balanceDate(userStatsData)
 	const balanceQuestion = useBalanceDateQuestion(balancesAt)
@@ -495,7 +500,7 @@ export const IncomeForm = () => {
 		// calculator page's shared desktop canvas and the gutter outside it,
 		// which previously had to be duplicated here because the panel hung
 		// full-bleed off the navbar.
-		<div className="w-full">
+		<div ref={panelRef} className="w-full">
 			{/* Collapse header — a full-width control so it remains an obvious entry
 			    point when the income form is closed on phones and desktop alike. */}
 			<button
@@ -572,7 +577,7 @@ export const IncomeForm = () => {
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{teamTrialsRank && (
 													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded @income-wide:h-9">
-														{`+${teamTrialsRank.income_amount.toLocaleString()}/week`}
+														<Figure>{`+${teamTrialsRank.income_amount.toLocaleString()}/week`}</Figure>
 													</div>
 												)}
 											</div>
@@ -589,7 +594,7 @@ export const IncomeForm = () => {
 											<div className="ml-auto w-20 @income-wide:ml-0 @income-wide:w-20 @income-wide:col-span-1 @income-wide:justify-self-end">
 												{clubRank && (
 													<div className="w-full h-8 flex items-center justify-center text-xs font-semibold text-brand bg-gray-700 border border-brand rounded @income-wide:h-9">
-														{`+${clubRank.income_amount.toLocaleString()}/mo`}
+														<Figure>{`+${clubRank.income_amount.toLocaleString()}/mo`}</Figure>
 													</div>
 												)}
 											</div>
@@ -895,16 +900,6 @@ export const IncomeForm = () => {
 							    @income-wide): five tiles across a half-width column would be
 							    about 100px each. The old 2-column step keyed to 640 to 1280px
 							    of VIEWPORT is gone; the middle layout is keyed to the panel. */}
-							{/* The figures roll to their new value when an input changes
-							    (NumberFlow). No `locales` / `format`, on purpose: NumberFlow
-							    then formats with the browser's default Intl.NumberFormat,
-							    which is what `toLocaleString()` printed here before, so
-							    separators are unchanged. The Animations setting decides
-							    whether they roll, so its own reading of the device is off, and it
-							    never animates on first paint, only on a change. No
-							    NumberFlowGroup: each figure sits in its own grid cell, so one
-							    growing a digit never moves another, which is the only thing
-							    a group coordinates. */}
 							{/* The tiles fill the row, whichever of the two is beside them. */}
 							<div {...monthlyTarget} className="mx-auto w-full max-w-[34rem] flex-1 grid grid-cols-1 overflow-hidden rounded-lg border border-gray-700 @3xl:max-w-none @income-wide:grid-cols-5">
 								{monthlyItems.map((item) => (
@@ -916,7 +911,7 @@ export const IncomeForm = () => {
 										<span className="num-label @income-wide:text-[0.8125rem]">{item.label}</span>
 										<div className="flex shrink-0 items-center gap-1.5 @income-wide:w-full @income-wide:flex-col @income-wide:gap-1">
 											<img src={item.icon} alt="" className="h-7 w-7 object-contain @income-wide:h-11 @income-wide:w-11" />
-											<NumberFlow value={item.value} animated={!noMotion} respectMotionPreference={false} className="income-value font-display text-lg font-bold text-gray-100 @income-wide:text-[1.75rem] @income-wide:leading-8" />
+											<Figure className="income-value py-1 [--roll-at:end] @income-wide:[--roll-at:center] font-display text-lg font-bold text-gray-100 @income-wide:text-[1.75rem] @income-wide:py-2 @income-wide:leading-8">{item.value.toLocaleString()}</Figure>
 										</div>
 									</div>
 								))}

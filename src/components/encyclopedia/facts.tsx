@@ -29,7 +29,8 @@ import { cardHref, umaHref } from "../../utils/encyclopediaRoutes"
 import { pvpEventHref, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
 import { STAT_ICON_PATHS } from "../../utils/statIcons"
 import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
-import { Fact, Figure, JpTag, Section, Switch } from "./pieces"
+import { Figure } from "../Figure"
+import { Fact, JpTag, Section, Switch } from "./pieces"
 
 /**
  * The ten aptitudes as the game groups them: surface, distance, style. Every

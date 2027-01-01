@@ -1,0 +1,7 @@
+/* The ring that closes in round an answer (ring.ts). It takes its size from what
+   it is drawn in. Only there while it plays. */
+.close-ring {
+	position: absolute;
+	border: 2.5px solid currentColor;
+	pointer-events: none;
+}

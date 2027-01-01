@@ -1157,7 +1157,7 @@ What None can't stop: ads and embedded videos, which are other people's pages. O
 way: Sonner's own stylesheet stills its messages on a device that asks for less motion, whatever is picked.
 
 What was there before `src/motion/`: Framer Motion for drawers, the staging area and rows that change places
-(`layout`), number-flow on the five income tiles, Recharts drawing its line, CSS for the rest.
+(`layout`), Recharts drawing its line, CSS for the rest.
 
 **Adding an animation** (the list is the notes repo's `motion-plan.md`). It is Normal's if it passes the speed gate (5),
 and Max's if it doesn't:
@@ -1169,6 +1169,8 @@ and Max's if it doesn't:
    - `roll.ts` for numbers: one roller for a page, never a component per figure. Mark the figure
      `data-figure` and draw it `{value}{null}` (the file says why), call `learn` when it comes on
      screen, `forget` when it leaves, and `play` from a layout effect.
+     For a panel or a page of them, `<Figure>` (components/Figure.tsx) and one `useRollingFigures(root)` do all of that.
+     A figure that stands against an edge says so (`--roll-at: start` or `end`), or it starts out of line when it grows.
    - `glide.ts` for a list that rearranges: `beforeGlide(pieces)` before the change, what it returns after.
      `reach` is how far off a piece that wasn't in the window sets off, straight up or down. Keep it small where
      the list would stand empty meanwhile: a quarter of a tile for the grids.
@@ -1183,6 +1185,7 @@ and Max's if it doesn't:
      frame, which costs a sort of the whole list more on a slow device.
    - `fly.ts` for a thing that goes from one place to another: a copy flies, the real one is there already.
      `delay` spaces several out, `path` bends the way.
+   - `ring.ts` for a ring that closes in round an answer (a count on pity, the box a simulated run ended in).
    - `copy.ts` for any copy with pictures in it: a copied `<img>` can come up empty for a few frames, so the copy goes
      on the page once its `ready` says so. `fly` does this itself.
    - Animate a copy with `clip-path`, never the thing itself: Safari leaves out what it is on for the frame it ends in.
@@ -1217,9 +1220,16 @@ and Max's if it doesn't:
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
+   Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
+   and lands on any press it likes.
+   At a sixth of the speed one page load still answers up to 60 ms sooner or later than the next, the same build against
+   itself, and ten presses are two loads: a late answer there is only real when several runs say so.
+   A frame in which nothing on the screen changes counts as missed, so a wait in the middle of an animation fails it:
+   let the next piece start before the last one has stopped.
    **Never `html:has(…)` or `:root:has(…)` in the stylesheet**: with one such rule the browser styles the whole page again
    whenever anything is added or taken away, 28 ms on a planner of 30 banners and in the very frame that answers the press.
    `useRootMark` (`hooks/`) puts an attribute on `<html>` instead, and `motionSwitch.test.ts` holds the line.
@@ -1296,6 +1306,10 @@ and Max's if it doesn't:
   whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
   bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- A copy in hand on a planner row moves its chances one box along, and what falls off the end runs into the last box
+  (`motion/planner/oddsShift.ts`). It is read off the chances themselves, so any other change rolls them instead.
+- A simulated run's ring closes round the box it ended in, and the card's own line lights once (`motion/planner/simAnswer.ts`).
+- The income tiles, the crystals' counts, a selector's totals and Compare's figures roll by the one roller (`useRollingFigures`).
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
   place doesn't (`.tile-lift`), because the small panel hangs from it.

@@ -274,6 +274,18 @@ export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } 
 			shown.set(figure, was)
 		},
 
+		/** What a figure said stays over the new number until `letGo`, for a change that is no roll (oddsShift.ts). */
+		keep(figure: HTMLElement, was: string): void {
+			shown.set(figure, textOf(figure))
+			waiting.delete(figure)
+			hold(figure, was)
+		},
+
+		letGo(figures: HTMLElement[]): void {
+			for (const figure of figures) settle(figure)
+			makeReady(figures)
+		},
+
 		forget(figures: Iterable<HTMLElement>): void {
 			for (const figure of figures) {
 				shown.delete(figure)
@@ -289,9 +301,10 @@ export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } 
 
 		/**
 		 * Roll every figure whose text is not what it was. In a layout effect, so
-		 * the new number is never painted before its roll.
+		 * the new number is never painted before its roll. `soon` is for a figure or two that
+		 * go with something already moving: they don't wait for the page to be redrawn.
 		 */
-		play(groups: Iterable<RollGroup>): void {
+		play(groups: Iterable<RollGroup>, { soon = false }: { soon?: boolean } = {}): void {
 			const plays = canPlay()
 			const now = performance.now()
 			let count = 0
@@ -321,7 +334,7 @@ export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } 
 			if (waiting.size === 0 || callOff) return
 			// With digits already turning (a held key) nothing waits: they would land on an old number.
 			const isTurning = [...rolling.values()].some(({ strips }) => strips.length > 0)
-			callOff = afterRedraw && !isTurning
+			callOff = afterRedraw && !isTurning && !soon
 				? onceRedrawn(() => {
 					// The groups keep their distance from each other.
 					const late = Math.min(performance.now() - now, CLOSE_UP_MS)

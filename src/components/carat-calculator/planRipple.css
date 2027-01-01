@@ -1,12 +1,4 @@
-/* The ring that closes in round a count landing on pity (planRipple.ts). It stands
-   5px outside the field and takes its size from it. Only there while it plays. */
+/* A pulls field's own box, for the ring that closes in round a count on pity (motion/ring.ts). */
 [data-ringed] {
 	position: relative;
-}
-.count-ring {
-	position: absolute;
-	inset: -5px;
-	border: 2.5px solid var(--color-pull-ok);
-	border-radius: 14px;
-	pointer-events: none;
 }

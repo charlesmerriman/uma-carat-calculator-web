@@ -1,5 +1,6 @@
-import { useRef, useState } from "react"
-import type { ReactNode } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
+import type { ReactNode, RefObject } from "react"
+import { useMotionCode } from "../../motion/play"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useGachaPool } from "../../services/gachaPoolQueries"
 import type { PoolCard } from "../../types/gachaPool"
@@ -292,6 +293,7 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 	const rowCardLine = (id: number, name: string, owned: number, pulls: number[], ended: CardFinish | null | undefined) => (
 		<TallyLine
 			key={id}
+			own
 			art={art(id, isUma ? "w-10" : "h-12")}
 			name={name}
 			count={word(ended ? ended.total : owned + pulls.length)}
@@ -404,7 +406,8 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 
 	return (
 		<GalleryModal wide title={`Simulated: ${bannerName}`} onClose={onClose} action={<SimpleSwitch />} overlay={overlay} footer={footer}>
-			<div ref={topRef} className="flex flex-col gap-4">
+			<div ref={topRef} className="relative flex flex-col gap-4">
+				<AnswerRing root={topRef} box={finish?.box ?? null} />
 				{/* A container of its own, so the strip never takes the table's box
 				    from the sheet this window opened over. */}
 				<div className="@container overflow-hidden rounded-lg border border-gray-600">
@@ -516,6 +519,29 @@ export function PullSimulator({ bannerName, row, odds, caption, pairedWith, cert
 	)
 }
 
+const loadSimAnswer = () => import("../../motion/planner/simAnswer")
+
+/**
+ * The ring closes in round the box the run ended in. Without it the box simply has one.
+ * It waits on the page, as the light on the card's line does: with a planner of thirty
+ * rows behind the window, anything put on the page costs a slow phone a fifth of a second.
+ */
+function AnswerRing({ root, box }: { root: RefObject<HTMLElement | null>; box: number | null }) {
+	const module = useMotionCode(loadSimAnswer)
+	const ringed = useRef(box)
+	useLayoutEffect(() => {
+		const isNew = ringed.current === null && box !== null
+		ringed.current = box
+		if (isNew && module && root.current) return module.ringAnswer(root.current)
+	}, [module, root, box])
+	// As large as the window, so a ring coming in from further out is cut there and brings up no scrollbar.
+	return (
+		<span aria-hidden="true" data-answer-ring="" className="pointer-events-none absolute -inset-4 z-10 overflow-hidden text-brand">
+			<span className="close-ring opacity-0" />
+		</span>
+	)
+}
+
 /** A card's name under its box: two lines, kept free from the start so nothing below moves. */
 function CardName({ children }: { children?: ReactNode }) {
 	return (
@@ -526,14 +552,17 @@ function CardName({ children }: { children?: ReactNode }) {
 }
 
 /** One card's result: its face, its name, how many, and where they came from. No room is kept for a face when `art` is absent. */
-function TallyLine({ art, name, count, details }: {
+function TallyLine({ art, name, count, details, own = false }: {
 	art?: ReactNode
 	name: string
 	count: ReactNode
 	details: (string | false | null | undefined)[]
+	/** The row's own card: it lights as the run ends (motion/planner/simAnswer.ts). */
+	own?: boolean
 }) {
 	return (
-		<li className="flex min-h-15 items-center gap-3 py-1.5">
+		<li className="relative isolate flex min-h-15 items-center gap-3 py-1.5">
+			{own && <span aria-hidden="true" data-own-light="" className="pointer-events-none absolute -inset-x-2 inset-y-0 -z-1 rounded-lg bg-brand/28 opacity-0" />}
 			{art !== undefined && <span className="flex w-10 shrink-0 justify-center">{art}</span>}
 			<span className="min-w-0 flex-1 text-sm">
 				<span className="block font-medium text-gray-100">{name}</span>

@@ -15,6 +15,7 @@ import { formatDate } from "../../utils/dateFormat"
 import { formatUsd } from "../../utils/formatCurrency"
 import type { CampaignPicture } from "../../utils/campaignArt"
 import { paidKind } from "../../utils/paidBanner"
+import { Figure } from "../Figure"
 import { BannerNoteEditor } from "../carat-calculator/BannerNote"
 import { NoteMentions, PlayerNote } from "../notes/PlayerNote"
 import PredictedBadge from "../PredictedBadge"
@@ -59,11 +60,16 @@ interface CampaignCardProps {
 }
 
 /** "9,000 paid carats + 900 free, not counted": the last part only on a folded card, whose lines can't say it. */
-function plannedCarats(campaign: PlannedCampaign | PastCampaign, open: boolean): string {
+function PlannedCarats({ campaign, open }: { campaign: PlannedCampaign | PastCampaign; open: boolean }) {
 	const { paidCarats, freeCarats, paidOutCarats } = campaign
-	const sum = `${paidCarats.toLocaleString()} paid carats${freeCarats > 0 ? ` + ${freeCarats.toLocaleString()} free` : ""}`
-	if (open || campaign.hasEnded || paidOutCarats === 0) return sum
-	return paidOutCarats === paidCarats ? `${sum}, not counted` : `${sum}, ${paidOutCarats.toLocaleString()} not counted`
+	return (
+		<>
+			<Figure>{paidCarats.toLocaleString()}</Figure> paid carats
+			{freeCarats > 0 && <> + <Figure>{freeCarats.toLocaleString()}</Figure> free</>}
+			{!open && !campaign.hasEnded && paidOutCarats > 0 &&
+				(paidOutCarats === paidCarats ? ", not counted" : `, ${paidOutCarats.toLocaleString()} not counted`)}
+		</>
+	)
 }
 
 /** How wide the open card's picture is (.sel-art): its column's 22rem from lg, the whole card below. */
@@ -144,11 +150,11 @@ export const CampaignCard = ({
 						</p>
 					</div>
 					{(open || campaign.usd > 0) && (
-						<p className="text-sm text-gray-300 max-sm:mt-1 sm:text-right">
-							<span className="font-display text-base font-bold tabular-nums text-gray-50">{formatUsd(campaign.usd)}</span>
+						<p className="text-sm text-gray-300 [--roll-at:start] max-sm:mt-1 sm:text-right sm:[--roll-at:end]">
+							<span className="font-display text-base font-bold tabular-nums text-gray-50"><Figure>{formatUsd(campaign.usd)}</Figure></span>
 							<span className="tabular-nums sm:block">
 								<span className="sm:hidden"> · </span>
-								{plannedCarats(campaign, open)}
+								<PlannedCarats campaign={campaign} open={open} />
 							</span>
 						</p>
 					)}
@@ -221,9 +227,9 @@ export const CampaignCard = ({
 						</button>
 					)}
 					{!campaign.hasEnded && (
-						<span className="ml-auto text-xs tabular-nums text-gray-400">
-							Running total: {campaign.cumulativePaidCarats.toLocaleString()} paid
-							{campaign.cumulativeFreeCarats > 0 && ` + ${campaign.cumulativeFreeCarats.toLocaleString()} free`} · {formatUsd(campaign.cumulativeUsd)}
+						<span className="ml-auto text-xs tabular-nums text-gray-400 [--roll-at:end]">
+							Running total: <Figure>{campaign.cumulativePaidCarats.toLocaleString()}</Figure> paid
+							{campaign.cumulativeFreeCarats > 0 && <> + <Figure>{campaign.cumulativeFreeCarats.toLocaleString()}</Figure> free</>} · <Figure>{formatUsd(campaign.cumulativeUsd)}</Figure>
 						</span>
 					)}
 					{/* A note is the player's own text, so it can be a long word or many
