@@ -63,6 +63,7 @@ import { CARD_LINK_TITLE, hoverCardProps } from "../../utils/hoverCards"
 import { nameMatches } from "../../utils/searchText"
 import { nicknamesOf } from "../../utils/characterNicknames"
 import { useCharacterNicknames } from "../../hooks/useCharacterNicknames"
+import { growMenu } from "../../utils/growFrom"
 
 const CARD_TYPES = ["speed", "stamina", "power", "guts", "wit", "friend", "group"] as const
 const CARD_TYPE_LABELS: Record<string, string> = {
@@ -215,7 +216,7 @@ export function MoreMenu({ ownedCount, what, hint = `Empties your ${what}, to ma
 				<MoreHorizontal aria-hidden="true" />
 			</button>
 			{open && (
-				<div className="popup absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 p-3">
+				<div ref={growMenu} className="popup absolute right-0 top-full z-30 mt-2 flex w-72 flex-col gap-2 p-3">
 					{confirming ? (
 						<>
 							<p className="text-sm text-gray-200">Remove {ownedCount > 1 && "all "}{ownedCount} {what}? This can&apos;t be undone.</p>
@@ -337,6 +338,7 @@ function TileEditor({ label, title, subtitle, onClose, onRemove, removeText, chi
 	useLayoutEffect(() => {
 		const node = ref.current
 		if (!node) return
+		growMenu(node)
 		// Inside the /app gate, so the window is there to measure against.
 		const box = node.getBoundingClientRect()
 		const margin = 8

@@ -1609,27 +1609,6 @@ input[type="number"] {
    reported the arrows sitting on top of the value in a 56px field. The rule
    above still applies to any remaining stock number input. */
 
-/* The PvP builder's side panels sliding in from their edge
-   (components/pvp/SidePanel.tsx). */
-@keyframes side-panel-in-left {
-	from {
-		transform: translateX(-100%);
-	}
-	to {
-		transform: none;
-	}
-}
-
-@keyframes side-panel-in-right {
-	from {
-		transform: translateX(100%);
-	}
-	to {
-		transform: none;
-	}
-}
-
-
 /* A PLANNER ROW JUST ADDED FROM STAGING (CaratCalculator's arrivedKey).
 
    A brand tint and edge that fade out over 1.6s, so the eye can follow the row

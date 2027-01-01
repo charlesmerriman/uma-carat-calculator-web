@@ -49,6 +49,7 @@ import type { CommunityGuideDocument, GuideDocument } from "../../../types/guide
 import type { RaceEvent } from "../../../types"
 import type { AnyGalleryPost } from "../../../types/gallery"
 import type { PvpGuide } from "../../../types/pvpGuide"
+import { growDetailsMenu } from "../../../utils/growFrom"
 
 type WriterDialog = "post" | "start-over" | "take-down" | "delete"
 
@@ -483,7 +484,7 @@ function WriterStrip({ document, saveState, saveError, problems, canUndo, canRed
 						{posted ? "Update my post" : "Post my guide"}
 					</button>
 					<details ref={menu} className="relative">
-						<summary className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
+						<summary onClick={growDetailsMenu} className="btn cursor-pointer list-none [&::-webkit-details-marker]:hidden" aria-label="More actions">
 							<MoreHorizontal aria-hidden="true" />
 							More
 						</summary>

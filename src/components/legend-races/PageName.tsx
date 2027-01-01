@@ -1,6 +1,7 @@
-import { useId, useState } from "react"
+import { useId, useLayoutEffect, useState } from "react"
 import { useDismiss, useFloating, useInteractions } from "@floating-ui/react"
 import { CircleHelp, Trophy } from "lucide-react"
+import { growFromPress } from "../../utils/growFrom"
 import { MarkdownContent } from "../info/MarkdownContent"
 
 /**
@@ -15,6 +16,9 @@ export const PageName = ({ title, body }: { title: string; body: string | undefi
 	const { refs, context } = useFloating({ open, onOpenChange: setOpen })
 	const { setReference, setFloating } = refs
 	const { getReferenceProps, getFloatingProps } = useInteractions([useDismiss(context)])
+	useLayoutEffect(() => {
+		if (open && refs.floating.current) growFromPress(refs.floating.current, "menu")
+	}, [open, refs])
 	const label = `About ${title}`
 	return (
 		<div className="relative flex items-center gap-3">

@@ -23,12 +23,11 @@ import {
 	useFloating,
 	useInteractions,
 	useRole,
-	useTransitionStyles,
 } from "@floating-ui/react"
 import { ChevronDown } from "lucide-react"
 import type { SkillScaling } from "../../types/pvpGuide"
 import { autoUpdateClearOfAds, popupEdges } from "../pvp/hoverPopup"
-import { useNoMotion } from "../../services/motionStore"
+import { useGrowMenu } from "../../utils/growFrom"
 
 interface Props {
 	scaling: SkillScaling
@@ -45,11 +44,11 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 	// it. It is read off the button when the popover opens: an event, so
 	// never at render time (the page is prerendered).
 	const [accent, setAccent] = useState<CSSProperties>({})
-	const noMotion = useNoMotion()
 	// The two elements as state, handed to Floating UI, so render never
 	// reads a ref (react-hooks/refs flags `refs.setFloating` in JSX).
 	const [button, setButton] = useState<HTMLButtonElement | null>(null)
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
+	const panelRefs = useGrowMenu(setPanel)
 	const { floatingStyles, context } = useFloating({
 		elements: { reference: button, floating: panel },
 		open,
@@ -84,10 +83,6 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 		useDismiss(context),
 		useRole(context, { role: "dialog" }),
 	])
-	const { isMounted, styles } = useTransitionStyles(context, {
-		duration: noMotion ? 0 : 140,
-		initial: { opacity: 0, transform: "translateY(-4px)" },
-	})
 
 	return (
 		<>
@@ -101,29 +96,27 @@ export function ScalingPopover({ scaling, title, column }: Props) {
 				Values
 				<ChevronDown aria-hidden="true" className="enc-bands-toggle__chevron" />
 			</button>
-			{isMounted && (
+			{open && (
 				<FloatingPortal>
 					<FloatingFocusManager context={context} modal={false} initialFocus={-1}>
 						<div
-							ref={setPanel}
+							ref={panelRefs}
 							className="popup enc-bands"
 							style={{ ...floatingStyles, ...accent }}
 							aria-label={title}
 							{...getFloatingProps()}
 						>
-							<div style={styles}>
-								<p className="enc-bands__title">{title}</p>
-								<table className="enc-scale">
-									<thead>
-										<tr><th scope="col" className="col-name">{scaling.heading}</th><th scope="col" className="col-name">{column}</th></tr>
-									</thead>
-									<tbody>
-										{scaling.rows.map((row) => (
-											<tr key={row.when}><td>{row.when}</td><td>{row.value}</td></tr>
-										))}
-									</tbody>
-								</table>
-							</div>
+							<p className="enc-bands__title">{title}</p>
+							<table className="enc-scale">
+								<thead>
+									<tr><th scope="col" className="col-name">{scaling.heading}</th><th scope="col" className="col-name">{column}</th></tr>
+								</thead>
+								<tbody>
+									{scaling.rows.map((row) => (
+										<tr key={row.when}><td>{row.when}</td><td>{row.value}</td></tr>
+									))}
+								</tbody>
+							</table>
 						</div>
 					</FloatingFocusManager>
 				</FloatingPortal>

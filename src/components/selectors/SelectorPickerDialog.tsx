@@ -7,6 +7,7 @@ import type { EligibleCard } from "../../hooks/useEligibleCardCatalogue"
 import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel } from "../filters/PickerFilters"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
+import { growWindow } from "../../utils/growFrom"
 
 /**
  * A selector ticket's picker, there only while it is open: it starts with a clean
@@ -45,6 +46,7 @@ export function SelectorPickerDialog({ title, isUma, options, selectedId, onChoo
 		>
 			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}

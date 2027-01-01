@@ -31,6 +31,7 @@ import {
 	type TimelineFilter,
 } from "./timelineFilter"
 import { controlButtonClass } from "./timelineShared"
+import { useGrowMenu } from "../../utils/growFrom"
 
 type FilterMenuProps = {
 	/** The boxes the data can fill (filterOptions). */
@@ -69,6 +70,7 @@ export function TimelineFilterMenu(props: FilterMenuProps) {
 		],
 	})
 	const { setReference, setFloating } = refs
+	const menuRef = useGrowMenu(setFloating)
 	const { getReferenceProps, getFloatingProps } = useInteractions([useDismiss(context)])
 
 	return (
@@ -92,7 +94,7 @@ export function TimelineFilterMenu(props: FilterMenuProps) {
 			</button>
 			{open && !narrow && (
 				<div
-					ref={setFloating}
+					ref={menuRef}
 					id={menuId}
 					role="group"
 					aria-label="Filter events"

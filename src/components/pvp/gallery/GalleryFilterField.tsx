@@ -14,6 +14,7 @@ import { useEffect, useRef, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, Search, X, type LucideIcon } from "lucide-react"
 import { choiceClass } from "./galleryStyles"
+import { growWindow } from "../../../utils/growFrom"
 
 export function GalleryFilterField({ label, applied, face, icon: Icon, empty, clearLabel, onClear, open, onOpen, children }: {
 	/** "Filter by uma". */
@@ -115,7 +116,10 @@ export function GalleryFilterDialog({ label, title, search, small = false, onClo
 			}}
 		>
 			<section
-				ref={boxRef}
+				ref={(box) => {
+					boxRef.current = box
+					growWindow(box)
+				}}
 				tabIndex={-1}
 				role="dialog"
 				aria-modal="true"

@@ -66,6 +66,7 @@ import { FRESH_MEMORY, usePickerFilters, type PickerMemory } from "../../hooks/u
 import { countLine } from "../../utils/encyclopedia"
 import type { PickerEntry } from "../../utils/pickerFilters"
 import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel, PickerRarity, PickerSwitch } from "../filters/PickerFilters"
+import { growWindow } from "../../utils/growFrom"
 
 /** The guide's pick, named for a screen reader and the tile's title. */
 const RECOMMENDED_LABEL = "Recommended by the guide"
@@ -495,7 +496,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 
 	return createPortal(
 		<div
-			className={`fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4${skin ? ` ${skin}` : ""}`}
+			className={`popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4${skin ? ` ${skin}` : ""}`}
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
@@ -503,6 +504,7 @@ export function PvpCardPicker(props: PvpCardPickerProps) {
 			{pageLinks && <CloseOnLeave onClose={onClose} />}
 			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}

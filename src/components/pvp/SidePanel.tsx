@@ -5,8 +5,8 @@
  *   DockedPanel  a column of the My team view's grid, sticky under the
  *                control band, scrolling on its own. Shown only from the
  *                side's breakpoint up, and collapsible.
- *   SideDrawer   below that breakpoint: slides in over the page from the
- *                panel's own edge, with a backdrop. Escape, the backdrop or
+ *   SideDrawer   below that breakpoint: comes in over the page from the
+ *                panel's own edge and goes back out of it, with a backdrop. Escape, the backdrop or
  *                the close button put it away.
  *
  * The breakpoints differ because both columns plus the builder need room:
@@ -15,9 +15,12 @@
  * when the window widens hides itself where the docked column takes over.
  */
 
-import { useEffect, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { AnimatePresence, motion } from "framer-motion"
 import { PanelLeftClose, PanelRightClose, X } from "lucide-react"
+import { useNoMotion } from "../../services/motionStore"
+import { sideWindow } from "../sideWindow"
 
 export type PanelSide = "left" | "right"
 
@@ -31,11 +34,11 @@ const DOCK_CLASSES: Record<PanelSide, string> = {
 const DRAWER_CLASSES: Record<PanelSide, { root: string; sheet: string }> = {
 	left: {
 		root: "xl:hidden",
-		sheet: "left-0 border-r motion-safe:animate-[side-panel-in-left_160ms_ease-out]",
+		sheet: "left-0 border-r",
 	},
 	right: {
 		root: "2xl:hidden",
-		sheet: "right-0 border-l motion-safe:animate-[side-panel-in-right_160ms_ease-out]",
+		sheet: "right-0 border-l",
 	},
 }
 
@@ -75,26 +78,39 @@ export function SideDrawer({ side, title, open, onClose, children }: PanelChrome
 		return () => window.removeEventListener("keydown", closeOnEscape)
 	}, [open, onClose])
 
-	if (!open) return null
+	const noMotion = useNoMotion()
+	// On the page until it has gone back out of its edge.
+	const [isHere, setIsHere] = useState(open)
+	if (open && !isHere) setIsHere(true)
+	if (!isHere) return null
 	const classes = DRAWER_CLASSES[side]
 	return createPortal(
-		<div className={`fixed inset-0 z-60 ${classes.root}`}>
-			<div className="popup-backdrop absolute inset-0" onMouseDown={onClose} aria-hidden="true" />
-			<section
-				role="dialog"
-				aria-modal="true"
-				aria-label={title}
-				className={`absolute inset-y-0 flex w-[min(20rem,88vw)] flex-col border-edge bg-gray-800 shadow-2xl ${classes.sheet}`}
-			>
-				<header className="flex items-center justify-between border-b border-gray-700 py-1.5 pl-3 pr-1.5">
-					<h2 className="card-heading">{title}</h2>
-					<button type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose} className={ICON_BUTTON}>
-						<X className="h-4 w-4" />
-					</button>
-				</header>
-				<div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
-			</section>
-		</div>,
+		<AnimatePresence onExitComplete={() => setIsHere(false)}>
+			{open && (
+				<motion.div
+					key="drawer"
+					className={`fixed inset-0 z-60 ${classes.root}`}
+					exit={{ opacity: 0, transition: { duration: noMotion ? 0 : 0.12 } }}
+				>
+					<div className="popup-backdrop absolute inset-0" onMouseDown={onClose} aria-hidden="true" />
+					<motion.section
+						{...sideWindow(side, noMotion)}
+						role="dialog"
+						aria-modal="true"
+						aria-label={title}
+						className={`absolute inset-y-0 flex w-[min(20rem,88vw)] flex-col border-edge bg-gray-800 shadow-2xl ${classes.sheet}`}
+					>
+						<header className="flex items-center justify-between border-b border-gray-700 py-1.5 pl-3 pr-1.5">
+							<h2 className="card-heading">{title}</h2>
+							<button type="button" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose} className={ICON_BUTTON}>
+								<X className="h-4 w-4" />
+							</button>
+						</header>
+						<div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+					</motion.section>
+				</motion.div>
+			)}
+		</AnimatePresence>,
 		document.body
 	)
 }

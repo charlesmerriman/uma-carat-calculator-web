@@ -32,6 +32,7 @@ import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { Link } from "react-router-dom"
 import { FramedCard } from "../FramedCard"
 import { PickerBar, PickerEmpty, PickerFact, PickerFiltersButton, PickerPanel } from "../filters/PickerFilters"
+import { growWindow } from "../../utils/growFrom"
 
 interface StepUpSelectionPickerProps {
 	stepUp: BannerStepUp
@@ -268,6 +269,7 @@ export const StepUpSelectionPicker = ({
 		>
 			{/* One height whatever the filters leave, so the bar never moves under the finger. */}
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={`Choose cards for ${stepUp.name}`}

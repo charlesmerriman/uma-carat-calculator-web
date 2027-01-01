@@ -35,6 +35,7 @@ import { VeteranBar, VeteranPanel } from "../filters/VeteranFilters"
 import { FavoriteMark } from "./FavoriteMark"
 import type { CatalogueUma } from "../../types/pvpTeam"
 import type { TrainedUma } from "../../types/trainedUma"
+import { growWindow } from "../../utils/growFrom"
 
 /** The button as My team draws it; a caller with its own look passes `buttonClassName`. */
 const BUTTON =
@@ -116,12 +117,13 @@ function PickerOverlay({ uma, options, value, oshi, onPick, onClose }: {
 	const list = { uma, options, value, oshi, onPick }
 	return createPortal(
 		<div
-			className="fixed inset-0 z-[10000] flex items-center justify-center bg-gray-950/75 p-4"
+			className="popup-backdrop fixed inset-0 z-[10000] flex items-center justify-center p-4"
 			onMouseDown={(mouse) => {
 				if (mouse.target === mouse.currentTarget) onClose()
 			}}
 		>
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={`Which ${uma.name} is she?`}

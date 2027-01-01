@@ -27,7 +27,7 @@ import { upcomingRaceRewardRange } from "../../utils/incomeLedger"
 import type { RaceRank } from "../../utils/incomeLedger"
 import type { IncomeLedgerRow, LedgerRowKind } from "../../types/ledger"
 import { countLabel } from "../../utils/plural"
-import { fieldControl } from "../../utils/reactSelectStyles"
+import { fieldControl, growsFromControl } from "../../utils/reactSelectStyles"
 import { rerollPackStart } from "../../utils/careerExpenses"
 import { formatDate } from "../../utils/dateFormat"
 import type { CalculationConstants, ClubRank, TeamTrialsRank, ChampionsMeetingRank, LeagueOfHeroesRank, UserStats } from "../../types"
@@ -60,8 +60,9 @@ const selectStyles: StylesConfig<any, false> = {
 		color: "var(--color-gray-400)",
 	}),
 	indicatorSeparator: () => ({ display: "none" }),
-	menu: (base: CSSObjectWithLabel) => ({
+	menu: (base: CSSObjectWithLabel, { placement }: { placement?: string }) => ({
 		...base,
+		...growsFromControl(placement),
 		zIndex: 100,
 		borderRadius: "var(--radius-md)",
 		backgroundColor: "var(--color-gray-700)",

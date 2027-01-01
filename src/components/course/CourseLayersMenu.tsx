@@ -22,6 +22,7 @@ import { Link, useInRouterContext } from "react-router-dom"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { setCourseLayers, setVeteranShown, setVeteranSkillShown, useCourseLayers } from "../../services/courseMapStore"
 import { scrollBehavior } from "../../services/motionStore"
+import { growMenu } from "../../utils/growFrom"
 
 /** One veteran in the menu: her tick, and a tick per skill of hers that can fire here. */
 export interface VeteranMenuRow {
@@ -89,6 +90,7 @@ export default function CourseLayersMenu({ view, signedIn, veteransNote, veteran
 	useEffect(() => {
 		const box = panel.current
 		if (!open || !box) return
+		growMenu(box)
 		box.style.scrollMarginBottom = `${Math.max(0, LEAST_HEIGHT_PX - box.offsetHeight) + SCREEN_GAP_PX}px`
 		box.scrollIntoView?.({ block: "nearest", behavior: scrollBehavior() })
 	}, [open])

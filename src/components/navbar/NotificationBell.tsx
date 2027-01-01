@@ -13,6 +13,7 @@ import { whereText } from "../../utils/notificationText"
 import { EmptyBox } from "../EmptyBox"
 import { NAV_ICON_BUTTON } from "./navStyles"
 import type { BannerNotification, CommentNotification, NotificationItem } from "../../types/notifications"
+import { growMenu } from "../../utils/growFrom"
 
 /**
  * The bell: a button beside the menu with the unread count, and a panel that
@@ -103,6 +104,7 @@ export const NotificationBell = () => {
 			</button>
 			{open && (
 				<div
+					ref={growMenu}
 					role="dialog"
 					aria-label="Notifications"
 					// Fixed to the window's right edge on a phone, where the bell sits

@@ -20,6 +20,7 @@ import { MotionRow } from "./MotionRow"
 import { ThemeOptions } from "./ThemeOptions"
 import { UmadumpMenuRow } from "../umadump/UmadumpMenuRow"
 import { NAV_BUTTON, NAV_PROFILE_TRIGGER } from "./navStyles"
+import { growMenu } from "../../utils/growFrom"
 
 /**
  * The last control in the navbar: one menu for everything that is not a place.
@@ -209,6 +210,7 @@ export const SiteMenu = () => {
 
 			{open && (
 				<nav
+					ref={growMenu}
 					aria-label={isLoggedIn ? "Account" : "Menu"}
 					className="popup absolute right-0 top-full z-50 mt-1.5 flex max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] flex-col overflow-y-auto p-1.5"
 				>
