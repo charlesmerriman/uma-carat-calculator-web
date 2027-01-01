@@ -24,7 +24,7 @@
  * Inside the /app loading gate, so it may read the clock during render.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
@@ -45,7 +45,7 @@ import type { PullsTab } from "./pulls/PullsTab"
 import { OwnedCardsGrid, OwnedUmasGrid } from "./RosterGrids"
 import { VeteransTab, type Editing } from "./VeteransTab"
 import { CmHistoryTab } from "./CmHistoryTab"
-import { useRollingFigure } from "../../motion/useRollingFigure"
+import { RollingCount } from "../RollingCount"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
 import { usePullRecords } from "../../services/pullRecordQueries"
 import { SaveStatus } from "../pvp/SaveStatus"
@@ -271,7 +271,7 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 				<span className="hidden text-xs text-gray-400 xl:inline">{hint}</span>
 			</span>
 			<span className="font-display whitespace-nowrap text-xl font-bold leading-none text-gray-100 sm:text-2xl">
-				{count === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" /> : total === undefined ? count : <OwnedCount count={count} />}
+				{count === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" /> : total === undefined ? count : <RollingCount value={count} />}
 				{total !== undefined && <span className="ml-1 text-xs font-medium text-gray-400 sm:ml-1.5 sm:text-sm">of {total}</span>}
 			</span>
 			{total !== undefined ? (
@@ -283,13 +283,6 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 			)}
 		</button>
 	)
-}
-
-/** How many the player owns. It rolls as one is added; the bar under it doesn't grow. */
-function OwnedCount({ count }: { count: number }) {
-	const ref = useRef<HTMLSpanElement>(null)
-	useRollingFigure(ref, count)
-	return <span ref={ref} data-figure="">{count}{null}</span>
 }
 
 /**

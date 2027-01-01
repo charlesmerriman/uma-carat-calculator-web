@@ -1,0 +1,21 @@
+/* One pass of light over a picture (mark.ts). */
+.colour-light {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: 7%;
+	pointer-events: none;
+}
+.colour-light > span {
+	position: absolute;
+	inset: -10% auto -10% -70%;
+	width: 60%;
+}
+/* Slanted here and not by the gradient's angle, which would cut the light off along a straight edge. */
+.colour-light > span::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, transparent, rgb(255 255 255 / 75%) 50%, transparent);
+	transform: skewX(-15deg);
+}

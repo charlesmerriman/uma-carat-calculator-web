@@ -1,0 +1,13 @@
+/* A limit break's diamonds or an uma's stars landing one by one (marksLand.ts):
+   the marks as they were lie in the real ones' place until the new ones are on. */
+[data-landing] {
+	visibility: hidden;
+}
+.mark-star {
+	position: relative;
+}
+.mark-star > i {
+	position: absolute;
+	inset: 0;
+	font-style: normal;
+}

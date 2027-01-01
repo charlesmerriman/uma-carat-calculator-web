@@ -36,8 +36,10 @@ import { ArrowDown, ArrowUp, Minus, MoreHorizontal, Plus, Search, X } from "luci
 import { EmptyBox } from "../EmptyBox"
 import { FramedUma } from "../FramedUma"
 import { FramedCard } from "../FramedCard"
+import { RollingCount } from "../RollingCount"
 import { GlidingList } from "../../motion/library/GlidingList"
 import { useColourIn } from "../../motion/library/useColourIn"
+import { useMarksLand } from "../../motion/library/useMarksLand"
 import { useEncyclopediaHrefs } from "../../hooks/useEncyclopediaHrefs"
 import { LIMIT_BREAKS, STAR_LEVELS, cardSummary, limitBreakLabel, umaSummary, type RosterView } from "../../utils/roster"
 import {
@@ -306,12 +308,12 @@ function Summary({ label, children, status }: { label: string; children: ReactNo
 	)
 }
 
-function Figure({ value, label }: { value: ReactNode; label: ReactNode }) {
+function Figure({ value, label }: { value: number; label: ReactNode }) {
 	return (
 		<span className="flex flex-col">
 			<span className="num-label whitespace-normal leading-4">{label}</span>
 			{/* On the bottom edge: a label that wraps on a phone leaves the row's numbers level. */}
-			<span className="num-value mt-auto">{value}</span>
+			<span className="num-value mt-auto"><RollingCount value={value} /></span>
 		</span>
 	)
 }
@@ -565,6 +567,7 @@ export function OwnedUmasGrid({ umas, owned, releases, oshiIds, veteranCounts, i
 	const listRef = useRef<HTMLUListElement>(null)
 	const byUma = useMemo(() => new Map(owned.map((row) => [row.uma, row])), [owned])
 	useColourIn(listRef, byUma, isImporting)
+	useMarksLand(listRef, editing, (editing !== null && byUma.get(editing)?.stars) || 0)
 	const offered = useMemo(() => umas.filter((uma) => uma.on_global !== false), [umas])
 	const ownedOffered = useMemo(() => offered.flatMap((uma) => byUma.get(uma.id) ?? []), [offered, byUma])
 	const summary = useMemo(() => umaSummary(ownedOffered), [ownedOffered])
@@ -781,6 +784,7 @@ export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, on
 	const listRef = useRef<HTMLUListElement>(null)
 	const byCard = useMemo(() => new Map(owned.map((row) => [row.support_card, row])), [owned])
 	useColourIn(listRef, byCard, isImporting)
+	useMarksLand(listRef, editing, (editing !== null && byCard.get(editing)?.limit_break) || 0)
 	const offered = useMemo(() => cards.filter((card) => card.on_global !== false), [cards])
 	const summary = useMemo(() => cardSummary(offered, owned, CARD_TYPES), [offered, owned])
 	const asked = useDeferredValue(
@@ -813,7 +817,7 @@ export function OwnedCardsGrid({ cards, owned, releases, isImporting, status, on
 			<Summary label="Your support cards at a glance" status={status}>
 				{/* Not a Figure: the two lines read as one sentence. */}
 				<span className="flex flex-col">
-					<span className="num-value"><span className="text-brand">{summary.mlb}</span> at MLB</span>
+					<span className="num-value"><RollingCount value={summary.mlb} className="text-brand" /> at MLB</span>
 					<span className="num-label">of the {summary.owned} you own</span>
 				</span>
 				{/* Three across on a phone: at four, "Stamina" and "Friend" were cut to "Sta" and "Frien". */}
