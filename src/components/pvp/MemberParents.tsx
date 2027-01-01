@@ -31,6 +31,7 @@ import { gradeLabel } from "../../utils/veteranGrade"
 import { AllSparksSwitch, GrandparentRow, GroupRacesSwitch, LineageCard } from "../collection/LineageCard"
 import { FramedUma } from "../FramedUma"
 import { AffinityFigure } from "../parents/AffinityFigure"
+import { pairOf } from "../../utils/affinity"
 import { MemberParentPicker, MemberSparkWindow } from "./MemberParentWindows"
 
 const PLACES: ParentPosition[] = [1, 2]
@@ -121,7 +122,7 @@ export function MemberParents({ uma, family, book, byGameId, edit }: {
 				)}
 				{affinity && (
 					<span className="pvp-kin-aff" data-band={affinity.firm ? affinity.band : undefined} title="Affinity">
-						<AffinityFigure affinity={affinity} classes={AFFINITY_CLASSES} named />
+						<AffinityFigure key={uma.id} affinity={affinity} classes={AFFINITY_CLASSES} named pair={pairOf(planned)} />
 					</span>
 				)}
 				<ChevronDown className="pvp-kin-row__chevron" aria-hidden="true" />

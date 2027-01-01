@@ -5,11 +5,12 @@ import { NumberField, OptionalNumberField } from "../NumberField"
 import { UNLOCK_PIECES } from "../../utils/starPieceQueue"
 import type { MarkedLine, StarPieceActions } from "../../hooks/useStarPieces"
 import type { StarPieceGoalKind } from "../../types"
-import { useOrderMotion } from "./useLegendMotion"
+import { useGoalMotion, useOrderMotion } from "./useLegendMotion"
 
 /** What a marked uma has and what she needs: "112 / Unlock 150". */
 export function PiecesField({ line: { uma, row, goal, estimate }, actions }: { line: MarkedLine; actions: StarPieceActions }) {
 	const own = row.goal_kind === "number"
+	const beforeGoal = useGoalMotion()
 	return (
 		<span className="flex shrink-0 items-center gap-1 text-sm whitespace-nowrap text-gray-300">
 			<OptionalNumberField
@@ -26,8 +27,11 @@ export function PiecesField({ line: { uma, row, goal, estimate }, actions }: { l
 				aria-label={`Goal for ${uma.name}`}
 				onChange={(event) => {
 					const [kind, star] = event.target.value.split(" ")
+					// Picked from a menu, so the bars may move. A number that is typed changes them at once, as typing does everywhere.
+					const play = beforeGoal(event.currentTarget)
 					// Her own number starts from the goal she had.
-					actions.setGoal(uma.id, kind as StarPieceGoalKind, kind === "star" ? Number(star) : kind === "number" ? goal ?? 1 : null)
+					flushSync(() => actions.setGoal(uma.id, kind as StarPieceGoalKind, kind === "star" ? Number(star) : kind === "number" ? goal ?? 1 : null))
+					play?.()
 				}}
 				// Beside a number of her own, only its arrow: the padding is the whole box.
 				className={`field h-7! text-[0.6875rem]! ${own ? "w-7 bg-center! pr-0! pl-7!" : "w-[6.25rem] bg-[position:right_0.25rem_center]! pr-4.5! pl-1.5!"}`}

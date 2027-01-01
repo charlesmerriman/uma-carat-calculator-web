@@ -42,6 +42,7 @@
  * notes' worked example.
  */
 
+import type { PlannedParent } from "../types/parents"
 import type { AffinityTables } from "../types/teamTrials"
 import type { Parent, VeteranGame } from "./veteranGameData"
 
@@ -175,6 +176,10 @@ export interface Affinity {
 	 */
 	parts: AffinityPart[]
 }
+
+/** Who a planned family is: another parent, grandparent or veteran is another text. */
+export const pairOf = (parents: readonly Pick<PlannedParent, "position" | "uma" | "trained_uma">[]): string =>
+	parents.map(({ position, uma, trained_uma }) => `${position}:${uma}:${trained_uma ?? ""}`).join()
 
 /** The band symbols, by rank. */
 export const AFFINITY_SYMBOLS: Readonly<Record<number, string>> = { 1: "△", 2: "○", 3: "◎" }

@@ -15,6 +15,8 @@
 // drop      My Team: a card let go over the one beside it, with the mouse
 // deck      My Team: a guide's deck put on an uma who has some of its cards (on the first guide with one)
 // gallery   the Gallery from Top to New and back
+// vote      the Gallery's first team voted up and the vote taken back in turn
+// parent    My Team: another second parent picked for the first uma, two in turn
 // post      a team of the Gallery opened on a phone, and closed again for nothing (--size 402x874)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
 import { answerOf, standIn } from "./chrome.mjs"
@@ -82,6 +84,32 @@ async function daysAccount(api) {
 	const runs = [1, 2, 3, 4].flatMap((day) => [1, 2, 3, 4].map((ticket) => run(day, ticket, [0, 1, null, 2, 0].slice(0, ticket === 4 ? 4 : 5))))
 	runs.push(run(0, 0, [], { stage: "final", finals_league: "graded", round_two_group: "A" }))
 	return standInAccount(api, (path, { method }) => (method === "GET" && path.startsWith("/pvp-runs") ? runs : undefined))
+}
+
+/** The Gallery for somebody who can vote. */
+async function voter(api) {
+	const feed = JSON.parse(Buffer.from((await answerOf(`${api}/pvp-gallery/cm/24?sort=top&limit=12`)).body, "base64"))
+	const results = feed.results.map((row) => ({ ...row, my_vote: "none", is_mine: false }))
+	return standInAccount(api, (path, { method, postData }) => {
+		if (path === "/pvp-gallery/cm/24") return { ...feed, results }
+		if (!path.endsWith("/vote")) return undefined
+		const choice = method === "PUT" ? JSON.parse(postData).value : "none"
+		const { score } = results.find(({ public_id }) => path.includes(public_id)).stats
+		return { my_vote: choice, score: score + (choice === "up" ? 1 : 0) }
+	})
+}
+
+/** The guest's team, its first uma with both parents. `parents` are the names to pick from in turn. */
+const parents = []
+async function guestFamily(api) {
+	const made = JSON.parse((await guestTeam(api))["guestPvpTeams.v1"])
+	const { umas } = await catalogue(api)
+	const mine = new Set(made.teams[0].members.map(({ uma }) => umas.find(({ id }) => id === uma).character_id))
+	const others = umas.filter(({ game_id, portrait_layers, on_global, character_id }) => game_id && portrait_layers && on_global && !mine.has(character_id))
+		.filter(({ character_id }, at, all) => all.findIndex((one) => one.character_id === character_id) === at)
+	parents.splice(0, parents.length, others[1].name, others[2].name)
+	made.teams[0].members[0].parents = [0, 1].map((at) => ({ position: at + 1, uma: others[at].id, trained_uma: null, sparks: [] }))
+	return { "guestPvpTeams.v1": JSON.stringify(made) }
 }
 
 /** Three veterans in Mile, each with skills of her own: what a race's page draws the most for. */
@@ -192,6 +220,45 @@ const PAGES = {
 		},
 		async act(page, turn) {
 			await page.run(`for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate; ${sortButton(turn % 2 === 0 ? "New" : "Top")}.dataset.gate = ""`)
+			await page.press("[data-gate]")
+		},
+	},
+	vote: {
+		path: GALLERY,
+		watch: ".pvp-gcard",
+		storage: ({ api }) => voter(api),
+		async ready(page) {
+			await page.until(`document.querySelector('.pvp-gcard button[aria-label^="Upvote"]')`, "the teams")
+			await page.run(`document.querySelector(".pvp-gcard").scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(3000)
+		},
+		act: (page) => page.press('.pvp-gcard button[aria-label*="pvote"]'),
+	},
+	parent: {
+		path: "/app/pvp?event=cm-24&view=team",
+		watch: ".pvp-member__parents",
+		storage: ({ api }) => guestFamily(api),
+		async ready(page) {
+			await page.until(`document.querySelector(".pvp-kin-aff b")`, "the affinity")
+			await page.run(`document.querySelector(".pvp-kin-row").click()`)
+			await page.run(`document.querySelector(".pvp-kin-row").scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(3000)
+		},
+		async act(page, turn) {
+			// The window opened and the uma found, for nothing: the press that counts picks her.
+			const count = await page.run("__gate.turn")
+			const now = parents[turn % 2], next = parents[(turn + 1) % 2]
+			await page.run(`__gate.reset("open"); document.querySelector('.pvp-kin-open button[aria-label^="Change ${now}"]').click()`)
+			await page.until(`document.querySelector(":is([role=dialog], dialog) input:not([type=checkbox])")`, "the window")
+			await page.wait(600)
+			await page.run(`[...document.querySelectorAll(":is([role=dialog], dialog) button")].find((one) => one.textContent.trim().startsWith("Any Uma"))?.click()`)
+			await page.run(`{ const field = document.querySelector(":is([role=dialog], dialog) input:not([type=checkbox])")
+				Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "${next}")
+				field.dispatchEvent(new Event("input", { bubbles: true })) }`)
+			await page.wait(900)
+			await page.run(`{ for (const one of document.querySelectorAll("[data-gate]")) delete one.dataset.gate;
+				[...document.querySelectorAll(":is([role=dialog], dialog) *")].find((one) => one.children.length === 0 && one.textContent.trim() === "${next}").closest("button, li, [role=option]").dataset.gate = "" }`)
+			await page.run(`__gate.reset(${JSON.stringify(count)})`)
 			await page.press("[data-gate]")
 		},
 	},

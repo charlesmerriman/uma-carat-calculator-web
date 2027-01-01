@@ -1207,10 +1207,10 @@ and Max's if it doesn't:
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post|vote|parent`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
-   `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
+   `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
 6. Test when it plays (on arrival, once a session, not on load), never the pixels.
@@ -1275,7 +1275,8 @@ and Max's if it doesn't:
   browser restyle all 4,300 elements of a plan of 30 rows, 16 ms in the frame that answers.
 - A marked uma's picture flies from her tile to her place at the top of Legend Races (`motion/legend/markUma.ts`,
   `useMarkMotion`), and two marked umas trade places under the arrows while the parts of a day that changed turn over
-  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`): "Legend Races page" below.
+  whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
+  bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
@@ -1325,6 +1326,11 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
   says: a save hands the page every run as a new object.
 - The race that finishes a CM day pays it out: once the day's total is in view, each ticket's carats go up into it and it
   counts up (`motion/pvp/dayPays.ts`). Once a day per visit, and any press ends it.
+- A vote makes its arrow jump the way it points and rolls the score, on a post and on a comment alike; taking one back
+  is a small dip (`motion/pvp/voteHop.ts`, `useVoteHop`). Only a score that was voted on rolls, never one the server moved.
+- Another parent rolls the affinity, and a better mark is stamped down over the old one (`motion/pvp/affinityStamp.ts`,
+  `useAffinityStamp`). `AffinityFigure` plays it only where it is given a `pair`, the chosen parents' own line, and never
+  for records that are still coming in.
 
 **The forecast** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes

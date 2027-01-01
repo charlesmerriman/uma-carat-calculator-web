@@ -4,7 +4,7 @@ import { useState } from "react"
 import { flushSync } from "react-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { markInPlace } from "../components/legend-races/markInPlace"
-import { useMarkMotion, useOrderMotion } from "../components/legend-races/useLegendMotion"
+import { useGoalMotion, useMarkMotion, useOrderMotion } from "../components/legend-races/useLegendMotion"
 import { setMotionMode, type MotionMode } from "../services/motionStore"
 
 let moved: Element[] = []
@@ -128,6 +128,46 @@ describe("Marking an uma", () => {
 		expect(copies()).toHaveLength(0)
 		expect(moved).toHaveLength(0)
 		expect(styled()).toHaveLength(0)
+	})
+})
+
+describe("Another goal for a marked uma", () => {
+	function Goals() {
+		const [days, setDays] = useState(DAYS)
+		const beforeGoal = useGoalMotion()
+		return (
+			<section>
+				<ol>{days.map((day, at) => <li key={at} data-marked={at}><b data-figure="">{day}{null}</b></li>)}</ol>
+				<ol>{days.map((_, at) => <li key={at} data-marked={at}>{at === 1 && (
+					<button onClick={(event) => {
+						const play = beforeGoal(event.currentTarget)
+						flushSync(() => setDays(["2027/2/7", "2027/6/2", "2027/8/19"]))
+						play?.()
+					}}>Goal</button>
+				)}</li>)}</ol>
+			</section>
+		)
+	}
+
+	it("turns her day and then the one behind her, and nobody trades places", async () => {
+		/** When each part of a day sets off. */
+		const delays: number[] = []
+		const began = performance.now()
+		const animate = Element.prototype.animate
+		Element.prototype.animate = function (keyframes, options) {
+			delays.push(performance.now() - began + Number((options as KeyframeAnimationOptions).delay))
+			return animate.call(this, keyframes, options)
+		}
+		setMotionMode("normal")
+		render(<Goals />)
+		await act(async () => { await import("../motion/legend/orderUmas") })
+		await press("Goal")
+		const turned = [...document.querySelectorAll("[data-rolling]")].map((figure) => figure.firstChild?.nodeValue)
+		expect(turned).toEqual(["2027/6/2", "2027/8/19"])
+		// Hers, and 40 ms later the next one's, which is built a frame after hers.
+		expect(delays[1] - delays[0]).toBeGreaterThan(30)
+		expect(delays[1] - delays[0]).toBeLessThan(50)
+		expect(document.querySelector("[data-passes]")).toBeNull()
 	})
 })
 
