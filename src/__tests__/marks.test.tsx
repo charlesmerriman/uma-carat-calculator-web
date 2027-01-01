@@ -69,8 +69,12 @@ describe("the mark of the open one", () => {
 		await press("Three")
 		expect(slides().map(({ from }) => from)).toEqual(["translateX(-200px) scaleX(1)"])
 		expect(marks()).toHaveLength(1)
+		// Their own marks are out of sight meanwhile.
+		const away = () => [...document.querySelectorAll("[data-mark-away]")].map((tab) => tab.textContent)
+		expect(away()).toEqual(["One", "Three"])
 		await act(async () => slides()[0].end())
 		expect(marks()).toHaveLength(0)
+		expect(away()).toEqual([])
 	})
 
 	it("sets off from where it is when another is pressed halfway", async () => {
