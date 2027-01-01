@@ -36,6 +36,7 @@
 
 import { useEffect } from "react"
 import { useMotionCode } from "../motion/play"
+import type { TopRow } from "../motion/topRow"
 
 const loadTopRow = () => import("../motion/topRow")
 
@@ -56,11 +57,13 @@ export function navbarRevealPx(): number {
 	return revealed ? ROW_PX : 0
 }
 
-/** The pages whose own pinned rows can't follow: how many are open. */
+/** What can't follow and is on the page now: the PvP page's own pinned rows, and a window open in the navbar. */
 let jumping = 0
+let follower: TopRow | null = null
 /** The row is there or gone at once until the returned function is called. */
 export function keepRowJumping(): () => void {
 	jumping++
+	follower?.land()
 	return () => {
 		jumping--
 	}
@@ -81,6 +84,7 @@ export function useNavbarReveal(): void {
 		}
 
 		const follow = topRow?.followTopRow(ROW_PX, () => revealed, set)
+		follower = follow ?? null
 		const onFollow = () => {
 			// What a page pulled past its ends springs back by is nobody's scroll.
 			const y = Math.max(0, Math.min(window.scrollY, root.scrollHeight - window.innerHeight))
@@ -109,6 +113,7 @@ export function useNavbarReveal(): void {
 			window.removeEventListener("scroll", onScroll)
 			phone.removeEventListener?.("change", onScroll)
 			follow?.stop()
+			follower = null
 			revealed = false
 			root.style.removeProperty("--navbar-reveal")
 		}
