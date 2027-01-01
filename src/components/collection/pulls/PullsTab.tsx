@@ -50,6 +50,7 @@ import {
 	type PullBanner,
 	type PullFilter,
 } from "../../../utils/pullHistory"
+import { GlidingList } from "../../../motion/library/GlidingList"
 import { fileStamp } from "../../../utils/shareFileName"
 import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
@@ -246,68 +247,70 @@ function PullsList({ umas, cards, gachas, records }: {
 					/>
 				</div>
 			</div>
-			<PullsViewList list={list}>
-				{byMonth(shown).map((group) => (
-					<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
-						<h2 className="section-heading" data-stretch-item="" data-stretch="slide">{group.month}</h2>
-						{GRIDS.map((large) => {
-							const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
-							if (tiles.length === 0) return null
-							return (
-								<ul key={String(large)} className={`pull-tiles ${large ? "pull-tiles--large" : ""}`}>
-									{tiles.map((row) => {
-										const record = recordsByKey.get(row.key)
-										const draft = drafts[row.key]
-										const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
-										return (
-											<PullTile
-												key={row.key}
-												row={row}
-												record={record}
-												large={large}
-												cardsById={cardsById}
-												open={draft?.open === true}
-												edited={edited}
-												onToggle={() => {
-													if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
-													else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
-												}}
-											>
-												{draft?.open && (
-													<PullEditor
-														row={row}
-														draft={draft.content}
-														charged={record && sameCounts(record, draft.content) ? record.carats : null}
-														cardsById={cardsById}
-														planned={plannedPick(row)}
-														offered={cardsOutBy(cardsById.values(), row, releases)}
-														recorded={record !== undefined}
-														changed={record === undefined || edited}
-														busy={save.isPending || remove.isPending}
-														onCount={(key, value) =>
-															setDraft(row.key, {
-																...draft,
-																content: withCount(draft.content, draft.held, key, value),
-																held: key === "full_price_pulls" ? null : draft.held,
-															})
-														}
-														onChange={(content) => setDraft(row.key, { ...draft, content })}
-														onSave={() =>
-															save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
-														}
-														onCancel={() => closeRow(row.key)}
-														onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
-													/>
-												)}
-											</PullTile>
-										)
-									})}
-								</ul>
-							)
-						})}
-					</section>
-				))}
-			</PullsViewList>
+			<GlidingList on={filter} list={list} pieces="[data-stretch-item]">
+				<PullsViewList list={list}>
+					{byMonth(shown).map((group) => (
+						<section key={group.month} aria-label={group.month} className="flex flex-col gap-2.5">
+							<h2 className="section-heading" data-stretch-item="" data-stretch="slide">{group.month}</h2>
+							{GRIDS.map((large) => {
+								const tiles = group.rows.filter((row) => (drafts[row.key]?.large ?? gaveCards(recordsByKey.get(row.key))) === large)
+								if (tiles.length === 0) return null
+								return (
+									<ul key={String(large)} className={`pull-tiles ${large ? "pull-tiles--large" : ""}`}>
+										{tiles.map((row) => {
+											const record = recordsByKey.get(row.key)
+											const draft = drafts[row.key]
+											const edited = draft !== undefined && !sameContent(draftOf(record), draft.content)
+											return (
+												<PullTile
+													key={row.key}
+													row={row}
+													record={record}
+													large={large}
+													cardsById={cardsById}
+													open={draft?.open === true}
+													edited={edited}
+													onToggle={() => {
+														if (!draft) setDraft(row.key, { open: true, content: draftOf(record), held: null, large })
+														else setDraft(row.key, edited || !draft.open ? { ...draft, open: !draft.open } : null)
+													}}
+												>
+													{draft?.open && (
+														<PullEditor
+															row={row}
+															draft={draft.content}
+															charged={record && sameCounts(record, draft.content) ? record.carats : null}
+															cardsById={cardsById}
+															planned={plannedPick(row)}
+															offered={cardsOutBy(cardsById.values(), row, releases)}
+															recorded={record !== undefined}
+															changed={record === undefined || edited}
+															busy={save.isPending || remove.isPending}
+															onCount={(key, value) =>
+																setDraft(row.key, {
+																	...draft,
+																	content: withCount(draft.content, draft.held, key, value),
+																	held: key === "full_price_pulls" ? null : draft.held,
+																})
+															}
+															onChange={(content) => setDraft(row.key, { ...draft, content })}
+															onSave={() =>
+																save.mutate({ target: row.target, content: draft.content }, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't saved.") })
+															}
+															onCancel={() => closeRow(row.key)}
+															onRemove={() => remove.mutate(row.target, { onSuccess: () => closeRow(row.key), onError: failed("That record wasn't removed.") })}
+														/>
+													)}
+												</PullTile>
+											)
+										})}
+									</ul>
+								)
+							})}
+						</section>
+					))}
+				</PullsViewList>
+			</GlidingList>
 			{shown.length === 0 && <EmptyBox>Nothing recorded yet.</EmptyBox>}
 		</section>
 	)

@@ -33,6 +33,7 @@ import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } 
 import { scrollBehavior } from "../../services/motionStore"
 import { usePartnerLookupOpen } from "../../services/partnerLookup"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
+import { useVeteransLand } from "../../motion/library/useVeteransLand"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { useVeteranFilters } from "../../hooks/useVeteranFilters"
 import { failureText } from "../../services/galleryQueries"
@@ -51,11 +52,13 @@ const SIDE_BY_SIDE = "(min-width: 1024px)"
 /** Before the list is in. One array, so what is worked out from it stays put. */
 const NONE: TrainedUma[] = []
 
-export function VeteransTab({ editing, onEditing, onImport }: {
+export function VeteransTab({ editing, onEditing, onImport, isImporting }: {
 	editing: Editing
 	onEditing: (editing: Editing) => void
 	/** Open the import panel (a hand entry's card offers it). */
 	onImport: () => void
+	/** The import panel is open over the tab. */
+	isImporting: boolean
 }) {
 	const list = useTrainedUmas(true)
 	const catalogue = usePvpCatalogue()
@@ -126,6 +129,13 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 
 	const choose = useCallback((id: number | null) => setParams(id === null ? {} : { veteran: String(id) }), [setParams])
 
+	useVeteransLand()
+	/** Until the first veterans are drawn, who then come in (LandingVeterans). */
+	const wasEmptyRef = useRef(false)
+	useEffect(() => {
+		if (list.data?.length === 0) wasEmptyRef.current = true
+	}, [list.data])
+
 	const oguri = useOguriLeaves("collection/veterans", list.data !== undefined && byGameId !== null)
 
 	if (list.isError || catalogue.status === "error") {
@@ -188,7 +198,7 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 		<div className="flex flex-col gap-5 lg:flex-row lg:items-start">
 			<div className={`min-w-0 flex-1 ${chosen ? "hidden lg:block" : ""}`}>
 				<VeteranList
-					total={veterans.length}
+					veterans={veterans}
 					choices={choices}
 					shown={shown}
 					filters={filters}
@@ -198,6 +208,8 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 					oshiIds={oshiIds}
 					openId={open?.id ?? null}
 					onOpen={choose}
+					isImporting={isImporting}
+					wasEmptyRef={wasEmptyRef}
 				/>
 			</div>
 			{open && (

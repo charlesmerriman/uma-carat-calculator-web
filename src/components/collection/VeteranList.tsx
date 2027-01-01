@@ -17,10 +17,11 @@
  * her card scroll to her tile, so it has to be there. A Collection can hold a
  * thousand, so a tile draws again only when something on it changed (memo),
  * and the tiles follow the controls a moment later (useDeferredValue): a chip
- * lights at once, however many tiles its answer brings back.
+ * lights at once, however many tiles its answer brings back. Another order
+ * draws the first of them and adds the rest a few at a time (useFirstFew).
  */
 
-import { memo, useDeferredValue, useMemo } from "react"
+import { memo, startTransition, useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { Search } from "lucide-react"
 import { OguriLoading } from "../OguriLoading"
 import { EmptyBox } from "../EmptyBox"
@@ -33,6 +34,9 @@ import { STAT_COLORS, tileFlag, tileLines } from "../../utils/veteranLook"
 import { formatScore, gradeLabel, statsTitle } from "../../utils/veteranGrade"
 import { STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
 import { COLLECTION_SORTS } from "../../utils/veteranFilters"
+import { GlidingList } from "../../motion/library/GlidingList"
+import { LandingVeterans } from "../../motion/library/LandingVeterans"
+import { RollingCount } from "../RollingCount"
 import type { VeteranFind, umaChoices } from "../../utils/veteranList"
 import type { VeteranFilters } from "../../hooks/useVeteranFilters"
 import type { PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
@@ -40,9 +44,36 @@ import type { TrainedUma } from "../../types/trainedUma"
 import type { PortraitLayers } from "../../types/portraitLayers"
 import type { Spark } from "../../utils/veteranGameData"
 
-export function VeteranList({ total, choices, shown, filters, find, onFind, index, oshiIds, openId, onOpen }: {
-	/** How many veterans there are, before anything narrows them. */
-	total: number
+/** More tiles than this window holds: one is about 120 pixels tall, and they stand in four columns at most. */
+const fillWindow = () => Math.ceil(window.innerHeight / 30)
+/** The first of them have stopped moving by then, on a slow phone as well (motion/library/filterGlide.ts). */
+const REST_AFTER_MS = 900
+/** How many of the rest at a time: each lot is laid out in one go. */
+const MORE = 20
+
+/**
+ * How many tiles to draw. All of them, but for the moment after `turn` changed: putting three
+ * hundred in another order is a tenth of a second in which nothing on the page moves, and only the
+ * first few are ever seen do it. The rest follow in handfuls, and the list is whole again.
+ */
+function useFirstFew(turn: string, count: number): number {
+	const [drawn, setDrawn] = useState(Infinity)
+	const [drawnFor, setDrawnFor] = useState(turn)
+	if (drawnFor !== turn) {
+		setDrawnFor(turn)
+		setDrawn(fillWindow())
+	}
+	useEffect(() => {
+		if (drawn >= count) return
+		const more = setTimeout(() => startTransition(() => setDrawn(drawn + MORE)), drawn === fillWindow() ? REST_AFTER_MS : 0)
+		return () => clearTimeout(more)
+	}, [drawn, count])
+	return drawn
+}
+
+export function VeteranList({ veterans, choices, shown, filters, find, onFind, index, oshiIds, openId, onOpen, isImporting, wasEmptyRef }: {
+	/** All of them, before anything narrows them. Kept between renders. */
+	veterans: readonly TrainedUma[]
 	/** The Uma menu's. */
 	choices: ReturnType<typeof umaChoices>
 	/** The ones everything lets through, in order. Kept between renders. */
@@ -55,10 +86,20 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 	/** The veteran whose card is open, ringed. */
 	openId: number | null
 	onOpen: (veteran: number) => void
+	/** The import panel is open over the list. */
+	isImporting: boolean
+	/** There were no veterans until now. */
+	wasEmptyRef: RefObject<boolean>
 }) {
-	const { asked } = filters
+	const { asked, picks } = filters
+	const listRef = useRef<HTMLUListElement>(null)
+	// Everything asked of the list but the search: what the tiles slide for.
+	const order = JSON.stringify([picks, find.uma])
 	const rows = useMemo(() => shown.map((veteran) => ({ veteran, asked: asked(veteran.id) })), [shown, asked])
-	const drawn = useDeferredValue(rows)
+	const list = useMemo(() => ({ rows, order, veterans }), [rows, order, veterans])
+	const drawn = useDeferredValue(list)
+	// An import moves them as its panel goes (LandingVeterans).
+	const few = useFirstFew(`${drawn.order} ${isImporting}`, drawn.rows.length)
 	return (
 		<section className="flex min-w-0 flex-col gap-3" aria-label="Your veterans">
 			{/* On the page there is no window edge to stand off from. */}
@@ -99,7 +140,9 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 						</label>
 					}
 				>
-					<div className="pick-tally">{!filters.waiting && `Showing ${shown.length} of ${total}`}</div>
+					<div className="pick-tally">
+						{!filters.waiting && <span>Showing <RollingCount value={shown.length} on={`${order} ${veterans.length}`} duration={340} /> of {veterans.length}</span>}
+					</div>
 				</VeteranBar>
 			</div>
 			<VeteranPanel filters={filters} className="p-0 empty:hidden" />
@@ -108,26 +151,30 @@ export function VeteranList({ total, choices, shown, filters, find, onFind, inde
 				// Waiting with the panel open, its spark rows say so already.
 				filters.waiting ? !filters.open && <OguriLoading in="panel">Loading</OguriLoading> : <EmptyBox>No match</EmptyBox>
 			) : (
-				<ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2.5">
-					{drawn.map(({ veteran, asked: sparks }) => {
-						const uma = index.umasById.get(veteran.uma)
-						return (
-							<li key={veteran.id}>
-								<VeteranTile
-									veteran={veteran}
-									umaName={uma?.name ?? "Unknown uma"}
-									portrait={uma?.portrait ?? null}
-									layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
-									oshi={oshiIds.has(veteran.uma)}
-									her={sparks?.her}
-									parents={sparks?.parents}
-									open={veteran.id === openId}
-									onOpen={onOpen}
-								/>
-							</li>
-						)
-					})}
-				</ul>
+				<LandingVeterans veterans={drawn.veterans} list={listRef} isImporting={isImporting} wasEmptyRef={wasEmptyRef}>
+					<GlidingList on={drawn.order} list={listRef}>
+						<ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2.5">
+							{drawn.rows.slice(0, few).map(({ veteran, asked: sparks }) => {
+								const uma = index.umasById.get(veteran.uma)
+								return (
+									<li key={veteran.id}>
+										<VeteranTile
+											veteran={veteran}
+											umaName={uma?.name ?? "Unknown uma"}
+											portrait={uma?.portrait ?? null}
+											layers={uma?.portrait_layers} small={uma?.portrait_layers_small}
+											oshi={oshiIds.has(veteran.uma)}
+											her={sparks?.her}
+											parents={sparks?.parents}
+											open={veteran.id === openId}
+											onOpen={onOpen}
+										/>
+									</li>
+								)
+							})}
+						</ul>
+					</GlidingList>
+				</LandingVeterans>
 			)}
 		</section>
 	)

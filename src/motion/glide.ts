@@ -103,13 +103,17 @@ function nearWindow(pieces: ReadonlyArray<readonly [string, HTMLElement]>, near:
 }
 
 /**
+ * `within`: what the pieces lie in, when the page itself may move before the play.
+ * They are then remembered by their place in it and not in the window.
+ *
  * `near` is for a long list, whose pieces are in order down the page: only those
  * within that many pixels of the window are measured, a few dozen of 250, and one
  * nobody would see travel is in place at once. It has to be at least the `reach`.
  * What it returns gives back how to end that play at once.
  */
-export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (after: Pieces, options?: GlideOptions) => () => void {
+export function beforeGlide(pieces: Pieces, { near, within }: { near?: number; within?: Element } = {}): (after: Pieces, options?: GlideOptions) => () => void {
 	const from = new Map<string, Was>()
+	const base = within?.getBoundingClientRect()
 	const before = [...pieces]
 	// One still on its way is not where its order says.
 	const [first, last] = near !== undefined && !before.some(([, element]) => stops.has(element)) ? nearWindow(before, near) : [0, before.length]
@@ -118,6 +122,12 @@ export function beforeGlide(pieces: Pieces, { near }: { near?: number } = {}): (
 	return (after, { duration = GLIDE_MS, step = 0, maxDelay = 250, most = 24, reach = Infinity, arrive, lift, start, delay: wait = 0, over, rows = false, swell = 0, sized = false, setBack = { x: 0, y: 0 } } = {}) => {
 		if (!canPlay()) return () => {}
 		const now = [...after]
+		const moved = base && within?.getBoundingClientRect()
+		if (moved && (moved.left !== base.left || moved.top !== base.top)) {
+			for (const [key, was] of from) {
+				if (typeof was === "object") from.set(key, new DOMRect(was.x + moved.left - base.left, was.y + moved.top - base.top, was.width, was.height))
+			}
+		}
 		for (const [, element] of now) {
 			stops.get(element)?.()
 			stops.delete(element)
