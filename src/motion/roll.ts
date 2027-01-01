@@ -208,6 +208,11 @@ export function createRoller({ afterRedraw = false }: { afterRedraw?: boolean } 
 	}
 
 	const start = (figure: HTMLElement, { was, duration }: Waiting): Roll | null => {
+		// Its page can be gone by the frame its turn comes.
+		if (!figure.isConnected) {
+			settle(figure)
+			return null
+		}
 		const running = rolling.get(figure)
 		const showing = running?.strips.length ? new Map(running.strips.map((strip) => [strip.turn.key, placeOf(strip)])) : undefined
 		const plan = running && rollPlan(was, textOf(figure), showing)
