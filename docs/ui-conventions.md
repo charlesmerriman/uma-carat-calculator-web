@@ -1205,7 +1205,7 @@ and Max's if it doesn't:
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
    `collection.mjs` `--how tap|import|filter|break`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
-   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck`, `add.mjs` (a staged banner added to the plan),
+   `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck|pays`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `legend.mjs` `--how mark|order` (Legend Races, eight umas marked),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
@@ -1299,8 +1299,12 @@ the press: a ring on arriving at a pity threshold, a shake on going past the bud
 - Two that trade places share one time and one way, `GLIDE_MS` and `passing()` (`motion/glide.ts`): My Team, Make Ace, marked umas.
 - Make Ace passes the two runners across to each other's column, and the ACE stamp lands on the new one
   (`motion/pvp/makeAce.ts`, `useMakeAceMotion`). On a phone, where one column shows, only the stamp plays.
-- A win logged in Runs flies from its cell to the race's square, and the win rates roll (`motion/pvp/logRace.ts`,
-  `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops.
+- A win logged in Runs flies from its cell to the race's square, and every number the race changed rolls as she lands
+  (`motion/pvp/logRace.ts`, `useLogRaceMotion`). With the square off screen, the cell's own "Won" pops. A number on
+  that page is a `Figure` (`RunsView.tsx`), which is what the roll looks for. Which run changed is told by what it
+  says: a save hands the page every run as a new object.
+- The race that finishes a CM day pays it out: once the day's total is in view, each ticket's carats go up into it and it
+  counts up (`motion/pvp/dayPays.ts`). Once a day per visit, and any press ends it.
 
 **The forecast** (`src/motion/forecast/`, one file of its own, fetched beside the chart's).
 Recharts always draws the finished chart. What plays is drawn over it, in elements React never writes

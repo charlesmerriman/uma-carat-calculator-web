@@ -10,6 +10,7 @@
 // log       CM Runs: who won a ticket's fifth race, all five won
 // finals    CM Runs, the Finals: the player's placement tapped 1st (Max)
 // team      My Team: the first uma moved down a place, a guest's team of three full decks
+// pays      CM Runs: a day's last race, and its carats going up into the total (--runs 2 --settle 3200)
 // drop      My Team: a card let go over the one beside it, with the mouse
 // deck      My Team: a guide's deck put on an uma who has some of its cards (on the first guide with one)
 // laps      the course map from Schematic to Real shape and back, on a course of two laps
@@ -65,6 +66,18 @@ async function runsAccount(api) {
 		finals_group: "", placement: null, note: "", skipped: false, updated_at: "",
 	}]
 	runs.push({ ...runs[0], stage: "final", day: 0, ticket: 0, races: [{ race: 1, winner: 1 }], finals_group: "A", placement: 2 })
+	return standInAccount(api, (path, { method }) => (method === "GET" && path.startsWith("/pvp-runs") ? runs : undefined))
+}
+
+/** Four days, each one race short of finished: three tickets raced, and four of the fourth's five. */
+async function daysAccount(api) {
+	const { umas } = await catalogue(api)
+	const runners = umas.filter(({ game_id, portrait }) => game_id && portrait).slice(0, 3).map(({ id }, position) => ({ position, uma: id, style: ["front", "pace", "end"][position], trained_uma: null }))
+	const run = (day, ticket, wins, more) => ({
+		kind: "cm", event: 24, stage: "day", day, ticket, runners, races: wins.map((winner, index) => ({ race: index + 1, winner })), finals_group: "", placement: null, note: "", skipped: false, updated_at: "", ...more,
+	})
+	const runs = [1, 2, 3, 4].flatMap((day) => [1, 2, 3, 4].map((ticket) => run(day, ticket, [0, 1, null, 2, 0].slice(0, ticket === 4 ? 4 : 5))))
+	runs.push(run(0, 0, [], { stage: "final", finals_league: "graded", round_two_group: "A" }))
 	return standInAccount(api, (path, { method }) => (method === "GET" && path.startsWith("/pvp-runs") ? runs : undefined))
 }
 
@@ -194,6 +207,29 @@ const PAGES = {
 		},
 		// Another of the three each time: every press is a win, and the fifth of five.
 		act: (page, turn) => page.press(`[data-race="5"] button:nth-of-type(${(turn % 2) + 1})`),
+	},
+	// A finished day's total, scrolled to after the press. Each day plays once, so --runs 2, and --settle 3200 for the wait and the payment.
+	pays: {
+		path: "/app/pvp?event=cm-24&view=runs",
+		watch: "[data-run]",
+		storage: ({ api }) => daysAccount(api),
+		async ready(page) {
+			await page.until(`document.querySelectorAll("[data-run]").length === 4`, "the day")
+			await page.wait(3000)
+			// Something that always moves, or the wait before the scroll would count as frames that never came.
+			await page.run(`{ const speck = document.body.appendChild(document.createElement("i"))
+				speck.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;background:gray"
+				speck.animate([{ transform: "none" }, { transform: "translateX(40px)" }], { duration: 400, iterations: Infinity }) }`)
+		},
+		async act(page, turn) {
+			await page.run(`[...document.querySelectorAll('[role="tab"]')].filter((one) => one.offsetWidth && /^Day /.test(one.textContent.trim()))[${turn}].click()`)
+			const last = `[data-run="${turn + 1}-4"] [data-race="5"] button`
+			await page.until(`document.querySelector('${last}')`, "the day's last race")
+			await page.run(`document.querySelector('${last}').scrollIntoView({ block: "center", behavior: "instant" })`)
+			await page.wait(900)
+			await page.run(`addEventListener("pointerdown", () => setTimeout(() => document.querySelector("section > header h2").scrollIntoView({ block: "center", behavior: "instant" }), 900), { once: true })`)
+			await page.press(last)
+		},
 	},
 	finals: {
 		path: "/app/pvp?event=cm-24&view=runs",

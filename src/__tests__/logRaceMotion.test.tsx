@@ -40,6 +40,8 @@ function Runs({ event = "cm 1", runs }: { event?: string; runs: PvpRun[] }) {
 	return (
 		<div ref={page}>
 			<section data-run={`${run.day}-${run.ticket}`}>
+				<b data-figure="">{run.races.length ? run.races.filter(({ winner }) => winner !== null).length : "–"}{null}</b>
+				{run.races.length > 0 && <small data-beside="">/{run.races.length}</small>}
 				<span data-pips="">{[1, 2].map((race) => <i key={race} id={`square-${race}`} />)}</span>
 				{run.races.map(({ race }) => <p key={race} data-race={race}><button aria-pressed><b id={`cell-${race}`}>Won</b></button></p>)}
 			</section>
@@ -97,7 +99,7 @@ describe("Logging a race", () => {
 		covered = true
 		rerender(<Runs runs={[ticket([0, 1])]} />)
 		await later()
-		expect(moved.map((element) => element.id)).toEqual(["cell-2"])
+		expect(moved.map(({ id }) => id).filter(Boolean)).toEqual(["cell-2"])
 	})
 
 	it("doesn't play for a cleared race, a whole ticket arriving, or another event's runs", async () => {
@@ -108,6 +110,28 @@ describe("Logging a race", () => {
 		rerender(<Runs event="cm 2" runs={[ticket([0])]} />)
 		await later()
 		expect(moved).toHaveLength(0)
+	})
+
+	it("turns what the race changed as she lands, with what is new beside it", async () => {
+		const { rerender } = await open("normal", [ticket([])])
+		rerender(<Runs runs={[ticket([0])]} />)
+		const [figure, beside] = [document.querySelector<HTMLElement>("[data-figure]")!, document.querySelector<HTMLElement>("[data-beside]")!]
+		// The old number stands until then, and "/1" is out of sight.
+		expect(figure.dataset.rolling).toBe("")
+		expect(figure.querySelector(".roll")!.textContent).toBe("–")
+		expect(beside.style.opacity).toBe("0")
+		await later()
+		expect(beside.style.opacity).toBe("")
+		expect(moved).toContain(beside)
+	})
+
+	it("goes on when the same runs are read again from the server", async () => {
+		const { rerender } = await open("normal", [ticket([0])])
+		rerender(<Runs runs={[ticket([0, 1])]} />)
+		rerender(<Runs runs={[{ ...ticket([0, 1]), updated_at: "later" }]} />)
+		expect(document.querySelector<HTMLElement>("#square-2")!.style.opacity).toBe("0")
+		await later()
+		expect(faces()).toBe(1)
 	})
 
 	it("doesn't play on None", async () => {

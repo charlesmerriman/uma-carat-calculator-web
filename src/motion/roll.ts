@@ -11,6 +11,8 @@ import "./roll.css"
  *
  *   <span data-figure="">{value}{null}</span>
  *
+ * (`"start"` or `"end"` for one that stands on that side of its box.)
+ *
  * React draws the new number as it always did, and a layout effect hands the
  * figures here before the browser paints. The roll is an overlay beside that
  * text: a strip of digits for each digit that changed, moved with `transform`.
