@@ -1,7 +1,6 @@
 import type React from "react"
 import { useEffect, useState } from "react"
 import { useLocation } from "react-router-dom"
-import { motion } from "framer-motion"
 import { ChevronDown, Link2 } from "lucide-react"
 import { toast } from "sonner"
 import { OguriLoading } from "../OguriLoading"
@@ -18,13 +17,6 @@ import type { ChangeCategory, ChangelogEntry } from "../../types"
 import { useDocumentMeta } from "../../hooks/useDocumentMeta"
 import { useBackToTop } from "../../hooks/useBackToTop"
 import { FloatingBackToTop } from "../BackToTop"
-
-/** Subtle fade/slide-up on mount — matches the motion used elsewhere in the app. */
-const fadeUp = {
-	initial: { opacity: 0, y: 16 },
-	animate: { opacity: 1, y: 0 },
-	transition: { duration: 0.4, ease: "easeOut" as const },
-}
 
 // `group` so the chevron can turn with the element's open state (group-open:).
 const card = "card-panel group"
@@ -129,6 +121,8 @@ export const Changelog: React.FC = () => {
 		card.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
 	}, [location, entries])
 
+	const newOnes = entries.filter((entry) => newIds.has(entry.id))
+
 	return (
 		// See PrivacyPolicy: flex-1 lets <main> absorb leftover viewport height so the
 		// footer stays a fixed band at the bottom of a short page, and no overflow-y-auto
@@ -184,10 +178,9 @@ export const Changelog: React.FC = () => {
 						   the reader's own toggling alone on later renders. */
 						<div className="mt-8 space-y-3">
 							{entries.map((entry) => (
-								<motion.details
+								<details
 									key={entry.id}
 									id={elementId(entry)}
-									{...fadeUp}
 									open={openIds.has(entry.id)}
 									className={`${card} relative scroll-mt-6`}
 								>
@@ -202,7 +195,15 @@ export const Changelog: React.FC = () => {
 														{entry.version}
 													</span>
 												)}
-												{newIds.has(entry.id) && <span className="tag tag-tint text-status-running">New</span>}
+												{newIds.has(entry.id) && (
+													// The one thing on the page that moves: one tag after another, once the entries are there.
+													<span
+														className="new-tag tag tag-tint text-status-running"
+														style={{ "--turn": Math.min(newOnes.indexOf(entry), 7) } as React.CSSProperties}
+													>
+														New
+													</span>
+												)}
 											</div>
 											{/* A size up from .card-heading: the entry's own headings are that. */}
 											<h2 className="card-heading mt-1 text-lg">{entry.title}</h2>
@@ -247,7 +248,7 @@ export const Changelog: React.FC = () => {
 											))}
 										</ul>
 									)}
-								</motion.details>
+								</details>
 							))}
 						</div>
 					)}

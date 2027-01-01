@@ -1255,6 +1255,10 @@ and Max's if it doesn't:
   `useMarkMotion`), and two marked umas trade places under the arrows while the parts of a day that changed turn over
   whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
+  ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
+  place doesn't (`.tile-lift`), because the small panel hangs from it.
+- The Changelog's New tags come in one after another (`.new-tag` in `App.css`). Its entries are simply there.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change
 to the plan rolls every figure it moved, row after row down the window, and the pulls field answers
