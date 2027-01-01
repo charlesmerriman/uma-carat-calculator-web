@@ -30,6 +30,7 @@ import { VeteranList } from "./VeteranList"
 import { VeteranCard } from "./VeteranCard"
 import { PartnerLookup } from "./PartnerLookup"
 import { useCreateVeteran, useDeleteVeteran, useTrainedUmas, useUpdateVeteran } from "../../services/trainedUmaQueries"
+import { scrollBehavior } from "../../services/motionStore"
 import { usePartnerLookupOpen } from "../../services/partnerLookup"
 import { usePvpCatalogue, type PvpCatalogueIndex } from "../../hooks/usePvpCatalogue"
 import { useOshiIds } from "../../hooks/useOshiIds"
@@ -100,10 +101,15 @@ export function VeteransTab({ editing, onEditing, onImport }: {
 
 	// On a phone her card replaces the list, wherever the page was scrolled
 	// to: bring its top into view. Side by side, keep the list where it is.
+	// It glides there after a tap. By a link it is there at once.
 	const chosenId = chosen?.id ?? null
+	const isListHere = useRef(false)
 	useEffect(() => {
-		if (chosenId !== null && !window.matchMedia(SIDE_BY_SIDE).matches) cardRef.current?.scrollIntoView({ block: "start" })
-	}, [chosenId])
+		if (chosenId !== null && !window.matchMedia(SIDE_BY_SIDE).matches) {
+			cardRef.current?.scrollIntoView({ block: "start", behavior: isListHere.current ? scrollBehavior() : "auto" })
+		}
+		isListHere.current = list.isSuccess
+	}, [chosenId, list.isSuccess])
 	// The box she was opened from is gone with the form, and focus with it: put
 	// it on her name, which also says who opened to a screen reader.
 	useEffect(() => {

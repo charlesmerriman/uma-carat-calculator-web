@@ -76,7 +76,10 @@ function showing(row: HTMLElement): Spot | null {
 	if (!slide) return null
 	const progress = slide.travel?.effect?.getComputedTiming().progress ?? 0
 	const between = (from: number, to: number) => from + (to - from) * progress
-	return { ...slide.to, left: between(slide.from.left, slide.to.left), width: between(slide.from.width, slide.to.width) }
+	return {
+		left: between(slide.from.left, slide.to.left), top: between(slide.from.top, slide.to.top),
+		width: between(slide.from.width, slide.to.width), height: between(slide.from.height, slide.to.height),
+	}
 }
 
 /** The rows that were pressed, until they change. */
@@ -127,11 +130,17 @@ export function slideMark(before: Row, is: HTMLElement, { mark = markOf(before.r
 	const { row, lit, spots } = before
 	const from = showing(row) ?? (lit && spots.get(lit)) ?? null
 	landMark(row)
+	if (!canPlay() || !from || !to || to.width === 0) return
+	// One under the other, as the list beside the FAQ's answers: there the mark goes up and down.
+	const all = [...spots.values()]
+	const isColumn = all.length > 1 && all.every((one, index) => index === 0 || one.top >= all[index - 1].top + all[index - 1].height - GIVE)
 	// To another line of a row that wraps it would cut across the words: the page's own fade does there.
-	if (!canPlay() || !from || !to || to.width === 0 || Math.abs(from.top - to.top) > GIVE) return
+	if (!isColumn && Math.abs(from.top - to.top) > GIVE) return
 	// The one pressed may still be on its way back up from the press: the others know how high the line is.
-	const top = Math.min(...[...spots.values(), to].filter((one) => Math.abs(one.top - to.top) <= GIVE && Math.abs(one.height - to.height) < 1).map((one) => one.top))
-	const sets = `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})`
+	const top = Math.min(...[...all, to].filter((one) => Math.abs(one.top - to.top) <= GIVE && Math.abs(one.height - to.height) < 1).map((one) => one.top))
+	const sets = isColumn
+		? `translateY(${from.top - top}px) scale(${from.width / to.width}, ${from.height / to.height})`
+		: `translateX(${from.left - to.left}px) scaleX(${from.width / to.width})`
 	mark.setAttribute("aria-hidden", "true")
 	Object.assign(mark.style, { left: `${to.left}px`, top: `${top}px`, width: `${to.width}px`, height: `${to.height}px`, transform: sets })
 	row.append(mark)

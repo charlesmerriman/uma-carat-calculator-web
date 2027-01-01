@@ -10,12 +10,13 @@
  */
 
 import { useAdminTarget, type AdminLockedProps, type AdminTargetProps } from "../../hooks/useAdminTarget"
-import type { CSSProperties, KeyboardEvent, ReactNode } from "react"
+import { useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
 import { Link, type LinkProps } from "react-router-dom"
 import { Check, ChevronRight } from "lucide-react"
 import { EmptyBox } from "../EmptyBox"
 import { OguriLoading } from "../OguriLoading"
 import { useOguriLeaves } from "../../hooks/useOguriLeaves"
+import { useReading } from "../../hooks/useReading"
 import { CARD_TYPE_COLORS, CARD_TYPE_LABELS } from "../../utils/cardTypes"
 import { RARITY_TAG_CLASS, RARITY_WORDS, colourStyle } from "../../utils/encyclopedia"
 import { UMA_LIST_PATH } from "../../utils/encyclopediaRoutes"
@@ -47,18 +48,25 @@ export interface JumpItem {
  * One word per section the page has, stuck to the top of the scroller so a
  * long page is one tap from any part of it. A button, not a #hash link: a
  * hash would add a history entry per jump, and Back should leave the page.
+ * The green line stands under the part that is being read.
  */
 export function JumpBar({ items }: { items: JumpItem[] }) {
+	const row = useRef<HTMLElement>(null)
+	const { reading, press } = useReading(row, items.map((item) => item.id))
 	// A page with one or two sections has nothing to jump between.
 	if (items.length < 3) return null
 	return (
-		<nav aria-label="On this page" className="enc-jump">
+		<nav ref={row} aria-label="On this page" className="enc-jump">
 			{items.map((item) => (
 				<button
 					key={item.id}
 					type="button"
 					className="page-tab"
-					onClick={() => document.getElementById(item.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })}
+					aria-current={item.id === reading ? "location" : undefined}
+					onClick={() => {
+						press(item.id)
+						document.getElementById(item.id)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+					}}
 				>
 					{item.label}
 					{item.count !== undefined && <span className="page-tab__count">{item.count}</span>}
