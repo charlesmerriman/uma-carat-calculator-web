@@ -1,9 +1,10 @@
 // Legend Races, with eight umas marked and a count for each.
 //
-//   node scripts/motion-gate.mjs --action legend --how mark|order
+//   node scripts/motion-gate.mjs --action legend --how mark|order|goal
 //
 // mark    an uma of the first batch is marked: her picture flies to her place at the top
 // order   two marked umas trade places, there and back in turn
+// goal    the first uma's goal changed in its menu with an arrow key, there and back in turn
 import { answerOf } from "./chrome.mjs"
 
 const MARKED = 8
@@ -36,6 +37,10 @@ export default {
 	ready: (page) => page.until(`document.querySelectorAll("[data-marked]").length >= ${MARKED}`, "the marked umas").then(() => page.wait(3000)),
 	async act(page, turn, { how = "mark" }) {
 		if (how === "order") return page.press(`[aria-label="${first}, ${turn % 2 ? "earlier" : "later"}"]`)
+		if (how === "goal") {
+			await page.run(`[...document.querySelectorAll('[aria-label="Goal for ${first}"]')].find((one) => one.getClientRects().length).focus({ preventScroll: true })`)
+			return turn % 2 ? page.key("ArrowUp", { keyCode: 38 }) : page.key("ArrowDown", { keyCode: 40 })
+		}
 		// The mark off again, for nothing: every press that counts is the same one.
 		if (await page.run(`document.querySelector('${markOf(pressed)}').getAttribute("aria-pressed") === "true"`)) {
 			const count = await page.run("__gate.turn")

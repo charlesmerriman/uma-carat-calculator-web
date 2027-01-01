@@ -9,7 +9,7 @@ exports[`Team Trials' parents, as they were > draws a plan's Parents block 1`] =
 <path d="M20 6 9 17l-5-5">
 </path>
 </svg>All sparks</button>
-<p class="g-affinity">Affinity<b>24+</b>
+<p class="g-affinity">Affinity<b data-figure="">24+</b>
 </p>
 </div>
 <div class="g-kin">
@@ -185,7 +185,7 @@ exports[`Team Trials' parents, as they were > draws the parent window for a gues
 <b title="Agnes Tachyon">Agnes Tachyon</b>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>
@@ -203,7 +203,7 @@ exports[`Team Trials' parents, as they were > draws the parent window for a gues
 <small>Starlight Beat</small>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>
@@ -247,7 +247,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </svg>
 <input class="g-input" placeholder="Search an uma" type="search" value="">
 </label>
-<p class="g-affinity">Affinity<b>24+</b>
+<p class="g-affinity">Affinity<b data-figure="">24+</b>
 </p>
 </div>
 <div class="g-pick__scroll">
@@ -263,7 +263,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 <b title="Agnes Tachyon">Agnes Tachyon</b>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>
@@ -281,7 +281,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 <small>Starlight Beat</small>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>
@@ -393,7 +393,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </div>
 <div class="pick-tally">
 <span>Showing 2 of 2</span>
-<p class="g-affinity">Affinity<b>24+</b>
+<p class="g-affinity">Affinity<b data-figure="">24+</b>
 </p>
 </div>
 </div>
@@ -419,7 +419,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 </small>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>
@@ -462,7 +462,7 @@ exports[`Team Trials' parents, as they were > draws the parent window over the p
 <span class="g-chip" data-tone="">Borrowed</span>
 <span class="g-affinity g-vet__aff">
 <span class="sr-only">Affinity</span>
-<b>24+</b>
+<b data-figure="">24+</b>
 </span>
 </span>
 </span>

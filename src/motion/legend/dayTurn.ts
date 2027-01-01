@@ -11,7 +11,6 @@ import "./orderUmas.css"
  */
 
 const TURN_MS = 380
-const DELAY_MS = 200
 /** Each part this much after the one before it. */
 const STEP_MS = 70
 const TURN_EASE = "cubic-bezier(0.3, 0.9, 0.3, 1)"
@@ -20,7 +19,7 @@ const LINE_EM = 1.25
 
 export interface DayTurn {
 	/** Builds the parts and turns the ones that changed; none, and the old day just goes. `digit` is `digitWidth`. */
-	start: (isDay: string, digit: number) => Animation[]
+	start: (isDay: string, digit: number, delay: number) => Animation[]
 	end: () => void
 }
 
@@ -56,7 +55,7 @@ export function holdDay(figure: HTMLElement, wasDay: string): DayTurn {
 	}
 	return {
 		end,
-		start: (isDay, digit) => {
+		start: (isDay, digit, delay) => {
 			if (isDay === wasDay) {
 				end()
 				return []
@@ -64,7 +63,7 @@ export function holdDay(figure: HTMLElement, wasDay: string): DayTurn {
 			const { cells, moves } = partsOf(wasDay.split("/"), isDay.split("/"), digit)
 			overlay.replaceChildren(...cells)
 			return moves.map(({ element, from, to, turn }) =>
-				element.animate([{ transform: from }, { transform: to }], { duration: TURN_MS, delay: DELAY_MS + turn * STEP_MS, easing: TURN_EASE, fill: "both" }))
+				element.animate([{ transform: from }, { transform: to }], { duration: TURN_MS, delay: delay + turn * STEP_MS, easing: TURN_EASE, fill: "both" }))
 		},
 	}
 }

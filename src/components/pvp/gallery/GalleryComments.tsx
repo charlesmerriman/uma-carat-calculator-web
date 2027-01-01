@@ -32,6 +32,7 @@ import { Avatar } from "../../account/Avatar"
 import { CommentTitle, PosterLine, YouChip } from "./GalleryBits"
 import { splitText } from "../../../utils/galleryText"
 import { ReportDialog } from "./ReportDialog"
+import { useVoteHop } from "./useVoteHop"
 import { useAccount } from "../../../services/AuthContext"
 import {
 	failureText,
@@ -296,6 +297,7 @@ function CommentItem({ comment, marked, canWrite, signedIn, writes, onReply, onR
  */
 function CommentVotes({ comment, signedIn, writes }: { comment: GalleryComment; signedIn: boolean; writes: Writes }) {
 	const score = comment.score
+	const { scoreRef, hop } = useVoteHop(score)
 	const split = splitText(comment.split)
 	if (!signedIn || comment.is_mine) {
 		if (score === 0 && !split) return null
@@ -316,12 +318,13 @@ function CommentVotes({ comment, signedIn, writes }: { comment: GalleryComment; 
 				className={`btn btn-quiet btn-sm ${chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : ""}`}
 				aria-pressed={chosen}
 				aria-label={chosen ? `Take back your ${word} (score ${score})` : `Give a ${word} (score ${score})`}
-				onClick={() =>
+				onClick={(event) => {
+					hop(event.currentTarget, choice, chosen)
 					writes.vote.mutate(
 						{ id: comment.id, choice: chosen ? "none" : choice },
 						{ onError: (error) => toast.error(failureText(error, "That didn't go through. Try again in a moment.")) }
 					)
-				}
+				}}
 			>
 				<Icon className={`h-3.5 w-3.5 ${chosen ? "fill-current" : ""}`} aria-hidden="true" />
 			</button>
@@ -331,7 +334,7 @@ function CommentVotes({ comment, signedIn, writes }: { comment: GalleryComment; 
 		<span className="flex items-center">
 			{button("up")}
 			<span className="min-w-4 text-center text-xs tabular-nums text-gray-300" title={split}>
-				{score}
+				<span ref={scoreRef} data-figure="">{score}{null}</span>
 			</span>
 			{button("down")}
 		</span>

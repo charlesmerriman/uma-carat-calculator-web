@@ -28,6 +28,7 @@ import { FramedCard } from "../../FramedCard"
 import { DebufferMark } from "../DebufferMark"
 import { WinRate, WinnerTrophy } from "./GalleryWin"
 import { PostParents } from "./PostParents"
+import { useVoteHop } from "./useVoteHop"
 
 /**
  * The tier chip: the tier's NAME on the look's colours. The name is the
@@ -193,6 +194,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 	const thing = isPlanPost(post) ? "plan" : isGuidePost(post) ? "guide" : "team"
 	const { prompt } = useSignInPrompt()
 	const score = post.stats.score
+	const { scoreRef, hop } = useVoteHop(score)
 	const split = splitText(post.stats.split)
 	const shape = layout === "column" ? "w-12 flex-col py-1" : "gap-0.5 px-1"
 	const box = `flex shrink-0 items-center rounded-lg border text-sm font-semibold tabular-nums ${shape}`
@@ -200,7 +202,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 	// the grey line under it is gone (the team, 2026-11-26), as on a comment's score.
 	const number = (
 		<span className="px-1 leading-tight" title={split}>
-			{score}
+			<span ref={scoreRef} data-figure="">{score}{null}</span>
 		</span>
 	)
 
@@ -213,12 +215,13 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 		)
 	}
 
-	const press = (choice: "up" | "down") => {
+	const press = (choice: "up" | "down", button: HTMLElement) => {
 		if (post.my_vote === null) {
 			prompt(`Sign in to vote on ${thing}s.`)
 			return
 		}
 		const next = post.my_vote === choice ? "none" : choice
+		hop(button, choice, next === "none")
 		vote.mutate(
 			{ publicId: post.public_id, choice: next, previous: post.my_vote },
 			{ onError: (error) => toast.error(failureText(error, "Your vote didn't go through. Try again in a moment.")) }
@@ -234,7 +237,7 @@ export function GalleryVote({ post, layout }: { post: GalleryRowBase; layout: "c
 				aria-pressed={chosen}
 				aria-label={chosen ? `Take back your ${word} (score ${score})` : `${choice === "up" ? "Upvote" : "Downvote"} (score ${score})`}
 				disabled={vote.isPending}
-				onClick={() => press(choice)}
+				onClick={(event) => press(choice, event.currentTarget)}
 				className={`rounded-md p-0.5 transition disabled:cursor-wait ${
 					chosen ? (choice === "up" ? "text-brand" : "text-gray-100") : "text-gray-400 enabled:hover:text-gray-100"
 				}`}

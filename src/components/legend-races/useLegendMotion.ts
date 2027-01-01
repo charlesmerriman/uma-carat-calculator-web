@@ -22,8 +22,16 @@ export function useMarkMotion(): BeforeMark {
 	return useCallback((button, uma) => latest.current?.beforeMark(button, uma), [])
 }
 
+type BeforeDays = (pressed: HTMLElement) => (() => void) | undefined
+
 /** Two marked umas slide past each other and their days turn over (motion/legend/orderUmas.ts). */
-export function useOrderMotion(): (arrow: HTMLElement) => (() => void) | undefined {
+export function useOrderMotion(): BeforeDays {
 	const motion = useMotionCode(loadOrderUmas)
 	return (arrow) => motion?.beforeOrder(arrow)
+}
+
+/** Another goal picked for a marked uma: her bar, and everyone's behind it. */
+export function useGoalMotion(): BeforeDays {
+	const motion = useMotionCode(loadOrderUmas)
+	return (field) => motion?.beforeGoal(field)
 }
