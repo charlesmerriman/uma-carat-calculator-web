@@ -1230,6 +1230,9 @@ and Max's if it doesn't:
   The mark is a `<span>` in the row, so a rule that counts a row's tabs uses `:nth-of-type`, never `:nth-child`.
   The navbar (`placeKey.ts`, told by the address, since any link opens a place) and the plans (`planTab.ts`) call the
   same slide themselves.
+- A press that goes somewhere on the page glides there (`scrollBehavior()` in `motionStore.ts`): the jump bars, a guide's Jump
+  to, the event row in Rankings, a veteran on a phone. What a link opens is there at once. While it glides, the word that was
+  pressed is the one lit, not every one the page passes.
 - The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
@@ -3889,6 +3892,10 @@ stats in rows of four, stats are separate boxes with Growth named, and the team'
   first-paint fallback. It
   draws only with three or more sections, and its chips are buttons (`scrollIntoView`), not
   `#hash` links, so Back leaves the page.
+  **The line stands under the part being read** (`hooks/useReading.ts`): the last one whose top is
+  in the upper third, the first of two side by side. A pressed one is lit from the press until it
+  has left the window, since the last parts of a page never come up that far. The FAQ's list
+  beside the answers reads the page the same way. Lit in an effect only: the pages are prerendered.
 - **A card's effects** (`CardEffects.tsx`, first on the card page): a Limit break switch, a
   level stepper, the unique effect, then every effect as a value chip with the game's help text.
   The API sends one value per level (`effects[].values`, backend `support_effects.py`, which has

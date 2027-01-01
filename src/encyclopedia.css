@@ -1728,6 +1728,37 @@
 		}
 	}
 
+	/* The word of the part being read has an open tab's line (hooks/useReading.ts), without the
+	   tab's own ground: nothing is opened here. The line slides (motion/marks.ts); to a word on
+	   another line of a bar that wraps it goes out there and comes in here. */
+	.enc-jump > .page-tab[aria-current] {
+		color: var(--color-gray-50);
+	}
+	.enc-jump > .page-tab::after {
+		position: absolute;
+		right: 0.5rem;
+		bottom: 0;
+		left: 0.5rem;
+		height: 3px;
+		border-radius: 3px 3px 0 0;
+		background: var(--color-brand);
+		opacity: 0;
+		content: "";
+	}
+	.enc-jump > .page-tab[aria-current]::after {
+		opacity: 1;
+	}
+	:root:not([data-motion="none"]) .enc-jump > .page-tab::after {
+		transition: opacity 0.12s ease-in;
+	}
+	@media (min-width: 64rem) {
+		.enc-jump > .page-tab::after {
+			right: 1.125rem;
+			bottom: -1px; /* on top of the row's own line */
+			left: 1.125rem;
+		}
+	}
+
 	/* A section: ONE soft panel, with a card's thin line. What is inside is drawn straight
 	   on it; only something that earns an edge (her unique skill) gets one. */
 	.enc-section {

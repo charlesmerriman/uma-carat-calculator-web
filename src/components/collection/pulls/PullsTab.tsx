@@ -28,6 +28,7 @@ import { OguriLoading } from "../../OguriLoading"
 import { useOguriLeaves } from "../../../hooks/useOguriLeaves"
 import { usePvpCatalogue } from "../../../hooks/usePvpCatalogue"
 import { useCalculatorData } from "../../../services/CalculatorContext"
+import { scrollBehavior } from "../../../services/motionStore"
 import { failureText } from "../../../services/galleryQueries"
 import { useClearPullRecords, useGameGachas, usePullRecords, useRemovePullRecord, useSavePullRecord } from "../../../services/pullRecordQueries"
 import { cardReleases } from "../../../utils/cardRelease"
@@ -176,8 +177,10 @@ function PullsList({ umas, cards, gachas, records }: {
 	const scrolled = useRef<string | null>(null)
 	useEffect(() => {
 		if (!opened || scrolled.current === opened) return
+		// The first one is the link the page was opened by: there at once. Another glides.
+		const behavior = scrolled.current ? scrollBehavior() : "auto"
 		scrolled.current = opened
-		document.getElementById(`pull-${opened}`)?.scrollIntoView({ block: "start" })
+		document.getElementById(`pull-${opened}`)?.scrollIntoView({ block: "start", behavior })
 	}, [opened])
 
 	const save = useSavePullRecord()

@@ -69,7 +69,7 @@ import type {
 	PvpUmaRecommendation,
 } from "../../types/pvpGuide"
 import { useRememberedOpen } from "../../hooks/useRememberedOpen"
-import { useNoMotion } from "../../services/motionStore"
+import { scrollBehavior, useNoMotion } from "../../services/motionStore"
 import { framedCardPicture } from "../../utils/cardFrame"
 
 
@@ -612,6 +612,20 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 	const navRef = useRef<HTMLElement>(null)
 	const [names, setNames] = useState<string[]>([])
 	const [at, setAt] = useState(-1)
+	/** While the page glides to a pressed one: called on every step of it, and gone once it has come to rest. */
+	const pressed = useRef<(() => void) | null>(null)
+	const jump = (name: string, index: number) => {
+		setAt(index)
+		let rest = 0
+		pressed.current = () => {
+			clearTimeout(rest)
+			rest = window.setTimeout(() => {
+				pressed.current = null
+			}, 150)
+		}
+		pressed.current()
+		paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start", behavior: scrollBehavior() })
+	}
 	useEffect(() => {
 		const pane = paneRef.current
 		if (!pane) return
@@ -626,7 +640,9 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 			targets.forEach((heading, index) => {
 				if (heading.getBoundingClientRect().top <= line) found = index
 			})
-			setAt(found)
+			// On the way to the one that was pressed, the ones it passes aren't where the reader is.
+			if (pressed.current) pressed.current()
+			else setAt(found)
 		}
 		spy()
 		const scroller = document.querySelector("[data-app-scroller]")
@@ -646,7 +662,7 @@ function JumpLinks({ paneRef, style }: { paneRef: RefObject<HTMLDivElement | nul
 					key={name}
 					type="button"
 					aria-current={index === at ? "location" : undefined}
-					onClick={() => paneRef.current?.querySelector<HTMLElement>(`[data-chapter="${name}"]`)?.scrollIntoView({ block: "start" })}
+					onClick={() => jump(name, index)}
 				>
 					{name}
 				</button>
