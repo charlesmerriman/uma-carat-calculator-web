@@ -19,6 +19,7 @@ import { useStageBanner } from "../../hooks/useStageBanner"
 import { TimelineCardDataContext, type TimelineCardData } from "../../hooks/useTimelineCardData"
 import { TimelineRowView } from "./TimelineRowView"
 import { useTimelineMotion } from "./useTimelineMotion"
+import { useArrival } from "./useArrival"
 import { stageMarks } from "./bannerCardStatus"
 import { formatMonthName } from "../../utils/dateFormat"
 import { BackToTopButton, FloatingBackToTop } from "../BackToTop"
@@ -122,8 +123,6 @@ const TIMELINE_TOOLS: readonly AdminTool[] = [
  * still that far below the fold, so the list has usually grown before the user
  * reaches the bottom.
  */
-/** Cards per entrance stagger: a full view's page. */
-const TIMELINE_STAGGER_BATCH = PAGE_SIZE
 const HOUR_MS = 60 * 60 * 1000
 const INFINITE_ROOT_MARGIN = "800px"
 
@@ -1080,6 +1079,7 @@ export const Timeline = () => {
 	)
 	// After the scroll above, which may have put a row back where it was.
 	useLayoutEffect(afterDraw)
+	useArrival(listRef, anchorRowIndex >= 0)
 
 	return (
 		<div className="w-full pb-6">
@@ -1299,7 +1299,6 @@ export const Timeline = () => {
 								isOpen={isOpen}
 								month={opensMonth ? month : null}
 								place={runningPlace}
-								stagger={rowIndex % TIMELINE_STAGGER_BATCH}
 								marks={isBanner ? stageMarks(row.group, plannedKeys, stagedKeys) : ""}
 								searchQuery={isBanner && !isOpen ? searchQuery : ""}
 								legendRacesForBanner={legendRacesForBanner}

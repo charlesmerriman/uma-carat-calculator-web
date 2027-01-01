@@ -1258,6 +1258,8 @@ and Max's if it doesn't:
 - A press that goes somewhere on the page glides there (`scrollBehavior()` in `motionStore.ts`): the jump bars, a guide's Jump
   to, the event row in Rankings, a veteran on a phone. What a link opens is there at once. While it glides, the word that was
   pressed is the one lit, not every one the page passes.
+- The Timeline opens from today: the first heading's line, then the cards of the first screen (docs/timeline.md, "What the
+  animations move").
 - The loader hops off when a page or a whole tab is ready, once a session for each place (`motion/oguriLeaves.ts`,
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").

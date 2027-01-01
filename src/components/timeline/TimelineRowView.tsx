@@ -1,5 +1,4 @@
 import { memo, useCallback } from "react"
-import { motion } from "framer-motion"
 import type { DatedRelease } from "../../utils/dailyLegendRaces"
 import type { BannerSupport, BannerUma, LegendRaceEvent, StoryEvent } from "../../types"
 import { BannerWindowCard } from "./BannerWindowCard"
@@ -36,7 +35,6 @@ export const TimelineRowView = memo(function TimelineRowView({
 	isOpen,
 	month,
 	place,
-	stagger,
 	marks,
 	searchQuery,
 	legendRacesForBanner,
@@ -60,8 +58,6 @@ export const TimelineRowView = memo(function TimelineRowView({
 	month: string | null
 	/** Its place in the "Running now" block (timeline.css draws it), or null. */
 	place: RunningPlace | null
-	/** Its place in the batch it arrives with, for the entrance. */
-	stagger: number
 	/** Which of a window's banners are staged or in the plan (stageMarks). */
 	marks: string
 	/** What the search box holds, for a closed compact banner row; "" for every other row. */
@@ -84,32 +80,19 @@ export const TimelineRowView = memo(function TimelineRowView({
 	const fold = useCallback(() => onRowOpen(rowKey, false), [onRowOpen, rowKey])
 	const focusProps: TimelineFocusProps = { focusRef, isFocused }
 
-	// THE ENTRANCE. Each card rises in as it mounts, staggered within its batch
-	// of ten (the page and the reveal chunk are both ten), so a page or a
-	// freshly revealed chunk arrives top to bottom instead of all at once.
-	// Mount-only: a card already on screen never replays it when a filter or
-	// the search changes around it.
-	//
 	// The wrapper repeats the list's own column (flex-col, items-center, full
 	// width), so every card lays out exactly as it did as a direct child.
-	// The Animations setting stops it on None (services/motionStore.ts).
-	//
-	// The list is inside the /app loading gate, so the opacity-0 first frame
-	// never reaches prerendered HTML.
 	return (
-		<motion.div
+		<div
 			// How measureAnchorRow (Timeline.tsx) finds this row again.
 			data-row-key={rowKey}
 			data-place={place ?? undefined}
 			className={`flex w-full flex-col items-center${place ? " tl-running" : ""}`}
-			initial={{ opacity: 0, y: 14 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ duration: 0.35, ease: "easeOut", delay: stagger * 0.04 }}
 		>
 			{place === "first" && <TimelineMonthHeading label="Running Now" />}
 			{month !== null && <TimelineMonthHeading label={month} />}
 			<RowCollapseContext value={compact ? fold : null}>{isOpen ? fullCard() : compactCard()}</RowCollapseContext>
-		</motion.div>
+		</div>
 	)
 
 	function eventsOf<T>(byBanner: ReadonlyMap<number, T[]>, group: BannerWindowGroup): T[] {
