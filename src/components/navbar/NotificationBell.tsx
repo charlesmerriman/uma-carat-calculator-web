@@ -12,6 +12,7 @@ import { posterName } from "../../utils/galleryText"
 import { whereText } from "../../utils/notificationText"
 import { EmptyBox } from "../EmptyBox"
 import { NAV_ICON_BUTTON } from "./navStyles"
+import { useRing } from "./useRing"
 import type { BannerNotification, CommentNotification, NotificationItem } from "../../types/notifications"
 import { growMenu } from "../../utils/growFrom"
 
@@ -36,6 +37,8 @@ export const NotificationBell = () => {
 	const containerRef = useRef<HTMLDivElement>(null)
 	const triggerRef = useRef<HTMLButtonElement>(null)
 	const count = useUnreadCount(handle, account?.unread_notifications)
+	const unread = count.data ?? 0
+	useRing(triggerRef, handle === null ? 0 : unread)
 	const list = useNotificationList(handle, open)
 	const markRead = useMarkRead(handle)
 	const { mutate: markAllRead } = markRead
@@ -50,6 +53,8 @@ export const NotificationBell = () => {
 	}, [open, list.isSuccess, listUpdatedAt, updatedAtOpening, markAllRead])
 	const toggle = () => {
 		if (!open) setUpdatedAtOpening(listUpdatedAt)
+		// Answered: a bell still ringing stops.
+		delete triggerRef.current?.dataset.rings
 		setOpen(!open)
 	}
 
@@ -77,7 +82,6 @@ export const NotificationBell = () => {
 
 	if (handle === null) return null
 
-	const unread = count.data ?? 0
 	const label = unread > 0 ? `Notifications, ${unread} new` : "Notifications"
 
 	return (
@@ -96,7 +100,7 @@ export const NotificationBell = () => {
 				{unread > 0 && (
 					<span
 						aria-hidden="true"
-						className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-gray-900"
+						className="bell-count absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold leading-none text-gray-900"
 					>
 						{unread > 9 ? "9+" : unread}
 					</span>

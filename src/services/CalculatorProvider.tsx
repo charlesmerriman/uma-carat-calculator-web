@@ -83,6 +83,7 @@ import { useProjectionLedger } from "../hooks/useProjectionLedger"
 import { overlayCatalogue } from "../utils/adminPreviewOverlay"
 import { useAdminView } from "./adminModeStore"
 import { useAdminPreviews } from "./adminPreviewStore"
+import { planSaved } from "./savedSignal"
 import type { CharacterNicknameMap } from "../utils/characterNicknames"
 
 interface CalculatorProviderProps {
@@ -309,9 +310,10 @@ export const CalculatorProvider = ({ children }: CalculatorProviderProps) => {
 				// The box let it be typed, so the limit this tab holds is out of
 				// date: a pledge ended since the page loaded.
 				refreshAccount?.()
-			} else if (!canUndo()) {
+			} else {
+				planSaved()
 				// The newest message covers the others, and an Undo has to stay in reach.
-				toast.success("Saved")
+				if (!canUndo()) toast.success("Saved")
 			}
 		} catch {
 			lastSaveOkRef.current = false

@@ -871,6 +871,89 @@
 	transition-duration: 0s;
 }
 
+/* ===== THE TICK =====
+
+   Done (components/TickMark.tsx): on a message that says it worked, in that
+   message's own colours, and in the navbar when the plan has been saved
+   (navbar/SaveButton.tsx), in the colours of a pill that is open. */
+.tick__disc {
+	fill: currentColor;
+}
+.tick__line {
+	stroke: var(--tick-ink, var(--success-bg));
+	stroke-width: 1.9;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.saved-coin {
+	position: relative;
+	display: block;
+	width: 2rem;
+	height: 2rem;
+}
+/* One in place of the other, unless she is turning over (motion/savedTick.css). */
+.saved-coin[data-saved] > img {
+	visibility: hidden;
+}
+.saved-coin__tick {
+	--tick-ink: var(--tracen-open-ink, #14532d);
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	color: var(--tracen-open-fill, #4ade80);
+}
+.saved-coin__tick .tick__disc {
+	stroke: var(--tracen-open-line, #4ade80);
+}
+[data-colorblind-mode="true"] .saved-coin__tick {
+	--tick-ink: var(--tracen-open-ink, #172554);
+	color: var(--tracen-open-fill, #60a5fa);
+}
+[data-colorblind-mode="true"] .saved-coin__tick .tick__disc {
+	stroke: var(--tracen-open-line, #60a5fa);
+}
+
+/* ===== THE BELL =====
+
+   Rings once for something new (navbar/useRing.ts): it swings from its top, the
+   clapper follows a beat behind and strikes either side, and the number arrives on
+   the first strike. Only while the mark is there, so nothing of it stays. */
+@keyframes bell-swings {
+	0% { transform: rotate(0); animation-timing-function: ease-out; }
+	13% { transform: rotate(calc(19deg * var(--swing, 1))); }
+	32% { transform: rotate(calc(-16deg * var(--swing, 1))); }
+	52% { transform: rotate(calc(11deg * var(--swing, 1))); }
+	71% { transform: rotate(calc(-6deg * var(--swing, 1))); }
+	87% { transform: rotate(calc(2deg * var(--swing, 1))); }
+	100% { transform: rotate(0); }
+}
+@keyframes bell-count-lands {
+	0% { scale: var(--from, 0); animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+	50% { scale: 1.35; }
+	78% { scale: 0.94; }
+	100% { scale: 1; }
+}
+:is([data-motion="normal"], [data-motion="max"]) [data-rings] {
+	svg path {
+		transform-box: view-box;
+		transform-origin: 12px 2px;
+		animation: bell-swings 0.95s ease-in-out;
+	}
+	svg path:first-child {
+		--swing: 1.5;
+		animation-delay: 0.07s;
+	}
+	.bell-count {
+		animation: bell-count-lands 0.34s ease-in-out 0.13s backwards;
+	}
+	/* One that was there already grows where it stands. */
+	&[data-rings="again"] .bell-count {
+		--from: 1;
+	}
+}
+
 /* ===== MESSAGES =====
 
    The ones in the corner (sonner, App.tsx's ThemedToaster). They come in and go

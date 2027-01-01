@@ -1224,7 +1224,8 @@ and Max's if it doesn't:
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
-   `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
+   `plans.mjs` (another plan opened, with a made-up account), `save.mjs` (a waiting save sent off),
+   `bell.mjs` (the bell's ring), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
    Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
    and lands on any press it likes.
@@ -1326,8 +1327,14 @@ and Max's if it doesn't:
 - What opens an uma, a card or a skill comes up 3px under the pointer, in the Encyclopedia and the Collection alike: one rule
   ("THE LIFT" in `encyclopedia.css`), only where there is a pointer. In the Collection the picture and the name lift and their
   place doesn't (`.tile-lift`), because the small panel hangs from it.
-- A message in the corner comes up in 240 ms and goes in 120, and an error shakes its mark once as it lands ("MESSAGES" in
-  `pieces.css`, over sonner's own times).
+- A message in the corner comes up in 240 ms and goes in 120, and an error shakes its mark once as it lands, while the
+  tick of one that says it worked is drawn by `motion/tick.ts` (`MessageTick` in App.tsx; "MESSAGES" in `pieces.css`, over sonner's own times).
+- A save that went well turns Oguri over in the navbar, and on her back is a tick that stands for 0.85 s (`motion/savedTick.ts`,
+  `navbar/SaveButton.tsx`). `services/savedSignal.ts` is how the button hears of it: "no longer waiting" is also what a save
+  that failed or was called off looks like. On None the tick is simply there for as long. The two sides change places by
+  opacity when the coin is edge on: with `backface-visibility` WebKit showed both at once.
+- The bell rings once for what is new (`navbar/useRing.ts`, CSS alone): when the count is higher than the last one this device
+  rang for, which it keeps as a bare number. Another page or tab doesn't ring for the same ones again.
 - The Changelog's New tags come in one after another (`.new-tag` in `App.css`). Its entries are simply there.
 
 **The planner's ripple** (`components/carat-calculator/planRipple.ts`) is the one to copy. A change
