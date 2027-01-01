@@ -38,7 +38,7 @@ export function beforeFilter(list: HTMLElement): () => void {
 	const before = piecesOf(list)
 	const play = beforeGlide(before, { near: NEAR })
 	const there = new Set(before.map(([name]) => name))
-	const settle = (start: (setOff: () => void) => void) => {
+	const settle = (start?: (setOff: () => void) => void) => {
 		// A heading is as wide as the list: a new one is in place at once, for it would only shrink sideways.
 		const after = piecesOf(list).filter(([name, piece]) => there.has(name) || isTile(piece))
 		// One from further down the list comes up by a quarter of a tile. A phone with its filters open
@@ -46,16 +46,16 @@ export function beforeFilter(list: HTMLElement): () => void {
 		const tile = after.find(([, piece]) => isTile(piece))?.[1]
 		play(after, { duration: GLIDE_MS, most: MOST, reach: tile && tile.offsetHeight / 4, arrive: ARRIVE, start })
 	}
-	// Every layer made in the frame that answers holds it up, so the tiles set off in the one after it.
 	return () => {
 		// A filter lays the page out now: at normal speed there is time to spare before the frame, and
 		// inside it the same work makes the answer 2 to 4 ms later.
 		if (!isSort(before.map(([, piece]) => piece), [...list.children], (piece) => there.has(nameOf(piece)))) {
-			return settle((setOff) => { requestAnimationFrame(() => requestAnimationFrame(setOff)) })
+			return settle()
 		}
 		// A sort sets the most tiles moving, and does it inside the frame: once a page is laid out ahead of
 		// its frame, the browser also looks up what lies under the mouse. Measured, a slow device answers
-		// about 40 ms sooner this way, and at normal speed it makes no difference.
+		// about 40 ms sooner this way, and at normal speed it makes no difference. Every layer made in that
+		// frame holds it up, so the tiles set off in the one after it.
 		const inTheFrame = () => {
 			cancelAnimationFrame(frame)
 			waiting = null

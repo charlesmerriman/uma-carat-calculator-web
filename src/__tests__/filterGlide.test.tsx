@@ -59,41 +59,34 @@ describe("a list's tiles", () => {
 		expect(runs).toEqual([])
 		rerender(<List on="dirt" tiles={["heading", "C", "A", "D"]} />)
 		// B is gone, D is new, and the new heading is in place at once.
-		await waitFor(() => expect(moved()).toEqual(["D scale(0.85)", "C translate(0px, 100px)", "A translate(0px, -200px)"]))
+		await waitFor(() => expect(moved()).toEqual(["C translate(0px, 100px)", "A translate(0px, -200px)", "D scale(0.85)"]))
 	})
 
-	it("wait where they were in the frame that answers, and set off in the next", async () => {
+	it("wait where they were in the frame that answers a sort, and set off in the next", async () => {
+		const { rerender } = await open("full")
+		rerender(<List on="name" tiles={["C", "A", "B"]} />)
+		await nextFrame()
+		expect(waits()).toEqual(["C 0px 200px", "A 0px -100px", "B 0px -100px"])
+		expect(runs).toEqual([])
+		await waitFor(() => expect(runs).toHaveLength(3))
+		expect(waits()).toEqual(["C in place", "A in place", "B in place"])
+	})
+
+	it("set off at once for a filter", async () => {
 		const { rerender } = await open("full")
 		rerender(<List on="dirt" tiles={["C", "A", "D"]} />)
-		await nextFrame()
-		expect(waits()).toEqual(["C 0px 200px", "A 0px -100px", "D in place"])
-		// Only the new one is on its way at once.
-		expect(moved()).toEqual(["D scale(0.85)"])
-		await waitFor(() => expect(runs).toHaveLength(3))
-		expect(waits()).toEqual(["C in place", "A in place", "D in place"])
+		expect(moved()).toEqual(["C translate(0px, 200px)", "A translate(0px, -100px)", "D scale(0.85)"])
 	})
 
-	it("are laid out at once for a filter, and inside the frame for a sort", async () => {
+	it("set off from where the first of two sorts showed them, when no frame was drawn between", async () => {
 		const { rerender } = await open("full")
-		measured = 0
-		rerender(<List on="name" tiles={["C", "B", "A"]} />)
-		const before = measured
-		await nextFrame()
-		expect(measured).toBeGreaterThan(before)
-		await waitFor(() => expect(runs).toHaveLength(2))
-		rerender(<List on="dirt" tiles={["A", "C"]} />)
-		expect(waits()).toEqual(["A 0px 200px", "C 0px -100px"])
-	})
-
-	it("set off from where the first of two changes showed them, when no frame was drawn between", async () => {
-		const { rerender } = await open("full")
-		rerender(<List on="dirt" tiles={["C", "A"]} />)
-		rerender(<List on="turf" tiles={["A", "C"]} />)
-		await waitFor(() => expect(runs.length).toBeGreaterThan(0))
-		await nextFrame()
+		rerender(<List on="name" tiles={["C", "A", "B"]} />)
+		rerender(<List on="newest" tiles={["A", "C", "B"]} />)
+		// The first sort's three are called off in the frame they would have started in.
+		await waitFor(() => expect(runs).toHaveLength(5))
 		// The test page has no `translate`: it says where the first change put them.
 		expect(moved().slice(-2)).toEqual(["A translate(0px, 100px)", "C translate(0px, -100px)"])
-		expect(waits()).toEqual(["A in place", "C in place"])
+		expect(waits()).toEqual(["A in place", "C in place", "B in place"])
 	})
 
 	it("are measured only near the window, and one that leaves it for far down the list doesn't travel", async () => {
