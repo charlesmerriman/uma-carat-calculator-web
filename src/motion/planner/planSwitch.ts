@@ -25,6 +25,12 @@ const DEAL_AFTER_MS = 90
 const DEAL_STEP_MS = 40
 const LEAVE_MS = 150
 const SIDEWAYS = 60
+const TAB_MS = 240
+/** Each count that can't be paid for, a little after the one over it. */
+const SHORT_MS = 240
+const SHORT_STEP_MS = 90
+const OVER = "pull-input--over"
+const NEUTRAL = "pull-input--neutral"
 /** About what a window holds. Past it, rows are in place at once. */
 const MOST = 16
 
@@ -143,6 +149,87 @@ function keepPictures(row: HTMLElement, old: HTMLElement): () => void {
 	}
 }
 
+/**
+ * A PLAN THAT WAS JUST COPIED is dealt onto the sheet, all of it from the right in
+ * the order of its dates, and its tab takes its place. As the last row
+ * lands, the pulls it can't pay for turn pink, from the top down. In the layout
+ * effect of the sheet's first drawing. Returns what puts it there at once.
+ */
+export function dealPlan(): () => void {
+	landRow()
+	const list = document.querySelector<HTMLElement>(LIST)
+	if (!list || !canPlay()) return () => {}
+	const rows: HTMLElement[] = []
+	for (const row of list.children as Iterable<HTMLElement>) {
+		const box = row.getBoundingClientRect()
+		if (rows.length >= MOST || box.top > window.innerHeight) break
+		if (inWindow(box)) rows.push(row)
+	}
+	const tab = [...document.querySelectorAll<HTMLElement>("nav[aria-label=Plans] [aria-current=true]")].find((one) => one.offsetWidth > 0)
+	const short = rows.flatMap((row) => [...row.querySelectorAll<HTMLElement>(`.${OVER}`)]).filter((field) => field.offsetWidth > 0)
+
+	const waiting = tab ? [tab, ...rows] : rows
+	for (const one of waiting) one.dataset.behind = ""
+	for (const field of short) {
+		// It was pink already to the browser, and would fade out of it while its row comes in.
+		field.style.transition = "none"
+		field.classList.replace(OVER, NEUTRAL)
+	}
+	/** What can't be paid for says so from here on. */
+	const sayShort = (field: HTMLElement) => {
+		field.style.transition = ""
+		field.classList.replace(NEUTRAL, OVER)
+	}
+	let timer: ReturnType<typeof setTimeout> | undefined
+	const animations: Animation[] = []
+	const shortNext = (index: number) => {
+		const field = short[index]
+		if (!field) return
+		sayShort(field)
+		animations.push(field.animate([{ scale: "1" }, { scale: "1.1", offset: 0.4 }, { scale: "1" }], { duration: SHORT_MS, easing: "ease-out" }))
+		timer = setTimeout(shortNext, SHORT_STEP_MS, index + 1)
+	}
+	// Each row in a frame of its own: all of them drawn in one is a long one on a slow device.
+	const dealNext = (index: number) => {
+		const row = rows[index]
+		if (!row) {
+			timer = setTimeout(shortNext, DEAL_MS * 0.6 - DEAL_STEP_MS, 0)
+			return
+		}
+		delete row.dataset.behind
+		animations.push(dealIn(row))
+		timer = setTimeout(dealNext, DEAL_STEP_MS, index + 1)
+	}
+	const callOff = onceAnswered(() => {
+		if (tab) {
+			delete tab.dataset.behind
+			animations.push(tab.animate([{ transform: "translateY(10px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: TAB_MS, easing: EASE_OUT }))
+		}
+		dealNext(0)
+	})
+	undo.push(() => {
+		callOff()
+		clearTimeout(timer)
+		for (const one of waiting) delete one.dataset.behind
+		short.forEach(sayShort)
+		for (const one of animations) one.cancel()
+	})
+	landOnInput()
+	return landRow
+}
+
+const dealIn = (row: HTMLElement, delay = 0): Animation =>
+	row.animate([{ transform: `translateX(${SIDEWAYS}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: DEAL_MS, delay, easing: EASE_OUT, fill: "backwards" })
+
+/** The next press or key has everything in its place. */
+function landOnInput(): void {
+	const input = ["pointerdown", "keydown"] as const
+	for (const type of input) document.addEventListener(type, landRow, { capture: true, once: true })
+	undo.push(() => {
+		for (const type of input) document.removeEventListener(type, landRow, true)
+	})
+}
+
 const showRows = (moves: Move[]): void => {
 	for (const { row } of moves) delete row.dataset.behind
 }
@@ -159,10 +246,7 @@ function setOff(moves: Move[]): void {
 	for (const { row, from, y } of moves) {
 		const both = shared.get(row)
 		if (!from || !both) {
-			animations.push(row.animate(
-				[{ transform: `translateX(${SIDEWAYS}px)`, opacity: 0 }, { transform: "none", opacity: 1 }],
-				{ duration: DEAL_MS, delay: after + dealt++ * DEAL_STEP_MS, easing: EASE_OUT, fill: "backwards" }
-			))
+			animations.push(dealIn(row, after + dealt++ * DEAL_STEP_MS))
 			continue
 		}
 		both.keep()
@@ -175,10 +259,8 @@ function setOff(moves: Move[]): void {
 	}
 	roller.play([{ figures, delay: 120 }])
 
-	const input = ["pointerdown", "keydown"] as const
-	for (const type of input) document.addEventListener(type, landRow, { capture: true, once: true })
+	landOnInput()
 	undo.push(() => {
-		for (const type of input) document.removeEventListener(type, landRow, true)
 		for (const one of animations) one.cancel()
 		roller?.stop()
 	})

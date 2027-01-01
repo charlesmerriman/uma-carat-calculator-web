@@ -119,6 +119,8 @@ interface MobileBannerCardProps {
 	paid?: PaidKind
 	/** Which cards an `unpicked` paid row is for, which its icon draws. Undefined until it is chosen. */
 	paidPool?: PaidPool
+	/** The steps planned on a step-up row, which its staircase shows. */
+	steps?: number
 	/** No banner picked yet: a paid row is then none of the three. */
 	unpicked?: boolean
 }
@@ -221,6 +223,7 @@ export const MobileBannerCard = ({
 	staged = false,
 	paid = "step_up",
 	paidPool,
+	steps,
 	unpicked = false,
 }: MobileBannerCardProps) => {
 	return (
@@ -236,7 +239,7 @@ export const MobileBannerCard = ({
 					<span className="text-xs font-bold tracking-wide">
 						{rowLabel(bannerType, paid, unpicked)}
 					</span>
-					<BannerTypeIcon type={bannerType} paid={paid} unpicked={unpicked} paidPool={paidPool} className="h-5 w-5 opacity-90" />
+					<BannerTypeIcon type={bannerType} paid={paid} unpicked={unpicked} paidPool={paidPool} steps={steps} className="h-5 w-5 opacity-90" />
 				</div>
 
 				{/* What is right of the kind. `nameBelow` wraps it on a narrow card: the

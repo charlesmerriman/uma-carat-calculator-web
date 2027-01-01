@@ -39,6 +39,7 @@ import {
 	plannedBannerTarget,
 	plannedBannerTimeline,
 	plannedPaidPool,
+	plannedSteps,
 } from "../../utils/bannerHelpers"
 import { nameMatches } from "../../utils/searchText"
 import type {
@@ -471,6 +472,7 @@ export const StagedBannerRow = ({
 			removeLabel="Discard staged banner"
 			staged
 			paid={paid}
+			steps={plannedSteps(stagedBanner)}
 			paidPool={paidPool}
 			unpicked={!hasBanner}
 		/>
@@ -484,7 +486,7 @@ export const StagedBannerRow = ({
 		    rows below. */}
 		<div data-plan-row="" className={`banner-grid banner-grid--staged staged-surface hidden w-full items-stretch @banner-table:grid ${isStepUp ? "min-h-16" : "h-16"}`}>
 			{/* === Type badge === */}
-			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} paidPool={paidPool} />
+			<BannerTypeBadge type={bannerType} paid={paid} unpicked={!hasBanner} paidPool={paidPool} steps={plannedSteps(stagedBanner)} />
 
 			{/* === Images section === */}
 			<div className="relative flex items-center justify-center gap-1.5 py-1 px-1">

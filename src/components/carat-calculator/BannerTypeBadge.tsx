@@ -1,6 +1,8 @@
+import { Fragment } from "react"
 import type { BannerRowType } from "../../utils/bannerHelpers"
 import { paidBadge } from "../../utils/paidBanner"
 import type { PaidKind, PaidPool } from "../../utils/paidBanner"
+import { STEPS_PER_ROUND } from "../../utils/stepUpLadder"
 
 /** The uma shape: a horseshoe, on an uma row and on a paid row that will be one. */
 const HORSESHOE = (
@@ -30,6 +32,48 @@ const PaidMark = ({ x, y }: { x: number; y: number }) => (
 	<path d={`M${x} ${y - 5}l3.4 5-3.4 5-3.4-5z`} fill="currentColor" stroke="none" />
 )
 
+/** A stair's width and its rise, in the 24 the icon is drawn on. Five of each fill it. */
+const STAIR = 4
+const FLIGHT = STAIR * STEPS_PER_ROUND
+/**
+ * A step-up row's staircase: a round has five steps and a flight five stairs, and
+ * every step planned fills one. The sixth walks on to the next flight, which
+ * stands on pale ground: the round that is done.
+ *
+ * Drawn as one long staircase the icon moves along, so the next stair fills and
+ * the next flight comes in with a CSS transition (App.css, `.stairs`).
+ */
+const Stairs = ({ steps }: { steps: number }) => {
+	const flight = Math.max(0, Math.ceil(steps / STEPS_PER_ROUND) - 1)
+	// The next one too, so that the first step into it has a stair to fill, and the two
+	// before, for the walk back. Not all of them: somebody types 900 steps.
+	const flights = [flight - 2, flight - 1, flight, flight + 1].filter((one) => one >= 0)
+	return (
+		<g className="stairs" strokeLinecap="butt" strokeLinejoin="miter" style={{ transform: `translate(${-FLIGHT * flight}px, ${FLIGHT * flight}px)` }}>
+			{flights.map((one) => {
+				const [left, foot] = [2 + one * FLIGHT, 22 - one * FLIGHT]
+				return (
+					<g key={one}>
+						{Array.from({ length: STEPS_PER_ROUND }, (_, stair) => {
+							const height = (stair + 1) * STAIR
+							// A hair wider, or a line shows between two of them.
+							const box = { x: left + stair * STAIR, y: foot - height, width: STAIR + 0.05, height, fill: "currentColor", stroke: "none" }
+							const isPlanned = one * STEPS_PER_ROUND + stair < steps
+							return (
+								<Fragment key={stair}>
+									{one > 0 && <rect {...box} opacity="0.32" />}
+									<rect {...box} className="stairs__step" style={{ transform: isPlanned ? "none" : "scaleY(0)" }} />
+								</Fragment>
+							)
+						})}
+						<path d={`M${left} ${foot}${`v${-STAIR}h${STAIR}`.repeat(STEPS_PER_ROUND)}`} strokeWidth="1.8" />
+					</g>
+				)
+			})}
+		</g>
+	)
+}
+
 /**
  * The glyph on a row's type badge. Exported separately from the badge because
  * the mobile card draws its own surround and wants only the icon.
@@ -48,6 +92,7 @@ export const BannerTypeIcon = ({
 	paid = "step_up",
 	unpicked = false,
 	paidPool,
+	steps = 0,
 	className,
 }: {
 	type: BannerRowType
@@ -57,6 +102,8 @@ export const BannerTypeIcon = ({
 	unpicked?: boolean
 	/** Which cards an unpicked row is for, once the staging area has been told. */
 	paidPool?: PaidPool
+	/** The steps planned on a step-up row, each a stair of its staircase. */
+	steps?: number
 	className?: string
 }) => {
 	if (type === "Uma") {
@@ -123,12 +170,14 @@ export const BannerTypeIcon = ({
 		)
 	}
 
-	// Step Up: an ascending staircase, for the five-step cost ladder. Provisional
-	// alongside the rest of the step-up visual treatment — see
-	// step-up-banners-plan.md.
+	// Step Up: a staircase, for the five-step cost ladder. An svg of its own in the
+	// svg, because it is what cuts the staircase off: a clip path would need an id,
+	// and a page has many of these.
 	return (
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-			<path d="M3 20h5v-5h5v-5h5V5" />
+		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className}>
+			<svg x="1.1" y="1" width="21.8" height="22" viewBox="1.1 1 21.8 22">
+				<Stairs steps={steps} />
+			</svg>
 		</svg>
 	)
 }
@@ -174,15 +223,16 @@ export const rowLabel = (type: BannerRowType, paid: PaidKind, unpicked = false):
  * Width comes from .banner-grid's first track; this is a table cell, not a
  * free-standing element.
  */
-export const BannerTypeBadge = ({ type, paid = "step_up", unpicked = false, paidPool }: {
+export const BannerTypeBadge = ({ type, paid = "step_up", unpicked = false, paidPool, steps }: {
 	type: BannerRowType
 	paid?: PaidKind
 	unpicked?: boolean
 	paidPool?: PaidPool
+	steps?: number
 }) => (
 	<div className={`banner-type-tab ${TAB_CLASS[type]}`}>
 		<span className="text-xs font-bold tracking-wide">{rowLabel(type, paid, unpicked)}</span>
-		<BannerTypeIcon type={type} paid={paid} unpicked={unpicked} paidPool={paidPool} className="w-5 h-5 opacity-90" />
+		<BannerTypeIcon type={type} paid={paid} unpicked={unpicked} paidPool={paidPool} steps={steps} className="w-5 h-5 opacity-90" />
 	</div>
 )
 

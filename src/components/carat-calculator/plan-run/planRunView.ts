@@ -41,3 +41,15 @@ export function faceOf({ row: { run }, finish }: RowPlay): RowPlay["row"]["run"]
 	if (second.pulled > 0) return run.second
 	return copiesCame(first) > 0 || copiesCame(second) === 0 ? run.first : run.second
 }
+
+/** Pulls ahead of the average or behind it, at the start and after each banner. */
+export function runTotals(plays: RowPlay[]): number[] {
+	const totals = [0]
+	for (const { score } of plays) totals.push(totals[totals.length - 1] + score)
+	return totals
+}
+
+/** How many runs before this one keep their line: past that they are a grey block. */
+export const MOST_PAST = 20
+/** What a window holds on to: one more than it draws, to know the scale that one was drawn on. */
+export const PAST_HELD = MOST_PAST + 1

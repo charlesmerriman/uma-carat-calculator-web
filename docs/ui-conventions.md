@@ -1221,6 +1221,7 @@ and Max's if it doesn't:
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
    `marks.mjs` `--how tray|screen|page` (the mark of the open tab),
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
+   `plannerLands.mjs` `--how run|steps|copied` (a simulated run's line, a step-up's stairs, a copied plan),
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
    `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
@@ -1320,6 +1321,10 @@ and Max's if it doesn't:
   whole (`motion/legend/orderUmas.ts`, `dayTurn.ts`, `useOrderMotion`). Another goal moves the same
   bars, batch lines and days, hers first and then each uma behind her (`useGoalMotion`): "Legend Races page" below.
 - The forecast bends after an edit (below).
+- A simulated run draws its line across the forecast, grey once the next one starts (`motion/planner/runLines.ts`). A step-up's
+  badge climbs its stairs when its steps change (`Stairs` in `BannerTypeBadge.tsx`).
+- A plan copied out of the Library or a shared link is dealt onto the sheet, row after row, the one time it opens
+  (`dealPlan` in `planSwitch.ts`). It starts after the page has gone to its top, or a phone reads the rows from the post's place.
 - A copy in hand on a planner row moves its chances one box along, and what falls off the end runs into the last box
   (`motion/planner/oddsShift.ts`). It is read off the chances themselves, so any other change rolls them instead.
 - A simulated run's ring closes round the box it ended in, and the card's own line lights once (`motion/planner/simAnswer.ts`).

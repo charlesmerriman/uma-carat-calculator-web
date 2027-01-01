@@ -42,6 +42,7 @@ import type { PlannedBannerTarget } from "../../utils/bannerHelpers"
 import { planTotalsLine, plural } from "../../utils/planTotals"
 import { posterName } from "../../utils/galleryText"
 import { postedCampaigns } from "../../utils/postedCampaigns"
+import { fetchPlannerMotion, openCopied } from "../carat-calculator/plannerMotion"
 import { MakeRoom, PlanRows } from "../shared-plan/PlanRows"
 import { GalleryComments } from "../pvp/gallery/GalleryComments"
 import { ReportDialog } from "../pvp/gallery/ReportDialog"
@@ -267,7 +268,10 @@ function CopyForm({ post }: { post: PlanPost }) {
 			setConfirmingReplace(true)
 			return
 		}
-		if (await copyPostedPlan(post.public_id, isAccount ? name.trim() : undefined)) navigate("/app")
+		fetchPlannerMotion()
+		if (!(await copyPostedPlan(post.public_id, isAccount ? name.trim() : undefined))) return
+		openCopied()
+		navigate("/app")
 	}
 
 	return (
