@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { keepRowJumping } from "../../hooks/useNavbarReveal"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Bell, BookOpen, PlayCircle, ScrollText, Trophy } from "lucide-react"
