@@ -15,7 +15,7 @@
  *
  *   --base    the site to open (required)
  *   --api     the API the plan is built from (https://umacaratcalculator.com/api)
- *   --modes   two of none, some, full (some,full). The first is the yardstick.
+ *   --modes   two of none, normal, max (normal,max). The first is the yardstick.
  *             The same mode twice shows how much the machine itself wobbles.
  *   --bases   two sites in place of two modes, to compare two builds
  *   --action  a file in motion-gate/, or a path to one of your own (planner)
@@ -50,7 +50,7 @@ const options = Object.fromEntries(
 	process.argv.slice(2).join(" ").split("--").filter(Boolean).map((option) => option.trim().split(/\s+/))
 )
 const {
-	base, bases, api = "https://umacaratcalculator.com/api", modes = "some,full", action: name = "planner", how,
+	base, bases, api = "https://umacaratcalculator.com/api", modes = "normal,max", action: name = "planner", how,
 	runs = "20", slow = "6", settle = "1200", size = "1440x900",
 } = options
 if (!base && !bases) {

@@ -13,6 +13,8 @@ import {
 	XAxis,
 	YAxis,
 	ZIndexLayer,
+	useActiveTooltipDataPoints,
+	useIsTooltipActive,
 	usePlotArea,
 	useXAxisScale,
 	useYAxisScale,
@@ -38,9 +40,9 @@ import ForecastStrips, { type ForecastStrip } from "./ForecastStrips"
 import { END_LABEL_FONT_SIZE, LABEL_FONT_SIZE, estimateTextWidth, formatLabelCarats, placeEndLabel, placeForecastLabels } from "../../utils/forecastLabels"
 import { useNoMotion } from "../../services/motionStore"
 import { whenIdle } from "../../hooks/usePagesAhead"
-import { useFullOnly } from "../../motion/play"
+import { useMaxCode, useMotionCode } from "../../motion/play"
 import type { ForecastBend } from "../../motion/forecast/bend"
-import { loadForecastMotion } from "./loadForecastPlot"
+import { loadForecastMotion, loadForecastRun } from "./loadForecastPlot"
 import type { ForecastDot, ForecastShape } from "../../motion/forecast/shape"
 
 /**
@@ -235,7 +237,9 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	// each view animates on its first draw only, and every later change
 	// lands at once. Remembered per view, so switching to the other one
 	// still draws it in. A paid band switched on later appears at once too.
-	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(null)
+	// Not the view an uma is about to run on Max: she lays the line down herself.
+	const run = useMaxCode(loadForecastRun)
+	const [enteredUnit, setEnteredUnit] = useState<ForecastUnit | null>(() => (unit === "carats" && run?.willRun() ? unit : null))
 	const animate = !noMotion && enteredUnit !== unit
 	const entered = () => setEnteredUnit(unit)
 	const gradientId = useId()
@@ -428,8 +432,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 	const pityLabel = `${pityPulls} pulls (pity)`
 	const [scaleLow, scaleHigh] = [Math.min(caratFloor, low), Math.max(high, showCaratPity ? pityCarats : high)]
 	const caratTicks = niceTicks(scaleLow, scaleHigh, 4)
-	const motion = useFullOnly(loadForecastMotion)
-	// What Full's animation is told of the chart. Worked out where it is used, which
+	const motion = useMotionCode(loadForecastMotion)
+	// What the animation is told of the chart. Worked out where it is used, which
 	// on a first draw is after the chart is painted.
 	const describe = useCallback((): DrawnShape => {
 		const ticks = niceTicks(scaleLow, scaleHigh, 4)
@@ -486,6 +490,8 @@ const ForecastPlot: React.FC<PlotProps> = ({
 			// Pinned near the top of the plot, so it never covers the mark it
 			// describes or runs into the heading above the chart.
 			position={{ y: 8 }}
+			// Clear of the uma who stands at the pointer on Max. 10 is Recharts' own.
+			offset={run && unit === "carats" ? 30 : 10}
 			isAnimationActive={false}
 		/>
 	)
@@ -649,7 +655,13 @@ const ForecastPlot: React.FC<PlotProps> = ({
 							/>
 							{/* The one direct label: where the line ends up. */}
 							<EndFigure {...endFigure} />
-							{motion && !animate && <MovingForecast motion={motion} describe={describe} figure={endFigure} />}
+							{motion && !run && !animate && <MovingForecast motion={motion} describe={describe} figure={endFigure} />}
+							{motion && run && (
+								<RunningForecast
+									motion={motion} run={run} describe={describe} figure={endFigure} entered={!animate}
+									hovered={hovered && "value" in hovered ? hovered : null} markers={markers}
+								/>
+							)}
 							{showCounts && (
 								<CaratCountLabels
 									{...endFigure}
@@ -1052,7 +1064,7 @@ const MovingForecast: React.FC<MovingForecastProps> = (props) => {
 }
 
 /** Hands each new shape of the chart to the bend, in a layout effect: the new line is never painted before it bends. */
-const BendingLine: React.FC<MovingForecastProps & { host: SVGGElement }> = ({ motion: { createBend }, describe, figure, host }) => {
+function useBend({ motion: { createBend }, describe, figure, host }: MovingForecastProps & { host: SVGGElement }, plays = true): ForecastShape | null {
 	const pixels = usePlotPixels(figure)
 	const drawn = useMemo(() => describe(), [describe])
 	const shape = useMemo<ForecastShape | null>(
@@ -1069,9 +1081,63 @@ const BendingLine: React.FC<MovingForecastProps & { host: SVGGElement }> = ({ mo
 		}
 	}, [createBend, host])
 	useLayoutEffect(() => {
-		if (shape) bend.current?.to(shape)
-	}, [host, shape])
+		if (shape) bend.current?.to(shape, plays)
+	}, [host, shape, plays])
+	return shape
+}
+
+const BendingLine: React.FC<MovingForecastProps & { host: SVGGElement }> = (props) => {
+	useBend(props)
 	return null
+}
+
+interface RunningForecastProps extends MovingForecastProps {
+	run: Awaited<ReturnType<typeof loadForecastRun>>
+	/** The chart has drawn itself in; until then an edit lands at once. */
+	entered: boolean
+	/** The dot the pointer is on, whose own row the readout shows. */
+	hovered: LineDatum | null
+	markers: readonly ForecastMarker[]
+}
+
+/**
+ * MovingForecast on Max, where an uma runs the line (motion/max/runner.ts) and then
+ * stands where the readout is. It is there from the chart's first draw, to clear the
+ * way for her; the rest is made ready after the chart is painted.
+ */
+const RunningForecast: React.FC<RunningForecastProps> = (props) => {
+	const { clearTheWay } = props.run
+	const mark = useRef<SVGGElement>(null)
+	const [isReady, setIsReady] = useState(false)
+	const [host, setHost] = useState<SVGGElement | null>(null)
+	useLayoutEffect(() => clearTheWay(mark.current!.ownerSVGElement!), [clearTheWay])
+	useEffect(() => whenIdle(() => startTransition(() => setIsReady(true))), [])
+	return (
+		<>
+			<g ref={mark} />
+			{isReady && (
+				<ZIndexLayer zIndex={DefaultZIndexes.label}>
+					<g ref={setHost} className="pointer-events-none" aria-hidden="true" />
+					{host && <RunningLine {...props} host={host} />}
+				</ZIndexLayer>
+			)}
+		</>
+	)
+}
+
+const RunningLine: React.FC<RunningForecastProps & { host: SVGGElement }> = (props) => {
+	const { run: { ForecastRunner }, host, hovered, entered, markers } = props
+	const shape = useBend(props, entered)
+	const reading = useIsTooltipActive()
+	const row = useActiveTooltipDataPoints<LineDatum>()?.[0]
+	const band = shape?.band ?? false
+	const at = useMemo(() => {
+		const datum = hovered ?? row
+		if (!reading || !datum) return null
+		return { t: datum.t, value: hovered?.marker ? dotValue(hovered, hovered.marker, band) : datum.value }
+	}, [reading, row, hovered, band])
+	const chart = useMemo(() => host.closest<HTMLElement>(".recharts-wrapper"), [host])
+	return chart && shape && <ForecastRunner chart={chart} shape={shape} at={at} bends={entered} markers={markers} />
 }
 
 /**

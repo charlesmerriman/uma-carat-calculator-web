@@ -383,7 +383,7 @@ function CourseTrack({ course, shape: baseShape, overlays, widthPx: widestPx = B
 	 * from under the finger that pressed it.
 	 */
 	keepRoom?: boolean
-	/** Full motion's bend from one drawing of the laps to the other (motion/pvp/lapMorph.ts). */
+	/** The bend from one drawing of the laps to the other (motion/pvp/lapMorph.ts). */
 	morph?: typeof import("../../motion/pvp/lapMorph") | null
 }) {
 	const distance = course.distance

@@ -1,11 +1,11 @@
-/** When Legend Races moves (motion/legend/): a mark put on, two umas trading places, on Full alone, and what a press halfway leaves. */
+/** When Legend Races moves (motion/legend/): a mark put on, two umas trading places, never on None, and what a press halfway leaves. */
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { flushSync } from "react-dom"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { markInPlace } from "../components/legend-races/markInPlace"
 import { useMarkMotion, useOrderMotion } from "../components/legend-races/useLegendMotion"
-import { setMotionMode } from "../services/motionStore"
+import { setMotionMode, type MotionMode } from "../services/motionStore"
 
 let moved: Element[] = []
 /** What is over the marked umas: themselves, or the site's bars. */
@@ -39,7 +39,7 @@ afterEach(() => {
 	Reflect.deleteProperty(document, "elementFromPoint")
 	Reflect.deleteProperty(window, "scrollBy")
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 const DAYS = ["2027/2/7", "2027/4/2", "2027/4/19"]
@@ -84,7 +84,7 @@ function Page() {
 	)
 }
 
-async function open(mode: "none" | "some" | "full") {
+async function open(mode: MotionMode) {
 	setMotionMode(mode)
 	render(<Page />)
 	await act(async () => { await Promise.all([import("../motion/legend/markUma"), import("../motion/legend/orderUmas")]) })
@@ -100,7 +100,7 @@ const styled = () => [...document.querySelectorAll<HTMLElement>("section *")].fi
 
 describe("Marking an uma", () => {
 	it("sends her picture to her place, where she is out of sight until it lands", async () => {
-		await open("full")
+		await open("normal")
 		await press("Mark 3")
 		// Her picture and, over it, her flag.
 		expect(copies()).toHaveLength(2)
@@ -109,7 +109,7 @@ describe("Marking an uma", () => {
 	})
 
 	it("only waves the flag when her place is behind the site's bars", async () => {
-		await open("full")
+		await open("normal")
 		covered = true
 		await press("Mark 3")
 		expect(copies()).toHaveLength(0)
@@ -118,7 +118,7 @@ describe("Marking an uma", () => {
 	})
 
 	it("lands the first at once when another is marked, and plays nothing when a mark comes off", async () => {
-		await open("full")
+		await open("normal")
 		await press("Mark 3")
 		await press("Mark 4")
 		expect(copies()).toHaveLength(2)
@@ -133,7 +133,7 @@ describe("Marking an uma", () => {
 
 describe("Two marked umas trading places", () => {
 	it("slides both, the moved one on top, and turns only the parts of a day that changed", async () => {
-		await open("full")
+		await open("normal")
 		await press("Move 2")
 		const [first, second] = document.querySelectorAll<HTMLElement>("[data-marked]")
 		expect([first.dataset.marked, first.dataset.passes, second.dataset.passes]).toEqual(["2", "over", "under"])
@@ -145,7 +145,7 @@ describe("Two marked umas trading places", () => {
 	})
 
 	it("leaves nothing of the first press behind when a mark cuts it off", async () => {
-		await open("full")
+		await open("normal")
 		await press("Move 2")
 		covered = true
 		await press("Mark 3")
@@ -154,8 +154,8 @@ describe("Two marked umas trading places", () => {
 	})
 })
 
-it.each(["none", "some"] as const)("changes at once on %s", async (mode) => {
-	await open(mode)
+it("changes at once on None", async () => {
+	await open("none")
 	await press("Mark 3")
 	await press("Move 2")
 	expect(moved).toEqual([])

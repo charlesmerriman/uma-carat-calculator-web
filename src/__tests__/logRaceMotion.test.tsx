@@ -1,8 +1,8 @@
-/** When a logged race plays (motion/pvp/logRace.ts): one race, just logged, on Full. */
+/** When a logged race plays (motion/pvp/logRace.ts): one race, just logged. */
 import { act, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useLogRaceMotion } from "../components/pvp/useLogRaceMotion"
-import { setMotionMode } from "../services/motionStore"
+import { setMotionMode, type MotionMode } from "../services/motionStore"
 import type { PvpRun } from "../types/pvpRun"
 
 let moved: Element[] = []
@@ -28,7 +28,7 @@ afterEach(() => {
 	Reflect.deleteProperty(Element.prototype, "getBoundingClientRect")
 	Reflect.deleteProperty(document, "elementFromPoint")
 	localStorage.clear()
-	act(() => setMotionMode("some"))
+	act(() => setMotionMode("none"))
 })
 
 const ticket = (winners: Array<number | null>, day = 1) => ({ stage: "day", day, ticket: 1, races: winners.map((winner, index) => ({ race: index + 1, winner })) }) as unknown as PvpRun
@@ -47,7 +47,7 @@ function Runs({ event = "cm 1", runs }: { event?: string; runs: PvpRun[] }) {
 	)
 }
 
-async function open(mode: "none" | "some" | "full", runs: PvpRun[]) {
+async function open(mode: MotionMode, runs: PvpRun[]) {
 	setMotionMode(mode)
 	const view = render(<Runs runs={runs} />)
 	await act(async () => { await import("../motion/pvp/logRace") })
@@ -64,7 +64,7 @@ const faces = () => moved.filter((element) => element.hasAttribute("aria-hidden"
 
 describe("Logging a race", () => {
 	it("sends the winner's face to the race's square", async () => {
-		const { rerender } = await open("full", [ticket([null])])
+		const { rerender } = await open("normal", [ticket([null])])
 		expect(moved).toHaveLength(0)
 		rerender(<Runs runs={[ticket([null, 1])]} />)
 		// Her square waits for her, out of sight.
@@ -77,7 +77,7 @@ describe("Logging a race", () => {
 	})
 
 	it("passes a light over a ticket won all the way", async () => {
-		const { rerender } = await open("full", [ticket([0])])
+		const { rerender } = await open("normal", [ticket([0])])
 		const light = vi.spyOn(HTMLElement.prototype, "append")
 		rerender(<Runs runs={[ticket([0, 1])]} />)
 		await later()
@@ -86,14 +86,14 @@ describe("Logging a race", () => {
 	})
 
 	it("pops a loss, and nothing flies", async () => {
-		const { rerender } = await open("full", [ticket([0])])
+		const { rerender } = await open("normal", [ticket([0])])
 		rerender(<Runs runs={[ticket([0, null])]} />)
 		await later()
 		expect([squares(), faces()]).toEqual([1, 0])
 	})
 
 	it("answers in the cell while the squares are behind the page's tabs", async () => {
-		const { rerender } = await open("full", [ticket([0])])
+		const { rerender } = await open("normal", [ticket([0])])
 		covered = true
 		rerender(<Runs runs={[ticket([0, 1])]} />)
 		await later()
@@ -101,7 +101,7 @@ describe("Logging a race", () => {
 	})
 
 	it("doesn't play for a cleared race, a whole ticket arriving, or another event's runs", async () => {
-		const { rerender } = await open("full", [ticket([0, 1])])
+		const { rerender } = await open("normal", [ticket([0, 1])])
 		rerender(<Runs runs={[ticket([0])]} />)
 		rerender(<Runs runs={[ticket([])]} />)
 		rerender(<Runs runs={[ticket([0, 1])]} />)
@@ -110,8 +110,8 @@ describe("Logging a race", () => {
 		expect(moved).toHaveLength(0)
 	})
 
-	it.each(["none", "some"] as const)("doesn't play on %s", async (mode) => {
-		const { rerender } = await open(mode, [ticket([0])])
+	it("doesn't play on None", async () => {
+		const { rerender } = await open("none", [ticket([0])])
 		rerender(<Runs runs={[ticket([0, 1])]} />)
 		await later()
 		expect(moved).toHaveLength(0)

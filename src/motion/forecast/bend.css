@@ -19,11 +19,11 @@
 }
 
 /* The warning under the heading: gone once the line is clear of zero, back when it isn't. */
-[data-motion="full"] .forecast-shortfall[data-covered] {
+:is([data-motion="normal"], [data-motion="max"]) .forecast-shortfall[data-covered] {
 	transform-origin: 0 50%;
 	animation: forecast-covered 220ms ease-out 420ms backwards;
 }
-[data-motion="full"] .forecast-shortfall[data-covered="no"] {
+:is([data-motion="normal"], [data-motion="max"]) .forecast-shortfall[data-covered="no"] {
 	animation: forecast-short 220ms ease-out 200ms backwards;
 }
 @keyframes forecast-covered {

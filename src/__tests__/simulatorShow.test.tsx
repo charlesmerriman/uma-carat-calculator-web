@@ -11,6 +11,10 @@ import { FINISH_MS, turnTimes } from '../components/carat-calculator/sim-show/tu
 import { inputOf, resourcesOf, umaRow } from '../test/plannedRows'
 import { TestQueryProvider } from '../test/TestQueryProvider'
 import type { GachaPool } from '../types/gachaPool'
+import { forgetMotionMode } from '../services/motionStore'
+
+// The mode nobody has to pick: the tests' own is None (test/setup.ts).
+beforeEach(forgetMotionMode)
 
 describe("a reveal's times", () => {
   const ten = (changes: Record<number, PullTier> = {}) => Array.from({ length: 10 }, (_, i): PullTier => changes[i] ?? 'low')

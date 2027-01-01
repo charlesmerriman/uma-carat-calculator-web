@@ -14,6 +14,7 @@ import { inputOf, scoutRow, stampRow, stepUpRow, supportRow, umaRow } from '../t
 import { seeded } from '../test/seededRuns'
 import { copyImage, downloadImage, renderNodeToPng, shareSupport } from '../utils/shareImage'
 import type { CalculatorContextType, UserPlannedBanner, UserStats } from '../types'
+import { forgetMotionMode } from '../services/motionStore'
 
 // Drawing needs a real browser; what is drawn is read out of the page instead.
 vi.mock('../utils/shareImage', () => ({
@@ -68,6 +69,9 @@ const figures = (label: string) =>
   [...screen.getAllByText(label)[0].parentElement!.children].slice(1).map((line) => Number(line.textContent!.replace(/[^\d.-]/g, '')))
 const resultName = () => screen.getByRole('heading', { level: 3 }).textContent!
 const RESULT = /^(Luckier than|Unluckier than|Same as) \d+(\.\d)?% of runs$/
+
+// The mode nobody has to pick: the tests' own is None (test/setup.ts).
+beforeEach(forgetMotionMode)
 
 describe('the Simulate window', () => {
   beforeEach(() => {

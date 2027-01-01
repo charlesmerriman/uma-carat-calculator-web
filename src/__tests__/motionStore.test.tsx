@@ -7,14 +7,15 @@ import { AnimatePresence, animate, motion } from "framer-motion"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import html from "../../index.html?raw"
 import {
-	DEFAULT_MOTION, MOTION_MODES, MOTION_STORAGE_KEY, applyMotion, forgetMotionMode, motionMode, scrollBehavior, setMotionMode, useFullMotion, useMotionMode,
-	useNoMotion, type MotionMode,
+	DEFAULT_MOTION, MOTION_MODES, MOTION_STORAGE_KEY, applyMotion, forgetMotionMode, motionMode, scrollBehavior, setMotionMode, useMaxMotion, useMotionMode,
+	useNoMotion, useNormalMotion, type MotionMode,
 } from "../services/motionStore"
 
 let less = false
 let deviceListeners: Array<() => void> = []
 
 beforeEach(() => {
+	forgetMotionMode()
 	less = false
 	deviceListeners = []
 	localStorage.clear()
@@ -34,13 +35,15 @@ afterEach(() => {
 
 const Shown = () => {
 	const mode = useMotionMode()
-	return <p>{`${mode} ${useNoMotion()} ${useFullMotion()}`}</p>
+	return <p>{`${mode} ${useNoMotion()} ${useNormalMotion()} ${useMaxMotion()}`}</p>
 }
 
 const CASES: Array<{ stored: string | null; device: boolean; expected: MotionMode }> = [
 	{ stored: null, device: false, expected: DEFAULT_MOTION },
 	{ stored: null, device: true, expected: "none" },
 	...MOTION_MODES.flatMap((mode) => [true, false].map((device) => ({ stored: mode, device, expected: mode }))),
+	// The words of the three modes before these, in both directions: a pick is a pick.
+	...["some", "full"].flatMap((old) => [true, false].map((device) => ({ stored: old, device, expected: "normal" as const }))),
 	{ stored: "a-newer-mode", device: false, expected: DEFAULT_MOTION },
 	{ stored: "a-newer-mode", device: true, expected: "none" },
 ]
@@ -56,12 +59,12 @@ describe("which mode is in force", () => {
 
 	it("tells everyone who is listening, and the page, when it is picked", () => {
 		render(<Shown />)
-		expect(screen.getByText(`${DEFAULT_MOTION} false false`)).toBeInTheDocument()
-		act(() => setMotionMode("full"))
-		expect(screen.getByText("full false true")).toBeInTheDocument()
-		expect(document.documentElement).toHaveAttribute("data-motion", "full")
+		expect(screen.getByText(`${DEFAULT_MOTION} false true false`)).toBeInTheDocument()
+		act(() => setMotionMode("max"))
+		expect(screen.getByText("max false true true")).toBeInTheDocument()
+		expect(document.documentElement).toHaveAttribute("data-motion", "max")
 		act(() => setMotionMode("none"))
-		expect(screen.getByText("none true false")).toBeInTheDocument()
+		expect(screen.getByText("none true false false")).toBeInTheDocument()
 		expect(localStorage.getItem(MOTION_STORAGE_KEY)).toBe("none")
 	})
 
@@ -69,16 +72,16 @@ describe("which mode is in force", () => {
 		render(<Shown />)
 		less = true
 		act(() => deviceListeners.forEach((listener) => listener()))
-		expect(screen.getByText("none true false")).toBeInTheDocument()
-		act(() => setMotionMode("full"))
+		expect(screen.getByText("none true false false")).toBeInTheDocument()
+		act(() => setMotionMode("max"))
 		act(() => deviceListeners.forEach((listener) => listener()))
-		expect(screen.getByText("full false true")).toBeInTheDocument()
+		expect(screen.getByText("max false true true")).toBeInTheDocument()
 	})
 
 	it("lasts the page's life when storage is blocked", () => {
 		vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked") })
-		setMotionMode("full")
-		expect(motionMode()).toBe("full")
+		setMotionMode("max")
+		expect(motionMode()).toBe("max")
 		vi.restoreAllMocks()
 	})
 })
@@ -105,8 +108,8 @@ describe("index.html's script", () => {
 	})
 
 	it("still answers with storage blocked, and runs before the page's title", () => {
-		expect(runScript("full", false, true)).toBe(DEFAULT_MOTION)
-		expect(runScript("full", true, true)).toBe("none")
+		expect(runScript("max", false, true)).toBe(DEFAULT_MOTION)
+		expect(runScript("max", true, true)).toBe("none")
 		expect(html.indexOf("data-motion")).toBeLessThan(html.indexOf("<title>"))
 	})
 })
@@ -141,8 +144,8 @@ describe("None", () => {
 		await waitFor(() => expect(seen).toEqual([100]))
 	})
 
-	it("leaves them running under Some", async () => {
-		setMotionMode("some")
+	it("leaves them running under Normal", async () => {
+		setMotionMode("normal")
 		render(<Folding open />)
 		await new Promise((resolve) => setTimeout(resolve, 60))
 		expect(screen.getByTestId("fold")).toHaveStyle({ opacity: "0" })
@@ -151,7 +154,7 @@ describe("None", () => {
 	it("scrolls at once", () => {
 		setMotionMode("none")
 		expect(scrollBehavior()).toBe("auto")
-		setMotionMode("some")
+		setMotionMode("normal")
 		expect(scrollBehavior()).toBe("smooth")
 	})
 })

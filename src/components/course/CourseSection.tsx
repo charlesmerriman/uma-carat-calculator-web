@@ -11,7 +11,7 @@
  * shape: owner, 2026-12-10), the choice remembered per device, and the loop has
  * a button per lap. That switch and its laps are on the map's own row
  * (CourseShapeControls), the others in the Layers menu (owner, 2026-12-22;
- * CourseViewChoices). A switch cross-fades (on Full it bends, motion/pvp/lapMorph.ts); a lap is redrawn in place.
+ * CourseViewChoices). A switch bends the track (motion/pvp/lapMorph.ts); a lap is redrawn in place.
  *
  * On a phone it is the compact track over the strip running down the page
  * (owner, 2026-10-29 and 2026-11-03). Two strips, one shown, CSS picking: the
@@ -84,8 +84,8 @@ import { courseName } from "./courseName"
 import { useCourseLaps } from "./useCourseLaps"
 import { useTrackWidth } from "./useTrackWidth"
 import VeteranLayerSource, { type VeteranLayerData } from "./VeteranLayerSource"
-import { useFullMotion, useNoMotion } from "../../services/motionStore"
-import { useFullOnly } from "../../motion/play"
+import { useNormalMotion, useNoMotion } from "../../services/motionStore"
+import { useMotionCode } from "../../motion/play"
 
 // "both": the track with the strip under it, as in the team's render (owner, 2026-11-03).
 // The bar stuck to the top has the same three, chosen apart (courseMapStore).
@@ -250,13 +250,13 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 	const laps = useCourseLaps(course, realShape)
 	const showing = laps.count > 1 ? lapsChoice : null
 	const lapProps = lapsDrawn(showing, laps.lap)
-	// On Full the track bends from one drawing to the other instead of fading, in one
+	// The track bends from one drawing to the other instead of fading, in one
 	// CourseTrack that stays. On a desktop laying out the new one takes a moment, so the
 	// button answers first and the map follows it; a phone's was always drawn with the press.
-	const full = useFullMotion()
-	const following = useDeferredValue(full ? showing : null)
-	const wideLapProps = full && showing && following ? lapsDrawn(following, laps.lap) : lapProps
-	const bending = useFullOnly(loadLapMorph)
+	const bends = useNormalMotion()
+	const following = useDeferredValue(bends ? showing : null)
+	const wideLapProps = bends && showing && following ? lapsDrawn(following, laps.lap) : lapProps
+	const bending = useMotionCode(loadLapMorph)
 	const morph = showing ? bending : null
 	// The phone's track: the real shape once it is in, the oval for a
 	// course with no path file, nothing while the fetch is out.
@@ -866,7 +866,7 @@ export default function CourseSection({ course, event = null, guide = null, onFo
 			<div className="hidden sm:block">
 				<AnimatePresence mode="wait" initial={false}>
 					<motion.div
-						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : full ? view : `${view}-${lapProps.laps}`}
+						key={view === "strip" ? "strip" : waiting ? `${view}-waiting` : bends ? view : `${view}-${lapProps.laps}`}
 						initial={{ opacity: 0 }}
 						animate={{ opacity: 1 }}
 						exit={{ opacity: 0 }}

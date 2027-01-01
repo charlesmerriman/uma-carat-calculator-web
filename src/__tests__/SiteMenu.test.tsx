@@ -17,6 +17,7 @@ import { ThemeProvider } from '../services/ThemeProvider'
 import type { Account, AccountStatus } from '../types/account'
 import { addToTray, bindTray, currentTray, resetTrayForTests } from '../services/adminTray'
 import { EMPTY_DRAFT } from '../components/admin/form/draft'
+import { forgetMotionMode } from '../services/motionStore'
 
 const auth = vi.hoisted(() => ({
 	isLoggedIn: true,
@@ -61,6 +62,9 @@ function renderMenu() {
 }
 
 const trigger = () => screen.getByRole('button', { name: /account menu/i })
+
+// The mode nobody has to pick: the tests' own is None (test/setup.ts).
+beforeEach(forgetMotionMode)
 
 beforeEach(() => {
 	auth.isLoggedIn = true
@@ -325,13 +329,13 @@ describe('the Animations row', () => {
 		renderMenu()
 		fireEvent.click(screen.getByRole('button', { name: signedIn ? /account menu/i : /^menu$/i }))
 		const row = within(screen.getByRole('group', { name: 'Animations' }))
-		expect(row.getAllByRole('button').map((button) => button.textContent)).toEqual(['None', 'Some', 'Full'])
-		expect(row.getByRole('button', { name: 'Some' })).toHaveAttribute('aria-pressed', 'true')
+		expect(row.getAllByRole('button').map((button) => button.textContent)).toEqual(['None', 'Normal', 'Max'])
+		expect(row.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true')
 
-		fireEvent.click(row.getByRole('button', { name: 'Full' }))
+		fireEvent.click(row.getByRole('button', { name: 'Max' }))
 
-		expect(row.getByRole('button', { name: 'Full' })).toHaveAttribute('aria-pressed', 'true')
-		expect(document.documentElement).toHaveAttribute('data-motion', 'full')
+		expect(row.getByRole('button', { name: 'Max' })).toHaveAttribute('aria-pressed', 'true')
+		expect(document.documentElement).toHaveAttribute('data-motion', 'max')
 		expect(screen.getByText('Theme')).toBeInTheDocument()
 	})
 })

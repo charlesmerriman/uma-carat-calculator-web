@@ -1,11 +1,11 @@
 /* A theme spreading over the page (themeSpread.ts). The browser keeps a picture of the
    old page and draws the new one over it; its own cross-fade is off, and a press goes
    through to the page underneath. */
-:root[data-motion="full"]::view-transition {
+:root:is([data-motion="normal"], [data-motion="max"])::view-transition {
 	pointer-events: none;
 }
-:root[data-motion="full"]::view-transition-old(root),
-:root[data-motion="full"]::view-transition-new(root) {
+:root:is([data-motion="normal"], [data-motion="max"])::view-transition-old(root),
+:root:is([data-motion="normal"], [data-motion="max"])::view-transition-new(root) {
 	animation: none;
 	mix-blend-mode: normal;
 }

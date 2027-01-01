@@ -13,7 +13,7 @@ import { PostPlanDialog } from "../community-plans/PostPlanDialog"
 import { PlansFullText } from "../shared-plan/PlansFullText"
 import { LEVEL_MARKS } from "../../utils/planPostLevel"
 import { BeforeChange } from "../../motion/BeforeChange"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 import { loadPlanTab } from "./plannerMotion"
 
 /**
@@ -215,7 +215,7 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 
 	const planLimit = useLimit("plans")
 	const tabsRef = useRef<HTMLElement>(null)
-	const planTab = useFullOnly(loadPlanTab)
+	const planTab = useMotionCode(loadPlanTab)
 	const beforeOpen = planTab && (() => (tabsRef.current ? planTab.beforeOpen(tabsRef.current) : () => {}))
 	const [posting, setPosting] = useState(false)
 	const [open, setOpen] = useState(false)

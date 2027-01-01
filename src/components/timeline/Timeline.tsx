@@ -383,7 +383,7 @@ export const Timeline = () => {
 	// row" means the topmost row BELOW it. See measureAnchorRow.
 	const listRef = useRef<HTMLDivElement | null>(null)
 	const controlsRef = useRef<HTMLDivElement | null>(null)
-	const { isFull, beforeSettle, staged, afterDraw } = useTimelineMotion(listRef, controlsRef)
+	const { rolls, beforeSettle, beforeRowOpens, staged, afterDraw } = useTimelineMotion(listRef, controlsRef)
 
 	/**
 	 * The row the list is held on after the search box is cleared.
@@ -1017,8 +1017,9 @@ export const Timeline = () => {
 	const toggledRowRef = useRef<string | null>(null)
 	const setRowOpen = useCallback((rowKey: string, open: boolean): void => {
 		toggledRowRef.current = rowKey
+		beforeRowOpens(rowKey)
 		setRowChoices((choices) => ({ ...choices, [rowKey]: open }))
-	}, [])
+	}, [beforeRowOpens])
 	useEffect(() => {
 		const rowKey = toggledRowRef.current
 		toggledRowRef.current = null
@@ -1176,8 +1177,8 @@ export const Timeline = () => {
 					) : viewMode === "infinite" && timelineRows.length > 0 ? (
 						<span className={`tl-readout ${countClass}`}>
 							{/* `data-figure` and `{null}` are the number roller's (motion/roll.ts). */}
-							Showing <span className="mx-1 text-brand" data-figure={isFull ? "" : undefined}>{visibleRows.length}{null}</span>{" "}
-							{isFull ? <>of{"\u00a0"}<span data-figure="">{timelineRows.length}{null}</span></> : `of ${timelineRows.length}`}
+							Showing <span className="mx-1 text-brand" data-figure={rolls ? "" : undefined}>{visibleRows.length}{null}</span>{" "}
+							{rolls ? <>of{"\u00a0"}<span data-figure="">{timelineRows.length}{null}</span></> : `of ${timelineRows.length}`}
 						</span>
 					) : <div className="hidden lg:block" />}
 					{/* Narrowing controls, grouped at the trailing edge: the filter

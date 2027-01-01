@@ -68,7 +68,7 @@ describe("the loader leaving", () => {
 	}
 
 	it("hops off once a session for each place, over a page that is there, and clears up after herself", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		const first = await load()
 		first.rerender(<Page loading={false} ready />)
 		expect(screen.getByText("The page")).toBeTruthy()
@@ -87,7 +87,7 @@ describe("the loader leaving", () => {
 	})
 
 	it("doesn't when she was hardly seen, and keeps the place's hop for later", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		up = 390
 		const page = await load()
 		page.rerender(<Page loading={false} ready />)
@@ -96,7 +96,7 @@ describe("the loader leaving", () => {
 	})
 
 	it("doesn't from under the screen, where PvP's part begins on a phone, and keeps the place's hop", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue(new DOMRect(100, window.innerHeight + 40, 80, 80))
 		const page = await load()
 		page.rerender(<Page loading={false} ready />)
@@ -105,7 +105,7 @@ describe("the loader leaving", () => {
 	})
 
 	it("doesn't for an error, nor for the page after one the reader left while it loaded", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		const page = await load()
 		page.rerender(<Page loading={false} ready={false} />)
 		page.rerender(<Page loading={false} ready />)
@@ -115,14 +115,14 @@ describe("the loader leaving", () => {
 	})
 
 	it("doesn't when the page has a wait of its own, with a second loader up", async () => {
-		setMotionMode("full")
+		setMotionMode("normal")
 		const page = await load()
 		page.rerender(<Page loading={false} ready code={false} />)
 		page.rerender(<Page loading={false} ready />)
 		expect(leaving()).toHaveLength(0)
 	})
 
-	it("vanishes as she always did on Some", async () => {
+	it("vanishes on None", async () => {
 		const page = await load()
 		page.rerender(<Page loading={false} ready />)
 		expect(leaving()).toHaveLength(0)

@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef, type RefObject } from "react"
-import { useFullOnly } from "../../motion/play"
+import { useMotionCode } from "../../motion/play"
 
 const loadMakeAce = () => import("../../motion/pvp/makeAce")
 
 /**
- * With Animations on Full, Make Ace passes the two runners over each other
+ * Unless Animations are on None, Make Ace passes the two runners over each other
  * (motion/pvp/makeAce.ts). Call what this returns with the slot, just before the edit.
  */
 export function useMakeAceMotion(lanes: RefObject<HTMLElement | null>): (slot: number) => void {
-	const motion = useFullOnly(loadMakeAce)
+	const motion = useMotionCode(loadMakeAce)
 	const play = useRef<(() => void) | null>(null)
 	// The first render after the press is the edit's.
 	useLayoutEffect(() => {

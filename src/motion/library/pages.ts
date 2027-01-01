@@ -1,3 +1,3 @@
-/** The Encyclopedia pages' animations, fetched under Full alone (hooks/useEncyclopediaMotion.ts). */
+/** The Encyclopedia pages' animations, never fetched under None (hooks/useEncyclopediaMotion.ts). */
 export { duckOnPress, riseOnce } from "./heroRise"
 export { landOnList, landOnPage, liftOff, watch } from "./tileFlight"
