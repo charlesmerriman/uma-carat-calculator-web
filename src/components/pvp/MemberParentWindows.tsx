@@ -14,6 +14,7 @@ import { PickerSearch } from "../filters/PickerSearch"
 import { ParentPicker } from "../parents/ParentPicker"
 import type { ParentSkin } from "../parents/parentSkin"
 import { SparkWindow } from "../parents/SparkWindow"
+import { growWindow } from "../../utils/growFrom"
 
 const Window: ParentSkin["Window"] = ({ title, wide = false, onClose, children, foot }) => {
 	useEffect(() => {
@@ -31,6 +32,7 @@ const Window: ParentSkin["Window"] = ({ title, wide = false, onClose, children, 
 			}}
 		>
 			<section
+				ref={growWindow}
 				role="dialog"
 				aria-modal="true"
 				aria-label={title}

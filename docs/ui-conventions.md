@@ -1223,6 +1223,7 @@ and Max's if it doesn't:
    `legend.mjs` `--how mark|order|goal` (Legend Races, eight umas marked),
    `figures.mjs` `--how income|odds|sim|selectors` (figures that roll, the chances that move along, the simulator's answer),
    `folds.mjs` `--how income|settings|forecast|row` (a foldout on the planner, open and shut in turn),
+   `opens.mjs` `--how window|menu|side|card|filter` (what opens out of a button; the last two on the Timeline),
    `plans.mjs` (another plan opened, with a made-up account), `oguri.mjs` `--how planner|guides` (the loader leaving).
    `--modes normal,normal` on one build first shows how much the machine itself wobbles.
    Its Chrome has room enough in memory not to clear up in the middle of a press, which is 20 to 100 ms on a slow device
@@ -1248,6 +1249,12 @@ and Max's if it doesn't:
   (`motion/fold.ts`, `components/Fold.tsx`). Nothing moves when its own head would (the end of a page that gets shorter), when more
   than 40 things are below it in the window, or when one of them holds the course map. Left at once: a guide's course map
   fold, whose pinned line may not move, and the guide's deck groups.
+- What opens out of a button grows from the middle of it (`utils/growFrom.ts`; the movement is `pieces.css`, section 12): a window
+  in the middle of the screen from 96% of its size in 240 ms while the page behind it darkens in 150, a menu, a list of choices and a
+  pop-up card from 92% in 130. All of them are gone at once. A new one takes `ref={growWindow}` or `ref={growMenu}`; a react-select
+  list gets it from `growsFromControl` (`utils/reactSelectStyles.ts`). Opened from the keyboard's own shortcut it grows from its middle. The window over the
+  page's own edge comes 24 px from that edge in 240 ms and leaves in 120 (`components/sideWindow.ts`): the team window, the umadump
+  panel, the pinned Rankings, the team builder's Guide Picks and Recommended Skills, and Help. Left as they were: the pulls pad and a phone's filter sheet.
 - The mark of the open tab slides to the one pressed, 240 ms, the same on every row: the navbar's key, a screen's tabs,
   tabs inside a page, every `.switch-tray`, Team Trials' `.g-seg` and the line over the open plan (`motion/marks.ts`).
   **A new row gets it for nothing** when it wears one of those classes and marks its open tab with an aria attribute:

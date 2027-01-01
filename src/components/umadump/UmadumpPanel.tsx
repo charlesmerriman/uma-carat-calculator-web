@@ -38,6 +38,7 @@ import { formatDate, formatTime } from "../../utils/dateFormat"
 import { ToggleSwitch } from "../ToggleSwitch"
 import { SignDot } from "./SignDot"
 import { useNoMotion } from "../../services/motionStore"
+import { sideWindow } from "../sideWindow"
 
 const NAMES: Record<ReaderKey, string> = { teamTrials: "Team Trials", cmRuns: "CM Runs", collection: "Collection", pulls: "Pulls" }
 
@@ -78,10 +79,7 @@ export function UmadumpPanel() {
 			ref={windowRef}
 			id="umadump-panel"
 			aria-label="Umadump"
-			initial={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			animate={noMotion ? { opacity: 1 } : { opacity: 1, x: 0 }}
-			exit={noMotion ? { opacity: 0 } : { opacity: 0, x: 24 }}
-			transition={{ duration: 0.16, ease: "easeOut" }}
+			{...sideWindow("right", noMotion)}
 			onKeyDown={(keydown) => {
 				if (keydown.key === "Escape" && windowRef.current?.contains(keydown.target as Node)) closeUmadumpPanel(true)
 			}}

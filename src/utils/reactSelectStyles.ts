@@ -14,6 +14,15 @@ import type { CSSObjectWithLabel, StylesConfig } from "react-select"
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyOptionStyles = StylesConfig<any, false>
 
+/**
+ * The open list comes out of the middle of its control, as every menu does
+ * (pieces.css, "WHAT GROWS"). It stands 8px off a control 2rem tall, below or above.
+ */
+export const growsFromControl = (placement?: string) => ({
+	animation: "grow-menu 0.13s -16ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+	transformOrigin: placement === "top" ? "50% calc(100% + 1.5rem)" : "50% -1.5rem",
+})
+
 /** A closed select as a .field (pieces.css), written out because react-select's control takes no class. */
 export const fieldControl = (provided: CSSObjectWithLabel, state: { isFocused: boolean }): CSSObjectWithLabel => ({
 	...provided,
@@ -104,8 +113,9 @@ export const compactSelectStyles: AnyOptionStyles = {
 		...provided,
 		zIndex: 9999,
 	}),
-	menu: (provided: CSSObjectWithLabel) => ({
+	menu: (provided: CSSObjectWithLabel, { placement }: { placement?: string }) => ({
 		...provided,
+		...growsFromControl(placement),
 		backgroundColor: "var(--color-gray-700)",
 		border: "1px solid var(--color-gray-600)"
 	}),

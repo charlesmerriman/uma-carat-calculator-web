@@ -15,6 +15,7 @@ import { LEVEL_MARKS } from "../../utils/planPostLevel"
 import { BeforeChange } from "../../motion/BeforeChange"
 import { useMotionCode } from "../../motion/play"
 import { loadPlanTab } from "./plannerMotion"
+import { growMenu } from "../../utils/growFrom"
 
 /**
  * The PLANS bar above the banner sheet: one tab per plan, a "New" button, and
@@ -266,7 +267,9 @@ export const PlanSwitcher = ({ actions }: { actions?: ReactNode }) => {
 	// Layout effect so the panel is measured and placed before the browser
 	// paints it. `face` is a dep because the faces differ in height.
 	useLayoutEffect(() => {
-		if (open) place()
+		if (!open) return
+		place()
+		growMenu(panelRef.current)
 	}, [open, face, place])
 
 	useEffect(() => {

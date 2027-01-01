@@ -23,6 +23,7 @@ import type { UserStats } from "../../types"
 import { HINT_BOOK_SHOPS, clearsShop } from "../../utils/hintBooks"
 import { autoUpdateClearOfAds, popupEdges } from "../pvp/hoverPopup"
 import { ToggleSwitch } from "../ToggleSwitch"
+import { useGrowMenu } from "../../utils/growFrom"
 
 export function HintBookShops({ stats, onChange }: { stats: UserStats; onChange: (change: Partial<UserStats>) => void }) {
 	const [open, setOpen] = useState(false)
@@ -30,6 +31,7 @@ export function HintBookShops({ stats, onChange }: { stats: UserStats; onChange:
 	// Elements as state, not refs, so render never reads a ref (react-hooks/refs).
 	const [button, setButton] = useState<HTMLButtonElement | null>(null)
 	const [panel, setPanel] = useState<HTMLDivElement | null>(null)
+	const panelRefs = useGrowMenu(setPanel)
 	const { floatingStyles, context } = useFloating({
 		elements: { reference: button, floating: panel },
 		open,
@@ -62,7 +64,7 @@ export function HintBookShops({ stats, onChange }: { stats: UserStats; onChange:
 				<FloatingPortal>
 					<FloatingFocusManager context={context} modal={false} initialFocus={-1}>
 						<div
-							ref={setPanel}
+							ref={panelRefs}
 							style={floatingStyles}
 							aria-labelledby={heading}
 							className="popup z-50 p-3 text-sm"

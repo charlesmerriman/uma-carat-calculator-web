@@ -20,9 +20,13 @@ import { loadPvpCatalogue } from "../../services/pvpTeamFetchCalls"
 import { useOshiIds } from "../../hooks/useOshiIds"
 import { raceEventsInOrder } from "../../utils/pvpGuide"
 import { buildSearchEntries, createSearcher, pageEntries, skillTeachers, type SearchEntry, type SearchSources } from "../../utils/siteSearch"
+import { growWindow } from "../../utils/growFrom"
 import { FramedUma } from "../FramedUma"
 import type { CalculatorData } from "../../types"
 import type { PvpCatalogue } from "../../types/pvpTeam"
+
+/** cmdk hands out its list, not the window it puts round it. */
+const growsIn = (list: HTMLElement | null) => growWindow(list?.closest<HTMLElement>("[role='dialog']") ?? null)
 
 const ICONS = { page: FileText, banner: CalendarDays, event: Swords, skill: Sparkles, uma: Sparkles, card: Sparkles }
 
@@ -125,6 +129,7 @@ export default function SearchPalette({ onClose }: { onClose: () => void }) {
 
 	return (
 		<Command.Dialog
+			ref={growsIn}
 			open
 			onOpenChange={(isOpen) => {
 				if (!isOpen) onClose()

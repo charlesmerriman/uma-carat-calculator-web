@@ -6,7 +6,7 @@
  * except `interactive`, below.
  */
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import {
 	autoUpdate,
 	flip,
@@ -21,12 +21,11 @@ import {
 	useFocus,
 	useHover,
 	useInteractions,
-	useTransitionStyles,
 	type Placement,
 	type Middleware,
 	type ReferenceElement,
 } from "@floating-ui/react"
-import { useNoMotion } from "../../services/motionStore"
+import { growFromPress } from "../../utils/growFrom"
 
 /**
  * True inside a tile or chip that has a hover detail (WithDetail), on its face
@@ -436,9 +435,8 @@ export function useHoverPopup(
 	const takesPointer = interactive || pinned || held !== null || (open && pressedWith === "touch")
 	// The copy's link under the keyboard's focus, which the popup's twin of it shows (usePopupLink).
 	const [focusedLink, setFocusedLink] = useState<string | null>(null)
-	const noMotion = useNoMotion()
 	const edges = overPicker ? popupEdgesOverPicker : popupEdges
-	const { refs, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
+	const { refs, elements, floatingStyles, context, placement: shownPlacement, middlewareData } = useFloating({
 		open,
 		onOpenChange: changeFromFloating,
 		// Fixed to the window, never absolute in <body>: an absolute popup that
@@ -546,8 +544,10 @@ export function useHoverPopup(
 		// setOpen is rebuilt each render; the effect only needs to follow the open state.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [closesOnScroll, refs])
-	// A short fade in and out; none for a reader who asked for less motion.
-	const { isMounted, styles } = useTransitionStyles(context, { duration: noMotion ? 0 : 150 })
+	// Out of the picture it is about, and gone at once.
+	useLayoutEffect(() => {
+		if (open && elements.floating) growFromPress(elements.floating, "menu", refs.domReference.current)
+	}, [open, elements.floating, refs])
 	const referenceProps = {
 		ref: refs.setReference,
 		...getReferenceProps({
@@ -600,12 +600,12 @@ export function useHoverPopup(
 	}
 	const hold = () => setHeld((was) => was ?? shownPlacement)
 	const popup = (content: ReactNode, widthClassName: string) =>
-		isMounted && (
+		open && (
 			<FloatingPortal>
 				<div
 					ref={refs.setFloating}
 					aria-hidden="true"
-					style={{ ...floatingStyles, ...styles, ...(outOfSight ? { visibility: "hidden" } : {}) }}
+					style={{ ...floatingStyles, ...(outOfSight ? { visibility: "hidden" } : {}) }}
 					{...(takesPointer ? getFloatingProps() : {})}
 					className={`${overPicker ? "z-[10001]" : "z-50"} rounded-lg border border-gray-600 bg-gray-900 p-2 text-left text-xs leading-snug text-gray-200 shadow-lg ${
 						takesPointer ? "" : "pointer-events-none"

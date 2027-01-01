@@ -20,6 +20,7 @@
 
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react"
 import { ChevronDown, X } from "lucide-react"
+import { growMenu } from "../../../utils/growFrom"
 
 const OpenMenu = createContext<{ open: string | null; setOpen: (id: string | null) => void } | null>(null)
 
@@ -86,6 +87,7 @@ export function FilterPill({ label, state, changed, title, onAll, children }: {
 			</button>
 			{open && (
 				<div
+					ref={growMenu}
 					id={`${id}-menu`}
 					role="group"
 					aria-label={title}
