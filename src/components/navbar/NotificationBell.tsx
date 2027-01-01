@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { keepRowJumping } from "../../hooks/useNavbarReveal"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Bell, BookOpen, PlayCircle, ScrollText, Trophy } from "lucide-react"
 import { OguriLoading } from "../OguriLoading"
@@ -69,6 +70,9 @@ export const NotificationBell = () => {
 			document.removeEventListener("keydown", handleKeyDown)
 		}
 	}, [open])
+
+	// Its panel is placed from the window while it is inside the navbar's box, and a box on the move would take it along.
+	useLayoutEffect(() => (open ? keepRowJumping() : undefined), [open])
 
 	if (handle === null) return null
 

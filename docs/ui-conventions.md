@@ -4158,6 +4158,10 @@ could name, and two of them were icons without a word below 1536px on a desktop.
   what stays, and the only part measured (`data-sticky-navbar`, `--navbar-h`). **Scrolling
   up brings the row back** (`hooks/useNavbarReveal.ts`, web #466): the hook watches the
   scroll direction and sets `--navbar-reveal` (3.5rem shown, 0 tucked away) on `<html>`.
+  **Unless Animations are on None the row follows the thumb** (`motion/topRow.ts`): while the page moves, the navbar's box
+  and the bars pinned under it are moved by `translate`, in whole pixels, and the variable is written once the page rests,
+  since writing it styles the whole page again. Let go halfway, the row finishes to the nearer end. A new bar that pins under
+  the navbar joins `PINNED` there. The PvP page keeps the jump (`keepRowJumping`): the course map's line never moves under it.
   The navbar's sticky box adds it to its `top`, and everything pinned under the navbar adds
   it too: a screen bar, the Encyclopedia's jump bar, and the PvP rows, which are measured in
   pixels and so re-measure on `NAVBAR_REVEAL_EVENT`. A new row that pins under the navbar
