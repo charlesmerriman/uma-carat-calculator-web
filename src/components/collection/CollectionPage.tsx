@@ -24,7 +24,7 @@
  * Inside the /app loading gate, so it may read the clock during render.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { FileUp, Library, Loader2, Plus } from "lucide-react"
@@ -45,7 +45,7 @@ import type { PullsTab } from "./pulls/PullsTab"
 import { OwnedCardsGrid, OwnedUmasGrid } from "./RosterGrids"
 import { VeteransTab, type Editing } from "./VeteransTab"
 import { CmHistoryTab } from "./CmHistoryTab"
-import { RollingCount } from "../RollingCount"
+import { useCountsLand } from "../../motion/library/useCountsLand"
 import { usePvpRunHistory } from "../../services/pvpRunQueries"
 import { usePullRecords } from "../../services/pullRecordQueries"
 import { SaveStatus } from "../pvp/SaveStatus"
@@ -157,13 +157,13 @@ function SignedInCollection() {
 					</>
 				}
 			/>
-			<TabCards tab={tab} onChoose={choose} />
+			<TabCards tab={tab} onChoose={choose} isImporting={importing !== null} />
 			{importing && panel && catalogue.status === "ready" && (
 				<panel.Panel key={importing.round} index={catalogue} fromFolder={importing.fromFolder} onDone={() => setImporting(null)} />
 			)}
 			<div role="tabpanel" aria-labelledby={`collection-tab-${tab}`}>
 				{tab === "veterans" ? (
-					<VeteransTab editing={editing} onEditing={setEditing} onImport={openImportAtTop} />
+					<VeteransTab editing={editing} onEditing={setEditing} onImport={openImportAtTop} isImporting={importing !== null} />
 				) : tab === "history" ? (
 					<CmHistoryTab />
 				) : tab === "pulls" ? (
@@ -184,7 +184,7 @@ function SignedInCollection() {
  * Five across, or three and two on a phone, where five would leave each
  * about 65px; there they drop the hints, so the list starts on the first screen.
  */
-function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: CollectionTab) => void }) {
+function TabCards({ tab, onChoose, isImporting }: { tab: CollectionTab; onChoose: (tab: CollectionTab) => void; isImporting: boolean }) {
 	const veterans = useTrainedUmas(true).data
 	const roster = useRoster(true).data
 	const runs = usePvpRunHistory(true).data
@@ -200,8 +200,10 @@ function TabCards({ tab, onChoose }: { tab: CollectionTab; onChoose: (tab: Colle
 	const cards = ready && roster ? owned(new Set(roster.support_cards.map((row) => row.support_card)), ready.support_cards) : null
 	const newest = veterans?.find((veteran) => veteran.trained_at)?.trained_at
 
+	const tabsRef = useRef<HTMLDivElement>(null)
+	useCountsLand(tabsRef, [veterans?.length, umas?.count, cards?.count, loggedEvents, records?.length].join(), isImporting)
 	return (
-		<div role="tablist" aria-label="Collection" className="grid grid-cols-6 gap-2 sm:grid-cols-5 sm:gap-3">
+		<div ref={tabsRef} role="tablist" aria-label="Collection" className="grid grid-cols-6 gap-2 sm:grid-cols-5 sm:gap-3">
 			<TabCard id="veterans" tab={tab} onChoose={onChoose} label="Veterans" hint="umas you trained" count={veterans?.length}>
 				{newest && <span className="hidden text-xs text-gray-300 sm:block">Newest trained {formatDate(newest)}</span>}
 			</TabCard>
@@ -271,7 +273,7 @@ function TabCard({ id, tab, onChoose, label, hint, count, total, half = false, c
 				<span className="hidden text-xs text-gray-400 xl:inline">{hint}</span>
 			</span>
 			<span className="font-display whitespace-nowrap text-xl font-bold leading-none text-gray-100 sm:text-2xl">
-				{count === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" /> : total === undefined ? count : <RollingCount value={count} />}
+				{count === undefined ? <Loader2 className="h-5 w-5 animate-spin text-gray-500" aria-label="Loading" /> : <span data-figure="">{count}{null}</span>}
 				{total !== undefined && <span className="ml-1 text-xs font-medium text-gray-400 sm:ml-1.5 sm:text-sm">of {total}</span>}
 			</span>
 			{total !== undefined ? (

@@ -1205,7 +1205,7 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter|break`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
+   `collection.mjs` `--how tap|import|filter|break|sort|favorites|veterans|pulls`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|races|event|rank|log|laps|finals|team|drop|deck|pays|gallery|post`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
@@ -1237,10 +1237,14 @@ and Max's if it doesn't:
   `useOguriLeaves(place, ready)`). She is a copy over a page that already works. She has to have been up for 400 ms,
   or she stays put and the place keeps its hop for later. Never from a window, a panel or a row ("Loading indicator").
 - A filter or a sort slides the Encyclopedia's and the Collection's tiles to their new places
-  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search). The Rankings' lists
+  (`motion/library/GlidingList.tsx`, whose `on` says which changes do: never a typed search). So do the veterans, the
+  Pulls tab's, and your posts on the Account page; a list of several headings says which elements move with `pieces`. The Rankings' lists
   (`RankedList`'s `asked`) do the same, and on Max the Gallery's teams; `of="rows"` is for lines across the page, which get
   the list's colour behind them while they pass each other, `of="cards"` for the teams. A list that waits for the server stays as it was until the answer
   is here (`useRankingsPayload`'s `keeps`), and `on` is what it is showing. A Team Trials list that is about to overtake doesn't slide.
+- An import lands in the Collection: the counts on the tabs that changed roll one after another (`motion/library/countsLand.ts`,
+  `useCountsLand`), and the veterans that are new come into the list one by one while the others make room (`veteransLand.ts`,
+  `LandingVeterans`), eight at most: the rest of a first import are simply there.
 - What joins the Collection turns from grey to colour, from the finger or, after an import, one after
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides
@@ -1709,7 +1713,8 @@ on 2026-10-27 (`notes/collection-redesign-plan.md`, with the mockup's link).
 - **Every tile is drawn, never a page of them**: `?veteran=` and the way back from her card
   scroll to `#veteran-<id>`. To stay quick with 1,000, `VeteranTile` is `memo` and the tiles follow
   the controls through `useDeferredValue`, so what the tab hands down must keep its identity
-  between renders (`shown`, `onOpen`).
+  between renders (`shown`, `onOpen`). Another order, and an import, draw what the window holds and add the
+  rest twenty at a time 0.9 s later (`useFirstFew`), or the order would be one long task before anything moved.
 - **Her card** is laid out like the game's veteran screen: framed portrait, name, label,
   running style, scenario, trained date, the grade and score; her flags, game memo and the
   site's own note (`note`, which Team Trials shows too; the form edits it, a game veteran's

@@ -13,16 +13,18 @@ const loadGlide = () => import("./filterGlide")
  * `of` says what it is made of, if not tiles. `unless` says
  * whether this change is another animation's.
  *
- * It adds no element, and no tile knows of it.
+ * It adds no element, and no tile knows of it. `pieces` finds them where they
+ * aren't the list's own children (the Pulls tab has a grid for each month).
  */
-export function GlidingList({ on, list, of, unless, children }: {
+export function GlidingList({ on, list, of, pieces, unless, children }: {
 	on: unknown
 	list: RefObject<HTMLElement | null>
 	of?: ListOf
+	pieces?: string
 	unless?: () => boolean
 	children: ReactNode
 }) {
 	const glide = useMotionCode(loadGlide)
-	const look = glide && (() => (list.current && !unless?.() ? glide.beforeFilter(list.current, of) : () => {}))
+	const look = glide && (() => (list.current && !unless?.() ? glide.beforeFilter(list.current, { of, pieces }) : () => {}))
 	return <BeforeChange on={on} look={look}>{children}</BeforeChange>
 }
