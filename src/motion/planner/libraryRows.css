@@ -1,0 +1,9 @@
+/* The shadow under a plan while it passes over others (libraryRows.ts), as the planner's rows have (rowsMove.css). */
+[data-plan-row] > .feed-pass {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: var(--radius-xl);
+	box-shadow: 0 14px 28px -10px rgb(60 40 110 / 0.4);
+	pointer-events: none;
+}

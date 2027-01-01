@@ -493,15 +493,15 @@ const UmaTile = memo(function UmaTile({ uma, owned, stars, potential, oshi, vete
 					to={page}
 					{...hoverCardProps("uma", uma.id)}
 					title={CARD_LINK_TITLE}
-					className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition hover:text-brand hover:underline ${owned ? "text-gray-100" : "text-gray-400"}`}
+					className={`tile-lift__under line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition hover:text-brand hover:underline ${owned ? "text-gray-100" : "text-gray-400"}`}
 				>
 					{uma.name}
 				</Link>
 			) : (
-				<span className={`line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition ${owned ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
+				<span className={`tile-lift__under line-clamp-2 min-h-8 w-full text-center text-xs leading-tight transition ${owned ? "text-gray-100" : "text-gray-400"}`}>{uma.name}</span>
 			)}
 			{veterans > 0 && (
-				<Link to={`/app/collection?uma=${uma.id}`} className="-mt-1 text-[11.5px] font-medium text-brand transition hover:underline">
+				<Link to={`/app/collection?uma=${uma.id}`} className="tile-lift__under -mt-1 text-[11.5px] font-medium text-brand transition hover:underline">
 					{veterans === 1 ? "1 veteran" : `${veterans} veterans`}
 				</Link>
 			)}
@@ -696,7 +696,7 @@ const CardTile = memo(function CardTile({ card, limitBreak, spares, open, onTogg
 					<AddBadge />
 				)}
 			</button>
-			<span className="flex min-w-0 flex-col transition">
+			<span className="tile-lift__under flex min-w-0 flex-col transition">
 				<span className={`flex min-w-0 items-center gap-1.5 text-xs font-semibold ${owned ? "text-gray-100" : "text-gray-400"}`}>
 					<span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CARD_TYPE_COLORS[card.card_type ?? ""] ?? "var(--color-gray-500)" }} aria-hidden="true" />
 					{page ? (

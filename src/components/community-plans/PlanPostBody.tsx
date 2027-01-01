@@ -34,6 +34,7 @@ import { failureText, postThread, useTakeDownPost } from "../../services/gallery
 import { useLimit } from "../../hooks/useLimit"
 import { useLinkedComment } from "../../hooks/useCommentArrival"
 import { useStageBanner } from "../../hooks/useStageBanner"
+import { useStageFlight } from "../../motion/useStageFlight"
 import { useSignInPrompt } from "../../hooks/useSignInPrompt"
 import { PLAN_NAME_MAX_LENGTH } from "../../types"
 import type { UserPlannedBanner } from "../../types"
@@ -109,6 +110,7 @@ export function PlanPostBody({ post, onTakenDown }: { post: PlanPost; onTakenDow
 /** The banner rows, each with "Add to my plan". */
 function StagedRows({ post }: { post: PlanPost }) {
 	const { status, stage } = useStageBanner()
+	const fly = useStageFlight()
 	const { anniversaryEventData, stepUpBannerData } = useCalculatorData()
 	const campaigns = useMemo(() => postedCampaigns(post, anniversaryEventData, stepUpBannerData), [post, anniversaryEventData, stepUpBannerData])
 	const [now] = useState(() => new Date())
@@ -134,9 +136,10 @@ function StagedRows({ post }: { post: PlanPost }) {
 		return (
 			<button
 				type="button"
-				onClick={() =>
+				onClick={(event) => {
 					stage({ number_of_pulls: row.number_of_pulls, reserved_copies: 0, initialBannerType: target.type, ...banner }, target.banner.name)
-				}
+					fly(event.currentTarget)
+				}}
 				className="btn btn-sm"
 			>
 				Add to my plan
