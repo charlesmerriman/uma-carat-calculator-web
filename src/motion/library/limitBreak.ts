@@ -4,7 +4,7 @@ import "./limitBreak.css"
 
 /**
  * A LIMIT BREAK IS PICKED, on a support card's page and in Compare
- * (useLimitBreak.ts): the white pick slides to the new button and the level's
+ * (useLimitBreak.ts), or another star level on an uma's: the white pick slides to the new button and the level's
  * knob along its track, every number that changed rolls, and an effect that
  * unlocked lands with a small bounce.
  *
@@ -142,7 +142,7 @@ export function landLimitBreak(page: HTMLElement): void {
 }
 
 /** In a layout effect, once another limit break is drawn. It measures nothing. */
-export function playLimitBreak(page: HTMLElement): void {
+export function playLimitBreak(page: HTMLElement, unlocks = true): void {
 	const before = seen
 	seen = null
 	if (!before || !canPlay()) return
@@ -151,7 +151,7 @@ export function playLimitBreak(page: HTMLElement): void {
 	const there = new Set(before.figures)
 	roller.play([{ figures: figures.filter((figure) => there.has(figure)), delay: 0 }])
 	for (const figure of figures) {
-		if (!texts.has(figure)) {
+		if (unlocks && !texts.has(figure)) {
 			unlocked.add(figure)
 			figure.dataset.unlocks = ""
 		}

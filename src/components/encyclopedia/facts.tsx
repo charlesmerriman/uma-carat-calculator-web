@@ -10,13 +10,14 @@
  * through formatDate.
  */
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import PredictedBadge from "../PredictedBadge"
 import { FramedCard } from "../FramedCard"
 import { FramedUma } from "../FramedUma"
 import { StatusPill } from "../rankings/kit/StatusPill"
 import { useOshiIds } from "../../hooks/useOshiIds"
+import { useLimitBreak } from "../../motion/library/useLimitBreak"
 import type { ChampionsMeeting } from "../../types"
 import type { PageCard, PageOutfit, StarStats, StatKey } from "../../types/encyclopedia"
 import type { AptitudeKey } from "../../types/pvpTeam"
@@ -28,7 +29,7 @@ import { cardHref, umaHref } from "../../utils/encyclopediaRoutes"
 import { pvpEventHref, refForRaceEvent, shortEventName, splitEventName } from "../../utils/pvpEvent"
 import { STAT_ICON_PATHS } from "../../utils/statIcons"
 import { APTITUDE_GROUPS, STAT_KEYS, STAT_LABELS } from "../../utils/trainedUmas"
-import { Fact, JpTag, Section, Switch } from "./pieces"
+import { Fact, Figure, JpTag, Section, Switch } from "./pieces"
 
 /**
  * The ten aptitudes as the game groups them: surface, distance, style. Every
@@ -74,6 +75,8 @@ export function StatsSection({ id, stars, growth, initialStar }: {
 	const [picked, setPicked] = useState<number | null>(null)
 	const star = picked ?? (stars.some((row) => row.star === initialStar) ? initialStar : stars[0]?.star) ?? null
 	const row = stars.find((entry) => entry.star === star)
+	const listRef = useRef<HTMLUListElement>(null)
+	const beforePick = useLimitBreak(listRef, ".enc-section", star)
 	return (
 		<Section
 			id={id}
@@ -83,11 +86,15 @@ export function StatsSection({ id, stars, growth, initialStar }: {
 					label="Star level"
 					options={stars.map((entry) => ({ value: entry.star, label: `★${entry.star}` }))}
 					value={star}
-					onChange={setPicked}
+					onChange={(next) => {
+						if (next === star) return
+						beforePick()
+						setPicked(next)
+					}}
 				/>
 			)}
 		>
-			<ul className="enc-stats">
+			<ul ref={listRef} className="enc-stats">
 				{STAT_KEYS.map((key) => (
 					<li key={key} className="enc-stat" data-stat={key}>
 						<span className="enc-stat__label">
@@ -95,7 +102,7 @@ export function StatsSection({ id, stars, growth, initialStar }: {
 							{/* On a phone the icon alone says which; the word stays for a screen reader. */}
 							<span className="enc-stat__name">{STAT_LABELS[key]}</span>
 						</span>
-						{row && <b className="enc-stat__value">{row[key]}</b>}
+						{row && <b className="enc-stat__value"><Figure>{String(row[key])}</Figure></b>}
 						<span className="enc-stat__growth" data-bonus={Boolean(growth[key])}>
 							<i>Growth</i> <b>+{growth[key] ?? 0}%</b>
 						</span>

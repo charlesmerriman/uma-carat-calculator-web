@@ -1203,7 +1203,7 @@ and Max's if it doesn't:
    (`--bases <develop>,<yours> --modes normal,normal`) or one build in two modes (`--modes normal,max`), repeats one press at normal speed and six times slower, and compares. An action file in
    `scripts/motion-gate/` says which page and which press; `planner.mjs` is the one to copy;
    `timeline.mjs` takes `--how search|search-compact|stage|open`, `library.mjs` `--how filter|sort|cards|skills`,
-   `collection.mjs` `--how tap|import|filter`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare`,
+   `collection.mjs` `--how tap|import|filter|break`, signed in to an account it makes up, `limitBreak.mjs` `--how card|compare|stars|training`,
    `skill.mjs` `--how open|press` (a skill's page), `library-pages.mjs` `--how open|home|back|card|rise|duck`,
    `pvp.mjs` `--how ace|overtake|event|rank|log|laps|finals|team|drop|deck`, `add.mjs` (a staged banner added to the plan),
    `share.mjs` (Share picture on the planner), `forecastRun.mjs` (the forecast unfolded), `piecesReady.mjs` (Legend Races opened),
@@ -1231,6 +1231,10 @@ and Max's if it doesn't:
   another (`motion/library/colourIn.ts`), and the owned counts roll (`useRollingFigure`).
 - A limit break picked on a support card's page or in Compare rolls the numbers and slides the switch and
   the level's knob (`motion/library/limitBreak.ts`). Dragging the level plays nothing.
+  An uma's star level, and Compare's scenario, facility level and mood, roll the same way (`useLimitBreak`); nothing is unlocked
+  there, so nothing bounces. The Collection's totals and the Pulls tab's are `RollingCount`.
+- A limit break or a star level set in a Collection tile's panel lands on the picture, the new marks one after another, and
+  the last one sends a light across it (`motion/library/marksLand.ts`, `useMarksLand`). Only from that panel: an import's marks are there.
 - A skill's How It Works boxes light in the order a race runs them (`motion/library/skillFires.ts`,
   `useSkillFires`): by itself on the first skill of a session, once the row is on screen, then only for a
   press on it. The light is pieces added to the boxes and taken away; a press on a button in them is not one.

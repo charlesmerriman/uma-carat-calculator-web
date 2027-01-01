@@ -53,6 +53,7 @@ import { fileStamp } from "../../../utils/shareFileName"
 import type { GameGacha, PullRecord, PullRecordContent } from "../../../types/pullRecord"
 import type { CatalogueSupportCard, CatalogueUma } from "../../../types/pvpTeam"
 import { EmptyBox } from "../../EmptyBox"
+import { RollingCount } from "../../RollingCount"
 import { MoreMenu } from "../RosterGrids"
 import { PullEditor } from "./PullEditor"
 import { PullsViewList, PullsViewSwitch } from "./PullsViews"
@@ -70,14 +71,12 @@ const FILTERS: Array<{ id: PullFilter; label: string }> = [
 	{ id: "selectors", label: "Selectors" },
 ]
 
-const whole = (value: number) => value.toLocaleString("en-US")
-
 /** One total: the number over its mark and word, all four on the same two lines. */
 function Figure({ value, children }: { value: number; children: ReactNode }) {
 	return (
 		<span className="flex min-w-0 flex-col gap-0.5">
 			<span className="num-label flex h-6 items-center gap-1.5">{children}</span>
-			<span className="num-value">{whole(value)}</span>
+			<span className="num-value"><RollingCount value={value} /></span>
 		</span>
 	)
 }
