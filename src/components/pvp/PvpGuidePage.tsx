@@ -679,7 +679,7 @@ function ViewTabs({ view, reader, league, onChange }: { view: PvpView; reader: R
 		// that, while its full label stays its name for a screen reader (and
 		// for tests querying by name), and the tabs share the row's width. Four
 		// tabs for everyone, a fifth (Edit guide) for an editor.
-		<div role="tablist" aria-label="View" className="page-tabs">
+		<div role="tablist" aria-label="View" data-mark-heavy="" className="page-tabs">
 			{shown.map((entry) => {
 				const Icon = entry.icon
 				const active = entry.id === view

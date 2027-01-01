@@ -108,4 +108,22 @@ describe("the mark of the open one", () => {
 		expect(slides()).toHaveLength(0)
 		expect(marks()).toHaveLength(0)
 	})
+
+	it("slides on a phone only on Max, in a row whose press builds a whole view", async () => {
+		const wide = window.matchMedia
+		window.matchMedia = ((query: string) => ({ matches: query === "(max-width: 39.99rem)" })) as typeof window.matchMedia
+		try {
+			setMotionMode("normal")
+			await open()
+			screen.getByRole("button", { name: "One" }).parentElement!.dataset.markHeavy = ""
+			await press("Three")
+			expect(slides()).toHaveLength(0)
+			act(() => setMotionMode("max"))
+			await settled()
+			await press("Two")
+			expect(slides()).toHaveLength(1)
+		} finally {
+			window.matchMedia = wide
+		}
+	})
 })

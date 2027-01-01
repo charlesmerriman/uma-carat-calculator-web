@@ -1375,6 +1375,9 @@ them and what they came to do.
 - On a phone a Gallery team opens from its card: her three umas travel to their places in the post, and home again on
   Back (`postFlight.ts`). They stand in the air while the server answers, for 0.7 s at most. On Normal, and beside the
   list on a computer, the post slides in.
+- On a phone the mark of PvP's open View slides too (`data-mark-heavy` on the row, `motion/marks.ts`). Its press builds a whole
+  view, and the mark waits for that before it sets off: 78 to 80% of frames on time at a sixth of the speed, where 85 are
+  needed. On Normal it is there at once on a phone, and slides on a computer (86 to 89%).
 - A compact Timeline row opens out of its line and folds back into it (`rowOpens.ts`, handed out by `useTimelineMotion`).
 - The pad's presses roll the planner's figures (above).
 - **The Finals won**: a card for the player's own tap that makes their placement 1st (`FinalsWin.tsx`, `finalsWon.ts`).
